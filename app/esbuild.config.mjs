@@ -23,6 +23,10 @@ const options = {
   target: ['es2022'],
   jsx: 'automatic',
   jsxImportSource: 'preact',
+  alias: {
+    'preact/jsx-runtime': resolve(root, 'node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs'),
+    'preact/jsx-dev-runtime': resolve(root, 'node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs'),
+  },
   sourcemap: true,
   minify: !watch,
   logLevel: 'info',

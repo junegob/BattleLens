@@ -41,6 +41,16 @@ export function getFormat(id: 'gen9monotype'): Format {
   return SimDex.formats.get(id, true);
 }
 
+/** Resolve any pinned @pkmn/sim format definition by id (for the vendored client shims). */
+export function getSimFormat(formatId: string): Format {
+  return SimDex.formats.get(formatId, true);
+}
+
+/** Access the pinned @pkmn/sim Dex object (single shared game-data snapshot). */
+export function getSimDex(): typeof SimDex {
+  return SimDex;
+}
+
 export function getSpecies(nameOrId: string) {
   return getDex().species.get(nameOrId);
 }

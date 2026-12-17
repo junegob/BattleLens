@@ -17,6 +17,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@showdown-enhanced/coach": "workspace:*"
+    "@showdown-enhanced/coach": "workspace:*",
+    "preact": "10.29.8"
   }
 }

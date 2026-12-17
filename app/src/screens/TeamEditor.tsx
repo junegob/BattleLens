@@ -27,6 +27,7 @@ import {
   validationLabel,
 } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
+import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 
 export interface TeamEditorProps {
   team: Team | null;
@@ -91,6 +92,7 @@ export function TeamEditor({
   );
   const [serverBusy, setServerBusy] = useState(false);
   const [leavePrompt, setLeavePrompt] = useState(false);
+  const [editorMode, setEditorMode] = useState<'enhanced' | 'showdown'>('enhanced');
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
 
   useEffect(() => {
@@ -121,6 +123,7 @@ export function TeamEditor({
         : null,
     );
     setLeavePrompt(false);
+    setEditorMode('enhanced');
   }, [team?.id]);
 
   const selectedSet: PokemonSet | null = draft
@@ -508,7 +511,44 @@ export function TeamEditor({
         </section>
 
         <section class="set-editor-panel" aria-label="Set editor">
-          {!selectedSet ? (
+          <div class="editor-mode-toggle" role="group" aria-label="Editor mode">
+            <button
+              type="button"
+              class={`button${editorMode === 'enhanced' ? ' is-active' : ''}`}
+              aria-pressed={editorMode === 'enhanced'}
+              onClick={() => setEditorMode('enhanced')}
+            >
+              Enhanced editor
+            </button>
+            <button
+              type="button"
+              class={`button${editorMode === 'showdown' ? ' is-active' : ''}`}
+              aria-pressed={editorMode === 'showdown'}
+              onClick={() => setEditorMode('showdown')}
+            >
+              Official Showdown editor
+            </button>
+          </div>
+          {editorMode === 'showdown' ? (
+            <VendoredTeamEditor
+              key={draft.id}
+              team={draft}
+              readOnly={editLocked}
+              onChange={(sets) => {
+                if (editLocked) return;
+                if (sets.length < 1) {
+                  setFieldError('A team must have at least 1 Pokémon set.');
+                  return;
+                }
+                if (sets.length > 6) {
+                  setFieldError('A team can have at most 6 Pokémon sets.');
+                  return;
+                }
+                setFieldError(null);
+                publish({ ...draft, sets });
+              }}
+            />
+          ) : !selectedSet ? (
             <EmptyState
               title="No Pokémon sets yet"
               description="Add a Pokémon to begin building the team."

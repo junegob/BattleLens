@@ -50,3 +50,15 @@ export const BattleStatIDs: Record<string, Stat> = {
   Spe: 'spe',
   spe: 'spe',
 };
+
+/** Minimal Move shape for the vendored tooltip helpers; full move data lives in the shared dex. */
+export class Move {
+  id: string;
+  name: string;
+  [key: string]: unknown;
+  constructor(id: string, name = '', data: Record<string, unknown> = {}) {
+    this.id = id;
+    this.name = name;
+    Object.assign(this, data);
+  }
+}

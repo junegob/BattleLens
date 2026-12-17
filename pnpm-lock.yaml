@@ -75,6 +75,9 @@ importers:
       '@showdown-enhanced/coach':
         specifier: workspace:*
         version: link:../coach
+      preact:
+        specifier: 10.29.8
+        version: 10.29.8
 
 packages:
 

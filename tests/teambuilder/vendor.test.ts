@@ -65,8 +65,60 @@ describe('vendored Showdown client modules (T058-T059, Principle II)', () => {
       'teambuilder/vendor/battle-dex-data.ts',
     ].map((path) => readFileSync(resolve(path), 'utf8'));
     for (const source of shimSources) {
-      expect(source).not.toMatch(/https?:\/\//);
       expect(source).not.toContain('cdn');
+      const urls = source.match(/https?:\/\/[^'"`\s)]+/g) ?? [];
+      for (const url of urls) {
+        expect(url, `shim URL must stay on the allowlisted Showdown image host`).toMatch(
+          /^https:\/\/play\.pokemonshowdown\.com\//,
+        );
+      }
+    }
+  });
+
+  it('wraps the vendored official TeamEditor UI at runtime and documents every local shim', () => {
+    const bridge = readFileSync(resolve('teambuilder/src/vendor-editor-bridge.js'), 'utf8');
+    expect(bridge).toContain("'../vendor/battle-team-editor.tsx'");
+    const wrapper = readFileSync(resolve('app/src/components/VendoredTeamEditor.tsx'), 'utf8');
+    expect(wrapper).toContain('vendor-editor-bridge');
+    expect(wrapper).toContain('UpstreamTeamEditor');
+    const screen = readFileSync(resolve('app/src/screens/TeamEditor.tsx'), 'utf8');
+    expect(screen).toContain('VendoredTeamEditor');
+    expect(screen).toContain('Official Showdown editor');
+    const vendorDoc = readFileSync(resolve('teambuilder/vendor/VENDOR.md'), 'utf8');
+    for (const shim of [
+      'client-main.ts',
+      'client-core.ts',
+      'client-connection.ts',
+      'battle-log.ts',
+      'battle-text-parser.ts',
+      'panels.tsx',
+      'teambuilder/js/lib/preact.ts',
+      'teambuilder/src/vendor-editor-bridge.js',
+      'app/src/components/VendoredTeamEditor.tsx',
+    ]) {
+      expect(vendorDoc, `VENDOR.md should list shim ${shim}`).toContain(shim);
+    }
+    for (const file of [
+      'teambuilder/vendor/client-main.ts',
+      'teambuilder/vendor/client-core.ts',
+      'teambuilder/vendor/client-connection.ts',
+      'teambuilder/vendor/battle-log.ts',
+      'teambuilder/vendor/battle.ts',
+      'teambuilder/vendor/battle-animations.ts',
+      'teambuilder/vendor/battle-text-parser.ts',
+      'teambuilder/vendor/panels.tsx',
+      'teambuilder/js/lib/preact.ts',
+    ]) {
+      expect(readFileSync(resolve(file), 'utf8').length).toBeGreaterThan(0);
+    }
+    for (const file of [
+      'teambuilder/src/vendor-shims/client-core.js',
+      'teambuilder/src/vendor-shims/panels.js',
+      'teambuilder/src/vendor-shims/battle.js',
+    ]) {
+      const source = readFileSync(resolve(file), 'utf8');
+      expect(source).not.toContain('cdn');
+      expect(source).not.toMatch(/https?:\/\//);
     }
   });
 });

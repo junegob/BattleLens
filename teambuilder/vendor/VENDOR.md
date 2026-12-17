@@ -26,8 +26,8 @@ stat calculations, and editor UI model offline without any remote runtime code o
 | `battle-teams.ts` | `play.pokemonshowdown.com/src/battle-teams.ts` | Showdown team text import/export, packed team parser/serializer, set helpers | AGPL-3.0 (upstream client) |
 | `battle-dex-search.ts` | `play.pokemonshowdown.com/src/battle-dex-search.ts` | Picker/search data helpers | MIT (upstream header) / AGPL-3.0 distribution |
 | `battle-tooltips.ts` | `play.pokemonshowdown.com/src/battle-tooltips.ts` | Stat calculation helpers (`BattleStatGuesser`, `BattleStatOptimizer`) and tooltips | AGPL-3.0 (upstream client, MIT battle engine header) |
-| `battle-team-editor.tsx` | `play.pokemonshowdown.com/src/battle-team-editor.tsx` | Vendored team editor UI/model reference | AGPL-3.0 (upstream header) |
-| `panel-teambuilder-team.tsx` | `play.pokemonshowdown.com/src/panel-teambuilder-team.tsx` | Team room panel wrapper | AGPL-3.0 (upstream header) |
+| `battle-team-editor.tsx` | `play.pokemonshowdown.com/src/battle-team-editor.tsx` | Official Showdown team editor UI/model used by the TeamEditor screen via `app/src/components/VendoredTeamEditor.tsx` | AGPL-3.0 (upstream header) |
+| `panel-teambuilder-team.tsx` | `play.pokemonshowdown.com/src/panel-teambuilder-team.tsx` | Team room panel wrapper (reference; host page integration lives in the app) | AGPL-3.0 (upstream header) |
 | `panel-teambuilder.tsx` | `play.pokemonshowdown.com/src/panel-teambuilder.tsx` | Team builder panel | AGPL-3.0 (upstream header) |
 | `miniedit.ts` | `play.pokemonshowdown.com/src/miniedit.ts` | Editor helper module | AGPL-3.0 (upstream client) |
 | `battle-searchresults.tsx` | `play.pokemonshowdown.com/src/battle-searchresults.tsx` | Picker results UI module | AGPL-3.0 (upstream client) |
@@ -46,12 +46,27 @@ upstream files and are listed here for provenance:
 | --- | --- | --- |
 | `teambuilder/vendor/battle-dex.ts` | Additive shim | Redirects the vendored relative `./battle-dex.ts` import to the shared-dex shim |
 | `teambuilder/vendor/battle-dex-data.ts` | Additive shim | Redirects the vendored relative `./battle-dex-data.ts` import to the shared-dex shim |
-| `teambuilder/src/vendor-shims/battle-dex.ts` | Additive shim | Exposes the upstream-style `Dex`/`toID` API backed by `@showdown-enhanced/coach/dex` |
+| `teambuilder/src/vendor-shims/battle-dex.ts` | Additive shim | Exposes the upstream-style `Dex`/`toID`/`TL`/`PSUtils` API backed by `@showdown-enhanced/coach/dex` and the pinned `@pkmn/sim` format definitions |
 | `teambuilder/src/vendor-shims/battle-dex-data.ts` | Additive shim | Exposes natures/stat tables derived from the shared dex, no hand-typed data |
+| `teambuilder/vendor/client-main.ts` → `teambuilder/src/vendor-shims/client-main.js` | Additive shim | Minimal offline `PS`/`Config` host object for the upstream editor |
+| `teambuilder/vendor/client-core.ts` → `teambuilder/src/vendor-shims/client-core.js` | Additive shim | `PSModel` subscription base class |
+| `teambuilder/vendor/client-connection.ts` → `teambuilder/src/vendor-shims/client-connection.js` | Additive shim | Offline no-network `Net`/`PSLoginServer` stubs |
+| `teambuilder/vendor/battle-log.ts` → `teambuilder/src/vendor-shims/battle-log.js` | Additive shim | Escape helpers used by the upstream editor |
+| `teambuilder/vendor/battle.ts` → `teambuilder/src/vendor-shims/battle.js` | Additive shim | Minimal battle type placeholders for the vendored tooltip/stat module |
+| `teambuilder/vendor/battle-animations.ts` → `teambuilder/src/vendor-shims/battle-animations.js` | Additive shim | Minimal animation type placeholder |
+| `teambuilder/vendor/battle-text-parser.ts` → `teambuilder/src/vendor-shims/battle-text-parser.js` | Additive shim | Minimal text-parser placeholder for the vendored tooltip/stat module |
+| `teambuilder/vendor/panels.tsx` → `teambuilder/src/vendor-shims/panels.js` | Additive shim | `PSIcon`/`PSView` components rendered as local text/symbol spans |
+| `teambuilder/js/lib/preact.ts` | Additive shim | Re-exports the pinned Preact 10.29.x namespace for the upstream editor's relative import |
+| `teambuilder/src/vendor-editor-bridge.js` + `.d.ts` | Additive shim | Typed bridge importing the unmodified `battle-team-editor.tsx` |
+| `app/src/components/VendoredTeamEditor.tsx` | App wrapper | Instantiates the vendored official `TeamEditor`, converts Team/PokemonSet ↔ packed team, and two-way syncs edits with the app's Monotype/shared-type, import/export, validation, and draft layer |
 
 No remote runtime code, CDN, external stylesheet, or external script is loaded by these modules.
-The vendored modules that are imported at runtime resolve entirely locally through the shims and
-the pinned shared dex.
+The vendored `battle-team-editor.tsx` component is imported at runtime by
+`app/src/components/VendoredTeamEditor.tsx` (selectable as “Official Showdown editor” in the
+TeamEditor screen) and resolves entirely locally through the shims and the pinned shared dex.
+Its built-in search index is supplied empty offline; ShowdownEnhanced's own shared-dex
+species/move/ability/item pickers remain available in the Enhanced editor mode. Requested sprite
+URLs in the upstream editor point only at the allowlisted official Showdown image host.
 
 ## Source availability
 

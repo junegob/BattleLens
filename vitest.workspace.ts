@@ -1,4 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import { defineProject } from 'vitest/config';
+
+const preactJsxRuntime = fileURLToPath(
+  new URL('./app/node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs', import.meta.url),
+);
 
 export const projects = [
   defineProject({
@@ -16,6 +21,15 @@ export const projects = [
     },
   }),
   defineProject({
+    oxc: {
+      jsx: { importSource: 'preact' },
+    },
+    resolve: {
+      alias: {
+        'preact/jsx-runtime': preactJsxRuntime,
+        'preact/jsx-dev-runtime': preactJsxRuntime,
+      },
+    },
     test: {
       name: 'app',
       environment: 'jsdom',
