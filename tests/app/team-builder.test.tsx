@@ -7,6 +7,7 @@ import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs
 
 import { TeamList } from '../../app/src/screens/TeamList';
 import { TeamEditor } from '../../app/src/screens/TeamEditor';
+import { getItem, getMove } from '../../coach/src/dex';
 import { createSetForSpecies } from '../../teambuilder/src/set-editor';
 import { serializeShowdownTeam } from '../../teambuilder/src/teams';
 import { installCloseRequestedGuard, shouldVetoClose } from '../../app/src/state/close-guard';
@@ -527,6 +528,71 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(importBox.disabled).toBe(true);
     expect(buttonByText(/add pok/i).disabled).toBe(true);
     expect(buttonByText(/save team/i).disabled).toBe(true);
+  });
+
+  it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const speciesSearch = container.querySelector(
+      'input[aria-label="Species search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(speciesSearch, 'squirtle'));
+    await flush();
+
+    const squirtleCard = [...container.querySelectorAll('.species-picker .picker-card')].find(
+      (card) => card.querySelector('button')?.textContent === 'Squirtle',
+    );
+    expect(squirtleCard).toBeTruthy();
+    expect(squirtleCard!.querySelector('button')?.textContent).toBe('Squirtle');
+    const squirtleText = squirtleCard!.textContent ?? '';
+    expect(squirtleText).toContain('HP');
+    expect(squirtleText).toContain('Atk');
+    expect(squirtleText).toContain('Def');
+    expect(squirtleText).toContain('SpA');
+    expect(squirtleText).toContain('SpD');
+    expect(squirtleText).toContain('Spe');
+    expect(squirtleText).toContain('BST');
+    expect(squirtleText).toContain('314');
+    expect(squirtleText).toContain('Torrent');
+    expect(squirtleText).toContain('Rain Dish');
+
+    const moveSearch = container.querySelector(
+      'input[aria-label="Move search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(moveSearch, 'surf'));
+    await flush();
+    const surfCard = [...container.querySelectorAll('.move-picker .picker-card')].find(
+      (card) => card.querySelector('button')?.textContent === 'Surf',
+    );
+    expect(surfCard).toBeTruthy();
+    const surfText = surfCard!.textContent ?? '';
+    expect(surfText).toContain('Water');
+    expect(surfText).toContain('Special');
+    expect(surfText).toContain('Power');
+    expect(surfText).toContain('90');
+    expect(surfText).toContain('Accuracy');
+    expect(surfText).toContain('100');
+    expect(surfText).toContain('PP');
+    expect(surfText).toContain('15');
+    expect(surfText).toContain('Priority');
+    expect(surfText).toContain(getMove('Surf').shortDesc || getMove('Surf').desc);
+
+    const itemSearch = container.querySelector(
+      'input[aria-label="Item search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(itemSearch, 'left'));
+    await flush();
+    const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
+      (card) => card.querySelector('button')?.textContent === 'Leftovers',
+    );
+    expect(leftoversCard).toBeTruthy();
+    expect(leftoversCard!.querySelector('button')?.textContent).toBe('Leftovers');
+    expect(leftoversCard!.textContent).toContain(
+      getItem('Leftovers').shortDesc || getItem('Leftovers').desc,
+    );
+    for (const card of container.querySelectorAll('.picker-card')) {
+      expect(card.closest('details')).toBeNull();
+      expect(card.querySelector('[hidden]')).toBeNull();
+    }
   });
 });
 

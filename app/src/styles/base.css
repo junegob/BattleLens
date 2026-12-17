@@ -6070,3 +6070,154 @@ body {
   width: 1.35rem;
   height: 1.35rem;
 }
+
+/* Always-visible stats and reference info in species, move, and item search cards */
+
+.species-picker,
+.item-picker,
+.move-picker {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.5rem;
+  max-height: 26rem;
+  padding: 0.55rem;
+}
+
+.picker-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 0;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 42%, var(--border));
+  border-left: 4px solid var(--type-color, var(--border-strong));
+  border-radius: 0.45rem;
+  background: var(--surface);
+}
+
+.picker-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.4rem;
+}
+
+.picker-card .picker-option.species-option,
+.picker-card .picker-option.move-option,
+.picker-card .picker-option.item-option {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 50%, var(--border));
+  border-left: 4px solid var(--type-color, var(--border-strong));
+  border-radius: 0.3rem;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-card .picker-option:hover:not(:disabled) {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 18%, var(--surface));
+}
+
+.picker-card-sprite {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 35%, var(--border));
+  border-radius: 0.35rem;
+  background:
+    radial-gradient(circle at 50% 72%, var(--type-soft, var(--accent-soft)), transparent 70%),
+    var(--surface-inset);
+}
+
+.picker-card-sprite .picker-sprite {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.picker-card-types {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-left: auto;
+}
+
+.picker-meta-badge {
+  padding: 0.02rem 0.38rem;
+  font-size: 0.6rem;
+}
+
+.picker-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.22rem 0.28rem;
+}
+
+.picker-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  padding: 0.06rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--surface-muted);
+  font-size: 0.6rem;
+  line-height: 1.4;
+}
+
+.picker-stat-inline {
+  margin-left: auto;
+}
+
+.picker-stat-label {
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.picker-stat-value {
+  color: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.picker-stat-bst {
+  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 45%, var(--border));
+  background: var(--type-soft, var(--accent-soft));
+}
+
+.picker-card-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  line-height: 1.42;
+}
+
+.picker-card-key {
+  color: var(--text);
+  font-weight: 750;
+}
+
+.item-card .picker-card-desc {
+  color: var(--text);
+  font-size: 0.71rem;
+}
+
+@media (max-width: 640px) {
+  .species-picker,
+  .item-picker,
+  .move-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

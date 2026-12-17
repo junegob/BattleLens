@@ -28,7 +28,7 @@ import {
   validationLabel,
 } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
-import { SpeciesSprite } from '../components/SpeciesSprite';
+import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 
 export interface TeamEditorProps {
@@ -721,17 +721,12 @@ export function TeamEditor({
                 )}
                 <div class="species-picker" role="group" aria-label="Species results">
                   {speciesResults.map((species) => (
-                    <button
+                    <SpeciesPickerCard
                       key={species.id}
-                      type="button"
-                      class="picker-option species-option"
-                      data-type={typesForSpecies(species.name)[0] ?? draft.sharedType}
+                      name={species.name}
                       disabled={editLocked}
-                      onClick={() => handleSpeciesSelect(species.name)}
-                    >
-                      <SpeciesSprite species={species.name} class="picker-sprite" />
-                      <span class="picker-option-label">{species.name}</span>
-                    </button>
+                      onSelect={handleSpeciesSelect}
+                    />
                   ))}
                 </div>
                 {speciesResults.length === 0 && !ineligibleSpecies && (
@@ -876,15 +871,14 @@ export function TeamEditor({
                 </p>
                 <div class="item-picker" role="group" aria-label="Item results">
                   {itemResults.map((item) => (
-                    <button
+                    <ItemPickerCard
                       key={item.id}
-                      type="button"
-                      class="picker-option"
+                      name={item.name}
                       disabled={editLocked}
-                      onClick={() => updateSelectedSet((set) => ({ ...set, item: item.name }))}
-                    >
-                      {item.name}
-                    </button>
+                      onSelect={(itemName) =>
+                        updateSelectedSet((set) => ({ ...set, item: itemName }))
+                      }
+                    />
                   ))}
                 </div>
               </div>
@@ -926,16 +920,12 @@ export function TeamEditor({
                 />
                 <div class="move-picker" role="group" aria-label="Legal move results">
                   {filteredMoves.map((move) => (
-                    <button
+                    <MovePickerCard
                       key={move}
-                      type="button"
-                      class="picker-option move-option"
-                      data-type={moveTypeFor(move)}
+                      name={move}
                       disabled={editLocked}
-                      onClick={() => handleMoveAdd(move)}
-                    >
-                      {move}
-                    </button>
+                      onSelect={handleMoveAdd}
+                    />
                   ))}
                 </div>
               </div>

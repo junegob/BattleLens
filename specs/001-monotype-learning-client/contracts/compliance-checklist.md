@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 348 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 117 tests,
+`pnpm format:check`, `pnpm test` 52 files / 349 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 118 tests,
 `pnpm test:compliance` 8 files / 39 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -25,7 +25,10 @@ HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. The team builder uses
 the same game-style language: a party roster with sprite slots, type-framed party cards, a
 summary-style Pokémon configuration window with portrait, type chips and level/ability/nature,
-type-coloured move slots, and game-menu-style species/item/move lists; team cards on the Teams
+type-coloured move slots, and info-rich game-menu-style species/item/move lists where every result
+card always shows its stats and reference text inline (species: types, base stats, BST and
+abilities; moves: type, category, power, accuracy, PP, priority and dex description; items:
+effect description and fling power); team cards on the Teams
 screen show sprite tiles for each team member. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
