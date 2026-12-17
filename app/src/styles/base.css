@@ -10771,3 +10771,34 @@ input.set-nickname-input:focus-visible {
 .nav-tree-root-row .nav-tree-link {
   padding-left: 0.35rem;
 }
+
+/* Anchor the Lobby action bar to the bottom of the window */
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.lobby-screen {
+  flex: 1;
+}
+
+.lobby-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.lobby-main {
+  flex: 1;
+}
+
+.lobby-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: auto;
+  padding: 0.6rem 0 0.2rem;
+  background: linear-gradient(to top, var(--bg) 75%, transparent);
+}

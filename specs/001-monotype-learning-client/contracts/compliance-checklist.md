@@ -157,8 +157,8 @@ validation uses the team's format, the Lobby lets the player pick any supported 
 advertises (random formats queue without a team and unsupported formats stay unavailable). Each
 saved-team entry in the Lobby includes an edit pencil shortcut that opens that team in the editor
 (disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
-page ends with a bottom-right Start queue button (or queued status with Cancel queue while
-searching), and battle rooms use their room-id format with the format-generic retrospective
+page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
+status with Cancel queue while searching), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch
 shows Teams (general) with an expandable mode tier containing only modes that have saved teams,
 clicking a mode expands its saved-team list with the team's own name (opening it in the editor),
