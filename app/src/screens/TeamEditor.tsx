@@ -33,6 +33,7 @@ import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuil
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { TypeSelect } from '../components/TypeSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { TeamStudy } from './TeamStudy';
@@ -601,30 +602,18 @@ export function TeamEditor({
                 onChange={handleFormatChange}
               />
               {monotypeFormat && (
-                <>
-                  <label for="team-shared-type" class="sr-only">
-                    Shared type
-                  </label>
-                  <select
-                    id="team-shared-type"
-                    class="team-header-type-select"
-                    aria-label="Shared type"
-                    value={draft.sharedType}
-                    disabled={editLocked}
-                    onChange={(event) => {
-                      if (editLocked) return;
-                      const sharedType = event.currentTarget.value;
-                      setSpeciesQuery('');
-                      publish({ ...draft, sharedType });
-                    }}
-                  >
-                    {MONOTYPE_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </>
+                <TypeSelect
+                  id="team-shared-type"
+                  ariaLabel="Shared type"
+                  value={draft.sharedType}
+                  types={MONOTYPE_TYPES}
+                  disabled={editLocked}
+                  onChange={(sharedType) => {
+                    if (editLocked) return;
+                    setSpeciesQuery('');
+                    publish({ ...draft, sharedType });
+                  }}
+                />
               )}
               {dirty && <span class="badge team-draft-badge">Draft (unsaved edits)</span>}
               {editLocked && <span class="badge badge-muted">Editing locked</span>}

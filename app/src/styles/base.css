@@ -6960,3 +6960,103 @@ input.team-name-input:focus {
   background: transparent;
   box-shadow: none;
 }
+
+/* Colour-coded type select with official type icons */
+
+.type-select {
+  position: relative;
+  display: inline-flex;
+}
+
+.type-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 8.5rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 60%, transparent);
+  border-radius: 0.45rem;
+  background: var(--type-soft, var(--surface-muted));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.type-select-trigger:hover:not(:disabled),
+.type-select-trigger[aria-expanded='true'] {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface));
+}
+
+.type-select-trigger:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.type-select-value {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.type-select-chevron {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: none;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.type-select-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.type-select-menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 85;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(7rem, 1fr));
+  gap: 0.28rem;
+  width: max-content;
+  max-width: min(22rem, 85vw);
+  max-height: 17rem;
+  overflow: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.type-select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 55%, transparent);
+  border-radius: 0.4rem;
+  background: var(--type-soft, var(--surface-muted));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.type-select-option:hover,
+.type-select-option.is-active {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 24%, var(--surface));
+}
+
+.type-select-option.is-selected {
+  outline: 2px solid var(--type-color, var(--accent));
+  outline-offset: 1px;
+}
