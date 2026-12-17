@@ -463,8 +463,9 @@ export function SettingsAbout({
           </li>
           <li>
             Sprites and icons are not included in this app. <code>@pkmn/img</code> resolves their
-            URLs and the WebView loads them on demand from the allowlisted official Showdown image
-            endpoints (<code>play.pokemonshowdown.com</code> and <code>pokemonshowdown.com</code>).
+            URLs and the desktop shell downloads them on demand from the allowlisted official
+            Showdown image endpoints (<code>play.pokemonshowdown.com</code> and{' '}
+            <code>pokemonshowdown.com</code>), then caches them locally in the app data folder.
             Pokémon artwork remains the property of its respective rights holders.
           </li>
           <li>

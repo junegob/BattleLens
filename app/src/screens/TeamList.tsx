@@ -2,15 +2,10 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
-import { getSpeciesSprite } from '../components/SpeciesSprite';
+import { SpeciesSprite } from '../components/SpeciesSprite';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
-
-function spriteForSpecies(species: string) {
-  // The Teams library always shows front sprites.
-  return getSpeciesSprite(species);
-}
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -169,7 +164,6 @@ export function TeamList({
                     </p>
                     <ul class="team-roster-preview" aria-label={`${team.name} Pokémon`}>
                       {team.sets.map((set, index) => {
-                        const sprite = spriteForSpecies(set.species);
                         const types = typesForSpecies(set.species);
                         return (
                           <li
@@ -177,17 +171,7 @@ export function TeamList({
                             key={`${team.id}-${index}-${set.species}`}
                             data-type={types[0] ?? team.sharedType}
                           >
-                            {sprite && (
-                              <img
-                                class="roster-sprite"
-                                src={sprite.url}
-                                width={sprite.w}
-                                height={sprite.h}
-                                alt=""
-                                aria-hidden="true"
-                                loading="lazy"
-                              />
-                            )}
+                            <SpeciesSprite species={set.species} class="roster-sprite" />
                             <span class="roster-chip-name">{set.species}</span>
                           </li>
                         );

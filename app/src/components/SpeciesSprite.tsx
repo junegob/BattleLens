@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'preact/hooks';
 import { Sprites } from '@pkmn/img';
+
+import { fetchCachedSprite } from '../net/ipc';
 
 export interface SpeciesSpriteInfo {
   url: string;
@@ -7,10 +10,10 @@ export interface SpeciesSpriteInfo {
 }
 
 /**
- * Resolve a Pokémon sprite URL using the pinned @pkmn/img package. The image itself is never
- * bundled or cached in the app: it is loaded on demand by the WebView from the allowlisted
- * official Showdown image host. Front sprites are the default everywhere; back sprites are only
- * requested explicitly for the player's own active Pokémon on the battle field.
+ * Resolve a Pokémon sprite URL using the pinned @pkmn/img package. Front sprites are the default
+ * everywhere; back sprites are only requested explicitly for the player's own active Pokémon on
+ * the battle field. The desktop shell downloads each image on demand and caches it locally under
+ * app-data so later launches reuse the cached copy.
  */
 export function getSpeciesSprite(
   species: string,
@@ -26,6 +29,88 @@ export function getSpeciesSprite(
   }
 }
 
+function isTauriRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  const scope = window as unknown as { __TAURI_INTERNALS__?: unknown; __TAURI__?: unknown };
+  return Boolean(scope.__TAURI_INTERNALS__ || scope.__TAURI__);
+}
+
+const objectUrlCache = new Map<string, string>();
+const pendingLoads = new Map<string, Promise<string>>();
+
+function decodeBase64(data: string): ArrayBuffer {
+  const binary = atob(data);
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return buffer;
+}
+
+async function loadCachedSpriteUrl(url: string): Promise<string> {
+  const cached = objectUrlCache.get(url);
+  if (cached) return cached;
+  const pending = pendingLoads.get(url);
+  if (pending) return pending;
+  const promise = fetchCachedSprite(url)
+    .then((payload) => {
+      const blob = new Blob([decodeBase64(payload.data)], {
+        type: payload.mime || 'application/octet-stream',
+      });
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrlCache.set(url, objectUrl);
+      return objectUrl;
+    })
+    .finally(() => {
+      pendingLoads.delete(url);
+    });
+  pendingLoads.set(url, promise);
+  return promise;
+}
+
+/**
+ * Resolve an image URL to a local object URL backed by the app-data sprite cache when running in
+ * the Tauri shell. Outside Tauri (tests/browser preview) the original remote URL is used directly.
+ * If the cache IPC fails, it falls back to the allowlisted remote URL.
+ */
+export function useSpriteSrc(url: string | null | undefined): string | null {
+  const [src, setSrc] = useState<string | null>(() => {
+    if (!url) return null;
+    return objectUrlCache.get(url) ?? (isTauriRuntime() ? null : url);
+  });
+
+  useEffect(() => {
+    if (!url) {
+      setSrc(null);
+      return;
+    }
+    const cached = objectUrlCache.get(url);
+    if (cached) {
+      setSrc(cached);
+      return;
+    }
+    if (!isTauriRuntime()) {
+      setSrc(url);
+      return;
+    }
+    let cancelled = false;
+    setSrc(null);
+    void loadCachedSpriteUrl(url)
+      .then((objectUrl) => {
+        if (!cancelled) setSrc(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setSrc(url);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  return src;
+}
+
 export interface SpeciesSpriteProps {
   species: string;
   class?: string;
@@ -36,11 +121,16 @@ export interface SpeciesSpriteProps {
 /** Decorative sprite image with empty alt text; the species name is always rendered as text nearby. */
 export function SpeciesSprite({ species, class: className, back = false }: SpeciesSpriteProps) {
   const sprite = getSpeciesSprite(species, { back });
+  const src = useSpriteSrc(sprite?.url);
   if (!sprite) return null;
+  const classes = className ? `species-sprite ${className}` : 'species-sprite';
+  if (!src) {
+    return <span class={`${classes} species-sprite-placeholder`} aria-hidden="true" />;
+  }
   return (
     <img
-      class={className ? `species-sprite ${className}` : 'species-sprite'}
-      src={sprite.url}
+      class={classes}
+      src={src}
       width={sprite.w}
       height={sprite.h}
       alt=""

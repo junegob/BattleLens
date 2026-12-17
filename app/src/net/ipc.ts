@@ -136,6 +136,17 @@ export function storageAppDataDir(): Promise<string> {
   return invoke<string>('storage_app_data_dir');
 }
 
+// Local sprite cache (validated + downloaded by the Rust shell, stored under app-data)
+export interface SpritePayload {
+  mime: string;
+  data: string;
+  cached: boolean;
+}
+
+export function fetchCachedSprite(url: string): Promise<SpritePayload> {
+  return invoke<SpritePayload>('sprite_cache_fetch', { url });
+}
+
 // External links (allowlisted in Rust)
 export function openExternal(url: string): Promise<void> {
   return invoke<void>('open_external', { url });

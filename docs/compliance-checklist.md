@@ -8,10 +8,10 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 350 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 119 tests,
-`pnpm test:compliance` 8 files / 39 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
-warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
+`pnpm format:check`, `pnpm test` 52 files / 352 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 120 tests,
+`pnpm test:compliance` 8 files / 40 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
+warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
 **UI review (2026-12-17):** the application uses a plain desktop layout: grouped sidebar
@@ -32,8 +32,9 @@ effect description and fling power); team cards on the Teams
 screen show sprite tiles for each team member. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
-`@pkmn/img` and loaded on demand from the allowlisted Showdown image host (no sprite files are
-bundled or redistributed). Back sprites are used only for your own active Pokémon on the battle
+`@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
+app-data `sprite-cache` folder for reuse (no sprite files are bundled or redistributed). Back
+sprites are used only for your own active Pokémon on the battle
 field; opponents and every other screen (team builder, teams list, lobby, team study, reference
 cards, team preview and switch cards) use front sprites. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
@@ -306,14 +307,20 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   **Evidence:** `tests/compliance/host-allowlist.test.ts` parses `desktop/tauri.conf.json` CSP:
   `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `frame-src 'self'`,
   `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, and `connect-src ipc:
-http://ipc.localhost`; `img-src` remote hosts are exactly `https://play.pokemonshowdown.com` and
+http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs for locally cached
+  sprite blobs) plus remote hosts exactly `https://play.pokemonshowdown.com` and
   `https://pokemonshowdown.com` (stricter than allowing any login-page frame; no remote frames are
   loaded); no direct network APIs in app/coach/teambuilder source;
   `tests/teambuilder/vendor.test.ts` confirms vendored/shim modules use no CDN/remote script and
   only the allowlisted image URL; offline `client-connection.js` stub rejects network calls.
   Sprite/icon images are not stored in the repository or bundled in the app: `@pkmn/img` only
-  computes allowlisted URLs and the WebView fetches the PNGs on demand; README and Settings & About
-  state this and keep the artwork-rights/unofficial disclaimer visible.
+  computes allowlisted URLs, `desktop/src/commands/sprites.rs` validates that URLs use HTTPS,
+  host `play.pokemonshowdown.com`, path `/sprites/`, and `.png`/`.gif` only (no redirects, 5 MB cap)
+  before downloading once into `<app-data>/sprite-cache` for local reuse; the WebView loads cached
+  bytes as local blob URLs and falls back to the allowlisted remote URL if caching is unavailable.
+  `tests/app/ui-shell.test.tsx`, `tests/app/ipc.test.ts`, `tests/compliance/host-allowlist.test.ts`,
+  and Rust unit tests cover the cache/allowlist path; README and Settings & About state the
+  artwork-rights/unofficial disclaimer.
 
 ## F. Testing & gates
 

@@ -28,7 +28,7 @@ import {
 } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
-import { getSpeciesSprite } from '../components/SpeciesSprite';
+import { SpeciesSprite } from '../components/SpeciesSprite';
 import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 
 export interface TeamEditorProps {
@@ -47,11 +47,6 @@ export interface TeamEditorProps {
 }
 
 const NATURE_NAMES = getNatureNames();
-
-function spriteForSpecies(species: string) {
-  // Team builder and configuration screens always show front sprites.
-  return getSpeciesSprite(species);
-}
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -558,7 +553,6 @@ export function TeamEditor({
               const eligible =
                 !set.species || isSpeciesEligibleForType(set.species, draft.sharedType);
               const types = typesForSpecies(set.species);
-              const sprite = spriteForSpecies(set.species);
               return (
                 <button
                   key={`${index}-${set.species}`}
@@ -577,14 +571,8 @@ export function TeamEditor({
                     {index + 1}
                   </span>
                   <span class="set-tab-sprite" aria-hidden="true">
-                    {sprite ? (
-                      <img
-                        src={sprite.url}
-                        width={sprite.w}
-                        height={sprite.h}
-                        alt=""
-                        loading="lazy"
-                      />
+                    {set.species ? (
+                      <SpeciesSprite species={set.species} />
                     ) : (
                       <span class="set-tab-sprite-fallback">?</span>
                     )}
@@ -658,20 +646,12 @@ export function TeamEditor({
             <>
               {(() => {
                 const types = typesForSpecies(selectedSet.species);
-                const sprite = spriteForSpecies(selectedSet.species);
                 const primaryType = types[0] ?? draft.sharedType;
                 return (
                   <div class="set-editor-title" data-type={primaryType}>
                     <div class="set-editor-portrait" aria-hidden="true">
-                      {sprite ? (
-                        <img
-                          class="set-editor-sprite"
-                          src={sprite.url}
-                          width={sprite.w}
-                          height={sprite.h}
-                          alt=""
-                          loading="lazy"
-                        />
+                      {selectedSet.species ? (
+                        <SpeciesSprite species={selectedSet.species} class="set-editor-sprite" />
                       ) : (
                         <span class="set-editor-sprite-fallback">?</span>
                       )}

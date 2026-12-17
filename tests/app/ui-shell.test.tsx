@@ -14,6 +14,7 @@ vi.mock('../../app/node_modules/@tauri-apps/api/event.js', () => ({
 }));
 
 import { AccountMenu } from '../../app/src/components/AccountMenu';
+import { SpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { Lobby } from '../../app/src/screens/Lobby';
 import type { AccountSession } from '../../app/src/state/session';
 
@@ -109,6 +110,37 @@ describe('application shell and workflow affordances', () => {
     await flush();
     expect(onSignOut).toHaveBeenCalledTimes(1);
     expect(container.querySelector('[role="menuitem"]')).toBeNull();
+  });
+
+  it('loads sprites through the local desktop sprite cache and renders them from blob URLs', async () => {
+    const tauriWindow = window as unknown as { __TAURI_INTERNALS__?: unknown };
+    const previous = tauriWindow.__TAURI_INTERNALS__;
+    tauriWindow.__TAURI_INTERNALS__ = {};
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:sprite-cache-test');
+    URL.revokeObjectURL = vi.fn();
+    invokeMock.mockResolvedValue({ mime: 'image/png', data: 'eA==', cached: true });
+    try {
+      await act(async () => {
+        render(h(SpeciesSprite, { species: 'Pikachu', class: 'test-sprite' }), container);
+      });
+      await flush();
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(invokeMock).toHaveBeenCalledWith('sprite_cache_fetch', {
+        url: expect.stringContaining('https://play.pokemonshowdown.com/sprites/'),
+      });
+      const image = container.querySelector('img.test-sprite') as HTMLImageElement;
+      expect(image).not.toBeNull();
+      expect(image.getAttribute('src')).toBe('blob:sprite-cache-test');
+    } finally {
+      if (previous === undefined) delete tauriWindow.__TAURI_INTERNALS__;
+      else tauriWindow.__TAURI_INTERNALS__ = previous;
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
   });
 
   it('shows an explicit match-readiness checklist that explains the queue gate', async () => {

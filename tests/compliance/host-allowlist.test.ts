@@ -108,7 +108,9 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     expect(directives.get('form-action')).toBe("'none'");
     expect(directives.get('connect-src')).toBe('ipc: http://ipc.localhost');
     const imgSources = (directives.get('img-src') ?? '').split(/\s+/u);
-    const remoteHosts = imgSources.filter((value) => value !== "'self'");
+    const localImageSources = imgSources.filter((value) => value === "'self'" || value === 'blob:');
+    const remoteHosts = imgSources.filter((value) => value !== "'self'" && value !== 'blob:');
+    expect(localImageSources).toEqual(["'self'", 'blob:']);
     expect(remoteHosts).toEqual([
       'https://play.pokemonshowdown.com',
       'https://pokemonshowdown.com',
@@ -120,6 +122,16 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     ]) {
       expect(source).not.toMatch(/https?:\/\//);
     }
+  });
+
+  it('validates sprite cache URLs against the official Showdown image host before downloading', () => {
+    const sprites = stripRustTestModules(readText(resolve('desktop/src/commands/sprites.rs')));
+    expect(sprites).toContain('const SPRITE_HOST: &str = "play.pokemonshowdown.com"');
+    expect(sprites).toContain('const SPRITE_PATH_PREFIX: &str = "/sprites/"');
+    expect(sprites).toContain('parsed.scheme() != "https"');
+    expect(sprites).toContain('redirect(reqwest::redirect::Policy::none())');
+    expect(sprites).toContain('MAX_SPRITE_BYTES');
+    expect(sprites).toContain('sprite-cache');
   });
 
   it('confines Tauri capabilities to the documented window/event permissions only', () => {

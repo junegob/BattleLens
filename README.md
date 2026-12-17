@@ -18,7 +18,8 @@ actions.
 - **Shared game data**: pinned `@pkmn/dex`, `@pkmn/sim`, `@pkmn/protocol`, and `@pkmn/client`
   (all MIT), accessed only through `coach/src/dex/`; `@pkmn/img` (MIT) is used only to compute
   sprite/icon URLs. No Pokémon sprite images are stored in this repository or bundled in the app:
-  they are loaded on demand from the allowlisted official Showdown image hosts.
+  they are loaded on demand from the allowlisted official Showdown image hosts and cached locally
+  on each user's machine under the app-data `sprite-cache` folder.
 - **Team builder**: unmodified upstream Showdown team-editor modules vendored from
   [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
   (AGPL-3.0) with additive shared-dex shims and Monotype support.
@@ -105,9 +106,12 @@ their upstream licence notices remain intact in their installed packages.
 ## Sprites and third-party artwork
 
 ShowdownEnhanced does not bundle or redistribute Pokémon sprite images. The MIT-licensed
-`@pkmn/img` package is used only to resolve image URLs from species/type metadata; the WebView then
-loads those images on demand from Pokémon Showdown's public image host
-(`play.pokemonshowdown.com`, allowlisted in the desktop CSP). Pokémon names, characters, and
+`@pkmn/img` package is used only to resolve image URLs from species/type metadata; the desktop
+shell validates each URL against Pokémon Showdown's public image host
+(`https://play.pokemonshowdown.com/sprites/...`, allowlisted in the desktop CSP), loads the image on
+demand, and caches it locally in the app-data `sprite-cache` folder for faster and offline reuse.
+Those cached copies stay on the user's machine and are not part of the distributed app. Pokémon
+names, characters, and
 artwork remain the property of their respective rights holders. Pokémon Showdown's sprite files
 include official game-derived and community-made artwork and are not relicensed by this project's
 AGPL licence or by `@pkmn/img`'s MIT licence. Do not copy, mirror, or package sprite images in a

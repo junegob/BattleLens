@@ -2,7 +2,7 @@
 
 mod commands;
 
-use commands::{credentials, links, login, storage, ws};
+use commands::{credentials, links, login, sprites, storage, ws};
 
 fn main() {
     tauri::Builder::default()
@@ -13,6 +13,7 @@ fn main() {
             storage::storage_list,
             storage::storage_delete,
             storage::storage_app_data_dir,
+            sprites::sprite_cache_fetch,
             ws::ws_connect,
             ws::ws_send,
             ws::ws_disconnect,

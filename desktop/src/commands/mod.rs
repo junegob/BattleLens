@@ -2,5 +2,6 @@
 pub mod credentials;
 pub mod links;
 pub mod login;
+pub mod sprites;
 pub mod storage;
 pub mod ws;

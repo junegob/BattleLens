@@ -2,6 +2,7 @@ import { Icons, Sprites } from '@pkmn/img';
 
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import { useSpriteSrc } from './SpeciesSprite';
 
 export interface MonPanelProps {
   side: 'self' | 'opponent';
@@ -47,7 +48,23 @@ function safeSpeciesTypes(species: string): string[] {
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({ side, pokemon }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
-  if (!pokemon) {
+  // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
+  const sprite = pokemon
+    ? Sprites.getPokemon(pokemon.species, {
+        gen: 9,
+        side: side === 'self' ? 'p1' : 'p2',
+      })
+    : null;
+  const icon = pokemon
+    ? Icons.getPokemon(pokemon.species, {
+        side: side === 'self' ? 'p1' : 'p2',
+        fainted: pokemon.fainted,
+      })
+    : null;
+  const spriteSrc = useSpriteSrc(sprite?.url ?? null);
+  const iconSrc = useSpriteSrc(icon?.url ?? null);
+
+  if (!pokemon || !sprite || !icon) {
     return (
       <section class={`mon-panel mon-panel-${side} state-panel`} aria-label={heading}>
         <h4>{heading}</h4>
@@ -60,16 +77,6 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
     .filter((stat) => stat !== 'hp')
     .map((stat) => ({ stat, value: pokemon.boosts[stat] ?? 0 }))
     .filter((entry) => entry.value !== 0);
-
-  // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
-  const sprite = Sprites.getPokemon(pokemon.species, {
-    gen: 9,
-    side: side === 'self' ? 'p1' : 'p2',
-  });
-  const icon = Icons.getPokemon(pokemon.species, {
-    side: side === 'self' ? 'p1' : 'p2',
-    fainted: pokemon.fainted,
-  });
   const tone = hpTone(pokemon.hpPercent);
   const types = safeSpeciesTypes(pokemon.species);
   const primaryType = types[0] ?? 'Normal';
@@ -162,19 +169,27 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
       </div>
 
       <div class="mon-sprite-wrap" data-type={primaryType}>
-        <img
-          class="mon-sprite"
-          src={sprite.url}
-          width={sprite.w}
-          height={sprite.h}
-          alt={`${pokemon.species} sprite`}
-        />
+        {spriteSrc ? (
+          <img
+            class="mon-sprite"
+            src={spriteSrc}
+            width={sprite.w}
+            height={sprite.h}
+            alt={`${pokemon.species} sprite`}
+          />
+        ) : (
+          <span
+            class="mon-sprite mon-sprite-placeholder"
+            style={{ width: `${sprite.w}px`, height: `${sprite.h}px` }}
+            aria-hidden="true"
+          />
+        )}
         <span
           class="mon-icon"
           role="img"
           aria-label={`${pokemon.species} icon`}
           style={{
-            backgroundImage: `url(${icon.url})`,
+            backgroundImage: iconSrc ? `url(${iconSrc})` : undefined,
             backgroundPosition: `-${icon.left}px -${icon.top}px`,
             width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
             height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,

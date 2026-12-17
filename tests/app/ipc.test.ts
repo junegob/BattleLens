@@ -15,6 +15,7 @@ import {
   credentialsDelete,
   credentialsLoad,
   credentialsStore,
+  fetchCachedSprite,
   login,
   openExternal,
   storageAppDataDir,
@@ -112,6 +113,15 @@ describe('typed frontend IPC wrappers', () => {
     expect(invokeMock).toHaveBeenLastCalledWith('open_external', {
       url: 'https://pokemonshowdown.com/rules',
     });
+
+    const spriteUrl = 'https://play.pokemonshowdown.com/sprites/dex/pikachu.png';
+    invokeMock.mockResolvedValueOnce({ mime: 'image/png', data: 'AA==', cached: true });
+    await expect(fetchCachedSprite(spriteUrl)).resolves.toEqual({
+      mime: 'image/png',
+      data: 'AA==',
+      cached: true,
+    });
+    expect(invokeMock).toHaveBeenLastCalledWith('sprite_cache_fetch', { url: spriteUrl });
   });
 
   it('subscribes to the four ws bridge events', async () => {
