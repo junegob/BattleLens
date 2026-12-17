@@ -459,14 +459,16 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(teraTrigger.getAttribute('data-value')).toBe('');
     expect(teraTrigger.textContent).toContain('None');
 
-    expect(
-      card
-        .querySelector('select[aria-label="Ability"]')
-        ?.closest('.id-control')
-        ?.querySelector('.id-control-icon'),
-    ).not.toBeNull();
+    const abilityTrigger = card.querySelector('button[aria-label="Ability"]') as HTMLButtonElement;
+    expect(abilityTrigger).not.toBeNull();
+    expect(abilityTrigger.getAttribute('role')).toBe('combobox');
+    expect(abilityTrigger.textContent).toContain('Torrent');
+    expect(abilityTrigger.closest('.id-control')?.querySelector('.id-control-icon')).not.toBeNull();
     expect(card.querySelector('.id-shiny-toggle .id-shiny-icon')).not.toBeNull();
-    const nature = container.querySelector('select[aria-label="Nature"]') as HTMLSelectElement;
+    const nature = container.querySelector('button[aria-label="Nature"]') as HTMLButtonElement;
+    expect(nature).not.toBeNull();
+    expect(nature.getAttribute('role')).toBe('combobox');
+    expect(nature.textContent).toContain('Serious');
     expect(nature.closest('.id-control')?.querySelector('.id-control-icon')).not.toBeNull();
   });
 
@@ -630,27 +632,30 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     );
   });
 
-  it('shows a hover/focus description tooltip for the selected ability', async () => {
+  it('shows the same ability description tooltip on hover/focus and inside the ability dropdown', async () => {
     const pelipper = {
       ...createSetForSpecies('Pelipper', 'Water'),
       ability: 'Keen Eye',
     };
     await mount(h(TeamEditor, { team: makeTeam({ sets: [pelipper] }) }));
     const control = container.querySelector('.id-control-ability') as HTMLElement;
-    const select = control.querySelector('select[aria-label="Ability"]') as HTMLSelectElement;
+    const trigger = control.querySelector('button[aria-label="Ability"]') as HTMLButtonElement;
     const keenEye = getAbility('Keen Eye');
-    expect(select.value).toBe('Keen Eye');
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('role')).toBe('combobox');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.textContent).toContain('Keen Eye');
     expect(control.getAttribute('title')).toBeNull();
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
 
     await act(async () => {
-      select.focus();
+      trigger.focus();
     });
     await flush();
     const tooltip = container.querySelector('[role="tooltip"]') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.closest('.id-control-ability')).toBe(control);
-    expect(select.getAttribute('aria-describedby')).toBe(tooltip.id);
+    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
     expect(tooltip.textContent).toContain('Keen Eye');
     expect(tooltip.textContent).toContain(keenEye.shortDesc || keenEye.desc);
 
@@ -659,7 +664,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     });
     await flush();
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
-    expect(select.getAttribute('aria-describedby')).toBeNull();
+    expect(trigger.getAttribute('aria-describedby')).toBeNull();
 
     await act(async () => {
       control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
@@ -674,18 +679,52 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await flush();
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
 
-    await act(async () => setSelect(select, 'Drizzle'));
-    await flush();
-    expect(select.value).toBe('Drizzle');
+    await click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const menu = container.querySelector('.ability-select-menu') as HTMLElement;
+    expect(menu).not.toBeNull();
+    expect(menu.getAttribute('role')).toBe('group');
+    const options = [...menu.querySelectorAll('.ability-select-option')];
+    expect(
+      options.map((option) => option.querySelector('.ability-select-option-name')?.textContent),
+    ).toEqual(['Keen Eye', 'Drizzle', 'Rain Dish']);
+    expect(menu.querySelector('.is-selected .ability-select-option-name')?.textContent).toBe(
+      'Keen Eye',
+    );
+    expect(menu.querySelector('.ability-detail-card')).toBeNull();
+    expect(options[0]?.querySelector('.ability-select-option-desc')?.textContent).toContain(
+      keenEye.shortDesc || keenEye.desc,
+    );
+
     const drizzle = getAbility('Drizzle');
-    expect(control.getAttribute('title')).toBeNull();
+    const drizzleOption = options.find(
+      (option) => option.querySelector('.ability-select-option-name')?.textContent === 'Drizzle',
+    ) as HTMLElement;
+    expect(drizzleOption.querySelector('.ability-select-option-desc')?.textContent).toContain(
+      drizzle.shortDesc || drizzle.desc,
+    );
+    await act(async () => {
+      drizzleOption.focus();
+    });
+    await flush();
+    expect(drizzleOption.classList.contains('is-active')).toBe(true);
+    expect(menu.querySelector('.ability-detail-card')).toBeNull();
+    await click(drizzleOption);
+    expect(container.querySelector('.ability-select-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.textContent).toContain('Drizzle');
+
     await act(async () => {
       control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const updated = container.querySelector('[role="tooltip"]') as HTMLElement;
-    expect(updated.textContent).toContain('Drizzle');
-    expect(updated.textContent).toContain(drizzle.shortDesc || drizzle.desc);
+    const hoverTooltip = container.querySelector(
+      '.id-control-ability > [role="tooltip"]',
+    ) as HTMLElement;
+    expect(hoverTooltip).not.toBeNull();
+    expect(hoverTooltip.textContent).toContain('Drizzle');
+    expect(hoverTooltip.textContent).toContain(drizzle.shortDesc || drizzle.desc);
+    expect(control.getAttribute('title')).toBeNull();
   });
 
   it('shows category, stats, and effect inline in each selected move box', async () => {
@@ -955,12 +994,18 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('.add-pokemon-popup')).toBeNull();
 
     // Legal abilities only.
-    const abilitySelect = container.querySelector(
-      'select[aria-label="Ability"]',
-    ) as HTMLSelectElement;
-    const abilityOptions = [...abilitySelect.options].map((option) => option.value);
+    const abilityTrigger = container.querySelector(
+      'button[aria-label="Ability"]',
+    ) as HTMLButtonElement;
+    await click(abilityTrigger);
+    const abilityOptions = [...container.querySelectorAll('.ability-select-option-name')].map(
+      (option) => option.textContent,
+    );
     expect(abilityOptions).toContain('Torrent');
     expect(abilityOptions).not.toContain('Static');
+    expect(container.querySelector('.ability-select-menu')).not.toBeNull();
+    await click(container.querySelector('.ability-select-option.is-selected') as HTMLButtonElement);
+    expect(container.querySelector('.ability-select-menu')).toBeNull();
 
     // Legal moves only, loaded from shared dex.
     await click(buttonByLabel(/^add move$/i));
@@ -1013,7 +1058,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(panel.querySelectorAll('.stat-result .stat-bar-fill')).toHaveLength(6);
     expect(panel.querySelector('[data-stat="atk"] .stat-base-value')?.textContent).toBe('48');
     expect(
-      panel.querySelector('select[aria-label="Nature"]')?.closest('details.pokemon-stats-panel'),
+      panel.querySelector('button[aria-label="Nature"]')?.closest('details.pokemon-stats-panel'),
     ).toBe(panel);
 
     const evAtk = container.querySelector('input[aria-label="EV Atk"]') as HTMLInputElement;
@@ -1042,13 +1087,40 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await act(async () => setInput(ivAtk, '40'));
     expect(ivAtk.value).toBe('31');
 
-    const nature = container.querySelector('select[aria-label="Nature"]') as HTMLSelectElement;
-    expect(nature.options).toHaveLength(25);
+    const natureTrigger = container.querySelector(
+      'button[aria-label="Nature"]',
+    ) as HTMLButtonElement;
+    expect(natureTrigger).not.toBeNull();
+    expect(natureTrigger.getAttribute('role')).toBe('combobox');
+    expect(natureTrigger.getAttribute('aria-expanded')).toBe('false');
     const atkBefore = Number(
       panel.querySelector('[data-stat="atk"] .stat-result strong')?.textContent,
     );
-    await act(async () => setSelect(nature, 'Adamant'));
-    await flush();
+    await click(natureTrigger);
+    expect(natureTrigger.getAttribute('aria-expanded')).toBe('true');
+    const natureMenu = container.querySelector('.nature-select-menu') as HTMLElement;
+    expect(natureMenu).not.toBeNull();
+    expect(natureMenu.getAttribute('role')).toBe('group');
+    const natureOptions = [...natureMenu.querySelectorAll('.nature-select-option')];
+    expect(natureOptions).toHaveLength(25);
+    const adamantOption = natureOptions.find(
+      (option) => option.querySelector('.nature-select-option-name')?.textContent === 'Adamant',
+    ) as HTMLButtonElement;
+    expect(adamantOption).toBeTruthy();
+    expect(adamantOption.querySelector('.nature-select-option-desc')?.textContent).toContain(
+      'Raises Attack by 10% and lowers Sp. Atk by 10%.',
+    );
+    const seriousOption = natureOptions.find(
+      (option) => option.querySelector('.nature-select-option-name')?.textContent === 'Serious',
+    );
+    expect(seriousOption?.querySelector('.nature-select-option-desc')?.textContent).toContain(
+      'Neutral: no stats are raised or lowered.',
+    );
+    expect(natureMenu.querySelector('.nature-detail-card')).toBeNull();
+    await click(adamantOption);
+    expect(container.querySelector('.nature-select-menu')).toBeNull();
+    const nature = container.querySelector('button[aria-label="Nature"]') as HTMLButtonElement;
+    expect(nature.textContent).toContain('Adamant');
     const atkRow = panel.querySelector('[data-stat="atk"]') as HTMLElement;
     const spaRow = panel.querySelector('[data-stat="spa"]') as HTMLElement;
     const defRow = panel.querySelector('[data-stat="def"]') as HTMLElement;

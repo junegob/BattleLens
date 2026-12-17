@@ -66,10 +66,11 @@ select with icon, and a star-icon Shiny toggle, all with custom chevrons; the co
 Nature panel below has a down-arrow glyph in its header (no nature/EV summary text) and holds a
 leaf-icon nature control, base stats with bars, IV inputs, EV sliders with numeric boxes and result
 stats with bars. Stats raised or lowered by the selected nature are highlighted with +/- marks,
-success/danger colours and result numbers; hovering or keyboard-focusing the nature control shows a
-tooltip describing its +10%/-10% or neutral effect. Hovering or keyboard-focusing the ability
-control shows a tooltip with the ability name and its dex description; Escape, blur or pointer
-leave closes it. Gender, Tera Type and ability controls carry no redundant native title hover text.
+success/danger colours and result numbers. Nature and ability are custom dropdowns whose
+thicker option lines show the full +10%/-10% nature effect or ability description inline inside one
+menu box; when closed, hovering or keyboard-focusing either control shows the same information in
+a tooltip card. Escape or clicking outside closes them, and Gender, Tera Type and ability controls
+carry no redundant native title hover text.
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
 roster grid alongside the tiles.
