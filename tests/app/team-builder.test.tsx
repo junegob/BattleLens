@@ -555,6 +555,89 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).not.toHaveBeenCalled();
   });
 
+  it('reorders Pokémon by keyboard and drag-and-drop while keeping the selected Pokémon', async () => {
+    const draftChanges = vi.fn();
+    const team = makeTeam({
+      sets: [
+        createSetForSpecies('Squirtle', 'Water'),
+        createSetForSpecies('Pelipper', 'Water'),
+        createSetForSpecies('Toxapex', 'Water'),
+      ],
+    });
+    await mount(h(TeamEditor, { team, onDraftChange: draftChanges }));
+    const names = () =>
+      [...container.querySelectorAll('.set-tab-name')].map((node) => node.textContent);
+    expect(names()).toEqual(['Squirtle', 'Pelipper', 'Toxapex']);
+    const firstTab = container.querySelector('.set-tab') as HTMLButtonElement;
+    await act(async () => {
+      firstTab.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }),
+      );
+    });
+    await flush();
+    expect(names()).toEqual(['Pelipper', 'Squirtle', 'Toxapex']);
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets.map((set) => set.species)).toEqual([
+      'Pelipper',
+      'Squirtle',
+      'Toxapex',
+    ]);
+    expect(container.querySelector('.set-tab.is-selected .set-tab-name')?.textContent).toBe(
+      'Squirtle',
+    );
+
+    const transfer = {
+      data: new Map<string, string>(),
+      setData(type: string, value: string) {
+        this.data.set(type, value);
+      },
+      getData(type: string) {
+        return this.data.get(type) ?? '';
+      },
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const wraps = [...container.querySelectorAll('.set-tab-wrap')] as HTMLElement[];
+    await act(async () => {
+      const event = new Event('dragstart', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: transfer });
+      wraps[2]!.dispatchEvent(event);
+    });
+    await flush();
+    expect(container.querySelector('.set-tab-wrap.is-dragging')).not.toBeNull();
+    await act(async () => {
+      const event = new Event('dragover', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: transfer });
+      wraps[0]!.dispatchEvent(event);
+    });
+    await flush();
+    expect(container.querySelector('.set-tab-wrap.is-drag-over')).not.toBeNull();
+    await act(async () => {
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: transfer });
+      wraps[0]!.dispatchEvent(event);
+    });
+    await flush();
+    expect(names()).toEqual(['Toxapex', 'Pelipper', 'Squirtle']);
+    expect(container.querySelector('.set-tab.is-selected .set-tab-name')?.textContent).toBe(
+      'Squirtle',
+    );
+    expect(container.querySelector('.set-tab-wrap.is-dragging')).toBeNull();
+
+    render(null, container);
+    const lockedChanges = vi.fn();
+    await mount(h(TeamEditor, { team, editLocked: true, onDraftChange: lockedChanges }));
+    const lockedWrap = container.querySelector('.set-tab-wrap') as HTMLElement;
+    expect(lockedWrap.getAttribute('draggable')).toBe('false');
+    const lockedTab = container.querySelector('.set-tab') as HTMLButtonElement;
+    await act(async () => {
+      lockedTab.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }),
+      );
+    });
+    await flush();
+    expect(lockedChanges).not.toHaveBeenCalled();
+  });
+
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
     const draftChanges = vi.fn();
     await mount(

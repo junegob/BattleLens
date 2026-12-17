@@ -7823,3 +7823,26 @@ select.set-id-select:focus {
   min-height: 3.9rem;
   border-radius: 0.5rem;
 }
+
+/* Drag-and-drop / keyboard reordering for Team roster tiles */
+
+.roster-reorder-hint {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.set-tab-wrap[draggable='true'] .set-tab {
+  cursor: grab;
+}
+
+.set-tab-wrap.is-dragging {
+  opacity: 0.45;
+}
+
+.set-tab-wrap.is-drag-over {
+  border-radius: 0.6rem;
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}

@@ -132,6 +132,8 @@ export function TeamEditor({
   const [moveSearchOpen, setMoveSearchOpen] = useState(false);
   const moveSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [addPokemonOpen, setAddPokemonOpen] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [addSpeciesQuery, setAddSpeciesQuery] = useState('');
   const [addSpeciesFocused, setAddSpeciesFocused] = useState(false);
   const addPokemonInputRef = useRef<HTMLInputElement | null>(null);
@@ -437,6 +439,28 @@ export function TeamEditor({
     const sets = draft.sets.filter((_, candidate) => candidate !== index);
     const nextIndex = Math.max(0, Math.min(index, sets.length - 1));
     setSelectedSetIndex(nextIndex);
+    setFieldError(null);
+    publish({ ...draft, sets });
+  };
+
+  const handleReorderSet = (fromIndex: number, toIndex: number) => {
+    if (editLocked || !draft) return;
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= draft.sets.length ||
+      toIndex >= draft.sets.length
+    ) {
+      return;
+    }
+    const selected = draft.sets[selectedSetIndex];
+    const sets = [...draft.sets];
+    const [moved] = sets.splice(fromIndex, 1);
+    if (!moved) return;
+    sets.splice(toIndex, 0, moved);
+    const nextSelected = selected ? sets.indexOf(selected) : 0;
+    setSelectedSetIndex(nextSelected < 0 ? 0 : nextSelected);
     setFieldError(null);
     publish({ ...draft, sets });
   };
@@ -973,6 +997,7 @@ export function TeamEditor({
             <div class="roster-top">
               <div class="panel-heading">
                 <h4>Team roster</h4>
+                <p class="roster-reorder-hint">Drag to reorder</p>
               </div>
             </div>
 
@@ -986,16 +1011,72 @@ export function TeamEditor({
                 return (
                   <div
                     key={`${index}-${set.species}`}
-                    class="set-tab-wrap"
+                    class={`set-tab-wrap${dragIndex === index ? ' is-dragging' : ''}${
+                      dragOverIndex === index && dragIndex !== index ? ' is-drag-over' : ''
+                    }`}
                     data-type={types[0] ?? (draft.sharedType || 'Normal')}
                     data-type2={types[1] ?? undefined}
+                    draggable={!editLocked}
+                    onDragStart={(event) => {
+                      if (editLocked) {
+                        event.preventDefault();
+                        return;
+                      }
+                      setDragIndex(index);
+                      if (event.dataTransfer) {
+                        event.dataTransfer.setData('text/plain', String(index));
+                        event.dataTransfer.effectAllowed = 'move';
+                      }
+                    }}
+                    onDragOver={(event) => {
+                      if (editLocked || dragIndex === null) return;
+                      event.preventDefault();
+                      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+                      if (dragOverIndex !== index) setDragOverIndex(index);
+                    }}
+                    onDragLeave={(event) => {
+                      const related = event.relatedTarget as Node | null;
+                      if (related && event.currentTarget.contains(related)) return;
+                      if (dragOverIndex === index) setDragOverIndex(null);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const raw = event.dataTransfer?.getData?.('text/plain');
+                      const parsed = raw ? Number(raw) : dragIndex;
+                      const from = Number.isInteger(parsed) ? parsed : dragIndex;
+                      if (from !== null) handleReorderSet(from, index);
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
                   >
                     <button
                       type="button"
                       aria-pressed={index === selectedSetIndex}
+                      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                      title="Drag to reorder, or press Alt+Arrow keys"
                       class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
                       data-type={types[0] ?? (draft.sharedType || 'Normal')}
                       data-type2={types[1] ?? undefined}
+                      onKeyDown={(event) => {
+                        if (!event.altKey || editLocked) return;
+                        if (event.key === 'ArrowLeft') {
+                          event.preventDefault();
+                          handleReorderSet(index, index - 1);
+                        } else if (event.key === 'ArrowRight') {
+                          event.preventDefault();
+                          handleReorderSet(index, index + 1);
+                        } else if (event.key === 'ArrowUp') {
+                          event.preventDefault();
+                          handleReorderSet(index, index - 3);
+                        } else if (event.key === 'ArrowDown') {
+                          event.preventDefault();
+                          handleReorderSet(index, index + 3);
+                        }
+                      }}
                       onClick={() => {
                         setSelectedSetIndex(index);
                         setSpeciesQuery('');
