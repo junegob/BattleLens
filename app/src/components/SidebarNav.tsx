@@ -140,16 +140,7 @@ export function SidebarNav({
     <nav class="app-nav" aria-label="Screens">
       {renderGroup(NAV_GROUPS[0]!)}
       <div class="nav-group nav-tree" role="group" aria-label="Teams">
-        <div class="nav-tree-row">
-          <button
-            type="button"
-            class={`nav-button nav-tree-link${generalTeamsActive ? ' is-active' : ''}`}
-            aria-current={generalTeamsActive ? 'page' : undefined}
-            onClick={() => onNavigate('team-list')}
-          >
-            <Icon name="teams" class="nav-icon" />
-            <span class="nav-label">Teams (general)</span>
-          </button>
+        <div class="nav-tree-row nav-tree-root-row">
           {modeGroups.length > 0 && (
             <button
               type="button"
@@ -161,6 +152,15 @@ export function SidebarNav({
               <Icon name="chevron" class={`nav-chevron${teamsOpen ? ' is-open' : ''}`} />
             </button>
           )}
+          <button
+            type="button"
+            class={`nav-button nav-tree-link${generalTeamsActive ? ' is-active' : ''}`}
+            aria-current={generalTeamsActive ? 'page' : undefined}
+            onClick={() => onNavigate('team-list')}
+          >
+            <Icon name="teams" class="nav-icon" />
+            <span class="nav-label">Teams (general)</span>
+          </button>
         </div>
         {teamsOpen && modeGroups.length > 0 && (
           <ul class="nav-tree-children">

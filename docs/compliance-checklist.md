@@ -162,7 +162,8 @@ searching), and battle rooms use their room-id format with the format-generic re
 coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch
 shows Teams (general) with an expandable mode tier containing only modes that have saved teams,
 clicking a mode expands its saved-team list with the team's own name (opening it in the editor),
-and there is no standalone Team editor item or separate Teams leaf button. All 48 UI state
+and there is no standalone Team editor item or separate Teams leaf button. All sidebar collapsible
+chevrons sit on the left, including the Teams (general) expander. All 48 UI state
 screenshots under `docs/screenshots/` were regenerated from these screens.
 
 ## A. Protocol & identity

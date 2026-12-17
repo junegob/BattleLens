@@ -10761,3 +10761,13 @@ input.set-nickname-input:focus-visible {
     width: 100%;
   }
 }
+
+/* Keep sidebar tree expand chevrons consistently on the left */
+
+.nav-tree-expander {
+  width: 1.45rem;
+}
+
+.nav-tree-root-row .nav-tree-link {
+  padding-left: 0.35rem;
+}
