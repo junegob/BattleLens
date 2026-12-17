@@ -888,6 +888,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(text).toMatch(/battle bond|\+1|Attack/i);
     expect(text).toContain('Intimidate');
     expect(text).toContain('Leftovers');
+    const itemIcon = container.querySelector(
+      '[data-side="opponent"] .mon-item-field .item-icon',
+    ) as HTMLElement;
+    expect(itemIcon).not.toBeNull();
+    expect(itemIcon.style.backgroundImage).toContain('itemicons-sheet.png');
     expect(text).toMatch(/Tera|Electric/i);
     expect(text).toMatch(/turn 1/i);
     expect(text).toMatch(/RainDance|rain/i);

@@ -2,6 +2,7 @@ import { Icons, Sprites } from '@pkmn/img';
 
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
 import { TypeBadge } from './TypeIcon';
 
@@ -154,7 +155,10 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
           </div>
           <div class="mon-detail-row">
             <dt>Item</dt>
-            <dd data-field="item">{pokemon.item ?? 'Not revealed'}</dd>
+            <dd data-field="item" class="mon-item-field">
+              {pokemon.item && <ItemIcon item={pokemon.item} class="mon-item-icon" />}
+              {pokemon.item ?? 'Not revealed'}
+            </dd>
           </div>
           <div class="mon-detail-row">
             <dt>Tera</dt>

@@ -8324,3 +8324,42 @@ input.stat-iv-number:focus {
   min-height: 1.7rem;
   padding: 0.1rem 0.15rem;
 }
+
+/* Cached item icons from the official Showdown item sheet */
+
+.item-icon {
+  display: inline-block;
+  flex: none;
+  background-color: transparent;
+}
+
+.current-item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.current-item-icon {
+  border-radius: 0.25rem;
+}
+
+.picker-card-item-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--surface-inset);
+}
+
+.mon-detail-row dd.mon-item-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mon-item-icon {
+  border-radius: 0.2rem;
+}

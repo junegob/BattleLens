@@ -32,6 +32,7 @@ import { canQueueWithValidation, validationLabel } from '../../../teambuilder/sr
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { Icon } from '../components/Icon';
+import { ItemIcon } from '../components/ItemIcon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { TypeSelect } from '../components/TypeSelect';
 import { AbilityControl } from '../components/AbilityControl';
@@ -1554,7 +1555,12 @@ export function TeamEditor({
                       onInput={(event) => setItemQuery(event.currentTarget.value)}
                     />
                     <p class="current-item">
-                      Current item: {selectedSet.item || 'None'}
+                      <span class="current-item-label">
+                        {selectedSet.item && (
+                          <ItemIcon item={selectedSet.item} class="current-item-icon" />
+                        )}
+                        Current item: {selectedSet.item || 'None'}
+                      </span>
                       {selectedSet.item && (
                         <button
                           type="button"

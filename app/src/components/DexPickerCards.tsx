@@ -1,4 +1,5 @@
 import { getItem, getMove, getSpecies } from '../../../coach/src/dex';
+import { ItemIcon } from './ItemIcon';
 import { SpeciesSprite } from './SpeciesSprite';
 import { TypeBadge } from './TypeIcon';
 
@@ -183,6 +184,9 @@ export function ItemPickerCard({ name, disabled = false, onSelect }: PickerCardP
   return (
     <div class="picker-card item-card">
       <div class="picker-card-head">
+        <span class="picker-card-item-icon" aria-hidden="true">
+          <ItemIcon item={name} class="picker-item-icon" />
+        </span>
         <button
           type="button"
           class="picker-option item-option"

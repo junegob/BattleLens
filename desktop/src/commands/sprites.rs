@@ -197,6 +197,10 @@ mod tests {
             "https://play.pokemonshowdown.com/sprites/ani-back-shiny/gyarados.gif"
         )
         .is_ok());
+        assert!(validate_sprite_url(
+            "https://play.pokemonshowdown.com/sprites/itemicons-sheet.png"
+        )
+        .is_ok());
 
         for bad in [
             "http://play.pokemonshowdown.com/sprites/ani/pikachu.gif",

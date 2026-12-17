@@ -7,6 +7,7 @@ import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs
 
 import { TeamList } from '../../app/src/screens/TeamList';
 import { TeamEditor } from '../../app/src/screens/TeamEditor';
+import { getItemIcon } from '../../app/src/components/ItemIcon';
 import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { matchTypes } from '../../app/src/components/TypeSelect';
 import { MONOTYPE_TYPES } from '../../teambuilder/src/monotype';
@@ -1459,6 +1460,43 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const listSprites = [...container.querySelectorAll('img.roster-sprite')] as HTMLImageElement[];
     expect(listSprites[0]!.src).toContain('ani-shiny');
     expect(listSprites[1]!.src).not.toContain('ani-shiny');
+  });
+
+  it('shows cached item sheet icons for the current item and item search results', async () => {
+    const icon = getItemIcon('Leftovers');
+    expect(icon).not.toBeNull();
+    expect(icon!.url).toBe('https://play.pokemonshowdown.com/sprites/itemicons-sheet.png');
+    expect(icon!.left).toBeLessThan(0);
+    expect(icon!.top).toBeLessThan(0);
+    expect(icon!.width).toBe(24);
+    expect(icon!.height).toBe(24);
+    expect(getItemIcon('')).toBeNull();
+
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const currentIcon = container.querySelector('.current-item .item-icon') as HTMLElement;
+    expect(currentIcon).not.toBeNull();
+    expect(currentIcon.style.backgroundImage).toContain('itemicons-sheet.png');
+    expect(currentIcon.style.backgroundPosition).toBe(`${icon!.left}px ${icon!.top}px`);
+    expect(currentIcon.style.imageRendering).toBe('pixelated');
+
+    const itemSearch = container.querySelector(
+      'input[aria-label="Item search"]',
+    ) as HTMLInputElement;
+    await focusAndType(itemSearch, 'left');
+    const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
+      (card) => card.querySelector('button')?.textContent === 'Leftovers',
+    ) as HTMLElement | undefined;
+    expect(leftoversCard).toBeTruthy();
+    const pickerIcon = leftoversCard!.querySelector(
+      '.picker-card-item-icon .item-icon',
+    ) as HTMLElement;
+    expect(pickerIcon).not.toBeNull();
+    expect(pickerIcon.style.backgroundImage).toContain('itemicons-sheet.png');
+    expect(pickerIcon.style.backgroundPosition).toBe(`${icon!.left}px ${icon!.top}px`);
+
+    await click(buttonByLabel(/^clear item$/i));
+    expect(container.querySelector('.current-item .item-icon')).toBeNull();
+    expect(container.querySelector('.current-item')?.textContent).toContain('None');
   });
 
   it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {
