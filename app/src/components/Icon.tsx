@@ -32,7 +32,13 @@ export type IconName =
   | 'close'
   | 'clipboard'
   | 'import'
-  | 'bang';
+  | 'bang'
+  | 'male'
+  | 'female'
+  | 'genderless'
+  | 'tera'
+  | 'star'
+  | 'nature';
 
 export interface IconProps {
   name: IconName;
@@ -191,6 +197,37 @@ const PATHS: Record<IconName, JSX.Element> = {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7.2v5.8" />
       <path d="M12 16.4v.2" />
+    </>
+  ),
+  male: (
+    <>
+      <circle cx="10" cy="14" r="4.6" />
+      <path d="M13.4 10.6 20 4M15 4h5v5" />
+    </>
+  ),
+  female: (
+    <>
+      <circle cx="12" cy="9" r="4.6" />
+      <path d="M12 13.6V21M8.4 17.6h7.2" />
+    </>
+  ),
+  genderless: (
+    <>
+      <circle cx="12" cy="12" r="5" />
+      <path d="M4 12h3M17 12h3" />
+    </>
+  ),
+  tera: (
+    <>
+      <path d="M12 3l7 5-7 13L5 8z" />
+      <path d="M5 8h14M12 3l-3 5 3 13 3-13-3-5z" />
+    </>
+  ),
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+  nature: (
+    <>
+      <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" />
+      <path d="M5 19c3-5 6-8 10-10" />
     </>
   ),
 };

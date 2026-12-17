@@ -417,6 +417,48 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
   });
 
+  it('uses app-styled icon controls in the Pokémon ID card including gender and a type-icon tera dropdown', async () => {
+    const base = createSetForSpecies('Squirtle', 'Water');
+    const team = makeTeam({
+      sets: [{ ...base, gender: 'F', teraType: 'Fire' }],
+    });
+    await mount(h(TeamEditor, { team }));
+    const card = container.querySelector('.set-editor-card') as HTMLElement;
+    const genderControl = card.querySelector('.id-control-gender') as HTMLElement;
+    expect(genderControl).not.toBeNull();
+    expect(genderControl.getAttribute('data-gender')).toBe('F');
+    expect(genderControl.querySelector('.id-control-icon')).not.toBeNull();
+    expect(genderControl.querySelector('select[aria-label="Gender"]')).not.toBeNull();
+
+    const teraTrigger = card.querySelector('button[aria-label="Tera Type"]') as HTMLButtonElement;
+    expect(teraTrigger).not.toBeNull();
+    expect(teraTrigger.getAttribute('role')).toBe('combobox');
+    expect(teraTrigger.getAttribute('data-value')).toBe('Fire');
+    expect(teraTrigger.querySelector('img.type-icon')).not.toBeNull();
+    await click(teraTrigger);
+    const options = [...container.querySelectorAll('.tera-select-option')];
+    expect(options).toHaveLength(19);
+    expect(container.querySelector('.tera-select-option[data-value="Dragon"]')).not.toBeNull();
+    expect(container.querySelector('.tera-select-option[data-value=""]')).not.toBeNull();
+    await click(container.querySelector('.tera-select-option[data-value="Dragon"]')!);
+    expect(teraTrigger.getAttribute('data-value')).toBe('Dragon');
+    expect(teraTrigger.closest('.id-control-tera')?.getAttribute('data-type')).toBe('Dragon');
+    await click(teraTrigger);
+    await click(container.querySelector('.tera-select-option[data-value=""]')!);
+    expect(teraTrigger.getAttribute('data-value')).toBe('');
+    expect(teraTrigger.textContent).toContain('None');
+
+    expect(
+      card
+        .querySelector('select[aria-label="Ability"]')
+        ?.closest('.id-control')
+        ?.querySelector('.id-control-icon'),
+    ).not.toBeNull();
+    expect(card.querySelector('.id-shiny-toggle .id-shiny-icon')).not.toBeNull();
+    const nature = container.querySelector('select[aria-label="Nature"]') as HTMLSelectElement;
+    expect(nature.closest('.id-control')?.querySelector('.id-control-icon')).not.toBeNull();
+  });
+
   it('hides the dotted add Pokémon slot when the team already has six Pokémon', async () => {
     const sixSets = Array.from({ length: 6 }, () => createSetForSpecies('Squirtle', 'Water'));
     await mount(h(TeamEditor, { team: makeTeam({ sets: sixSets }) }));

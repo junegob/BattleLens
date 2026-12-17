@@ -8034,3 +8034,243 @@ input.stat-iv-number:focus {
   text-align: right;
   font-weight: 800;
 }
+
+/* App-styled Pokemon ID controls: icon prefixes, custom chevrons, no native select chrome */
+
+.set-id-fields {
+  gap: 0.25rem 0.35rem;
+}
+
+.set-id-field.id-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.14rem 0.4rem;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.set-id-field.id-control:hover {
+  background: color-mix(in srgb, var(--surface-muted) 80%, transparent);
+}
+
+.set-id-field.id-control:focus-within {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.id-control-icon {
+  width: 0.92rem;
+  height: 0.92rem;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.id-control-chevron {
+  width: 0.72rem;
+  height: 0.72rem;
+  flex: none;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.set-id-field.id-control select.set-id-select,
+.set-id-field.id-control input.set-id-input {
+  width: auto;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0.1rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.set-id-field.id-control input.set-id-input {
+  width: 2.8rem;
+  cursor: text;
+}
+
+.set-id-field.id-control select.set-id-select:focus,
+.set-id-field.id-control input.set-id-input:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.id-control-gender[data-gender='M'] .id-control-icon {
+  color: #3b82f6;
+}
+
+.id-control-gender[data-gender='F'] .id-control-icon {
+  color: #ec4899;
+}
+
+.id-control-gender[data-gender='N'] .id-control-icon {
+  color: #8b5cf6;
+}
+
+.set-id-field.id-control:has(.icon[name='spark']) .id-control-icon {
+  color: var(--accent-text);
+}
+
+.id-control-tera[data-type] {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 12%, transparent);
+}
+
+.id-control-tera[data-type]:hover {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 20%, transparent);
+}
+
+.id-control-tera.is-open .id-control-chevron {
+  transform: rotate(270deg);
+}
+
+.tera-select {
+  position: relative;
+}
+
+.tera-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0.04rem 0.1rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tera-select-trigger.is-none {
+  color: var(--text-muted);
+}
+
+.tera-select-trigger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tera-select-trigger .type-icon {
+  height: 0.9rem;
+  width: auto;
+}
+
+.tera-select-menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 95;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 0.2rem;
+  width: max-content;
+  max-height: 13rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.tera-select-option {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 55%, transparent);
+  border-radius: 0.35rem;
+  background: var(--type-soft, var(--surface-muted));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tera-select-option.is-none {
+  color: var(--text-muted);
+}
+
+.tera-select-option.is-none .icon {
+  width: 0.92rem;
+  height: 0.92rem;
+}
+
+.tera-select-option:hover,
+.tera-select-option.is-active {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 24%, var(--surface));
+}
+
+.tera-select-option.is-selected {
+  outline: 2px solid var(--type-color, var(--accent));
+  outline-offset: 1px;
+}
+
+.tera-select-option .type-icon {
+  height: 0.9rem;
+  width: auto;
+}
+
+.id-shiny-toggle {
+  cursor: pointer;
+}
+
+.id-shiny-toggle input:focus-visible {
+  outline: none;
+}
+
+.id-shiny-toggle:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.id-shiny-toggle .id-shiny-icon {
+  color: var(--text-muted);
+}
+
+.id-shiny-toggle[data-checked='true'] {
+  color: var(--text);
+}
+
+.id-shiny-toggle[data-checked='true'] .id-shiny-icon {
+  color: #f5b301;
+  fill: currentColor;
+}
+
+.stats-panel-nature.set-id-field.id-control {
+  align-self: flex-start;
+  padding: 0.14rem 0.35rem;
+  color: var(--text-muted);
+}
+
+.stats-panel-nature .id-control-icon {
+  color: var(--success-text, #58b35b);
+}
+
+.stats-panel-nature select.set-id-select {
+  min-height: 1.7rem;
+  padding: 0.1rem 0.15rem;
+}

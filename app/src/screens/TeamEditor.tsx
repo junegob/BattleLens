@@ -37,6 +37,7 @@ import { TypeSelect } from '../components/TypeSelect';
 import { MoveTooltip } from '../components/MoveTooltip';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
+import { TeraTypeSelect } from '../components/TeraTypeSelect';
 import { TeamStudy } from './TeamStudy';
 
 export interface TeamEditorProps {
@@ -1223,7 +1224,7 @@ export function TeamEditor({
                           </div>
                         </div>
                         <div class="set-id-fields" role="group" aria-label="Pokémon details">
-                          <label class="set-id-field">
+                          <label class="set-id-field id-control id-control-level">
                             <span class="set-id-prefix">Lv.</span>
                             <input
                               id="set-level"
@@ -1244,8 +1245,21 @@ export function TeamEditor({
                               }}
                             />
                           </label>
-                          <label class="set-id-field">
-                            <span class="set-id-label">Gender</span>
+                          <label
+                            class="set-id-field id-control id-control-gender"
+                            data-gender={selectedSet.gender || undefined}
+                            title="Gender"
+                          >
+                            <Icon
+                              name={
+                                selectedSet.gender === 'M'
+                                  ? 'male'
+                                  : selectedSet.gender === 'F'
+                                    ? 'female'
+                                    : 'genderless'
+                              }
+                              class="id-control-icon"
+                            />
                             <select
                               id="set-gender"
                               class="set-id-select"
@@ -1264,32 +1278,20 @@ export function TeamEditor({
                               <option value="F">Female</option>
                               <option value="N">Genderless</option>
                             </select>
+                            <Icon name="chevron" class="id-control-chevron" />
                           </label>
-                          <label class="set-id-field">
-                            <span class="set-id-label">Tera</span>
-                            <select
-                              id="set-tera-type"
-                              class="set-id-select"
-                              aria-label="Tera Type"
-                              value={selectedSet.teraType ?? ''}
-                              disabled={editLocked}
-                              onChange={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  teraType: event.currentTarget.value || null,
-                                }))
-                              }
-                            >
-                              <option value="">None</option>
-                              {MONOTYPE_TYPES.map((type) => (
-                                <option key={type} value={type}>
-                                  {type}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label class="set-id-field">
-                            <span class="set-id-label">Ability</span>
+                          <TeraTypeSelect
+                            id="set-tera-type"
+                            ariaLabel="Tera Type"
+                            value={selectedSet.teraType}
+                            types={MONOTYPE_TYPES}
+                            disabled={editLocked}
+                            onChange={(teraType) =>
+                              updateSelectedSet((set) => ({ ...set, teraType }))
+                            }
+                          />
+                          <label class="set-id-field id-control" title="Ability">
+                            <Icon name="spark" class="id-control-icon" />
                             <select
                               id="set-ability"
                               class="set-id-select"
@@ -1309,12 +1311,17 @@ export function TeamEditor({
                                 </option>
                               ))}
                             </select>
+                            <Icon name="chevron" class="id-control-chevron" />
                           </label>
-                          <label class="set-id-field set-id-shiny">
+                          <label
+                            class="set-id-field id-control id-shiny-toggle"
+                            data-checked={selectedSet.shiny ? 'true' : 'false'}
+                          >
                             <input
                               id="set-shiny"
                               aria-label="Shiny"
                               type="checkbox"
+                              class="sr-only"
                               checked={selectedSet.shiny}
                               disabled={editLocked}
                               onChange={(event) =>
@@ -1324,6 +1331,7 @@ export function TeamEditor({
                                 }))
                               }
                             />
+                            <Icon name="star" class="id-control-icon id-shiny-icon" />
                             <span>Shiny</span>
                           </label>
                         </div>
@@ -1345,8 +1353,8 @@ export function TeamEditor({
                           </span>
                         </summary>
                         <div class="stats-panel-body">
-                          <label class="stats-panel-nature">
-                            <span>Nature</span>
+                          <label class="stats-panel-nature set-id-field id-control" title="Nature">
+                            <Icon name="nature" class="id-control-icon" />
                             <select
                               id="set-nature"
                               class="set-id-select"
@@ -1368,6 +1376,7 @@ export function TeamEditor({
                                 </option>
                               ))}
                             </select>
+                            <Icon name="chevron" class="id-control-chevron" />
                           </label>
                           <div class="stat-rows">
                             <div class="stat-row stat-row-head" aria-hidden="true">

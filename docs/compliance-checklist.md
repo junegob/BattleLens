@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 377 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 141 tests,
+`pnpm format:check`, `pnpm test` 54 files / 378 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 142 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -54,8 +54,10 @@ Added move cards show hover/focus tooltips with category, power, PP, priority, a
 effect description.
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set), species name and types sit at the
-top, with compact borderless level, gender, Tera, ability and shiny controls below, followed by
-a collapsible Stats & Nature panel holding nature, base stats with bars, IV inputs, EV sliders with
+top, with compact app-styled, icon-led controls below instead of native browser chrome: a
+borderless level box, gender select with male/female/genderless icon, type-icon Tera dropdown, ability
+select with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
+Nature panel below holds a leaf-icon nature select, base stats with bars, IV inputs, EV sliders with
 numeric boxes and result stats with bars.
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
