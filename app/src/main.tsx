@@ -674,6 +674,7 @@ export function AppShell() {
         name: team.name,
         validation: team.validation,
         sharedType: team.sharedType,
+        leadSpecies: team.sets[0]?.species,
         showdownText: team.showdownText,
       }));
       teamsRef.current = lobbyList;
@@ -892,6 +893,7 @@ export function AppShell() {
           name: team.name,
           validation: team.validation,
           sharedType: team.sharedType,
+          leadSpecies: team.sets[0]?.species,
           showdownText: team.showdownText,
         }));
         teamsRef.current = lobbyList;

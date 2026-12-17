@@ -28,6 +28,7 @@ import {
   validationLabel,
 } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
+import { SpeciesSprite } from '../components/SpeciesSprite';
 import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 
 export interface TeamEditorProps {
@@ -728,7 +729,8 @@ export function TeamEditor({
                       disabled={editLocked}
                       onClick={() => handleSpeciesSelect(species.name)}
                     >
-                      {species.name}
+                      <SpeciesSprite species={species.name} class="picker-sprite" />
+                      <span class="picker-option-label">{species.name}</span>
                     </button>
                   ))}
                 </div>

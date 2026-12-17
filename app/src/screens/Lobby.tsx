@@ -1,5 +1,6 @@
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
+import { SpeciesSprite } from '../components/SpeciesSprite';
 import {
   isFormatAvailable,
   isLocalPreviewAccepted,
@@ -213,7 +214,14 @@ export function Lobby({
                               data-type={teamType}
                               aria-hidden="true"
                             >
-                              {teamType.charAt(0).toUpperCase()}
+                              {team.leadSpecies ? (
+                                <SpeciesSprite
+                                  species={team.leadSpecies}
+                                  class="team-lead-sprite"
+                                />
+                              ) : (
+                                teamType.charAt(0).toUpperCase()
+                              )}
                             </span>
                           )}
                           <span class="team-option-text">

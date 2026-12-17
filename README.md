@@ -15,8 +15,10 @@ actions.
   Credential Manager, app-data storage, single WebSocket bridge, allowlisted external links).
 - **Frontend and coach**: TypeScript 6 + Preact 10.29 + esbuild in a pnpm workspace
   (`coach/`, `teambuilder/`, `app/`, `desktop/`).
-- **Shared game data**: pinned `@pkmn/dex`, `@pkmn/sim`, `@pkmn/protocol`, `@pkmn/client`, and
-  `@pkmn/img` (all MIT), accessed only through `coach/src/dex/`.
+- **Shared game data**: pinned `@pkmn/dex`, `@pkmn/sim`, `@pkmn/protocol`, and `@pkmn/client`
+  (all MIT), accessed only through `coach/src/dex/`; `@pkmn/img` (MIT) is used only to compute
+  sprite/icon URLs. No Pokémon sprite images are stored in this repository or bundled in the app:
+  they are loaded on demand from the allowlisted official Showdown image hosts.
 - **Team builder**: unmodified upstream Showdown team-editor modules vendored from
   [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
   (AGPL-3.0) with additive shared-dex shims and Monotype support.
@@ -99,6 +101,21 @@ Vendored files from `smogon/pokemon-showdown-client` (commit
 `1926a241109d15260626dbdb1aa3dd6edc976a54`, AGPL-3.0) are recorded in
 [`teambuilder/vendor/VENDOR.md`](teambuilder/vendor/VENDOR.md). The `@pkmn/*` packages are MIT and
 their upstream licence notices remain intact in their installed packages.
+
+## Sprites and third-party artwork
+
+ShowdownEnhanced does not bundle or redistribute Pokémon sprite images. The MIT-licensed
+`@pkmn/img` package is used only to resolve image URLs from species/type metadata; the WebView then
+loads those images on demand from Pokémon Showdown's public image host
+(`play.pokemonshowdown.com`, allowlisted in the desktop CSP). Pokémon names, characters, and
+artwork remain the property of their respective rights holders. Pokémon Showdown's sprite files
+include official game-derived and community-made artwork and are not relicensed by this project's
+AGPL licence or by `@pkmn/img`'s MIT licence. Do not copy, mirror, or package sprite images in a
+distributed build unless you have the right to redistribute them, keep the unofficial fan-made
+disclaimer visible, and respect Pokémon Showdown's rules and usage expectations (the `@pkmn/img`
+documentation also recommends self-hosting/mirroring to avoid driving up Showdown's bandwidth
+costs; that option requires checking the artwork rights first). This is a project note, not legal
+advice; review the applicable terms and seek legal advice for release or commercial distribution.
 
 ## Disclaimer
 

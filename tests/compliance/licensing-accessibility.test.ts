@@ -118,6 +118,25 @@ describe('compliance: licence, attribution, and vendored file provenance (FR-053
       ]),
     );
   });
+  it('loads Pokémon sprites on demand from @pkmn/img URLs without bundling image assets', () => {
+    const spriteSource = readText(resolve('app/src/components/SpeciesSprite.tsx'));
+    expect(spriteSource).toContain("from '@pkmn/img'");
+    expect(spriteSource).toContain('Sprites.getPokemon');
+    expect(spriteSource).not.toMatch(/https?:\/\//);
+
+    const imageExts = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+    const bundled = [
+      ...walkFiles(resolve('app/src'), imageExts),
+      ...walkFiles(resolve('coach/src'), imageExts),
+      ...walkFiles(resolve('teambuilder/src'), imageExts),
+      ...walkFiles(resolve('teambuilder/vendor'), imageExts),
+    ];
+    expect(bundled).toEqual([]);
+
+    const readme = readText(resolve('README.md'));
+    expect(readme).toContain('does not bundle or redistribute');
+    expect(readme).toContain('loaded on demand');
+  });
 });
 
 describe('compliance: accessibility audit evidence and screenshots (T083, FR-045)', () => {

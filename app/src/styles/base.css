@@ -5924,3 +5924,149 @@ body {
     align-items: flex-start;
   }
 }
+
+/* On-demand Pokémon sprites wherever species are listed */
+
+.species-sprite {
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+}
+
+.preview-sprite {
+  width: 2.35rem;
+  height: 2.35rem;
+}
+
+.team-preview-item {
+  gap: 0.35rem 0.45rem;
+}
+
+.switch-card-sprite {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.species-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.15rem;
+}
+
+.species-list-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.species-list-sprite {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+.species-picker .picker-option.species-option {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.picker-sprite {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.picker-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.species-picker {
+  max-height: 11.5rem;
+}
+
+.type-emblem-small {
+  overflow: hidden;
+}
+
+.team-lead-sprite {
+  max-width: 92%;
+  max-height: 92%;
+  width: auto;
+  height: auto;
+}
+
+.study-party-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.study-party-slot {
+  width: 2.9rem;
+  height: 2.9rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 45%, var(--border));
+  border-bottom: 3px solid var(--type-color, var(--accent));
+  border-radius: 0.4rem;
+  background:
+    radial-gradient(
+      circle at 50% 72%,
+      color-mix(in srgb, var(--type-color, var(--accent)) 28%, transparent),
+      transparent 65%
+    ),
+    var(--surface-muted);
+}
+
+.study-party-sprite {
+  max-width: 2.5rem;
+  max-height: 2.5rem;
+  width: auto;
+  height: auto;
+}
+
+.study-members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+}
+
+.study-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.study-member-sprite {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.reference-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.reference-card-sprite {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.reference-card-header {
+  align-items: center;
+}
+
+.study-category-grid {
+  grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr));
+}
+
+.study-member-sprite {
+  width: 1.35rem;
+  height: 1.35rem;
+}

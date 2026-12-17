@@ -5,6 +5,7 @@ import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
 import { Icon } from '../components/Icon';
+import { SpeciesSprite } from '../components/SpeciesSprite';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
@@ -201,6 +202,7 @@ export function Battle({
                     data-type={safeTypes(species)[0] ?? 'Normal'}
                   >
                     <span class="preview-slot">{position + 1}</span>
+                    <SpeciesSprite species={species} class="preview-sprite" />
                     <span class="preview-species">{species}</span>
                     <span class="preview-types">
                       {safeTypes(species).map((type) => (
@@ -243,6 +245,7 @@ export function Battle({
                     data-type={safeTypes(species)[0] ?? 'Normal'}
                   >
                     <span class="preview-slot">{index + 1}</span>
+                    <SpeciesSprite species={species} class="preview-sprite" />
                     <span class="preview-species">{species}</span>
                     <span class="preview-types">
                       {safeTypes(species).map((type) => (
@@ -345,9 +348,7 @@ export function Battle({
                               disabled={blockedByModeration}
                               onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
                             >
-                              <span class="switch-card-icon" aria-hidden="true">
-                                <Icon name="spark" />
-                              </span>
+                              <SpeciesSprite species={option.species} class="switch-card-sprite" />
                               <span class="switch-card-label">Switch to {option.species}</span>
                               <span class="switch-card-types">
                                 {types.map((type) => (

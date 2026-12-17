@@ -13,6 +13,7 @@ export interface LobbyTeam {
   name: string;
   validation: ValidationResult;
   sharedType?: string;
+  leadSpecies?: string;
   packedTeam?: string;
   showdownText?: string;
 }

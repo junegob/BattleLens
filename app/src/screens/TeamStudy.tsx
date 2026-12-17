@@ -1,6 +1,8 @@
 import { useMemo } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { SpeciesSprite } from '../components/SpeciesSprite';
+import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
   computeTeamStudy,
   type TeamStudyLabel,
@@ -104,6 +106,17 @@ export function TeamStudy({
                 Shared type: <strong>{team.sharedType}</strong> · Static type-chart reference
               </span>
             </p>
+            <div class="study-party-strip" role="group" aria-label="Team members">
+              {team.sets.map((set, index) => (
+                <span
+                  class="study-party-slot"
+                  key={`${set.species}-${index}`}
+                  data-type={getSpeciesTypes(set.species)[0] ?? team.sharedType}
+                >
+                  <SpeciesSprite species={set.species} class="study-party-sprite" />
+                </span>
+              ))}
+            </div>
           </div>
         </div>
         {onBack && (
@@ -159,7 +172,16 @@ export function TeamStudy({
                           {meta.text} ({entry.multiplier}×)
                         </span>{' '}
                         <span class="study-members">
-                          Members: {entry.members.length > 0 ? entry.members.join(', ') : 'None'}
+                          Members:{' '}
+                          {entry.members.length > 0
+                            ? entry.members.map((member, index) => (
+                                <span class="study-member" key={member}>
+                                  {index > 0 ? ', ' : ''}
+                                  <SpeciesSprite species={member} class="study-member-sprite" />
+                                  <span>{member}</span>
+                                </span>
+                              ))
+                            : 'None'}
                         </span>
                       </li>
                     ))}

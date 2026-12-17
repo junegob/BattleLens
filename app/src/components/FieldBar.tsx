@@ -1,4 +1,5 @@
 import type { BattleProjection } from '../../../coach/src/protocol/types';
+import { SpeciesSprite } from './SpeciesSprite';
 
 export interface FieldBarProps {
   field: BattleProjection['field'];
@@ -8,6 +9,23 @@ export interface FieldBarProps {
 
 function listOrNone(items: readonly string[]): string {
   return items.length > 0 ? items.join(', ') : 'None';
+}
+
+function SpeciesList({ species }: { species: readonly string[] }) {
+  if (species.length === 0) return <>None</>;
+  return (
+    <span class="species-list">
+      {species.map((name, index) => (
+        <span class="species-list-item" key={`${name}-${index}`}>
+          <SpeciesSprite species={name} class="species-list-sprite" />
+          <span>
+            {index > 0 ? ', ' : ''}
+            {name}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** Field overview: turn, weather, terrain, hazards, screens, Tailwind, remaining members. */
@@ -82,11 +100,15 @@ export function FieldBar({ field, turn, remaining }: FieldBarProps) {
         </div>
         <div class="field-row field-tile field-tile-wide">
           <dt>Your remaining</dt>
-          <dd>{listOrNone(remaining.self)}</dd>
+          <dd>
+            <SpeciesList species={remaining.self} />
+          </dd>
         </div>
         <div class="field-row field-tile field-tile-wide">
           <dt>Opponent remaining (revealed)</dt>
-          <dd>{listOrNone(remaining.opponent)}</dd>
+          <dd>
+            <SpeciesList species={remaining.opponent} />
+          </dd>
         </div>
       </dl>
     </section>

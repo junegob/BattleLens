@@ -1,4 +1,5 @@
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
+import { SpeciesSprite } from './SpeciesSprite';
 
 export interface ReferenceCardProps {
   entry: ReferenceEntry;
@@ -31,7 +32,12 @@ export function ReferenceCard({ entry, id }: ReferenceCardProps) {
   return (
     <div class="reference-card" role="tooltip" id={id} data-reference-id={entry.id}>
       <div class="reference-card-header">
-        <strong class="reference-card-name">{entry.name}</strong>
+        <strong class="reference-card-name">
+          {entry.kind === 'species' && (
+            <SpeciesSprite species={entry.name} class="reference-card-sprite" />
+          )}
+          {entry.name}
+        </strong>
         <span class="badge badge-reference-kind">{KIND_LABELS[entry.kind] ?? entry.kind}</span>
       </div>
       <p class="reference-card-description">{entry.description}</p>

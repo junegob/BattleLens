@@ -462,8 +462,10 @@ export function SettingsAbout({
             <code>@pkmn/img</code> under the MIT licence.
           </li>
           <li>
-            Sprites and icons are loaded from the allowlisted official Showdown image endpoints (
-            <code>play.pokemonshowdown.com</code> and <code>pokemonshowdown.com</code>).
+            Sprites and icons are not included in this app. <code>@pkmn/img</code> resolves their
+            URLs and the WebView loads them on demand from the allowlisted official Showdown image
+            endpoints (<code>play.pokemonshowdown.com</code> and <code>pokemonshowdown.com</code>).
+            Pokémon artwork remains the property of its respective rights holders.
           </li>
           <li>
             ShowdownEnhanced is an unofficial, fan-made client. It is not affiliated with, endorsed
