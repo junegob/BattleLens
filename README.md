@@ -92,6 +92,34 @@ Headless validation against recorded Gen 9 Monotype logs uses the local, git-ign
 under `tests/fixtures/battles/logs/` when present; synthetic fixtures exercise the same rules in a
 clean checkout.
 
+## Try the battle screen without another player
+
+`tools/practice-server.mjs` is a development-only, loopback-only mock Showdown server for trying
+the Lobby, Team Preview, Battle, Coach, and History screens without contacting the official server
+or queueing against a real player. It accepts any non-empty username/password, accepts uploaded
+teams, advertises the supported Gen 9 formats, and answers queue search with a scripted battle
+against a local Practice Bot that uses your uploaded team's species and moves.
+
+1. Start the practice server (defaults to `127.0.0.1:8000`; pass a port to change it):
+
+   ```powershell
+   node tools/practice-server.mjs
+   ```
+
+2. In **Settings & About**, choose **Local Showdown server (development or practice)** and enter
+   `ws://127.0.0.1:8000/showdown/websocket`, then save. The login endpoint is derived as
+   `http://127.0.0.1:8000/api/login`.
+3. Sign in with any non-empty username and password (for example `Tester` / `practice`).
+4. Create or import a Gen 9 Monotype team (for example from `tests/fixtures/teams/fire-01.txt`) and
+   save it; the practice server returns a server-accepted validation for the team.
+5. In **Lobby**, select the team and choose **Start queue**. After a short delay the battle opens
+   with team preview; confirm your order, then use moves, switches, or confirmed forfeit. The
+   battle ends normally and is saved to local history. Random formats also work without a team.
+6. Before using the official server again, switch the server mode back to Official.
+
+The practice server is not part of the shipped app, binds only to `127.0.0.1`, and is not used by
+the automated test suite.
+
 ## Licence and source availability (AGPL-3.0)
 
 Battle Lens is licensed under the **GNU Affero General Public License v3.0**
