@@ -176,10 +176,8 @@ export function TeamEditor({
   const [dirty, setDirty] = useState<boolean>(() => Boolean(team?.draft));
   const [restoredNotice, setRestoredNotice] = useState<boolean>(() => Boolean(team?.draft));
   const [selectedSetIndex, setSelectedSetIndex] = useState(0);
-  const [speciesQuery, setSpeciesQuery] = useState('');
   const [itemQuery, setItemQuery] = useState('');
   const [moveQuery, setMoveQuery] = useState('');
-  const [speciesFocused, setSpeciesFocused] = useState(false);
   const [itemFocused, setItemFocused] = useState(false);
   const [moveFocused, setMoveFocused] = useState(false);
   const [moveSearchOpen, setMoveSearchOpen] = useState(false);
@@ -269,7 +267,6 @@ export function TeamEditor({
     onDirtyChange?.(Boolean(team.draft));
     setRestoredNotice(Boolean(team.draft));
     setSelectedSetIndex(0);
-    setSpeciesQuery('');
     setItemQuery('');
     setMoveQuery('');
     setMoveFocused(false);
@@ -316,24 +313,6 @@ export function TeamEditor({
   }, [selectedSpeciesName]);
 
   const monotypeFormat = isMonotypeFormat(draft?.format ?? 'gen9monotype');
-
-  const speciesResults = useMemo(() => {
-    if (!draft) return [];
-    return searchSpecies(
-      speciesQuery,
-      monotypeFormat ? { type: draft.sharedType, limit: 20 } : { limit: 20 },
-    );
-  }, [draft?.sharedType, draft?.format, monotypeFormat, speciesQuery]);
-
-  const ineligibleSpecies = useMemo(() => {
-    if (!draft || !monotypeFormat) return null;
-    const query = speciesQuery.trim();
-    if (!query) return null;
-    const species = getSpecies(query);
-    if (!species.exists) return null;
-    if (isSpeciesEligibleForType(species.name, draft.sharedType)) return null;
-    return species;
-  }, [draft?.sharedType, draft?.format, monotypeFormat, speciesQuery]);
 
   const addSpeciesResults = useMemo(() => {
     if (!draft) return [];
@@ -472,10 +451,8 @@ export function TeamEditor({
     const newSet = createSetForSpecies(species.name, monotypeFormat ? draft.sharedType : undefined);
     const sets = [...draft.sets, newSet];
     setSelectedSetIndex(sets.length - 1);
-    setSpeciesQuery('');
     setItemQuery('');
     setMoveQuery('');
-    setSpeciesFocused(false);
     setItemFocused(false);
     setMoveFocused(false);
     setMoveSearchOpen(false);
@@ -519,21 +496,6 @@ export function TeamEditor({
     publish({ ...draft, sets });
   };
 
-  const handleSpeciesSelect = (speciesName: string) => {
-    if (editLocked) return;
-    const species = getSpecies(speciesName);
-    if (!species.exists) return;
-    const abilities = getLegalAbilitiesForSpecies(species.name);
-    updateSelectedSet((set) => ({
-      ...set,
-      species: species.name,
-      ability: abilities.includes(set.ability) ? set.ability : (abilities[0] ?? ''),
-    }));
-    setSpeciesQuery('');
-    setMoveQuery('');
-    setSpeciesFocused(false);
-  };
-
   const handleMoveAdd = (moveName: string) => {
     if (editLocked) return;
     updateSelectedSet((set) => {
@@ -569,7 +531,6 @@ export function TeamEditor({
       : '';
     setFieldError(null);
     setSelectedSetIndex(0);
-    setSpeciesQuery('');
     setMoveQuery('');
     setImportText('');
     publish({ ...draft, sharedType, sets });
@@ -590,7 +551,6 @@ export function TeamEditor({
     setFieldError(null);
     setServerResult(null);
     setTransferStatus(null);
-    setSpeciesQuery('');
     setMoveQuery('');
     publish({ ...draft, format: formatId, sharedType });
   };
@@ -778,7 +738,6 @@ export function TeamEditor({
                   disabled={editLocked}
                   onChange={(sharedType) => {
                     if (editLocked) return;
-                    setSpeciesQuery('');
                     publish({ ...draft, sharedType });
                   }}
                 />
@@ -1133,9 +1092,7 @@ export function TeamEditor({
                       }}
                       onClick={() => {
                         setSelectedSetIndex(index);
-                        setSpeciesQuery('');
                         setMoveQuery('');
-                        setSpeciesFocused(false);
                         setItemFocused(false);
                         setMoveFocused(false);
                         setMoveSearchOpen(false);
@@ -1518,61 +1475,6 @@ export function TeamEditor({
                       </details>
                     );
                   })()}
-                  <div class="species-picker-section picker-block">
-                    <label for="species-search">Species search</label>
-                    <input
-                      id="species-search"
-                      aria-label="Species search"
-                      type="search"
-                      value={speciesQuery}
-                      disabled={editLocked}
-                      placeholder={
-                        monotypeFormat
-                          ? 'Search or browse species eligible for this type'
-                          : 'Search species'
-                      }
-                      onFocus={() => setSpeciesFocused(true)}
-                      onBlur={(event) => {
-                        const next = event.relatedTarget as Node | null;
-                        if (
-                          next &&
-                          event.currentTarget.closest('.species-picker-section')?.contains(next)
-                        ) {
-                          return;
-                        }
-                        setSpeciesFocused(false);
-                      }}
-                      onInput={(event) => setSpeciesQuery(event.currentTarget.value)}
-                    />
-                    {speciesFocused && (
-                      <>
-                        {ineligibleSpecies && (
-                          <p class="picker-note" role="status">
-                            {ineligibleSpecies.name} is not eligible for {draft.sharedType} teams
-                            (types: {getSpeciesTypes(ineligibleSpecies.name).join(', ')}).
-                          </p>
-                        )}
-                        <div class="species-picker" role="group" aria-label="Species results">
-                          {speciesResults.map((species) => (
-                            <SpeciesPickerCard
-                              key={species.id}
-                              name={species.name}
-                              disabled={editLocked}
-                              onSelect={handleSpeciesSelect}
-                            />
-                          ))}
-                        </div>
-                        {speciesResults.length === 0 && !ineligibleSpecies && (
-                          <p class="picker-note">
-                            {monotypeFormat
-                              ? 'No eligible species match that search.'
-                              : 'No species match that search.'}
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </div>
-
                   <div class="item-picker-section picker-block">
                     <label for="item-search">Item search</label>
                     <input

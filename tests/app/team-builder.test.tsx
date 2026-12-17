@@ -488,27 +488,28 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelectorAll('.set-tab-remove')).toHaveLength(6);
   });
 
-  it('expands search results only while their search box is focused', async () => {
+  it('removes inline species search and expands item results only while focused', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
+    expect(container.querySelector('input[aria-label="Species search"]')).toBeNull();
     expect(container.querySelector('.species-picker')).toBeNull();
     expect(container.querySelector('.item-picker')).toBeNull();
     expect(container.querySelector('.move-picker')).toBeNull();
 
-    const speciesSearch = container.querySelector(
-      'input[aria-label="Species search"]',
+    const itemSearch = container.querySelector(
+      'input[aria-label="Item search"]',
     ) as HTMLInputElement;
     await act(async () => {
-      speciesSearch.focus();
+      itemSearch.focus();
     });
     await flush();
-    expect(container.querySelector('.species-picker')).not.toBeNull();
+    expect(container.querySelector('.item-picker')).not.toBeNull();
 
     const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
     await act(async () => {
       nickname.focus();
     });
     await flush();
-    expect(container.querySelector('.species-picker')).toBeNull();
+    expect(container.querySelector('.item-picker')).toBeNull();
   });
 
   it('shows a dashed add-move outline when moves are missing and only reveals move search on click', async () => {
@@ -804,13 +805,15 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).toHaveBeenCalled();
     expect((draftChanges.mock.calls.at(-1)![0] as Team).sets).toHaveLength(2);
 
-    // New set starts with an eligible Water species; pick species by search.
-    const speciesSearch = container.querySelector(
-      'input[aria-label="Species search"]',
+    // Add another eligible Water species from the popup.
+    await click(buttonByLabel(/^add pok/i));
+    const secondPopup = container.querySelector('.add-pokemon-popup') as HTMLElement;
+    const secondSearch = secondPopup.querySelector(
+      'input[aria-label="Pokémon search"]',
     ) as HTMLInputElement;
-    expect(speciesSearch).not.toBeNull();
-    await focusAndType(speciesSearch, 'squirtle');
-    const resultCards = [...container.querySelectorAll('.species-picker .picker-card')];
+    await act(async () => setInput(secondSearch, 'squirtle'));
+    await flush();
+    const resultCards = [...secondPopup.querySelectorAll('.species-picker .picker-card')];
     const resultLabels = resultCards.map(
       (card) => card.querySelector('.picker-option-label')?.textContent,
     );
@@ -820,15 +823,28 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ) as HTMLButtonElement;
     expect(squirtleCard.tagName).toBe('BUTTON');
     await click(squirtleCard);
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets).toHaveLength(3);
 
-    // Ineligible species are flagged, not offered.
-    await focusAndType(speciesSearch, 'pikachu');
+    // Ineligible species are flagged, not offered, in the add popup.
+    await click(buttonByLabel(/^add pok/i));
+    const eligibilityPopup = container.querySelector('.add-pokemon-popup') as HTMLElement;
+    const eligibilitySearch = eligibilityPopup.querySelector(
+      'input[aria-label="Pokémon search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(eligibilitySearch, 'pikachu'));
+    await flush();
     expect(
-      [...container.querySelectorAll('.species-picker .picker-option-label')].map(
+      [...eligibilityPopup.querySelectorAll('.species-picker .picker-option-label')].map(
         (label) => label.textContent,
       ),
     ).not.toContain('Pikachu');
-    expect(container.textContent).toMatch(/not eligible for Water/i);
+    expect(eligibilityPopup.textContent).toMatch(/not eligible for Water/i);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
 
     // Legal abilities only.
     const abilitySelect = container.querySelector(
@@ -1033,15 +1049,23 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('input[aria-label="Shared type"]')).toBeNull();
     expect(container.querySelector('.team-format-badge')).toBeNull();
 
-    const speciesSearch = container.querySelector(
-      'input[aria-label="Species search"]',
+    await click(buttonByLabel(/^add pok/i));
+    const popup = container.querySelector('.add-pokemon-popup') as HTMLElement;
+    const popupSearch = popup.querySelector(
+      'input[aria-label="Pokémon search"]',
     ) as HTMLInputElement;
-    await focusAndType(speciesSearch, 'pikachu');
-    const options = [...container.querySelectorAll('.species-picker .picker-option-label')].map(
+    await act(async () => setInput(popupSearch, 'pikachu'));
+    await flush();
+    const options = [...popup.querySelectorAll('.species-picker .picker-option-label')].map(
       (label) => label.textContent,
     );
     expect(options).toContain('Pikachu');
-    expect(container.textContent).not.toMatch(/not eligible for/i);
+    expect(popup.textContent).not.toMatch(/not eligible for/i);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
 
     expect(onValidateServer).not.toHaveBeenCalled();
     await click(buttonByLabel(/^save team$/i));
@@ -1379,11 +1403,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.textContent).toMatch(/editing is disabled/i);
     expect(container.textContent).toContain('You are in a battle.');
     const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
-    const speciesSearch = container.querySelector(
-      'input[aria-label="Species search"]',
+    const itemSearch = container.querySelector(
+      'input[aria-label="Item search"]',
     ) as HTMLInputElement;
     expect(nickname.disabled).toBe(true);
-    expect(speciesSearch.disabled).toBe(true);
+    expect(itemSearch.disabled).toBe(true);
+    expect(container.querySelector('input[aria-label="Species search"]')).toBeNull();
     expect(buttonByLabel(/^add pok/i).disabled).toBe(true);
     expect((container.querySelector('.set-tab-remove') as HTMLButtonElement).disabled).toBe(true);
     expect(buttonByLabel(/^save team$/i).disabled).toBe(true);
@@ -1425,9 +1450,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
 
     await mount(h(TeamEditor, { team: makeTeam() }));
     const editorSprites = [
-      ...container.querySelectorAll(
-        '.set-tab-sprite img, .set-editor-sprite, .species-picker img.picker-sprite',
-      ),
+      ...container.querySelectorAll('.set-tab-sprite img, .set-editor-sprite'),
     ] as HTMLImageElement[];
     expect(editorSprites.length).toBeGreaterThan(0);
     for (const sprite of editorSprites) expect(sprite.src).not.toContain('ani-back');
@@ -1563,12 +1586,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       sets: [{ ...baseSet, item: 'Leftovers', moves: ['Protect', 'Tackle'] }],
     });
     await mount(h(TeamEditor, { team: moveTeam }));
-    const speciesSearch = container.querySelector(
-      'input[aria-label="Species search"]',
+    await click(buttonByLabel(/^add pok/i));
+    const addPopup = container.querySelector('.add-pokemon-popup') as HTMLElement;
+    const addSearch = addPopup.querySelector(
+      'input[aria-label="Pokémon search"]',
     ) as HTMLInputElement;
-    await focusAndType(speciesSearch, 'squirtle');
-
-    const squirtleCard = [...container.querySelectorAll('.species-picker .picker-card')].find(
+    await act(async () => setInput(addSearch, 'squirtle'));
+    await flush();
+    const squirtleCard = [...addPopup.querySelectorAll('.species-picker .picker-card')].find(
       (card) => card.querySelector('.picker-option-label')?.textContent === 'Squirtle',
     ) as HTMLButtonElement | undefined;
     expect(squirtleCard).toBeTruthy();
@@ -1585,6 +1610,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(squirtleText).toContain('314');
     expect(squirtleText).toContain('Torrent');
     expect(squirtleText).toContain('Rain Dish');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
 
     await click(buttonByLabel(/^add move$/i));
     const moveSearch = container.querySelector(
