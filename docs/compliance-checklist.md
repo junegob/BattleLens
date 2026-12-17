@@ -37,7 +37,9 @@ share one, while export uses Showdown's canonical serializer for pasting back in
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
 rename buttons. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
 left of the box and also offers a confirmed Delete team action; deleting the open team returns
-to the Teams list. The editor Pokémon card places the sprite, name, types and
+to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
+confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
+icons with aria-label and title tooltips. The editor Pokémon card places the sprite, name, types and
 editable fields (nickname, gender, level, Tera Type, ability, nature, shiny) together at the top.
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole

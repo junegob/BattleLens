@@ -108,6 +108,14 @@ async function click(element: Element): Promise<void> {
   await flush();
 }
 
+function buttonByLabel(pattern: RegExp, root: ParentNode = container): HTMLButtonElement {
+  const button = [...root.querySelectorAll('button')].find((candidate) =>
+    pattern.test(candidate.getAttribute('aria-label') ?? ''),
+  ) as HTMLButtonElement | undefined;
+  if (!button) throw new Error(`button with label matching ${pattern} not found`);
+  return button;
+}
+
 function buttonByText(pattern: RegExp, root: ParentNode = container): HTMLButtonElement {
   const button = [...root.querySelectorAll('button')].find((candidate) =>
     pattern.test(candidate.textContent ?? ''),
@@ -216,7 +224,7 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     // The date is rendered in a semantic <time> element with the ISO value preserved.
     expect(newest.querySelector('time')?.getAttribute('datetime')).toBe(newer.date);
 
-    await click(buttonByText(/open/i, oldest));
+    await click(buttonByLabel(/^open$/i, oldest));
     expect(onOpen).toHaveBeenCalledWith(older.id);
   });
 
@@ -234,32 +242,32 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     );
 
     const entryEl = container.querySelector(`[data-entry-id="${entry.id}"]`)!;
-    await click(buttonByText(/^delete$/i, entryEl));
+    await click(buttonByLabel(/^delete$/i, entryEl));
     expect(onDelete).not.toHaveBeenCalled();
     const confirmDialog = container.querySelector('[role="alertdialog"]');
     expect(confirmDialog?.textContent).toMatch(/delete/i);
     expect(confirmDialog?.textContent).toContain('Bob');
     expect(container.querySelector('.history-entry')).not.toBeNull();
 
-    await click(buttonByText(/cancel delete/i));
+    await click(buttonByLabel(/^cancel delete$/i));
     expect(onDelete).not.toHaveBeenCalled();
     expect(container.querySelector('[role="alertdialog"]')).toBeNull();
 
-    await click(buttonByText(/^delete$/i, entryEl));
-    await click(buttonByText(/confirm delete/i));
+    await click(buttonByLabel(/^delete$/i, entryEl));
+    await click(buttonByLabel(/^confirm delete$/i));
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledWith(entry.id);
 
-    await click(buttonByText(/clear all history/i));
+    await click(buttonByLabel(/^clear all history$/i));
     expect(onClearAll).not.toHaveBeenCalled();
     const clearDialog = container.querySelector('[role="alertdialog"]');
     expect(clearDialog?.textContent).toMatch(/clear all/i);
     expect(clearDialog?.textContent).toMatch(/teams and settings/i);
-    await click(buttonByText(/cancel clear all/i));
+    await click(buttonByLabel(/^cancel clear all$/i));
     expect(onClearAll).not.toHaveBeenCalled();
 
-    await click(buttonByText(/clear all history/i));
-    await click(buttonByText(/confirm clear all/i));
+    await click(buttonByLabel(/^clear all history$/i));
+    await click(buttonByLabel(/^confirm clear all$/i));
     expect(onClearAll).toHaveBeenCalledTimes(1);
   });
 
@@ -284,7 +292,7 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     for (const control of focusable) {
       expect((control as HTMLElement).tabIndex).toBeGreaterThanOrEqual(0);
     }
-    const open = buttonByText(/open/i);
+    const open = buttonByLabel(/^open$/i);
     open.focus();
     expect(document.activeElement).toBe(open);
 
@@ -367,7 +375,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(text).toMatch(/✓\s*Win/);
     expect(container.querySelector('.history-raw-log')?.textContent).toBe(SAMPLE_LOG);
     expect(container.querySelector('.coach-feed')).not.toBeNull();
-    await click(buttonByText(/back to history/i));
+    await click(buttonByLabel(/^back to history$/i));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
@@ -407,7 +415,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       expect(el.querySelector('.coach-card-title')?.textContent).toBe(card.title);
     }
 
-    await click(buttonByText(/export log/i));
+    await click(buttonByLabel(/^export log$/i));
     expect(onExport).toHaveBeenCalledTimes(1);
     expect(onExport).toHaveBeenCalledWith(entry, SAMPLE_LOG);
   });

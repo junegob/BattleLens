@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { Icon } from '../components/Icon';
 import type { BattleHistoryEntry } from '../state/history';
 
 export interface HistoryListProps {
@@ -104,13 +105,15 @@ export function HistoryList({
           {sorted.length > 0 && !confirmClear && (
             <button
               type="button"
-              class="button button-danger-ghost button-small"
+              class="button button-danger-ghost button-small button-icon-only"
+              aria-label="Clear all history"
+              title="Clear all history"
               onClick={() => {
                 setPendingDeleteId(null);
                 setConfirmClear(true);
               }}
             >
-              Clear all history
+              <Icon name="trash" class="button-icon" />
             </button>
           )}
         </div>
@@ -150,16 +153,24 @@ export function HistoryList({
           <div class="inline-actions">
             <button
               type="button"
-              class="button button-danger"
+              class="button button-danger button-icon-only"
+              aria-label="Confirm clear all"
+              title="Confirm clear all"
               onClick={() => {
                 setConfirmClear(false);
                 run(onClearAll);
               }}
             >
-              Confirm clear all
+              <Icon name="trash" class="button-icon" />
             </button>
-            <button type="button" class="button" onClick={() => setConfirmClear(false)}>
-              Cancel clear all
+            <button
+              type="button"
+              class="button button-icon-only"
+              aria-label="Cancel clear all"
+              title="Cancel clear all"
+              onClick={() => setConfirmClear(false)}
+            >
+              <Icon name="close" class="button-icon" />
             </button>
           </div>
         </section>
@@ -237,21 +248,25 @@ export function HistoryList({
                     <div class="history-entry-actions">
                       <button
                         type="button"
-                        class="button button-primary-soft button-small"
+                        class="button button-primary-soft button-small button-icon-only"
+                        aria-label="Open"
+                        title="Open"
                         onClick={() => onOpen(entry.id)}
                       >
-                        Open
+                        <Icon name="viewer" class="button-icon" />
                       </button>
                       {!isDeleting && (
                         <button
                           type="button"
-                          class="button button-danger-ghost button-small"
+                          class="button button-danger-ghost button-small button-icon-only"
+                          aria-label="Delete"
+                          title="Delete"
                           onClick={() => {
                             setConfirmClear(false);
                             setPendingDeleteId(entry.id);
                           }}
                         >
-                          Delete
+                          <Icon name="trash" class="button-icon" />
                         </button>
                       )}
                     </div>
@@ -269,20 +284,24 @@ export function HistoryList({
                         <div class="inline-actions">
                           <button
                             type="button"
-                            class="button button-danger"
+                            class="button button-danger button-icon-only"
+                            aria-label="Confirm delete"
+                            title="Confirm delete"
                             onClick={() => {
                               setPendingDeleteId(null);
                               run(() => onDelete(entry.id));
                             }}
                           >
-                            Confirm delete
+                            <Icon name="trash" class="button-icon" />
                           </button>
                           <button
                             type="button"
-                            class="button"
+                            class="button button-icon-only"
+                            aria-label="Cancel delete"
+                            title="Cancel delete"
                             onClick={() => setPendingDeleteId(null)}
                           >
-                            Cancel delete
+                            <Icon name="close" class="button-icon" />
                           </button>
                         </div>
                       </section>

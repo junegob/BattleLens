@@ -618,34 +618,46 @@ export function TeamEditor({
               <>
                 <button
                   type="button"
-                  class="button button-danger"
+                  class="button button-danger button-icon-only"
+                  aria-label="Confirm delete"
+                  title="Confirm delete"
                   disabled={editLocked}
                   onClick={() => void handleDeleteTeam()}
                 >
-                  Confirm delete
+                  <Icon name="trash" class="button-icon" />
                 </button>
-                <button type="button" class="button" onClick={() => setConfirmingDelete(false)}>
-                  Cancel delete
+                <button
+                  type="button"
+                  class="button button-icon-only"
+                  aria-label="Cancel delete"
+                  title="Cancel delete"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  <Icon name="close" class="button-icon" />
                 </button>
               </>
             ) : (
               <button
                 type="button"
-                class="button button-danger-ghost"
+                class="button button-danger-ghost button-icon-only"
+                aria-label="Delete team"
+                title="Delete team"
                 disabled={editLocked}
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete team
+                <Icon name="trash" class="button-icon" />
               </button>
             ))}
           {onDiscardDraft && (
             <button
               type="button"
-              class="button"
+              class="button button-icon-only"
+              aria-label="Discard draft"
+              title="Discard draft"
               disabled={editLocked || !draft.draft}
               onClick={() => invoke(() => onDiscardDraft(draft.id))}
             >
-              Discard draft
+              <Icon name="undo" class="button-icon" />
             </button>
           )}
           <div class="validation-bubble-anchor">
@@ -676,11 +688,12 @@ export function TeamEditor({
                   <h5>{serverBusy ? 'Validating with server…' : primaryLabel}</h5>
                   <button
                     type="button"
-                    class="button button-small validation-bubble-close"
+                    class="button button-small button-icon-only validation-bubble-close"
                     aria-label="Close validation details"
+                    title="Close validation details"
                     onClick={() => setValidationOpen(false)}
                   >
-                    Close
+                    <Icon name="close" class="button-icon" />
                   </button>
                 </div>
                 {primaryResult ? (
@@ -762,7 +775,9 @@ export function TeamEditor({
           </div>
           <button
             type="button"
-            class="button button-primary"
+            class="button button-primary button-icon-only"
+            aria-label="Save team"
+            title="Save team"
             disabled={editLocked || !onSave}
             onClick={() => {
               void (async () => {
@@ -788,7 +803,7 @@ export function TeamEditor({
               })();
             }}
           >
-            Save team
+            <Icon name="save" class="button-icon" />
           </button>
         </div>
       </header>
@@ -936,20 +951,24 @@ export function TeamEditor({
               <div class="roster-actions">
                 <button
                   type="button"
-                  class="button button-small"
+                  class="button button-small button-icon-only"
+                  aria-label="Add Pokémon"
+                  title="Add Pokémon"
                   disabled={editLocked || draft.sets.length >= 6}
                   onClick={handleAddPokemon}
                 >
-                  Add Pokémon
+                  <Icon name="plus" class="button-icon" />
                 </button>
                 {selectedSet && (
                   <button
                     type="button"
-                    class="button button-small"
+                    class="button button-small button-icon-only"
+                    aria-label="Remove selected set"
+                    title="Remove selected set"
                     disabled={editLocked}
                     onClick={() => handleRemoveSet(selectedSetIndex)}
                   >
-                    Remove selected set
+                    <Icon name="minus" class="button-icon" />
                   </button>
                 )}
               </div>
@@ -1256,11 +1275,13 @@ export function TeamEditor({
                       {selectedSet.item && (
                         <button
                           type="button"
-                          class="button"
+                          class="button button-icon-only"
+                          aria-label="Clear item"
+                          title="Clear item"
                           disabled={editLocked}
                           onClick={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
                         >
-                          Clear item
+                          <Icon name="close" class="button-icon" />
                         </button>
                       )}
                     </p>
@@ -1291,11 +1312,13 @@ export function TeamEditor({
                             </span>
                             <button
                               type="button"
-                              class="button button-small"
+                              class="button button-small button-icon-only"
+                              aria-label={`Remove ${move}`}
+                              title={`Remove ${move}`}
                               disabled={editLocked}
                               onClick={() => handleMoveRemove(move)}
                             >
-                              Remove {move}
+                              <Icon name="close" class="button-icon" />
                             </button>
                           </li>
                         );
@@ -1404,13 +1427,15 @@ export function TeamEditor({
               <label for="showdown-import">Import Showdown team text</label>
               <button
                 type="button"
-                class="button button-small"
+                class="button button-small button-icon-only"
+                aria-label="Paste from clipboard"
+                title="Paste from clipboard"
                 disabled={editLocked}
                 onClick={() => {
                   void pasteImportText();
                 }}
               >
-                Paste from clipboard
+                <Icon name="clipboard" class="button-icon" />
               </button>
             </div>
             <textarea
@@ -1427,11 +1452,13 @@ export function TeamEditor({
             />
             <button
               type="button"
-              class="button button-small button-primary-soft"
+              class="button button-small button-primary-soft button-icon-only"
+              aria-label="Import team text"
+              title="Import team text"
               disabled={editLocked}
               onClick={handleImport}
             >
-              Import team text
+              <Icon name="import" class="button-icon" />
             </button>
           </div>
           <div class="import-block">
@@ -1439,12 +1466,14 @@ export function TeamEditor({
               <label for="showdown-export">Showdown export text</label>
               <button
                 type="button"
-                class="button button-small"
+                class="button button-small button-icon-only"
+                aria-label="Copy Showdown text"
+                title="Copy Showdown text"
                 onClick={() => {
                   void copyExportText();
                 }}
               >
-                Copy Showdown text
+                <Icon name="copy" class="button-icon" />
               </button>
             </div>
             <textarea

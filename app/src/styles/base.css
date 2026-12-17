@@ -6785,3 +6785,27 @@ body {
   flex: none;
   font-size: 1.05rem;
 }
+
+/* Compact glyph-only action buttons */
+
+.button-icon-only {
+  display: inline-grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0;
+  flex: none;
+}
+
+.button-small.button-icon-only {
+  width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+}
+
+.button-icon-only .button-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+}

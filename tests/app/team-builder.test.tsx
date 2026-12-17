@@ -93,6 +93,14 @@ function setSelect(select: HTMLSelectElement, value: string): void {
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+function buttonByLabel(pattern: RegExp): HTMLButtonElement {
+  const button = [...container.querySelectorAll('button')].find((candidate) =>
+    pattern.test(candidate.getAttribute('aria-label') ?? ''),
+  ) as HTMLButtonElement | undefined;
+  if (!button) throw new Error(`button with label matching ${pattern} not found`);
+  return button;
+}
+
 function buttonByText(pattern: RegExp): HTMLButtonElement {
   const button = [...container.querySelectorAll('button')].find((candidate) =>
     pattern.test(candidate.textContent ?? ''),
@@ -184,9 +192,9 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     expect(container.textContent).toContain('Server validated');
     expect(container.textContent).toContain('Draft');
 
-    await click(buttonByText(/open/i));
+    await click(buttonByLabel(/^open$/i));
     expect(onOpen).toHaveBeenCalledWith('preview');
-    await click(buttonByText(/analyze/i));
+    await click(buttonByLabel(/^analyze$/i));
     expect(onStudy).toHaveBeenCalledWith('preview');
   });
 
@@ -261,7 +269,7 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     );
     await click(buttonByText(/create team/i));
     expect(onCreate).toHaveBeenCalledTimes(1);
-    await click(buttonByText(/^duplicate$/i));
+    await click(buttonByLabel(/^duplicate$/i));
     expect(onDuplicate).toHaveBeenCalledWith('team-1');
 
     const nameInput = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
@@ -279,9 +287,9 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     await flush();
     expect(onRename).toHaveBeenCalledWith('team-1', 'New Name');
 
-    await click(buttonByText(/^delete$/i));
+    await click(buttonByLabel(/^delete$/i));
     expect(onDelete).not.toHaveBeenCalled();
-    await click(buttonByText(/confirm delete/i));
+    await click(buttonByLabel(/^confirm delete$/i));
     expect(onDelete).toHaveBeenCalledWith('team-1');
   });
 
@@ -306,13 +314,13 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     expect(container.textContent).toMatch(/editing is disabled/i);
     expect(container.textContent).toContain('You are queued for a battle.');
     expect(buttonByText(/create team/i).disabled).toBe(true);
-    expect(buttonByText(/^duplicate$/i).disabled).toBe(true);
-    expect(buttonByText(/^delete$/i).disabled).toBe(true);
+    expect(buttonByLabel(/^duplicate$/i).disabled).toBe(true);
+    expect(buttonByLabel(/^delete$/i).disabled).toBe(true);
     expect(
       (container.querySelector('input[aria-label="Team name"]') as HTMLInputElement).disabled,
     ).toBe(true);
-    expect(buttonByText(/open/i).disabled).toBe(false);
-    await click(buttonByText(/open/i));
+    expect(buttonByLabel(/^open$/i).disabled).toBe(false);
+    await click(buttonByLabel(/^open$/i));
     expect(onOpen).toHaveBeenCalledWith('team-1');
   });
 });
@@ -348,7 +356,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         onCreate: vi.fn(),
       }),
     );
-    await click(buttonByText(/add pok/i));
+    await click(buttonByLabel(/^add pok/i));
     // New set starts with an eligible Water species; pick species by search.
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',
@@ -446,7 +454,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       '',
     ].join('\n');
     await act(async () => setInput(importBox, importText));
-    await click(buttonByText(/import team text/i));
+    await click(buttonByLabel(/^import team text$/i));
     await click(buttonByText(/^team editor$/i));
     expect(container.textContent).toContain('Pikachu');
     await click(buttonByText(/import & export/i));
@@ -527,7 +535,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(input.value).toBe('New Squad');
     expect((draftChanges.mock.calls.at(-1)![0] as Team).name).toBe('New Squad');
 
-    await click(buttonByText(/^save team$/i));
+    await click(buttonByLabel(/^save team$/i));
     expect((onSave.mock.calls.at(-1)![0] as Team).name).toBe('New Squad');
 
     // Escape restores the last committed name.
@@ -551,19 +559,19 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   it('deletes the open team from the editor header only after confirmation', async () => {
     const onDelete = vi.fn(async () => {});
     await mount(h(TeamEditor, { team: makeTeam(), onDelete }));
-    await click(buttonByText(/^delete team$/i));
+    await click(buttonByLabel(/^delete team$/i));
     expect(onDelete).not.toHaveBeenCalled();
-    await click(buttonByText(/^cancel delete$/i));
+    await click(buttonByLabel(/^cancel delete$/i));
     expect(container.querySelector('button.button-danger')).toBeNull();
     expect(onDelete).not.toHaveBeenCalled();
 
-    await click(buttonByText(/^delete team$/i));
-    await click(buttonByText(/^confirm delete$/i));
+    await click(buttonByLabel(/^delete team$/i));
+    await click(buttonByLabel(/^confirm delete$/i));
     expect(onDelete).toHaveBeenCalledWith('team-1');
 
     render(null, container);
     await mount(h(TeamEditor, { team: makeTeam(), onDelete, editLocked: true }));
-    expect(buttonByText(/^delete team$/i).disabled).toBe(true);
+    expect(buttonByLabel(/^delete team$/i).disabled).toBe(true);
     expect(container.querySelector('button.button-danger')).toBeNull();
   });
 
@@ -597,14 +605,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
       await click(buttonByText(/import & export/i));
 
-      await click(buttonByText(/paste from clipboard/i));
+      await click(buttonByLabel(/^paste from clipboard$/i));
       const importBox = container.querySelector(
         'textarea[aria-label="Showdown import text"]',
       ) as HTMLTextAreaElement;
       expect(importBox.value).toContain('Charizard @ Heavy-Duty Boots');
       expect(container.textContent).toMatch(/pasted from the clipboard/i);
 
-      await click(buttonByText(/import team text/i));
+      await click(buttonByLabel(/^import team text$/i));
       expect(container.textContent).toMatch(/shared type set to fire/i);
       await click(buttonByText(/^team editor$/i));
       expect(container.textContent).toContain('Charizard');
@@ -624,7 +632,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       expect(exportBox.value).toContain('Cinderace @ Heavy-Duty Boots');
       expect(exportBox.value).toContain('- Pyro Ball');
 
-      await click(buttonByText(/copy showdown text/i));
+      await click(buttonByLabel(/^copy showdown text$/i));
       expect(writeText).toHaveBeenCalledWith(exportBox.value);
       expect(container.textContent).toMatch(/copied showdown export text/i);
     } finally {
@@ -789,7 +797,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   it('prevents removing the last team set and shows persisted server validation on reopen', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
-    await click(buttonByText(/remove selected set/i));
+    await click(buttonByLabel(/^remove selected set$/i));
     expect(draftChanges).not.toHaveBeenCalled();
     expect(container.textContent).toMatch(/at least 1/i);
     expect(container.textContent).toContain('Squirtle');
@@ -821,8 +829,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ) as HTMLInputElement;
     expect(nickname.disabled).toBe(true);
     expect(speciesSearch.disabled).toBe(true);
-    expect(buttonByText(/add pok/i).disabled).toBe(true);
-    expect(buttonByText(/save team/i).disabled).toBe(true);
+    expect(buttonByLabel(/^add pok/i).disabled).toBe(true);
+    expect(buttonByLabel(/^save team$/i).disabled).toBe(true);
     await click(buttonByText(/import & export/i));
     const importBox = container.querySelector(
       'textarea[aria-label="Showdown import text"]',

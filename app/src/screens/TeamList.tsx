@@ -289,58 +289,70 @@ export function TeamList({
                     <div class="team-card-actions">
                       <button
                         type="button"
-                        class="button button-primary-soft button-small"
+                        class="button button-primary-soft button-small button-icon-only"
+                        aria-label="Open"
+                        title="Open"
                         onClick={() => onOpen(team.id)}
                       >
-                        Open
+                        <Icon name="editor" class="button-icon" />
                       </button>
                       {onStudy && (
                         <button
                           type="button"
-                          class="button button-small"
+                          class="button button-small button-icon-only"
+                          aria-label="Analyze"
+                          title="Analyze"
                           disabled={editLocked}
                           onClick={() => onStudy(team.id)}
                         >
-                          Analyze
+                          <Icon name="study" class="button-icon" />
                         </button>
                       )}
                       <button
                         type="button"
-                        class="button button-small"
+                        class="button button-small button-icon-only"
+                        aria-label="Duplicate"
+                        title="Duplicate"
                         disabled={editLocked}
                         onClick={() => run(() => onDuplicate(team.id))}
                       >
-                        Duplicate
+                        <Icon name="copy" class="button-icon" />
                       </button>
                       {isDeleting ? (
                         <>
                           <button
                             type="button"
-                            class="button button-danger button-small"
+                            class="button button-danger button-small button-icon-only"
+                            aria-label="Confirm delete"
+                            title="Confirm delete"
                             disabled={editLocked}
                             onClick={() => {
                               setPendingDeleteId(null);
                               run(() => onDelete(team.id));
                             }}
                           >
-                            Confirm delete
+                            <Icon name="trash" class="button-icon" />
                           </button>
                           <button
                             type="button"
-                            class="button button-small"
+                            class="button button-small button-icon-only"
+                            aria-label="Cancel delete"
+                            title="Cancel delete"
                             onClick={() => setPendingDeleteId(null)}
                           >
-                            Cancel delete
+                            <Icon name="close" class="button-icon" />
                           </button>
                         </>
                       ) : (
                         <button
                           type="button"
-                          class="button button-danger-ghost button-small"
+                          class="button button-danger-ghost button-small button-icon-only"
+                          aria-label="Delete"
+                          title="Delete"
                           disabled={editLocked}
                           onClick={() => setPendingDeleteId(team.id)}
                         >
-                          Delete
+                          <Icon name="trash" class="button-icon" />
                         </button>
                       )}
                     </div>

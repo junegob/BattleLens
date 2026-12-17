@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { explainBattle } from '../../../coach/src/index';
 import type { BattleHistoryEntry } from '../state/history';
 import type { SettingsStore } from '../state/settings';
+import { Icon } from '../components/Icon';
 import { CoachFeed } from './CoachFeed';
 import { HISTORY_RESULT_META, formatHistoryDate } from './HistoryList';
 
@@ -171,16 +172,24 @@ export function HistoryViewer({
             {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
             <div class="history-viewer-actions">
               {onBack && (
-                <button type="button" class="button button-small" onClick={onBack}>
-                  Back to history
+                <button
+                  type="button"
+                  class="button button-small button-icon-only"
+                  aria-label="Back to history"
+                  title="Back to history"
+                  onClick={onBack}
+                >
+                  <Icon name="arrow-left" class="button-icon" />
                 </button>
               )}
               <button
                 type="button"
-                class="button button-primary button-small"
+                class="button button-primary button-small button-icon-only"
+                aria-label="Export log"
+                title="Export log"
                 onClick={handleExport}
               >
-                Export log
+                <Icon name="import" class="button-icon" />
               </button>
             </div>
           </div>

@@ -65,6 +65,14 @@ async function mount(node: ReturnType<typeof h>): Promise<void> {
   await flush();
 }
 
+function buttonByLabel(pattern: RegExp): HTMLButtonElement {
+  const button = [...container.querySelectorAll('button')].find((candidate) =>
+    pattern.test(candidate.getAttribute('aria-label') ?? ''),
+  ) as HTMLButtonElement | undefined;
+  if (!button) throw new Error(`button with label matching ${pattern} not found`);
+  return button;
+}
+
 function buttonByText(pattern: RegExp): HTMLButtonElement {
   const button = [...container.querySelectorAll('button')].find((candidate) =>
     pattern.test(candidate.textContent ?? ''),
@@ -146,12 +154,12 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     };
 
     await mount(h(TeamList, baseProps));
-    await click(buttonByText(/analyze/i));
+    await click(buttonByLabel(/^analyze$/i));
     expect(onStudy).toHaveBeenCalledWith('team-1');
 
     onStudy.mockClear();
     await mount(h(TeamList, { ...baseProps, editLocked: true }));
-    const lockedButton = buttonByText(/analyze/i);
+    const lockedButton = buttonByLabel(/^analyze$/i);
     expect(lockedButton.disabled).toBe(true);
     await click(lockedButton);
     expect(onStudy).not.toHaveBeenCalled();

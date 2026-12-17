@@ -22,7 +22,16 @@ export type IconName =
   | 'moon'
   | 'monitor'
   | 'chevron'
-  | 'arrow-left';
+  | 'arrow-left'
+  | 'plus'
+  | 'minus'
+  | 'trash'
+  | 'save'
+  | 'undo'
+  | 'copy'
+  | 'close'
+  | 'clipboard'
+  | 'import';
 
 export interface IconProps {
   name: IconName;
@@ -130,6 +139,50 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M19 12H5" />
       <path d="M11 6l-6 6 6 6" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  trash: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M9 7V4h6v3" />
+      <path d="M6 7l1 13h10l1-13" />
+      <path d="M10 11v5M14 11v5" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M8 4v5h7V4" />
+      <path d="M8 20v-6h8v6" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M9 8H5V4" />
+      <path d="M5.5 8.5A8 8 0 1 1 4 14" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="11" height="12" rx="2" />
+      <path d="M5 16V6a2 2 0 0 1 2-2h9" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  clipboard: (
+    <>
+      <rect x="5" y="5" width="14" height="16" rx="2" />
+      <path d="M9 5V3h6v2" />
+      <path d="M9 11h6M9 15h4" />
+    </>
+  ),
+  import: (
+    <>
+      <path d="M12 4v11" />
+      <path d="M8 11l4 4 4-4" />
+      <path d="M5 19h14" />
     </>
   ),
 };
