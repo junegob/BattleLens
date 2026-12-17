@@ -182,4 +182,24 @@ describe('authoritative server validation flow (T056, FR-034, docs/protocol-note
     expect(emptyResult.verdict).toBe('error');
     expect(emptyResult.source).toBe('server');
   });
+
+  it('validates teams with the selected non-Monotype format and rejects random formats', async () => {
+    const sent: string[] = [];
+    const validator = createServerValidator({
+      send: async (message) => {
+        sent.push(message);
+      },
+      isSignedIn: () => true,
+      isConnected: () => true,
+    });
+    const pending = validator.validateTeam(VALID_TEAM, 'gen9ou');
+    await Promise.resolve();
+    expect(sent[1]).toBe('|/vtm gen9ou');
+    expect(validator.handleServerMessage('|popup|Your team is valid for [Gen 9] OU.')).toBe(true);
+    expect((await pending).verdict).toBe('accepted');
+
+    const random = await validator.validateTeam(VALID_TEAM, 'gen9randombattle');
+    expect(random.verdict).toBe('error');
+    expect(random.messages.join(' ')).toMatch(/unsupported format/i);
+  });
 });

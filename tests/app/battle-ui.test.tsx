@@ -402,6 +402,87 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(onCancelQueue).toHaveBeenCalledTimes(1);
   });
 
+  it('supports other advertised formats and random formats that need no saved team', async () => {
+    const onSelectFormat = vi.fn();
+    const onJoinQueue = vi.fn(async () => {});
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9ou', 'gen9randombattle'],
+        selectedFormatId: 'gen9ou',
+        teams: [
+          {
+            id: 't-ou',
+            name: 'OU Team',
+            format: 'gen9ou',
+            validation: SERVER_TEAM,
+            showdownText: '',
+          },
+        ],
+        selectedTeamId: 't-ou',
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onSelectFormat,
+        onJoinQueue,
+        onCancelQueue: vi.fn(async () => {}),
+        onReconnect: vi.fn(async () => {}),
+      }),
+    );
+    expect(container.textContent).toContain('Queue for OU');
+    expect(container.textContent).toContain('Server advertises OU');
+    const formatSelect = container.querySelector(
+      'select[aria-label="Game format"]',
+    ) as HTMLSelectElement;
+    expect(formatSelect).not.toBeNull();
+    expect([...formatSelect.options].map((option) => option.value)).toEqual([
+      'gen9ou',
+      'gen9randombattle',
+    ]);
+    await act(async () => {
+      formatSelect.value = 'gen9randombattle';
+      formatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+    expect(onSelectFormat).toHaveBeenCalledWith('gen9randombattle');
+    const join = [...container.querySelectorAll('button')].find((button) =>
+      /join ou queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(join.disabled).toBe(false);
+    await act(async () => {
+      join.click();
+    });
+    await flush();
+    expect(onJoinQueue).toHaveBeenCalledWith('t-ou');
+
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9ou', 'gen9randombattle'],
+        selectedFormatId: 'gen9randombattle',
+        teams: [],
+        selectedTeamId: null,
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onSelectFormat,
+        onJoinQueue,
+        onCancelQueue: vi.fn(async () => {}),
+        onReconnect: vi.fn(async () => {}),
+      }),
+    );
+    expect(container.textContent).toContain('Queue for Random Battle');
+    expect(container.textContent).toMatch(/random format/i);
+    expect(container.textContent).not.toContain('No saved teams');
+    const randomJoin = [...container.querySelectorAll('button')].find((button) =>
+      /join random battle queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(randomJoin.disabled).toBe(false);
+    await act(async () => {
+      randomJoin.click();
+    });
+    await flush();
+    expect(onJoinQueue).toHaveBeenLastCalledWith(null);
+  });
+
   it('shows format unavailable from the advertised list without queueing another format, and surfaces recovery/moderation', async () => {
     const onJoinQueue = vi.fn(async () => {});
     const onCancelQueue = vi.fn(async () => {});

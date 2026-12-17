@@ -107,9 +107,10 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 |---|---|
 | `|/trn <name>,0,<assertion>` | Explicit sign-in/reconnect (login upkeep) |
 | Battle room join as instructed by server/lobby protocol | Explicit "Join ladder queue" / accept battle? (queue command only) |
-| `|/utm <packedTeam>` then `|/search gen9monotype` | Explicit join queue click |
+| `|/utm <packedTeam>` then `|/search <format>` | Explicit join queue click for a team format (format chosen from server-advertised supported formats) |
+| `|/search <format>` | Explicit join queue click for a random format (no team upload) |
 | `|/cancelsearch` | Explicit cancel queue click |
-| `|/utm <packedTeam>` then `|/vtm gen9monotype` | Explicit "Validate team" action or pre-queue explicit action |
+| `|/utm <packedTeam>` then `|/vtm <format>` | Explicit "Validate team" action for the team's format |
 | `<battleId>|/choose team <order>` | Explicit team preview order confirm |
 | `<battleId>|/choose move <1-4>` | Explicit move selection |
 | `<battleId>|/choose switch <1-6>` | Explicit switch or forced replacement |
@@ -120,5 +121,5 @@ No other messages are sent. The inventory is mirrored in `docs/compliance-checkl
 
 M0 verification items (to be pinned to exact protocol strings against the upstream client source
 and the live server before the protocol layer is implemented): the team-selection/upload step
-that precedes `|/search gen9monotype` (team choice is not implied by the bare search line on the
+that precedes `|/search <format>` (team choice is not implied by the bare search line on the
 official client), the exact `/utm` team-validation flow, and the login response shape.

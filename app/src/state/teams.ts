@@ -2,7 +2,7 @@
 // are implemented by the team-builder story; this reader consumes the documented on-disk shape
 // (`teams/index.json` metadata plus `teams/<id>.txt` Showdown text) without a queue gate bypass.
 
-import type { ValidationResult } from '../../../coach/src/dex';
+import { getGameFormat, type ValidationResult } from '../../../coach/src/dex';
 import type { LobbyTeam } from './lobby';
 
 export interface TeamStorage {
@@ -13,6 +13,7 @@ interface RawTeamMetadata {
   id?: unknown;
   name?: unknown;
   format?: unknown;
+  sharedType?: unknown;
   validation?: unknown;
   packedTeam?: unknown;
   showdownText?: unknown;
@@ -61,7 +62,13 @@ export async function loadLobbyTeams(
   const teams: LobbyTeam[] = [];
   for (const record of records) {
     if (!record || typeof record.id !== 'string' || typeof record.name !== 'string') continue;
-    if (record.format !== undefined && record.format !== 'gen9monotype') continue;
+    if (
+      record.format !== undefined &&
+      (typeof record.format !== 'string' || !getGameFormat(record.format))
+    ) {
+      continue;
+    }
+    const format = typeof record.format === 'string' ? record.format.toLowerCase() : 'gen9monotype';
     const packedTeam = typeof record.packedTeam === 'string' ? record.packedTeam : undefined;
     let showdownText = typeof record.showdownText === 'string' ? record.showdownText : undefined;
     if (!packedTeam && !showdownText) {
@@ -75,6 +82,8 @@ export async function loadLobbyTeams(
     teams.push({
       id: record.id,
       name: record.name,
+      format,
+      sharedType: typeof record.sharedType === 'string' ? record.sharedType : undefined,
       validation: sanitizeValidation(record.validation),
       packedTeam,
       showdownText,

@@ -325,4 +325,34 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
     expect(team.sharedType).toBe('Water');
     expect(team.showdownText).toBe(serializeShowdownTeam(team.sets));
   });
+
+  it('persists non-Monotype formats, reloads them, and switches formats with the shared type', async () => {
+    const storage = makeStorage();
+    const store = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });
+    const ouTeam = await store.createTeam({ name: 'OU Squad', format: 'gen9ou' });
+    expect(ouTeam.format).toBe('gen9ou');
+    expect(ouTeam.sharedType).toBe('');
+    expect(ouTeam.sets).toHaveLength(1);
+
+    const updated = await store.updateTeam(ouTeam.id, {
+      format: 'gen9monotype',
+      sharedType: 'Water',
+      sets: [squirtleSet()],
+    });
+    expect(updated.format).toBe('gen9monotype');
+    expect(updated.sharedType).toBe('Water');
+    const backToOu = await store.updateTeam(ouTeam.id, { format: 'gen9ou' });
+    expect(backToOu.format).toBe('gen9ou');
+    expect(backToOu.sharedType).toBe('');
+
+    await store.saveTeam(ouTeam.id);
+    const reloaded = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });
+    const teams = await reloaded.load();
+    expect(teams[0]).toMatchObject({ id: ouTeam.id, format: 'gen9ou', sharedType: '' });
+
+    const lobbyTeams = await loadLobbyTeams({ read: (path) => storage.read(path) });
+    expect(lobbyTeams[0]).toMatchObject({ id: ouTeam.id, format: 'gen9ou', sharedType: '' });
+    const copy = await reloaded.duplicateTeam(ouTeam.id);
+    expect(copy.format).toBe('gen9ou');
+  });
 });

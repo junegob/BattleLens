@@ -61,8 +61,8 @@ export interface TurnGroup {
 export interface CoachInput {
   /** Full or incremental raw battle log text as sent by the server for this player's session. */
   log: string;
-  /** Format id, fixed 'gen9monotype' in v1. */
-  format: 'gen9monotype';
+  /** Showdown format id (for example gen9ou or gen9monotype); the coach rules are format-generic. */
+  format: string;
 }
 
 export interface CoachResult {

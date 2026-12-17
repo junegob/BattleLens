@@ -550,8 +550,11 @@ describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop
     );
     expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
 
-    expect(() => buildQueueMessages('PACKED', 'gen9ou' as never)).toThrow(/format/i);
-    expect(() => buildValidateMessages('PACKED', 'gen9ou' as never)).toThrow(/format/i);
+    expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
+    expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
+    expect(buildQueueMessages('', 'gen9randombattle')).toEqual(['|/search gen9randombattle']);
+    expect(() => buildQueueMessages('PACKED', 'bad format!')).toThrow(/format/i);
+    expect(() => buildValidateMessages('PACKED', 'bad format!')).toThrow(/format/i);
     expect(() => buildTrnMessage('Alice', 'bad\n|/search gen9ou')).toThrow();
     expect(() => buildQueueMessages('line1\nline2')).toThrow();
     expect(() => buildMoveMessage('battle-1', 0)).toThrow();

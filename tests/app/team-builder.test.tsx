@@ -130,6 +130,14 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     await click(buttonByText(/create team/i));
     expect(baseProps.onCreate).toHaveBeenCalledTimes(1);
 
+    const newFormat = container.querySelector(
+      'select[aria-label="New team format"]',
+    ) as HTMLSelectElement;
+    expect(newFormat).not.toBeNull();
+    await act(async () => setSelect(newFormat, 'gen9ou'));
+    await click(buttonByText(/create team/i));
+    expect(baseProps.onCreate).toHaveBeenLastCalledWith('gen9ou');
+
     await mount(h(TeamList, { ...baseProps, error: 'Could not read saved teams.' }));
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       'Could not read saved teams.',
@@ -383,6 +391,46 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(exportBox.value).toContain('Ability: Static');
     expect(exportBox.value).toContain('Timid Nature');
     expect(exportBox.value).toContain('- Thunderbolt');
+    expect(draftChanges).toHaveBeenCalled();
+  });
+
+  it('builds non-Monotype formats without shared-type filtering and validates with that format', async () => {
+    const draftChanges = vi.fn();
+    const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        onDraftChange: draftChanges,
+        onValidateServer,
+      }),
+    );
+    const formatSelect = container.querySelector(
+      'select[aria-label="Team format"]',
+    ) as HTMLSelectElement;
+    expect(formatSelect).not.toBeNull();
+    expect(formatSelect.value).toBe('gen9monotype');
+    await act(async () => setSelect(formatSelect, 'gen9ou'));
+    await flush();
+    expect(formatSelect.value).toBe('gen9ou');
+    expect(container.querySelector('select[aria-label="Shared type"]')).toBeNull();
+    expect(container.querySelector('.team-editor-meta')?.textContent).toContain('OU');
+
+    const speciesSearch = container.querySelector(
+      'input[aria-label="Species search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(speciesSearch, 'pikachu'));
+    await flush();
+    const options = [...container.querySelectorAll('.species-picker button')].map(
+      (button) => button.textContent,
+    );
+    expect(options).toContain('Pikachu');
+    expect(container.textContent).not.toMatch(/not eligible for/i);
+
+    await click(buttonByText(/preview team/i));
+    expect(container.textContent).toMatch(/Preview \(not final\)/);
+    await click(buttonByText(/validate with server/i));
+    expect(onValidateServer).toHaveBeenCalledTimes(1);
+    expect((onValidateServer.mock.calls[0]![0] as Team).format).toBe('gen9ou');
     expect(draftChanges).toHaveBeenCalled();
   });
 

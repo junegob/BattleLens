@@ -36,6 +36,7 @@ import {
 } from './net/ipc';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
+import { getGameFormat, isMonotypeFormat } from '../../coach/src/dex';
 
 export { EmptyState, ErrorState, LoadingState } from './components/States';
 
@@ -94,7 +95,7 @@ function useNavigationState(): NavigationState {
 
 interface TeamActions {
   open: (teamId: string) => void;
-  create: () => Promise<void>;
+  create: (format?: string) => Promise<void>;
   duplicate: (teamId: string) => Promise<void>;
   rename: (teamId: string, name: string) => Promise<void>;
   remove: (teamId: string) => Promise<void>;
@@ -161,6 +162,7 @@ interface ScreenContentProps {
   editLocked: boolean;
   lockReason: string | null;
   selectedTeamId: string | null;
+  selectedFormatId: string;
   queued: boolean;
   lobbyError: string | null;
   battleSnapshot: BattleSnapshot | null;
@@ -181,7 +183,8 @@ interface ScreenContentProps {
   onSignOut: () => Promise<void>;
   onReconnect: () => Promise<void>;
   onSelectTeam: (teamId: string) => void;
-  onJoinQueue: (teamId: string) => Promise<void>;
+  onSelectFormat: (formatId: string) => void;
+  onJoinQueue: (teamId: string | null) => Promise<void>;
   onCancelQueue: () => Promise<void>;
   battleActions: BattleActions;
   teamActions: TeamActions;
@@ -224,6 +227,8 @@ function renderScreen(props: ScreenContentProps) {
     editLocked,
     lockReason,
     selectedTeamId,
+    selectedFormatId,
+    onSelectFormat,
     queued,
     lobbyError,
     battleSnapshot,
@@ -270,11 +275,13 @@ function renderScreen(props: ScreenContentProps) {
         session={session}
         teams={teams}
         advertisedFormatIds={session.advertisedFormatIds}
+        selectedFormatId={selectedFormatId}
         selectedTeamId={selectedTeamId}
         queued={queued}
         loading={teamsLoading}
         error={teamsError ?? lobbyError}
         onSelectTeam={onSelectTeam}
+        onSelectFormat={onSelectFormat}
         onJoinQueue={onJoinQueue}
         onCancelQueue={onCancelQueue}
         onReconnect={onReconnect}
@@ -424,6 +431,7 @@ export function AppShell() {
     params: Record<string, string>;
   } | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedFormatId, setSelectedFormatId] = useState('gen9monotype');
   const [queued, setQueued] = useState(false);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
@@ -461,8 +469,29 @@ export function AppShell() {
   const battleRef = useRef<BattleStore | null>(null);
   const teamsRef = useRef<LobbyTeam[]>([]);
   const selectedRef = useRef<string | null>(null);
+  const selectedFormatRef = useRef('gen9monotype');
   const serverValidatorRef = useRef<ReturnType<typeof createServerValidator> | null>(null);
   const editorTeamIdRef = useRef<string | null>(null);
+
+  const pickTeamForFormat = (formatId: string): LobbyTeam | null => {
+    const info = getGameFormat(formatId);
+    if (!info || info.teamMode === 'random') return null;
+    return teamsRef.current.find((team) => (team.format ?? 'gen9monotype') === formatId) ?? null;
+  };
+
+  const applyFormat = (formatId: string): void => {
+    const info = getGameFormat(formatId);
+    if (!info) return;
+    selectedFormatRef.current = info.id;
+    setSelectedFormatId(info.id);
+    lobbyRef.current?.setFormat(info.id);
+    if (lobbyRef.current?.isQueued()) return;
+    const team = pickTeamForFormat(info.id);
+    selectedRef.current = team?.id ?? null;
+    setSelectedTeamId(team?.id ?? null);
+    lobbyRef.current?.selectTeam(team?.id ?? null);
+    setLobbyError(null);
+  };
 
   useEffect(() => {
     editorTeamIdRef.current = editorTeamId;
@@ -606,7 +635,17 @@ export function AppShell() {
     };
 
     const refreshLobbyFromSession = () => {
-      controller.setAdvertisedFormatIds(sessionStore.get().advertisedFormatIds);
+      const advertised = sessionStore.get().advertisedFormatIds;
+      controller.setAdvertisedFormatIds(advertised);
+      if (
+        !controller.isQueued() &&
+        advertised.length > 0 &&
+        !advertised.includes(selectedFormatRef.current)
+      ) {
+        const supported = advertised.filter((id) => getGameFormat(id));
+        const next = supported.includes('gen9monotype') ? 'gen9monotype' : supported[0];
+        if (next) applyFormat(next);
+      }
       setQueued(controller.isQueued());
     };
 
@@ -672,6 +711,7 @@ export function AppShell() {
       const lobbyList: LobbyTeam[] = list.map((team) => ({
         id: team.id,
         name: team.name,
+        format: team.format,
         validation: team.validation,
         sharedType: team.sharedType,
         leadSpecies: team.sets[0]?.species,
@@ -712,12 +752,24 @@ export function AppShell() {
         const list = await appTeamStore.load();
         syncTeamsFromStore(list);
         const preferred = settingsStore.get().lastTeamId;
+        const preferredTeam = preferred ? list.find((team) => team.id === preferred) : undefined;
+        const currentFormat = selectedFormatRef.current;
         const initial =
-          (preferred && list.find((team) => team.id === preferred)?.id) ?? list[0]?.id ?? null;
+          (preferredTeam && (preferredTeam.format ?? 'gen9monotype') === currentFormat
+            ? preferredTeam
+            : undefined) ??
+          list.find((team) => (team.format ?? 'gen9monotype') === currentFormat) ??
+          preferredTeam ??
+          list[0];
         if (initial) {
-          setSelectedTeamId(initial);
-          selectedRef.current = initial;
-          controller.selectTeam(initial);
+          const initialFormat = initial.format ?? 'gen9monotype';
+          if (initialFormat !== currentFormat) {
+            applyFormat(initialFormat);
+          } else {
+            setSelectedTeamId(initial.id);
+            selectedRef.current = initial.id;
+            controller.selectTeam(initial.id);
+          }
         }
         setTeamsError(null);
         setTeamStoreError(null);
@@ -812,12 +864,23 @@ export function AppShell() {
     lobbyRef.current?.selectTeam(teamId);
   };
 
-  const onJoinQueue = async (teamId: string): Promise<void> => {
+  const onSelectFormat = (formatId: string): void => {
+    if (!getGameFormat(formatId)) return;
+    applyFormat(formatId);
+  };
+
+  const onJoinQueue = async (teamId: string | null): Promise<void> => {
     const controller = lobbyRef.current;
-    const team = teamsRef.current.find((candidate) => candidate.id === teamId);
-    if (!controller || !team) return;
-    controller.selectTeam(teamId);
-    const result = await controller.joinQueue(team);
+    if (!controller) return;
+    const team = teamId
+      ? (teamsRef.current.find((candidate) => candidate.id === teamId) ?? null)
+      : null;
+    if (team) {
+      controller.selectTeam(team.id);
+      selectedRef.current = team.id;
+      setSelectedTeamId(team.id);
+    }
+    const result = await controller.joinQueue(team, selectedFormatRef.current);
     setQueued(controller.isQueued());
     setLobbyError(result.ok ? null : (result.error ?? 'Could not join the queue.'));
   };
@@ -838,9 +901,14 @@ export function AppShell() {
       setEditorDirty(Boolean(team?.draft));
       navigation.navigate('team-editor', { teamId });
     },
-    create: async () => {
+    create: async (format?: string) => {
       try {
-        const team = await appTeamStore.createTeam({ name: 'New Team', sharedType: 'Normal' });
+        const formatId = format && getGameFormat(format) ? format : 'gen9monotype';
+        const team = await appTeamStore.createTeam({
+          name: 'New Team',
+          format: formatId,
+          sharedType: isMonotypeFormat(formatId) ? 'Normal' : '',
+        });
         setTeamStoreError(null);
         const open = teamActions.open;
         open(team.id);
@@ -891,6 +959,7 @@ export function AppShell() {
         const lobbyList: LobbyTeam[] = list.map((team) => ({
           id: team.id,
           name: team.name,
+          format: team.format,
           validation: team.validation,
           sharedType: team.sharedType,
           leadSpecies: team.sets[0]?.species,
@@ -917,9 +986,14 @@ export function AppShell() {
     save: async (team) => {
       const current = appTeamStore.getTeam(team.id);
       if (!current) throw new Error('Team not found.');
-      if (current.showdownText !== team.showdownText || current.sharedType !== team.sharedType) {
+      if (
+        current.showdownText !== team.showdownText ||
+        current.sharedType !== team.sharedType ||
+        current.format !== team.format
+      ) {
         await appTeamStore.updateTeam(team.id, {
           sets: team.sets,
+          format: team.format,
           sharedType: team.sharedType,
         });
       }
@@ -929,6 +1003,7 @@ export function AppShell() {
       try {
         await appTeamStore.updateTeam(team.id, {
           sets: team.sets,
+          format: team.format,
           sharedType: team.sharedType,
         });
       } catch (err) {
@@ -965,15 +1040,20 @@ export function AppShell() {
           source: 'server',
         };
       }
-      if (current.showdownText !== team.showdownText || current.sharedType !== team.sharedType) {
+      if (
+        current.showdownText !== team.showdownText ||
+        current.sharedType !== team.sharedType ||
+        current.format !== team.format
+      ) {
         await appTeamStore.updateTeam(team.id, {
           sets: team.sets,
+          format: team.format,
           sharedType: team.sharedType,
         });
       }
-      const result = await validator.validateTeam(team.showdownText);
+      const result = await validator.validateTeam(team.showdownText, team.format);
       const latest = appTeamStore.getTeam(team.id);
-      if (!latest || latest.showdownText !== team.showdownText) {
+      if (!latest || latest.showdownText !== team.showdownText || latest.format !== team.format) {
         return {
           verdict: 'error',
           messages: [
@@ -1242,6 +1322,7 @@ export function AppShell() {
               editLocked,
               lockReason,
               selectedTeamId,
+              selectedFormatId,
               queued,
               lobbyError,
               battleSnapshot,
@@ -1262,6 +1343,7 @@ export function AppShell() {
               onSignOut,
               onReconnect,
               onSelectTeam,
+              onSelectFormat,
               onJoinQueue,
               onCancelQueue,
               battleActions,

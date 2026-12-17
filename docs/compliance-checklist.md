@@ -8,9 +8,9 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 354 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 67 tests, `pnpm test:app` 15 files / 121 tests,
-`pnpm test:compliance` 8 files / 40 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
+`pnpm format:check`, `pnpm test` 52 files / 361 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 15 files / 125 tests,
+`pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
@@ -42,8 +42,14 @@ sprites are used only for your own active Pokémon on the battle
 field; opponents and every other screen (team builder, teams list, lobby, team study, reference
 cards, team preview and switch cards) use front sprites. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
-neutral black surfaces with amber chrome accents and light mode uses bright surfaces. All 48 UI
-state screenshots under `docs/screenshots/` were regenerated from these screens.
+neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
+Gen 9 singles game modes are supported for team building and battling: the Teams screen offers a
+format picker when creating teams, the team editor has a Format selector per team (Monotype keeps
+its shared-type constraint and eligibility filtering; other formats allow every species), local
+preview and server validation use the team's format, the Lobby lets the player pick any supported
+format the server advertises (random formats queue without a team and unsupported formats stay
+unavailable), and battle rooms use their room-id format with the format-generic retrospective
+coach. All 48 UI state screenshots under `docs/screenshots/` were regenerated from these screens.
 
 ## A. Protocol & identity
 
@@ -58,7 +64,7 @@ state screenshots under `docs/screenshots/` were regenerated from these screens.
   auto-sends on construction", "keeps wsSend call sites limited to the transport/IPC boundary and
   audited action paths", and "keeps local server settings changes free of automatic reconnect or
   sign-in calls". Inventory lives in `app/src/net/showdown-client.ts` (`OUTGOING_MESSAGE_INVENTORY`:
-  `/trn`, `/utm` + `/search gen9monotype`, `/cancelsearch`, `/utm` + `/vtm gen9monotype`,
+  `/trn`, `/utm` + `/search <format>`, `/search <format>` (random formats, no team), `/cancelsearch`, `/utm` + `/vtm <format>`,
   `<battleId>|/choose team`, `/choose move`, `/choose switch`, `/forfeit`, `/leave`); the contract
   table was updated to the exact command forms. Team validation messages live only in
   `teambuilder/src/validation.ts`; its timeout callback only resolves an error result and contains
@@ -453,14 +459,14 @@ screen-reader verification on the packaged desktop build.
 ## Quickstart Scenario validation (T087)
 
 - **Scenario 1 — Coach against recorded logs (no network)**: PASS for automated gates.
-  `pnpm test:coach` passed (21 files / 124 tests). Local corpus in this environment has 33 logs (32
+  `pnpm test:coach` passed (21 files / 125 tests). Local corpus in this environment has 33 logs (32
   real sanitized + 320-turn derived stress); clean-checkout synthetic fixtures cover every rule.
   `tests/coach/replay.test.ts`, `fixtures.test.ts`, `prohibitions.test.ts`,
   `rules/registry-coverage.test.ts`, and `tests/compliance/corpus-audit.test.ts` verify ≥95%
   specific cards, 100% factual claim audit, no hidden info, unknown-event generic fallback, and
   identical offline replay.
 - **Scenario 2 — Team builder offline**: PASS for automated gates. `pnpm test:teambuilder` passed
-  (8 files / 66 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
+  (8 files / 70 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
   types + edge fixture golden round-trip; Monotype eligibility, legal move/ability pickers, EV/IV
   limits/stats, import/export, drafts, persistence, CRUD, and unsaved-edit guard covered. Manual
   desktop launch/restart/import-into-official-client check pending developer.

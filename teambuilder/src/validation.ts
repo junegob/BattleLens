@@ -2,7 +2,7 @@
 // Local preview is advisory and explicitly labelled "Preview (not final)". Only a server-sourced
 // acceptance can satisfy the queue gate (`verdict === 'accepted' && source === 'server'`).
 
-import { packTeamText, previewValidateTeam } from '@showdown-enhanced/coach/dex';
+import { getGameFormat, packTeamText, previewValidateTeam } from '@showdown-enhanced/coach/dex';
 import type { ValidationResult } from './types';
 
 export type { ValidationResult } from './types';
@@ -38,7 +38,7 @@ export function canQueueWithValidation(validation: ValidationResult | null | und
 
 export function runLocalPreview(
   teamText: string,
-  format: 'gen9monotype' = 'gen9monotype',
+  format: string = 'gen9monotype',
 ): ValidationResult {
   return previewValidateTeam(teamText, format);
 }
@@ -85,7 +85,14 @@ export class ServerTeamValidator {
     };
   }
 
-  async validateTeam(teamText: string): Promise<ValidationResult> {
+  async validateTeam(
+    teamText: string,
+    formatId: string = 'gen9monotype',
+  ): Promise<ValidationResult> {
+    const formatInfo = getGameFormat(formatId);
+    if (!formatInfo || formatInfo.teamMode === 'random') {
+      return this.errorResult(`Server validation unavailable: unsupported format ${formatId}.`);
+    }
     if (!this.options.isSignedIn()) {
       return this.errorResult('Server validation unavailable: sign in to validate your team.');
     }
@@ -133,7 +140,7 @@ export class ServerTeamValidator {
       void (async () => {
         try {
           await this.options.send(`|/utm ${packed}`);
-          await this.options.send('|/vtm gen9monotype');
+          await this.options.send(`|/vtm ${formatInfo.id}`);
         } catch (error) {
           if (!this.pending || this.pending.resolve !== resolve) return;
           if (this.pending.timer) clearTimeout(this.pending.timer);

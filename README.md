@@ -25,6 +25,12 @@ actions.
   (AGPL-3.0) with additive shared-dex shims and Monotype support.
 - **Pinned data version**: surfaced in the Settings & About screen from the canonical
   `DataVersion` object (`getDataVersion()`).
+- **Game formats**: team building and battling support the Gen 9 singles formats from the pinned
+  `@pkmn/sim` format set - Monotype, OU, UU, RU, NU, PU, ZU, Ubers/Ubers UU, LC/LC UU, Anything
+  Goes, National Dex variants, CAP, Balanced/Pure Hackmons, BSS Reg I, and Random Battle singles.
+  Teams carry their own format, local/server validation uses that format (`/vtm <format>`), and the
+  Lobby queues any format the server advertises (random formats queue without a team). The coach is
+  format-generic retrospective explanation; no format-specific coach rules are written yet.
 
 ## Status
 

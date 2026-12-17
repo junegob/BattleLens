@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatLabel,
   getAbility,
   getDataVersion,
   getDex,
   getFormat,
+  getGameFormat,
   getItem,
   getMove,
   getSpecies,
   getTypeChart,
+  listGameFormats,
   previewValidateTeam,
 } from '../../coach/src/dex';
 
@@ -49,6 +52,31 @@ describe('shared dex wrapper', () => {
     expect(format.ruleset).toContain('Same Type Clause');
   });
 
+  it('lists supported Gen 9 singles formats for team building and battling', () => {
+    const formats = listGameFormats();
+    const ids = formats.map((format) => format.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'gen9monotype',
+        'gen9ou',
+        'gen9uu',
+        'gen9nationaldex',
+        'gen9randombattle',
+      ]),
+    );
+    expect(formats.every((format) => format.gameType === 'singles')).toBe(true);
+    expect(getGameFormat('gen9monotype')).toMatchObject({ teamMode: 'team', isMonotype: true });
+    expect(getGameFormat('gen9ou')).toMatchObject({
+      teamMode: 'team',
+      isMonotype: false,
+      label: 'OU',
+    });
+    expect(getGameFormat('gen9randombattle')).toMatchObject({ teamMode: 'random' });
+    expect(getGameFormat('not-a-format')).toBeNull();
+    expect(formatLabel('gen9monotype')).toBe('Gen 9 Monotype');
+    expect(formatLabel('gen9ou')).toBe('OU');
+  });
+
   it('returns the type chart multipliers from dex data', () => {
     const chart = getTypeChart();
     expect(chart.Fire?.Grass).toBe(2);
@@ -84,5 +112,14 @@ describe('shared dex wrapper', () => {
     expect(rejected.verdict).toBe('rejected');
     expect(rejected.source).toBe('local-preview');
     expect(rejected.messages.length).toBeGreaterThan(0);
+
+    const ouPreview = previewValidateTeam(VALID_TEAM, 'gen9ou');
+    expect(ouPreview.verdict).toBe('accepted');
+    expect(ouPreview.source).toBe('local-preview');
+    const randomPreview = previewValidateTeam(VALID_TEAM, 'gen9randombattle');
+    expect(randomPreview.verdict).toBe('rejected');
+    expect(randomPreview.messages.join(' ')).toMatch(/generated teams/i);
+    const unknownPreview = previewValidateTeam(VALID_TEAM, 'not-a-format');
+    expect(unknownPreview.verdict).toBe('rejected');
   });
 });

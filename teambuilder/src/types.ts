@@ -31,7 +31,9 @@ export interface PokemonSet {
 export interface Team {
   id: string;
   name: string;
-  format: 'gen9monotype';
+  /** Showdown format id, for example gen9monotype or gen9ou. */
+  format: string;
+  /** Monotype shared type; empty string for non-Monotype formats. */
   sharedType: string;
   sets: PokemonSet[];
   validation: ValidationResult;

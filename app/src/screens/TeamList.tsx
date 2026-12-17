@@ -3,9 +3,12 @@ import { useEffect, useState } from 'preact/hooks';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { formatLabel, listGameFormats } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
+
+const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -23,7 +26,7 @@ export interface TeamListProps {
   editLocked?: boolean;
   lockReason?: string | null;
   onOpen: (teamId: string) => void;
-  onCreate: () => void | Promise<void>;
+  onCreate: (format?: string) => void | Promise<void>;
   onDuplicate: (teamId: string) => void | Promise<void>;
   onRename: (teamId: string, name: string) => void | Promise<void>;
   onDelete: (teamId: string) => void | Promise<void>;
@@ -60,6 +63,7 @@ export function TeamList({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [newTeamFormat, setNewTeamFormat] = useState('gen9monotype');
 
   useEffect(() => {
     if (renamingId && !teams.some((team) => team.id === renamingId)) {
@@ -91,12 +95,28 @@ export function TeamList({
             Saved teams
           </h3>
         </div>
-        <div class="page-actions">
+        <div class="page-actions team-create-actions">
+          <label for="new-team-format" class="sr-only">
+            New team format
+          </label>
+          <select
+            id="new-team-format"
+            aria-label="New team format"
+            value={newTeamFormat}
+            disabled={editLocked}
+            onChange={(event) => setNewTeamFormat(event.currentTarget.value)}
+          >
+            {TEAM_FORMATS.map((format) => (
+              <option key={format.id} value={format.id}>
+                {format.label}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             class="button button-primary"
             disabled={editLocked}
-            onClick={() => run(onCreate)}
+            onClick={() => run(() => onCreate(newTeamFormat))}
           >
             <Icon name="editor" class="button-icon" />
             Create team
@@ -111,10 +131,7 @@ export function TeamList({
       )}
 
       {teams.length === 0 ? (
-        <EmptyState
-          title="No saved teams"
-          description="Create a team to start building a Gen 9 Monotype team offline."
-        />
+        <EmptyState title="No saved teams" description="Create a team to start building offline." />
       ) : (
         <ul class="team-card-list">
           {teams.map((team) => {
@@ -122,7 +139,9 @@ export function TeamList({
             const isPreview = team.validation.source === 'local-preview';
             const isRenaming = renamingId === team.id;
             const isDeleting = pendingDeleteId === team.id;
-            const initial = team.sharedType.charAt(0).toUpperCase();
+            const initial = team.sharedType
+              ? team.sharedType.charAt(0).toUpperCase()
+              : formatLabel(team.format).charAt(0).toUpperCase();
             return (
               <li
                 key={team.id}
@@ -133,16 +152,23 @@ export function TeamList({
                 data-type={team.sharedType}
               >
                 <div class="team-card-main">
-                  <span class="type-emblem" data-type={team.sharedType} aria-hidden="true">
+                  <span
+                    class="type-emblem"
+                    data-type={team.sharedType || undefined}
+                    aria-hidden="true"
+                  >
                     {initial}
                   </span>
                   <div class="team-card-body">
                     <div class="team-card-header">
                       <h4 class="team-card-name">{team.name}</h4>
                       <div class="team-card-badges">
-                        <span class="badge type-badge" data-type={team.sharedType}>
-                          {team.sharedType}
-                        </span>
+                        <span class="badge team-format-badge">{formatLabel(team.format)}</span>
+                        {team.sharedType && (
+                          <span class="badge type-badge" data-type={team.sharedType}>
+                            {team.sharedType}
+                          </span>
+                        )}
                         <span
                           class="badge team-validation-badge"
                           data-source={team.validation.source}
@@ -160,7 +186,7 @@ export function TeamList({
                     </div>
                     <p class="team-card-meta">
                       {team.sets.length} {team.sets.length === 1 ? 'Pokémon' : 'Pokémon'} ·{' '}
-                      {team.format}
+                      {formatLabel(team.format)}
                     </p>
                     <ul class="team-roster-preview" aria-label={`${team.name} Pokémon`}>
                       {team.sets.map((set, index) => {

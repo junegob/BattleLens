@@ -38,7 +38,7 @@ export function VendoredTeamEditor({ team, readOnly = false, onChange }: Vendore
     () => ({
       key: team.id,
       name: team.name,
-      format: 'gen9monotype',
+      format: team.format,
       packedTeam: packForServer(team),
       isBox: false,
     }),

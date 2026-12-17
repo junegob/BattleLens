@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
-import { getMove, getSpecies } from '../../../coach/src/dex';
+import {
+  formatLabel,
+  getGameFormat,
+  getMove,
+  getSpecies,
+  isMonotypeFormat,
+  listGameFormats,
+} from '../../../coach/src/dex';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import {
   MONOTYPE_TYPES,
@@ -47,6 +54,7 @@ export interface TeamEditorProps {
 }
 
 const NATURE_NAMES = getNatureNames();
+const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -187,20 +195,25 @@ export function TeamEditor({
     };
   }, [selectedSpeciesName]);
 
+  const monotypeFormat = isMonotypeFormat(draft?.format ?? 'gen9monotype');
+
   const speciesResults = useMemo(() => {
     if (!draft) return [];
-    return searchSpecies(speciesQuery, { type: draft.sharedType, limit: 20 });
-  }, [draft?.sharedType, speciesQuery]);
+    return searchSpecies(
+      speciesQuery,
+      monotypeFormat ? { type: draft.sharedType, limit: 20 } : { limit: 20 },
+    );
+  }, [draft?.sharedType, draft?.format, monotypeFormat, speciesQuery]);
 
   const ineligibleSpecies = useMemo(() => {
-    if (!draft) return null;
+    if (!draft || !monotypeFormat) return null;
     const query = speciesQuery.trim();
     if (!query) return null;
     const species = getSpecies(query);
     if (!species.exists) return null;
     if (isSpeciesEligibleForType(species.name, draft.sharedType)) return null;
     return species;
-  }, [draft?.sharedType, speciesQuery]);
+  }, [draft?.sharedType, draft?.format, monotypeFormat, speciesQuery]);
 
   const itemResults = useMemo(
     () => (itemQuery.trim() ? searchItems(itemQuery, 20) : searchItems('', 20)),
@@ -233,7 +246,7 @@ export function TeamEditor({
     const sets = nextDraft.sets;
     const next: Team = {
       ...nextDraft,
-      format: 'gen9monotype',
+      format: getGameFormat(nextDraft.format)?.id ?? nextDraft.format,
       draft: true,
       showdownText: serializeShowdownTeam(sets),
       updatedAt: new Date().toISOString(),
@@ -261,8 +274,14 @@ export function TeamEditor({
       setFieldError('A team can have at most 6 Pokémon.');
       return;
     }
-    const match = searchSpecies('', { type: draft.sharedType, limit: 1 })[0];
-    const newSet = createSetForSpecies(match?.name ?? 'Pikachu', draft.sharedType);
+    const match = searchSpecies(
+      '',
+      monotypeFormat ? { type: draft.sharedType, limit: 1 } : { limit: 1 },
+    )[0];
+    const newSet = createSetForSpecies(
+      match?.name ?? 'Pikachu',
+      monotypeFormat ? draft.sharedType : undefined,
+    );
     const sets = [...draft.sets, newSet];
     setSelectedSetIndex(sets.length - 1);
     setSpeciesQuery('');
@@ -326,7 +345,9 @@ export function TeamEditor({
       setFieldError('Could not import team text: a team can have at most 6 Pokémon.');
       return;
     }
-    const sharedType = inferSharedType(sets, draft.sharedType);
+    const sharedType = isMonotypeFormat(draft.format)
+      ? inferSharedType(sets, draft.sharedType || 'Normal')
+      : '';
     setFieldError(null);
     setSelectedSetIndex(0);
     setSpeciesQuery('');
@@ -335,8 +356,25 @@ export function TeamEditor({
     publish({ ...draft, sharedType, sets });
     setTransferStatus({
       kind: 'ok',
-      text: `Imported ${sets.length} Pokémon from Showdown text. Shared type set to ${sharedType}.`,
+      text: isMonotypeFormat(draft.format)
+        ? `Imported ${sets.length} Pokémon from Showdown text. Shared type set to ${sharedType}.`
+        : `Imported ${sets.length} Pokémon from Showdown text.`,
     });
+  };
+
+  const handleFormatChange = (formatId: string) => {
+    if (editLocked || !getGameFormat(formatId)) return;
+    const nextMonotype = isMonotypeFormat(formatId);
+    const sharedType = nextMonotype
+      ? inferSharedType(draft.sets, draft.sharedType || 'Normal')
+      : '';
+    setFieldError(null);
+    setPreviewResult(null);
+    setServerResult(null);
+    setTransferStatus(null);
+    setSpeciesQuery('');
+    setMoveQuery('');
+    publish({ ...draft, format: formatId, sharedType });
   };
 
   const copyExportText = async (): Promise<void> => {
@@ -404,7 +442,7 @@ export function TeamEditor({
 
   const handlePreview = () => {
     try {
-      const result = runLocalPreview(draft.showdownText);
+      const result = runLocalPreview(draft.showdownText, draft.format);
       setPreviewResult(result);
     } catch (err) {
       setPreviewResult({
@@ -467,18 +505,23 @@ export function TeamEditor({
     <section class="screen-section team-editor-screen" aria-labelledby="team-editor-heading">
       <header class="team-editor-header state-panel">
         <div class="team-editor-title">
-          <span class="type-emblem" data-type={draft.sharedType} aria-hidden="true">
-            {draft.sharedType.charAt(0).toUpperCase()}
+          <span class="type-emblem" data-type={draft.sharedType || undefined} aria-hidden="true">
+            {draft.sharedType
+              ? draft.sharedType.charAt(0).toUpperCase()
+              : formatLabel(draft.format).charAt(0).toUpperCase()}
           </span>
           <div>
             <h3 id="team-editor-heading" class="section-heading">
               {draft.name}
             </h3>
             <p class="team-editor-meta">
-              <span class="badge type-badge" data-type={draft.sharedType}>
-                {draft.sharedType} Monotype
-              </span>
-              <span class="team-editor-format">Format: {draft.format}</span>
+              <span class="badge team-format-badge">{formatLabel(draft.format)}</span>
+              {monotypeFormat && draft.sharedType && (
+                <span class="badge type-badge" data-type={draft.sharedType}>
+                  {draft.sharedType} Monotype
+                </span>
+              )}
+              <span class="team-editor-format">Format: {formatLabel(draft.format)}</span>
               {dirty && <span class="badge team-draft-badge">Draft (unsaved edits)</span>}
               {editLocked && <span class="badge badge-muted">Editing locked</span>}
             </p>
@@ -587,30 +630,51 @@ export function TeamEditor({
             <div class="panel-heading">
               <h4>Team settings</h4>
             </div>
-            <div class="field-row team-type-field">
-              <label for="team-shared-type">
-                <span class="type-dot" data-type={draft.sharedType} aria-hidden="true" />
-                Shared type
-              </label>
+            <div class="field-row team-format-field">
+              <label for="team-format">Format</label>
               <select
-                id="team-shared-type"
-                aria-label="Shared type"
-                value={draft.sharedType}
+                id="team-format"
+                aria-label="Team format"
+                value={draft.format}
                 disabled={editLocked}
-                onChange={(event) => {
-                  if (editLocked) return;
-                  const sharedType = event.currentTarget.value;
-                  setSpeciesQuery('');
-                  publish({ ...draft, sharedType });
-                }}
+                onChange={(event) => handleFormatChange(event.currentTarget.value)}
               >
-                {MONOTYPE_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
+                {TEAM_FORMATS.map((format) => (
+                  <option key={format.id} value={format.id}>
+                    {format.label}
                   </option>
                 ))}
+                {!TEAM_FORMATS.some((format) => format.id === draft.format) && (
+                  <option value={draft.format}>{formatLabel(draft.format)}</option>
+                )}
               </select>
             </div>
+            {monotypeFormat && (
+              <div class="field-row team-type-field">
+                <label for="team-shared-type">
+                  <span class="type-dot" data-type={draft.sharedType} aria-hidden="true" />
+                  Shared type
+                </label>
+                <select
+                  id="team-shared-type"
+                  aria-label="Shared type"
+                  value={draft.sharedType}
+                  disabled={editLocked}
+                  onChange={(event) => {
+                    if (editLocked) return;
+                    const sharedType = event.currentTarget.value;
+                    setSpeciesQuery('');
+                    publish({ ...draft, sharedType });
+                  }}
+                >
+                  {MONOTYPE_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div class="roster-actions">
               <button
                 type="button"
@@ -636,7 +700,9 @@ export function TeamEditor({
           <div class="set-tabs" role="group" aria-label="Team sets">
             {draft.sets.map((set, index) => {
               const eligible =
-                !set.species || isSpeciesEligibleForType(set.species, draft.sharedType);
+                !monotypeFormat ||
+                !set.species ||
+                isSpeciesEligibleForType(set.species, draft.sharedType);
               const types = typesForSpecies(set.species);
               return (
                 <button
@@ -644,7 +710,7 @@ export function TeamEditor({
                   type="button"
                   aria-pressed={index === selectedSetIndex}
                   class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
-                  data-type={types[0] ?? draft.sharedType}
+                  data-type={types[0] ?? (draft.sharedType || 'Normal')}
                   onClick={() => {
                     setSelectedSetIndex(index);
                     setSpeciesQuery('');
@@ -677,11 +743,13 @@ export function TeamEditor({
             })}
           </div>
 
-          {selectedSet && !isSpeciesEligibleForType(selectedSet.species, draft.sharedType) && (
-            <p class="ineligible-flag" role="alert">
-              {selectedSet.species} is not eligible for {draft.sharedType} teams.
-            </p>
-          )}
+          {monotypeFormat &&
+            selectedSet &&
+            !isSpeciesEligibleForType(selectedSet.species, draft.sharedType) && (
+              <p class="ineligible-flag" role="alert">
+                {selectedSet.species} is not eligible for {draft.sharedType} teams.
+              </p>
+            )}
         </section>
 
         <section class="set-editor-panel" aria-label="Set editor">
@@ -731,7 +799,7 @@ export function TeamEditor({
             <>
               {(() => {
                 const types = typesForSpecies(selectedSet.species);
-                const primaryType = types[0] ?? draft.sharedType;
+                const primaryType = types[0] ?? (draft.sharedType || 'Normal');
                 return (
                   <div class="set-editor-title" data-type={primaryType}>
                     <div class="set-editor-portrait" aria-hidden="true">
@@ -771,7 +839,11 @@ export function TeamEditor({
                   type="search"
                   value={speciesQuery}
                   disabled={editLocked}
-                  placeholder="Search or browse species eligible for this type"
+                  placeholder={
+                    monotypeFormat
+                      ? 'Search or browse species eligible for this type'
+                      : 'Search species'
+                  }
                   onInput={(event) => setSpeciesQuery(event.currentTarget.value)}
                 />
                 {ineligibleSpecies && (
@@ -791,7 +863,11 @@ export function TeamEditor({
                   ))}
                 </div>
                 {speciesResults.length === 0 && !ineligibleSpecies && (
-                  <p class="picker-note">No eligible species match that search.</p>
+                  <p class="picker-note">
+                    {monotypeFormat
+                      ? 'No eligible species match that search.'
+                      : 'No species match that search.'}
+                  </p>
                 )}
               </div>
 

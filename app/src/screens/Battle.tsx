@@ -1,6 +1,6 @@
 import type { SettingsStore } from '../state/settings';
 import type { BattleSnapshot } from '../state/battle';
-import { getMove } from '../../../coach/src/dex';
+import { formatLabel, getMove } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
@@ -104,7 +104,7 @@ export function Battle({
     return (
       <EmptyState
         title="No battle in progress"
-        description="Join the Gen 9 Monotype queue from the Lobby when you are ready to play."
+        description="Join a queue from the Lobby when you are ready to play."
       />
     );
   }
@@ -123,8 +123,8 @@ export function Battle({
     <section class="battle-screen" aria-labelledby="battle-heading">
       <header class="battle-header state-panel">
         <div class="battle-header-main">
-          <h3 id="battle-heading" class="section-heading">
-            Battle — {fight.format}
+          <h3 id="battle-heading" class="section-heading" data-format={fight.format}>
+            Battle — {formatLabel(fight.format)}
           </h3>
           <p class="battle-players">
             <span class="player-chip player-self">

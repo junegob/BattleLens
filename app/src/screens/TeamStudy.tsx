@@ -2,6 +2,7 @@ import { useMemo } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { formatLabel } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
   computeTeamStudy,
@@ -91,19 +92,29 @@ export function TeamStudy({
     <section class="screen-section team-study-screen" aria-labelledby="team-study-heading">
       <header class="team-study-header state-panel">
         <div class="team-editor-title">
-          <span class="type-emblem" data-type={team.sharedType} aria-hidden="true">
-            {team.sharedType.charAt(0).toUpperCase()}
+          <span class="type-emblem" data-type={team.sharedType || undefined} aria-hidden="true">
+            {team.sharedType
+              ? team.sharedType.charAt(0).toUpperCase()
+              : formatLabel(team.format).charAt(0).toUpperCase()}
           </span>
           <div>
             <h3 id="team-study-heading" class="section-heading">
               {team.name}
             </h3>
             <p class="team-study-meta">
-              <span class="badge type-badge" data-type={team.sharedType}>
-                {team.sharedType}
-              </span>
+              <span class="badge team-format-badge">{formatLabel(team.format)}</span>
+              {team.sharedType && (
+                <span class="badge type-badge" data-type={team.sharedType}>
+                  {team.sharedType}
+                </span>
+              )}
               <span>
-                Shared type: <strong>{team.sharedType}</strong> · Static type-chart reference
+                {team.sharedType ? (
+                  <>
+                    Shared type: <strong>{team.sharedType}</strong> ·{' '}
+                  </>
+                ) : null}
+                Static type-chart reference
               </span>
             </p>
             <div class="study-party-strip" role="group" aria-label="Team members">

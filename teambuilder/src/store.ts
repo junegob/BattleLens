@@ -3,7 +3,12 @@
 // Drafts autosave in teams/drafts/<id>.json and restore on load; edits are locked while
 // queued or in battle.
 
-import { computeTeamStudy, packTeamText } from '@showdown-enhanced/coach/dex';
+import {
+  computeTeamStudy,
+  getGameFormat,
+  isMonotypeFormat,
+  packTeamText,
+} from '@showdown-enhanced/coach/dex';
 import { searchSpecies } from './pickers';
 import { createSetForSpecies } from './set-editor';
 import { parseShowdownTeam, serializeShowdownTeam } from './teams';
@@ -42,19 +47,20 @@ export interface EditLockState {
 
 export interface CreateTeamInput {
   name: string;
-  sharedType: string;
+  sharedType?: string;
+  format?: string;
   sets?: PokemonSet[];
   showdownText?: string;
 }
 
 export type TeamUpdate = Partial<
-  Pick<Team, 'name' | 'sharedType' | 'sets' | 'showdownText' | 'validation'>
+  Pick<Team, 'name' | 'format' | 'sharedType' | 'sets' | 'showdownText' | 'validation'>
 >;
 
 interface RawTeamRecord {
   id: string;
   name: string;
-  format: 'gen9monotype';
+  format: string;
   sharedType: string;
   validation: ValidationResult;
   draft: boolean;
@@ -112,6 +118,17 @@ function defaultSetForType(sharedType: string): PokemonSet {
   return createSetForSpecies(species, sharedType);
 }
 
+function normalizeFormatId(format: unknown, fallback = 'gen9monotype'): string {
+  const id = typeof format === 'string' ? format.trim().toLowerCase() : '';
+  return getGameFormat(id) ? id : fallback;
+}
+
+function defaultSetForFormat(format: string, sharedType: string): PokemonSet {
+  if (isMonotypeFormat(format)) return defaultSetForType(sharedType || 'Normal');
+  const match = searchSpecies('', { limit: 1 })[0];
+  return createSetForSpecies(match?.name ?? 'Pikachu');
+}
+
 export class TeamStore {
   private readonly storage: TeamStorage;
   private readonly now: () => string;
@@ -136,7 +153,7 @@ export class TeamStore {
       let team: Team = {
         id: record.id,
         name: record.name,
-        format: 'gen9monotype',
+        format: record.format,
         sharedType: record.sharedType,
         sets: savedSets,
         validation: sanitizeValidation(record.validation, record.updatedAt),
@@ -158,10 +175,14 @@ export class TeamStore {
             typeof parsed.showdownText === 'string'
               ? parsed.showdownText
               : serializeShowdownTeam(draftSets);
+          const draftFormat =
+            typeof parsed.format === 'string' && getGameFormat(parsed.format)
+              ? parsed.format.toLowerCase()
+              : record.format;
           team = {
             id: record.id,
             name: typeof parsed.name === 'string' ? parsed.name : record.name,
-            format: 'gen9monotype',
+            format: draftFormat,
             sharedType:
               typeof parsed.sharedType === 'string' ? parsed.sharedType : record.sharedType,
             sets: draftSets,
@@ -229,7 +250,9 @@ export class TeamStore {
     const timestamp = this.now();
     const id = this.generateId();
     const name = String(input.name ?? '').trim() || 'Untitled Team';
-    const sharedType = String(input.sharedType ?? '').trim() || 'Normal';
+    const format = normalizeFormatId(input.format);
+    const monotype = isMonotypeFormat(format);
+    const sharedType = monotype ? String(input.sharedType ?? '').trim() || 'Normal' : '';
 
     let sets: PokemonSet[];
     if (typeof input.showdownText === 'string' && input.showdownText.trim() !== '') {
@@ -237,7 +260,7 @@ export class TeamStore {
     } else if (Array.isArray(input.sets) && input.sets.length > 0) {
       sets = input.sets.map((set) => ({ ...set }));
     } else {
-      sets = [defaultSetForType(sharedType)];
+      sets = [defaultSetForFormat(format, sharedType)];
     }
     if (sets.length < 1) throw new Error('A team must have at least 1 Pokémon set.');
     if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
@@ -247,7 +270,7 @@ export class TeamStore {
     const team: Team = {
       id,
       name,
-      format: 'gen9monotype',
+      format,
       sharedType,
       sets: canonicalSets,
       validation: unvalidatedResult(timestamp),
@@ -279,16 +302,25 @@ export class TeamStore {
     if (sets.length < 1) throw new Error('A team must have at least 1 Pokémon set.');
     if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
 
+    const nextFormat =
+      typeof changes.format === 'string' && getGameFormat(changes.format)
+        ? changes.format.toLowerCase()
+        : current.format;
+    let nextSharedType =
+      typeof changes.sharedType === 'string' ? changes.sharedType.trim() : current.sharedType;
+    if (isMonotypeFormat(nextFormat)) {
+      if (!nextSharedType) nextSharedType = 'Normal';
+    } else {
+      nextSharedType = '';
+    }
     const next: Team = {
       ...current,
       name:
         typeof changes.name === 'string' && changes.name.trim()
           ? changes.name.trim()
           : current.name,
-      sharedType:
-        typeof changes.sharedType === 'string' && changes.sharedType.trim()
-          ? changes.sharedType.trim()
-          : current.sharedType,
+      format: nextFormat,
+      sharedType: nextSharedType,
       sets,
       showdownText,
       validation: changes.validation
@@ -349,7 +381,7 @@ export class TeamStore {
     const copy: Team = {
       id: copyId,
       name: (newName ?? '').trim() || `${source.name} (copy)`,
-      format: 'gen9monotype',
+      format: source.format,
       sharedType: source.sharedType,
       sets: parseShowdownTeam(showdownText),
       validation: unvalidatedResult(timestamp),
@@ -425,7 +457,7 @@ export class TeamStore {
       const record: RawTeamRecord = {
         id: team.id,
         name: team.name,
-        format: 'gen9monotype',
+        format: team.format,
         sharedType: team.sharedType,
         validation: team.validation,
         draft: team.draft,
@@ -467,13 +499,22 @@ export class TeamStore {
       if (!candidate || typeof candidate !== 'object') continue;
       const rawRecord = candidate as Record<string, unknown>;
       if (typeof rawRecord.id !== 'string' || typeof rawRecord.name !== 'string') continue;
-      if (rawRecord.format !== undefined && rawRecord.format !== 'gen9monotype') continue;
+      const rawFormat = rawRecord.format;
+      if (rawFormat !== undefined && (typeof rawFormat !== 'string' || !getGameFormat(rawFormat))) {
+        continue;
+      }
+      const format = normalizeFormatId(rawFormat);
       const updatedAt = typeof rawRecord.updatedAt === 'string' ? rawRecord.updatedAt : '';
       records.push({
         id: rawRecord.id,
         name: rawRecord.name,
-        format: 'gen9monotype',
-        sharedType: typeof rawRecord.sharedType === 'string' ? rawRecord.sharedType : 'Normal',
+        format,
+        sharedType:
+          typeof rawRecord.sharedType === 'string'
+            ? rawRecord.sharedType
+            : isMonotypeFormat(format)
+              ? 'Normal'
+              : '',
         validation: sanitizeValidation(rawRecord.validation, updatedAt),
         draft: rawRecord.draft === true,
         updatedAt,

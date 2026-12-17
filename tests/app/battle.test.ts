@@ -207,6 +207,58 @@ describe('queueing and format availability (FR-007, FR-014, FR-034)', () => {
     expect(sent).toEqual(['|/utm PACKED', '|/search gen9monotype']);
   });
 
+  it('queues other advertised team formats with their own team and format id', async () => {
+    const sent: string[] = [];
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormatIds: ['gen9ou', 'gen9monotype', 'gen9randombattle'],
+    });
+    lobby.setFormat('gen9ou');
+    expect(lobby.getFormatId()).toBe('gen9ou');
+    expect(lobby.isFormatAvailable()).toBe(true);
+
+    const ouTeam = {
+      id: 't-ou',
+      name: 'OU Team',
+      format: 'gen9ou',
+      validation: SERVER_TEAM,
+      packedTeam: 'OUPACKED',
+    };
+    const mismatch = await lobby.joinQueue({
+      id: 't-mono',
+      name: 'Mono Team',
+      format: 'gen9monotype',
+      validation: SERVER_TEAM,
+      packedTeam: 'MONOPACKED',
+    });
+    expect(mismatch.ok).toBe(false);
+    expect(mismatch.reason).toBe('team-format-mismatch');
+    expect(sent).toEqual([]);
+
+    const joined = await lobby.joinQueue(ouTeam);
+    expect(joined.ok).toBe(true);
+    expect(sent).toEqual(['|/utm OUPACKED', '|/search gen9ou']);
+    await lobby.cancelQueue();
+
+    // Random formats queue without uploading a team.
+    lobby.setFormat('gen9randombattle');
+    const randomJoined = await lobby.joinQueue(null);
+    expect(randomJoined.ok).toBe(true);
+    expect(sent).toContain('|/search gen9randombattle');
+    expect(sent[sent.length - 1]).not.toContain('/utm');
+    lobby.handleServerMessage('|updatesearch|{"searching":["gen9randombattle"],"games":null}');
+    expect(lobby.isQueued()).toBe(true);
+
+    // A format that is not advertised stays unavailable.
+    lobby.setFormat('gen9uu');
+    expect(lobby.isFormatAvailable()).toBe(false);
+    const unavailable = await lobby.joinQueue(ouTeam);
+    expect(unavailable.reason).toBe('format-unavailable');
+    expect(unavailable.error).toMatch(/UU is not available/i);
+  });
+
   it('replaces format availability on server updates and clears it on an empty format list', async () => {
     const sent: string[] = [];
     const lobby = new LobbyController({
@@ -309,6 +361,15 @@ describe('queueing and format availability (FR-007, FR-014, FR-034)', () => {
 });
 
 describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR-012, FR-015, FR-028)', () => {
+  it('tracks the battle room format for non-Monotype modes', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST, 'battle-gen9ou-7777'));
+    const snapshot = store.getSnapshot();
+    expect(snapshot.battle.id).toBe('battle-gen9ou-7777');
+    expect(snapshot.battle.format).toBe('gen9ou');
+    expect(snapshot.battle.status).toBe('active');
+  });
+
   it('parses team preview for both players, orders it, and confirms only on explicit action', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(previewStream());

@@ -6257,3 +6257,46 @@ body {
   background: var(--danger-soft);
   color: var(--danger-text);
 }
+
+/* Game format selectors */
+
+.format-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.85rem;
+}
+
+.format-selector label {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.format-selector select,
+.team-format-field select,
+.team-create-actions select {
+  width: auto;
+  min-width: 9rem;
+}
+
+.format-note {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.team-format-badge {
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 750;
+}
+
+.team-create-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}

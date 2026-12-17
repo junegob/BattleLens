@@ -68,8 +68,11 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
     expect(buildRoomLeaveMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/leave');
 
-    expect(() => buildQueueMessages('PACKED', 'gen9ou' as never)).toThrow(/format/i);
-    expect(() => buildValidateMessages('PACKED', 'gen9ou' as never)).toThrow(/format/i);
+    expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
+    expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
+    expect(buildQueueMessages('', 'gen9randombattle')).toEqual(['|/search gen9randombattle']);
+    expect(() => buildQueueMessages('PACKED', 'bad format!')).toThrow(/format/i);
+    expect(() => buildValidateMessages('PACKED', 'bad format!')).toThrow(/format/i);
     expect(() => buildTrnMessage('Alice', 'bad\n|/search gen9ou')).toThrow();
     expect(() => buildQueueMessages('line1\nline2')).toThrow();
     expect(() => buildTeamChoiceMessage('battle-1', [1, 2, 3, 3, 4, 5])).toThrow();
@@ -82,9 +85,9 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     for (const token of [
       '/trn',
       '/utm',
-      '/search gen9monotype',
+      '/search <format>',
       '/cancelsearch',
-      '/vtm gen9monotype',
+      '/vtm <format>',
       '/choose team',
       '/choose move',
       '/choose switch',
@@ -93,7 +96,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(10);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(11);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -102,9 +105,9 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     for (const token of [
       '/trn',
       '/utm',
-      '/search gen9monotype',
+      '/search <format>',
       '/cancelsearch',
-      '/vtm gen9monotype',
+      '/vtm <format>',
       '/choose team',
       '/choose move',
       '/choose switch',
@@ -144,7 +147,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
   it('builds team validation messages in the documented builder location only', () => {
     const validation = readText(resolve('teambuilder/src/validation.ts'));
     expect(validation).toContain('await this.options.send(`|/utm ${packed}`);');
-    expect(validation).toContain("await this.options.send('|/vtm gen9monotype');");
+    expect(validation).toContain('await this.options.send(`|/vtm ${formatInfo.id}`);');
     // The validation request is reached only from the explicit Validate action in TeamEditor.
     const editor = readText(resolve('app/src/screens/TeamEditor.tsx'));
     expect(editor).toContain('Validate with server');

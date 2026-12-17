@@ -32,13 +32,13 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
   lobby: {
     id: 'lobby',
     label: 'Lobby',
-    description: 'Choose a validated team and join the Gen 9 Monotype queue.',
+    description: 'Choose an advertised game format and a validated team to join the queue.',
     requiresConnection: true,
   },
   battle: {
     id: 'battle',
     label: 'Battle',
-    description: 'Play a Gen 9 Monotype battle with human-operated controls.',
+    description: 'Play a battle with human-operated controls.',
     requiresConnection: true,
   },
   'coach-feed': {
@@ -49,12 +49,12 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
   'team-list': {
     id: 'team-list',
     label: 'Teams',
-    description: 'Your saved Monotype teams, usable offline.',
+    description: 'Your saved teams, usable offline.',
   },
   'team-editor': {
     id: 'team-editor',
     label: 'Team editor',
-    description: 'Build and validate a Monotype team.',
+    description: 'Build and validate a team for any supported format.',
   },
   'team-study': {
     id: 'team-study',

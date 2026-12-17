@@ -53,7 +53,7 @@ export function HistoryViewer({
     }
     try {
       return {
-        result: explainBattle({ log, format: entry.format as 'gen9monotype' }),
+        result: explainBattle({ log, format: entry.format }),
         error: null as string | null,
       };
     } catch (err) {

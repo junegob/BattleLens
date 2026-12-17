@@ -11,10 +11,11 @@ export const SUPPORTED_FORMAT = 'gen9monotype' as const;
 
 /** Human-readable mirror of the audited outgoing inventory (tested by compliance/test suites). */
 export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
-  '|/trn <name>,0,<assertion> — explicit sign-in/reconnect or single launch-restore login upkeep',
-  '|/utm <packedTeam> then |/search gen9monotype — explicit Join queue action',
-  '|/cancelsearch — explicit Cancel queue action',
-  '|/utm <packedTeam> then |/vtm gen9monotype — explicit Validate team action',
+  '|/trn <name>,0,<assertion> - explicit sign-in/reconnect or single launch-restore login upkeep',
+  '|/utm <packedTeam> then |/search <format> - explicit Join queue action for a team format',
+  '|/search <format> - explicit Join queue action for a random format',
+  '|/cancelsearch - explicit Cancel queue action',
+  '|/utm <packedTeam> then |/vtm <format> - explicit Validate team action',
   '<battleId>|/choose team <order> — explicit team preview order confirm',
   '<battleId>|/choose move <1-4> — explicit move selection',
   '<battleId>|/choose switch <1-6> — explicit switch or forced replacement',
@@ -43,11 +44,12 @@ function ensurePackedTeam(packedTeam: string): string {
   return ensureSingleLine(packedTeam, 'packed_team');
 }
 
-function ensureFormat(formatId: string): typeof SUPPORTED_FORMAT {
-  if (formatId !== SUPPORTED_FORMAT) {
+function ensureFormat(formatId: string): string {
+  const value = typeof formatId === 'string' ? formatId.trim().toLowerCase() : '';
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(value)) {
     throw new Error('format_not_supported');
   }
-  return SUPPORTED_FORMAT;
+  return value;
 }
 
 function ensureUsername(username: string): string {
@@ -73,7 +75,9 @@ export function buildQueueMessages(
   formatId: string = SUPPORTED_FORMAT,
 ): string[] {
   const format = ensureFormat(formatId);
-  const team = ensurePackedTeam(packedTeam);
+  const rawTeam = typeof packedTeam === 'string' ? packedTeam.trim() : '';
+  if (!rawTeam) return [`|/search ${format}`];
+  const team = ensurePackedTeam(rawTeam);
   return [`|/utm ${team}`, `|/search ${format}`];
 }
 
@@ -161,16 +165,16 @@ export class ShowdownProtocolClient {
     await this.send(buildTrnMessage(username, assertion));
   }
 
-  async joinQueue(packedTeam: string): Promise<void> {
-    await this.sendAll(buildQueueMessages(packedTeam));
+  async joinQueue(packedTeam: string, formatId: string = SUPPORTED_FORMAT): Promise<void> {
+    await this.sendAll(buildQueueMessages(packedTeam, formatId));
   }
 
   async cancelQueue(): Promise<void> {
     await this.sendAll([buildCancelSearchMessage()]);
   }
 
-  async validateTeam(packedTeam: string): Promise<void> {
-    await this.sendAll(buildValidateMessages(packedTeam));
+  async validateTeam(packedTeam: string, formatId: string = SUPPORTED_FORMAT): Promise<void> {
+    await this.sendAll(buildValidateMessages(packedTeam, formatId));
   }
 
   async chooseTeam(battleId: string, order: readonly number[]): Promise<void> {

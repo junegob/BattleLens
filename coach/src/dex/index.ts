@@ -34,16 +34,112 @@ export function getDex(): ModdedDex {
   return PkmnDex.mod('gen9');
 }
 
-export function getFormat(id: 'gen9monotype'): Format {
-  if (id !== 'gen9monotype') {
-    throw new Error(`Unsupported format id: ${id}`);
-  }
+export function getFormat(id: 'gen9monotype' = 'gen9monotype'): Format {
   return SimDex.formats.get(id, true);
 }
 
 /** Resolve any pinned @pkmn/sim format definition by id (for the vendored client shims). */
 export function getSimFormat(formatId: string): Format {
   return SimDex.formats.get(formatId, true);
+}
+
+export type GameFormatMode = 'team' | 'random';
+
+export interface GameFormatInfo {
+  id: string;
+  /** Official Showdown display name, for example `[Gen 9] OU`. */
+  name: string;
+  /** Short label used in compact UI, for example `OU` or `Gen 9 Monotype`. */
+  label: string;
+  gameType: string;
+  teamMode: GameFormatMode;
+  isMonotype: boolean;
+}
+
+// Gen 9 singles formats compatible with this client's battle UI (one active Pokémon per side).
+// Custom-team modes can be built and validated in the team builder; random modes queue without a team.
+const GAME_FORMAT_IDS = [
+  'gen9monotype',
+  'gen9ou',
+  'gen9uu',
+  'gen9ru',
+  'gen9nu',
+  'gen9pu',
+  'gen9zu',
+  'gen9ubers',
+  'gen9ubersuu',
+  'gen9lc',
+  'gen9lcuu',
+  'gen9anythinggoes',
+  'gen9nationaldex',
+  'gen9nationaldexubers',
+  'gen9nationaldexuu',
+  'gen9nationaldexru',
+  'gen9nationaldexlc',
+  'gen9nationaldexmonotype',
+  'gen9nationaldexag',
+  'gen9balancedhackmons',
+  'gen9purehackmons',
+  'gen9cap',
+  'gen9bssregi',
+  'gen9randombattle',
+  'gen9randombattleblitz',
+  'gen9unratedrandombattle',
+  'gen9monotyperandombattle',
+] as const;
+
+function shortFormatLabel(id: string, officialName: string): string {
+  if (id === 'gen9monotype') return 'Gen 9 Monotype';
+  return officialName.replace(/^\[Gen 9\]\s*/i, '').trim() || id;
+}
+
+let cachedGameFormats: readonly GameFormatInfo[] | null = null;
+
+export function listGameFormats(): readonly GameFormatInfo[] {
+  if (cachedGameFormats) return cachedGameFormats;
+  const formats: GameFormatInfo[] = [];
+  for (const id of GAME_FORMAT_IDS) {
+    const format = SimDex.formats.get(id, true) as Format & { exists?: boolean };
+    if (!format || format.exists === false) continue;
+    const name = format.name || id;
+    const isRandom = format.team === 'random' || format.team === 'randomFFA';
+    formats.push({
+      id,
+      name,
+      label: shortFormatLabel(id, name),
+      gameType: format.gameType ?? 'singles',
+      teamMode: isRandom ? 'random' : 'team',
+      isMonotype: /monotype/i.test(id) || /monotype/i.test(name),
+    });
+  }
+  cachedGameFormats = Object.freeze(formats);
+  return cachedGameFormats;
+}
+
+export function getGameFormat(formatId: string): GameFormatInfo | null {
+  const id = String(formatId ?? '')
+    .trim()
+    .toLowerCase();
+  if (!id) return null;
+  return listGameFormats().find((format) => format.id === id) ?? null;
+}
+
+export function isSupportedFormat(formatId: string): boolean {
+  return getGameFormat(formatId) !== null;
+}
+
+export function isMonotypeFormat(formatId: string): boolean {
+  return getGameFormat(formatId)?.isMonotype ?? formatId === 'gen9monotype';
+}
+
+export function formatLabel(formatId: string): string {
+  const info = getGameFormat(formatId);
+  if (info) return info.label;
+  return formatId;
+}
+
+export function formatName(formatId: string): string {
+  return getGameFormat(formatId)?.name ?? formatId;
 }
 
 /** Access the pinned @pkmn/sim Dex object (single shared game-data snapshot). */
@@ -106,9 +202,29 @@ export function packTeamText(teamText: string): string {
   return packed;
 }
 
-export function previewValidateTeam(teamText: string, format: 'gen9monotype'): ValidationResult {
+export function previewValidateTeam(
+  teamText: string,
+  format: string = 'gen9monotype',
+): ValidationResult {
   const checkedAt = new Date().toISOString();
   try {
+    const formatInfo = getGameFormat(format);
+    if (!formatInfo) {
+      return {
+        verdict: 'rejected',
+        messages: [`Unsupported format: ${format}`],
+        checkedAt,
+        source: 'local-preview',
+      };
+    }
+    if (formatInfo.teamMode === 'random') {
+      return {
+        verdict: 'rejected',
+        messages: [`${formatInfo.name} uses generated teams and has no team to validate.`],
+        checkedAt,
+        source: 'local-preview',
+      };
+    }
     const packed = teamText.includes('|') && !teamText.includes('\n') ? teamText : null;
     let sets;
     if (packed) {
@@ -116,7 +232,7 @@ export function previewValidateTeam(teamText: string, format: 'gen9monotype'): V
     } else {
       sets = Teams.import(teamText);
     }
-    const validator = new TeamValidator(getFormat(format));
+    const validator = new TeamValidator(getSimFormat(formatInfo.id));
     const problems = validator.validateTeam(sets);
     if (problems && problems.length > 0) {
       return {
