@@ -785,6 +785,14 @@ async function createStoreWithStream(stream: string) {
   return { store, sent };
 }
 
+function opponentRowFrom(arena: HTMLElement): HTMLElement {
+  return arena.querySelector('.battle-arena-row-opponent') as HTMLElement;
+}
+
+function selfRowFrom(arena: HTMLElement): HTMLElement {
+  return arena.querySelector('.battle-arena-row-self') as HTMLElement;
+}
+
 describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)', () => {
   it('renders loading, empty, and error states', async () => {
     await mount(
@@ -1259,10 +1267,25 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     const arena = container.querySelector('.battle-actives') as HTMLElement;
     const arenaChildren = [...arena.children].map((child) => child.className);
-    expect(arenaChildren[0]).toContain('battle-team-strip-opponent');
-    expect(arenaChildren[1]).toContain('mon-panel-opponent');
-    expect(arenaChildren[2]).toContain('mon-panel-self');
-    expect(arenaChildren[3]).toContain('battle-team-strip-self');
+    expect(arenaChildren[0]).toContain('battle-arena-row-opponent');
+    expect(arenaChildren[1]).toContain('battle-arena-row-self');
+    const opponentRow = opponentRowFrom(arena);
+    const selfRow = selfRowFrom(arena);
+    expect(opponentRow.children[0]?.querySelector('.battle-timer')).not.toBeNull();
+    expect(opponentRow.children[1]?.querySelector('.battle-team-strip-opponent')).not.toBeNull();
+    const opponentCombatantChildren = [...(opponentRow.children[1] as HTMLElement).children].map(
+      (child) => child.className,
+    );
+    expect(opponentCombatantChildren[0]).toContain('battle-team-strip-opponent');
+    expect(opponentCombatantChildren[1]).toContain('mon-panel-opponent');
+    expect(selfRow.children[0]?.querySelector('.mon-panel-self')).not.toBeNull();
+    expect(selfRow.children[1]?.querySelector('.forfeit-section')).not.toBeNull();
+    const selfCombatantChildren = [...(selfRow.children[0] as HTMLElement).children].map(
+      (child) => child.className,
+    );
+    expect(selfCombatantChildren[0]).toContain('mon-panel-self');
+    expect(selfCombatantChildren[1]).toContain('battle-team-strip-self');
+    expect(container.querySelector('.battle-meta-row')).toBeNull();
     const selfStrip = container.querySelector('.battle-team-strip-self') as HTMLElement;
     const opponentStrip = container.querySelector('.battle-team-strip-opponent') as HTMLElement;
     expect(selfStrip.querySelectorAll('.battle-team-slot')).toHaveLength(6);

@@ -350,19 +350,91 @@ export function Battle({
               data-weather={fight.state.field.weather ?? 'None'}
               data-terrain={fight.state.field.terrain ?? 'None'}
             >
-              {opponentMembers.length > 0 && (
-                <BattleTeamStrip side="opponent" members={opponentMembers} />
-              )}
-              <MonPanel side="opponent" pokemon={fight.state.actives.opponent} />
-              <MonPanel side="self" pokemon={fight.state.actives.self} />
-              {ownMembers.length > 0 && (
-                <BattleTeamStrip
-                  side="self"
-                  members={ownMembers}
-                  disabled={blockedByModeration}
-                  onChooseSwitch={(slot) => invoke(() => onChooseSwitch?.(slot))}
-                />
-              )}
+              <div class="battle-arena-row battle-arena-row-opponent">
+                <div class="battle-arena-aside battle-arena-aside-timer">
+                  <section class="battle-timer state-panel" aria-label="Turn timer">
+                    <h4>Timer</h4>
+                    {fight.timer ? (
+                      <dl class="battle-timer-details">
+                        <div>
+                          <dt>Turn timer</dt>
+                          <dd>{fight.timer.turnSecondsLeft ?? '-'}s</dd>
+                        </div>
+                        <div>
+                          <dt>Total time</dt>
+                          <dd>{fight.timer.totalSecondsLeft ?? '-'}s</dd>
+                        </div>
+                        <div>
+                          <dt>Grace period</dt>
+                          <dd>{fight.timer.inGrace ? 'Yes' : 'No'}</dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p>Timer: not active</p>
+                    )}
+                  </section>
+                </div>
+                <div class="battle-arena-combatant battle-arena-combatant-opponent">
+                  {opponentMembers.length > 0 && (
+                    <BattleTeamStrip side="opponent" members={opponentMembers} />
+                  )}
+                  <MonPanel side="opponent" pokemon={fight.state.actives.opponent} />
+                </div>
+              </div>
+              <div class="battle-arena-row battle-arena-row-self">
+                <div class="battle-arena-combatant battle-arena-combatant-self">
+                  <MonPanel side="self" pokemon={fight.state.actives.self} />
+                  {ownMembers.length > 0 && (
+                    <BattleTeamStrip
+                      side="self"
+                      members={ownMembers}
+                      disabled={blockedByModeration}
+                      onChooseSwitch={(slot) => invoke(() => onChooseSwitch?.(slot))}
+                    />
+                  )}
+                </div>
+                <div class="battle-arena-aside battle-arena-aside-forfeit">
+                  {status !== 'ended' && (
+                    <section class="forfeit-section state-panel" aria-label="Forfeit">
+                      {!battle.pendingForfeit ? (
+                        <button
+                          type="button"
+                          class="button button-danger-ghost"
+                          disabled={blockedByModeration}
+                          onClick={() => onRequestForfeit?.()}
+                        >
+                          Forfeit
+                        </button>
+                      ) : (
+                        <div
+                          class="forfeit-confirm"
+                          role="alertdialog"
+                          aria-label="Confirm forfeit"
+                        >
+                          <p>Forfeit this battle? Your opponent will be awarded the win.</p>
+                          <div class="inline-actions">
+                            <button
+                              type="button"
+                              class="button button-danger"
+                              disabled={blockedByModeration}
+                              onClick={() => invoke(onConfirmForfeit)}
+                            >
+                              Confirm forfeit
+                            </button>
+                            <button
+                              type="button"
+                              class="button"
+                              onClick={() => onCancelForfeit?.()}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  )}
+                </div>
+              </div>
             </div>
             {status === 'active' && !request?.teamPreview && (
               <section class="battle-controls state-panel" aria-label="Battle controls">
@@ -520,53 +592,6 @@ export function Battle({
                 </ul>
               </section>
             )}
-
-            <div class="battle-meta-row">
-              <section class="battle-timer state-panel" aria-label="Turn timer">
-                <h4>Timer</h4>
-                {fight.timer ? (
-                  <p>
-                    Turn timer: {fight.timer.turnSecondsLeft ?? '—'}s | Total time:{' '}
-                    {fight.timer.totalSecondsLeft ?? '—'}s | Grace period:{' '}
-                    {fight.timer.inGrace ? 'Yes' : 'No'}
-                  </p>
-                ) : (
-                  <p>Timer: not active</p>
-                )}
-              </section>
-
-              {status !== 'ended' && (
-                <section class="forfeit-section state-panel" aria-label="Forfeit">
-                  {!battle.pendingForfeit ? (
-                    <button
-                      type="button"
-                      class="button button-danger-ghost"
-                      disabled={blockedByModeration}
-                      onClick={() => onRequestForfeit?.()}
-                    >
-                      Forfeit
-                    </button>
-                  ) : (
-                    <div class="forfeit-confirm" role="alertdialog" aria-label="Confirm forfeit">
-                      <p>Forfeit this battle? Your opponent will be awarded the win.</p>
-                      <div class="inline-actions">
-                        <button
-                          type="button"
-                          class="button button-danger"
-                          disabled={blockedByModeration}
-                          onClick={() => invoke(onConfirmForfeit)}
-                        >
-                          Confirm forfeit
-                        </button>
-                        <button type="button" class="button" onClick={() => onCancelForfeit?.()}>
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </section>
-              )}
-            </div>
           </div>
 
           <aside class="battle-side-column" aria-label="Battle field and coach explanations">

@@ -22,7 +22,9 @@ sidebar and status bar, with Sign out in an account menu under the username at t
 instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move/switch command cards; move and switch controls sit
 directly under the arena, a separated Battle chat box below the command deck lets players exchange
-explicit battle-room chat messages, while the right side column beside the arena shows
+explicit battle-room chat messages; the opponent's active Pokémon box is aligned to the right with
+the Timer panel in line to its left, while your active Pokémon box is aligned to the left with the
+Forfeit panel in line to its right; the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,
 screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Coach
 explanations, with no remaining-Pokémon boxes there; revealed ability and item names keep their

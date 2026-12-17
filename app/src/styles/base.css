@@ -11220,3 +11220,94 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-chat-error {
   margin: 0;
 }
+
+/* Arena side rows: timer left of opponent, forfeit right of your Pokemon */
+.battle-arena-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.6rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.battle-arena-row-opponent {
+  grid-template-columns: minmax(9.5rem, 0.36fr) minmax(0, 1fr);
+}
+
+.battle-arena-row-self {
+  grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 0.36fr);
+}
+
+.battle-arena-combatant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.battle-arena-combatant > .mon-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.battle-arena-aside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.battle-arena-aside > .state-panel {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}
+
+.battle-arena-aside .battle-timer,
+.battle-arena-aside .forfeit-section {
+  justify-content: center;
+  padding: 0.8rem 0.85rem;
+}
+
+.battle-arena-aside .battle-timer {
+  display: flex;
+  flex-direction: column;
+}
+
+.battle-timer-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  margin: 0;
+}
+
+.battle-timer-details > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.battle-timer-details dt {
+  font-size: 0.66rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.battle-timer-details dd {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .battle-arena-row-opponent,
+  .battle-arena-row-self {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .battle-arena-aside > .state-panel {
+    min-height: 3.5rem;
+  }
+}
