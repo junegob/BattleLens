@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 392 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 154 tests,
+`pnpm format:check`, `pnpm test` 54 files / 393 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 155 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -125,7 +125,8 @@ team rather than the selected Pokémon. Saving a team automatically runs server 
 and manual Preview action were removed). A green check next to Save shows validated status; a failed
 validation shows a red ! icon next to Save and opens a comic-style bubble listing the server
 errors (clicking the red ! reopens them, and editing clears stale validation status). Pokémon sprites also appear in team-preview and
-switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
+switch cards, remaining-Pokémon lists, the lobby saved-team party strips (all team-member
+sprites, not just the lead), species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
 app-data `sprite-cache` folder for reuse (no sprite files are bundled or redistributed). Official

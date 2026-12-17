@@ -314,6 +314,42 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(container.textContent).toContain('Connected');
   });
 
+  it('shows all six party sprites for each saved team in the lobby', async () => {
+    const members = ['Pelipper', 'Barraskewda', 'Greninja', 'Toxapex', 'Gyarados', 'Blastoise'].map(
+      (species, index) => ({ species, shiny: index === 0 }),
+    );
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9monotype'],
+        teams: [
+          {
+            id: 't-six',
+            name: 'Water Squad',
+            format: 'gen9monotype',
+            sharedType: 'Water',
+            validation: SERVER_TEAM,
+            members,
+          },
+        ],
+        selectedTeamId: 't-six',
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onJoinQueue: vi.fn(async () => {}),
+        onCancelQueue: vi.fn(async () => {}),
+        onReconnect: vi.fn(async () => {}),
+      }),
+    );
+    const strip = container.querySelector('.team-option-sprites') as HTMLElement;
+    expect(strip).not.toBeNull();
+    expect(strip.getAttribute('aria-label')).toContain(
+      'Pelipper, Barraskewda, Greninja, Toxapex, Gyarados, Blastoise',
+    );
+    const sprites = [...strip.querySelectorAll('img.team-option-sprite-img')];
+    expect(sprites).toHaveLength(6);
+    expect(strip.querySelectorAll('.team-option-sprite')).toHaveLength(6);
+  });
+
   it('enforces the exact queue gate and requires explicit join/cancel actions', async () => {
     const onJoinQueue = vi.fn(async () => {});
     const onSelectTeam = vi.fn();

@@ -311,6 +311,7 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
     expect(lobbyTeams[0]!.name).toBe('Water Squad');
     expect(lobbyTeams[0]!.validation).toEqual(SERVER_ACCEPTED);
     expect(lobbyTeams[0]!.showdownText).toBe(team.showdownText);
+    expect(lobbyTeams[0]!.members).toEqual([{ species: 'Squirtle', shiny: false }]);
 
     // Reload restores validation metadata from index.json.
     const store2 = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });

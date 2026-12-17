@@ -6,6 +6,7 @@ import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge } from '../components/TypeIcon';
 import { formatLabel, getGameFormat, listGameFormats } from '../../../coach/src/dex';
+import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
   isFormatAvailable,
   isLocalPreviewAccepted,
@@ -272,32 +273,63 @@ export function Lobby({
                             onClick={() => onSelectTeam(team.id)}
                             onChange={() => onSelectTeam(team.id)}
                           />
-                          {teamType && (
+                          {team.members && team.members.length > 0 ? (
                             <span
-                              class="type-emblem type-emblem-small"
-                              data-type={teamType}
-                              aria-hidden="true"
+                              class="team-option-sprites"
+                              role="img"
+                              aria-label={`Team members: ${team.members
+                                .map((member) => member.species)
+                                .join(', ')}`}
                             >
-                              {team.leadSpecies ? (
+                              {team.members.slice(0, 6).map((member, index) => {
+                                const types = getSpeciesTypes(member.species);
+                                return (
+                                  <span
+                                    class="team-option-sprite"
+                                    key={`${member.species}-${index}`}
+                                    data-type={types[0] ?? teamType}
+                                    data-type2={types[1] ?? undefined}
+                                    aria-hidden="true"
+                                  >
+                                    <SpeciesSprite
+                                      species={member.species}
+                                      shiny={member.shiny}
+                                      class="team-option-sprite-img"
+                                    />
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          ) : (
+                            teamType && (
+                              <span
+                                class="type-emblem type-emblem-small"
+                                data-type={teamType}
+                                aria-hidden="true"
+                              >
+                                {team.leadSpecies ? (
+                                  <SpeciesSprite
+                                    species={team.leadSpecies}
+                                    shiny={team.leadShiny}
+                                    class="team-lead-sprite"
+                                  />
+                                ) : (
+                                  teamType.charAt(0).toUpperCase()
+                                )}
+                              </span>
+                            )
+                          )}
+                          {(!team.members || team.members.length === 0) &&
+                            !teamType &&
+                            team.leadSpecies && (
+                              <span class="type-emblem type-emblem-small" aria-hidden="true">
                                 <SpeciesSprite
                                   species={team.leadSpecies}
                                   shiny={team.leadShiny}
                                   class="team-lead-sprite"
                                 />
-                              ) : (
-                                teamType.charAt(0).toUpperCase()
-                              )}
-                            </span>
-                          )}
-                          {!teamType && team.leadSpecies && (
-                            <span class="type-emblem type-emblem-small" aria-hidden="true">
-                              <SpeciesSprite
-                                species={team.leadSpecies}
-                                shiny={team.leadShiny}
-                                class="team-lead-sprite"
-                              />
-                            </span>
-                          )}
+                              </span>
+                            )}
                           <span class="team-option-text">
                             <span class="team-option-name">
                               {team.name}

@@ -710,6 +710,9 @@ export function AppShell() {
         sharedType: team.sharedType,
         leadSpecies: team.sets[0]?.species,
         leadShiny: team.sets[0]?.shiny === true,
+        members: team.sets
+          .filter((set) => Boolean(set.species))
+          .map((set) => ({ species: set.species, shiny: set.shiny === true })),
         showdownText: team.showdownText,
       }));
       teamsRef.current = lobbyList;
@@ -972,6 +975,9 @@ export function AppShell() {
           sharedType: team.sharedType,
           leadSpecies: team.sets[0]?.species,
           leadShiny: team.sets[0]?.shiny === true,
+          members: team.sets
+            .filter((set) => Boolean(set.species))
+            .map((set) => ({ species: set.species, shiny: set.shiny === true })),
           showdownText: team.showdownText,
         }));
         teamsRef.current = lobbyList;

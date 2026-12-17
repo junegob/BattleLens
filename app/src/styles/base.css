@@ -10630,3 +10630,58 @@ input.set-nickname-input:focus-visible {
     grid-column: auto;
   }
 }
+
+/* Lobby saved-team entries show the full party sprite strip */
+
+.team-option-sprites {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.18rem;
+}
+
+.team-option-sprite {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 38%, var(--border));
+  border-radius: 0.35rem;
+  background:
+    radial-gradient(
+      circle at 50% 74%,
+      color-mix(in srgb, var(--type-color, var(--accent)) 30%, transparent),
+      transparent 66%
+    ),
+    var(--surface-inset);
+}
+
+.team-option-sprite-img {
+  width: 1.42rem;
+  height: 1.42rem;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+
+.team-option-label .team-option-text {
+  flex: 1 1 8rem;
+}
+
+@media (max-width: 760px) {
+  .team-option-sprites {
+    flex-wrap: wrap;
+  }
+
+  .team-option-sprite {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .team-option-sprite-img {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}

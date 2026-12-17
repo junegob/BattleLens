@@ -3,6 +3,7 @@
 // (`teams/index.json` metadata plus `teams/<id>.txt` Showdown text) without a queue gate bypass.
 
 import { getGameFormat, type ValidationResult } from '../../../coach/src/dex';
+import { parseShowdownTeam } from '../../../teambuilder/src/teams';
 import type { LobbyTeam } from './lobby';
 
 export interface TeamStorage {
@@ -79,12 +80,25 @@ export async function loadLobbyTeams(
         // Leave the team unselectable for queueing until its text can be read.
       }
     }
+    let members: Array<{ species: string; shiny?: boolean }> = [];
+    if (showdownText) {
+      try {
+        members = parseShowdownTeam(showdownText)
+          .filter((set) => Boolean(set.species))
+          .map((set) => ({ species: set.species, shiny: set.shiny === true }));
+      } catch {
+        members = [];
+      }
+    }
     teams.push({
       id: record.id,
       name: record.name,
       format,
       sharedType: typeof record.sharedType === 'string' ? record.sharedType : undefined,
       validation: sanitizeValidation(record.validation),
+      leadSpecies: members[0]?.species,
+      leadShiny: members[0]?.shiny === true,
+      members,
       packedTeam,
       showdownText,
     });
