@@ -980,13 +980,22 @@ export function TeamEditor({
                   {(() => {
                     const types = typesForSpecies(selectedSet.species);
                     const primaryType = types[0] ?? (draft.sharedType || 'Normal');
+                    const hasNickname = selectedSet.nickname.trim().length > 0;
+                    const placeholderName = selectedSet.species || 'Nickname';
+                    const nameWidth = Math.min(
+                      28,
+                      Math.max(
+                        6,
+                        (hasNickname ? selectedSet.nickname : placeholderName).length + 1,
+                      ),
+                    );
                     return (
                       <div
                         class="set-editor-title set-editor-card"
                         data-type={primaryType}
                         data-type2={types[1] ?? undefined}
                       >
-                        <div class="set-editor-identity">
+                        <div class="set-editor-card-top">
                           <div class="set-editor-portrait" aria-hidden="true">
                             {selectedSet.species ? (
                               <SpeciesSprite
@@ -997,32 +1006,15 @@ export function TeamEditor({
                               <span class="set-editor-sprite-fallback">?</span>
                             )}
                           </div>
-                          <div class="set-editor-heading">
-                            <h4>
-                              Editing set {selectedSetIndex + 1}:{' '}
-                              {selectedSet.species || 'Choose a Pokémon'}
-                            </h4>
-                            <div class="set-editor-meta">
-                              <span class="set-editor-types">
-                                {types.map((type) => (
-                                  <TypeBadge type={type} key={type} />
-                                ))}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <div
-                          class="field-grid set-editor-fields"
-                          role="group"
-                          aria-label="Pokémon details"
-                        >
-                          <div class="field-row">
-                            <label for="set-nickname">Nickname</label>
+                          <div class="set-editor-name-row">
                             <input
                               id="set-nickname"
+                              class="set-nickname-input"
                               aria-label="Nickname"
                               type="text"
                               value={selectedSet.nickname}
+                              placeholder={placeholderName}
+                              style={{ width: `${nameWidth}ch` }}
                               disabled={editLocked}
                               onInput={(event) =>
                                 updateSelectedSet((set) => ({
@@ -1031,31 +1023,22 @@ export function TeamEditor({
                                 }))
                               }
                             />
+                            {hasNickname && selectedSet.species && (
+                              <span class="set-species-name">{selectedSet.species}</span>
+                            )}
+                            <span class="set-editor-types">
+                              {types.map((type) => (
+                                <TypeBadge type={type} key={type} />
+                              ))}
+                            </span>
                           </div>
-                          <div class="field-row">
-                            <label for="set-gender">Gender</label>
-                            <select
-                              id="set-gender"
-                              aria-label="Gender"
-                              value={selectedSet.gender}
-                              disabled={editLocked}
-                              onChange={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  gender: event.currentTarget.value as PokemonSet['gender'],
-                                }))
-                              }
-                            >
-                              <option value="">None</option>
-                              <option value="M">M</option>
-                              <option value="F">F</option>
-                              <option value="N">N</option>
-                            </select>
-                          </div>
-                          <div class="field-row">
-                            <label for="set-level">Level</label>
+                        </div>
+                        <div class="set-id-fields" role="group" aria-label="Pokémon details">
+                          <label class="set-id-field">
+                            <span class="set-id-prefix">Lv.</span>
                             <input
                               id="set-level"
+                              class="set-id-input"
                               aria-label="Level"
                               type="number"
                               min={1}
@@ -1071,11 +1054,33 @@ export function TeamEditor({
                                 updateSelectedSet(() => result.set);
                               }}
                             />
-                          </div>
-                          <div class="field-row">
-                            <label for="set-tera-type">Tera Type</label>
+                          </label>
+                          <label class="set-id-field">
+                            <span class="set-id-label">Gender</span>
+                            <select
+                              id="set-gender"
+                              class="set-id-select"
+                              aria-label="Gender"
+                              value={selectedSet.gender}
+                              disabled={editLocked}
+                              onChange={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  gender: event.currentTarget.value as PokemonSet['gender'],
+                                }))
+                              }
+                            >
+                              <option value="">None</option>
+                              <option value="M">Male</option>
+                              <option value="F">Female</option>
+                              <option value="N">Genderless</option>
+                            </select>
+                          </label>
+                          <label class="set-id-field">
+                            <span class="set-id-label">Tera</span>
                             <select
                               id="set-tera-type"
+                              class="set-id-select"
                               aria-label="Tera Type"
                               value={selectedSet.teraType ?? ''}
                               disabled={editLocked}
@@ -1093,11 +1098,12 @@ export function TeamEditor({
                                 </option>
                               ))}
                             </select>
-                          </div>
-                          <div class="field-row">
-                            <label for="set-ability">Ability</label>
+                          </label>
+                          <label class="set-id-field">
+                            <span class="set-id-label">Ability</span>
                             <select
                               id="set-ability"
+                              class="set-id-select"
                               aria-label="Ability"
                               value={selectedSet.ability}
                               disabled={editLocked}
@@ -1114,11 +1120,12 @@ export function TeamEditor({
                                 </option>
                               ))}
                             </select>
-                          </div>
-                          <div class="field-row">
-                            <label for="set-nature">Nature</label>
+                          </label>
+                          <label class="set-id-field">
+                            <span class="set-id-label">Nature</span>
                             <select
                               id="set-nature"
+                              class="set-id-select"
                               aria-label="Nature"
                               value={selectedSet.nature}
                               disabled={editLocked}
@@ -1137,25 +1144,23 @@ export function TeamEditor({
                                 </option>
                               ))}
                             </select>
-                          </div>
-                          <div class="field-row set-editor-shiny-row">
-                            <label for="set-shiny">
-                              <input
-                                id="set-shiny"
-                                aria-label="Shiny"
-                                type="checkbox"
-                                checked={selectedSet.shiny}
-                                disabled={editLocked}
-                                onChange={(event) =>
-                                  updateSelectedSet((set) => ({
-                                    ...set,
-                                    shiny: event.currentTarget.checked,
-                                  }))
-                                }
-                              />{' '}
-                              Shiny
-                            </label>
-                          </div>
+                          </label>
+                          <label class="set-id-field set-id-shiny">
+                            <input
+                              id="set-shiny"
+                              aria-label="Shiny"
+                              type="checkbox"
+                              checked={selectedSet.shiny}
+                              disabled={editLocked}
+                              onChange={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  shiny: event.currentTarget.checked,
+                                }))
+                              }
+                            />
+                            <span>Shiny</span>
+                          </label>
                         </div>
                       </div>
                     );

@@ -7275,3 +7275,149 @@ input.team-name-input:focus {
   width: 2.35rem;
   height: 2.35rem;
 }
+
+/* Pokémon ID-style summary card */
+
+.set-editor-title.set-editor-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.set-editor-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.set-editor-name-row {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.55rem;
+  min-width: 0;
+}
+
+input.set-nickname-input {
+  display: block;
+  min-width: 5ch;
+  max-width: min(100%, 20rem);
+  min-height: 2.1rem;
+  margin: 0;
+  padding: 0.06rem 0.2rem;
+  border: none;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  box-shadow: none;
+}
+
+input.set-nickname-input:hover:not(:disabled),
+input.set-nickname-input:focus {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+input.set-nickname-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.72;
+  font-weight: 750;
+}
+
+.set-species-name {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.set-id-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 30%, var(--border));
+}
+
+.set-id-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.set-id-prefix,
+.set-id-label {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+input.set-id-input,
+select.set-id-select {
+  width: auto;
+  min-height: 1.85rem;
+  margin: 0;
+  padding: 0.12rem 0.32rem;
+  border: none;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+input.set-id-input {
+  width: 3.2rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+select.set-id-select {
+  max-width: 11rem;
+  padding-right: 0.2rem;
+  cursor: pointer;
+}
+
+input.set-id-input:hover:not(:disabled),
+select.set-id-select:hover:not(:disabled),
+input.set-id-input:focus,
+select.set-id-select:focus {
+  border: none;
+  background: var(--surface-muted);
+  box-shadow: none;
+}
+
+.set-id-shiny {
+  gap: 0.3rem;
+  cursor: pointer;
+}
+
+.set-id-shiny input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.set-editor-card-top .set-editor-types {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}

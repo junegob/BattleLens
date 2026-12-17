@@ -375,6 +375,28 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('.team-format-badge')).toBeNull();
   });
 
+  it('shows the Pokémon ID-style card with nickname placeholder, species and types at the top', async () => {
+    const draftChanges = vi.fn();
+    await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+    expect(container.textContent).not.toMatch(/Editing set/i);
+    const card = container.querySelector('.set-editor-card') as HTMLElement;
+    expect(card).not.toBeNull();
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    expect(nickname).not.toBeNull();
+    expect(nickname.value).toBe('');
+    expect(nickname.placeholder).toBe('Squirtle');
+    expect(container.querySelector('.set-species-name')).toBeNull();
+    expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
+    expect(card.querySelector('.set-editor-card-top')?.textContent).not.toMatch(/Editing set/i);
+    expect(card.querySelector('.set-id-fields')).not.toBeNull();
+
+    await act(async () => setInput(nickname, 'Bubbles'));
+    await flush();
+    expect(nickname.value).toBe('Bubbles');
+    expect(container.querySelector('.set-species-name')?.textContent).toBe('Squirtle');
+    expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
+  });
+
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
     const draftChanges = vi.fn();
     await mount(
