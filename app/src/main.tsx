@@ -327,6 +327,7 @@ function renderScreen(props: ScreenContentProps) {
         onDiscardDraft={teamActions.discardDraft}
         onBack={teamActions.back}
         onStudy={teamActions.study}
+        onDelete={teamActions.remove}
         onValidateServer={
           session.connectionState === 'connected' && Boolean(session.username)
             ? teamActions.validateServer
@@ -921,10 +922,13 @@ export function AppShell() {
     },
     remove: async (teamId) => {
       try {
+        const wasOpenInEditor = editorTeamIdRef.current === teamId;
         await appTeamStore.deleteTeam(teamId);
-        if (editorTeamIdRef.current === teamId) {
+        if (wasOpenInEditor) {
           setEditorTeamId(null);
           setEditorDirty(false);
+          setPendingNavigation(null);
+          navigation.navigate('team-list');
         }
         setTeamStoreError(null);
       } catch (err) {

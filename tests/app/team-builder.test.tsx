@@ -531,6 +531,25 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(buttonByText(/^save name$/i).disabled).toBe(true);
   });
 
+  it('deletes the open team from the editor header only after confirmation', async () => {
+    const onDelete = vi.fn(async () => {});
+    await mount(h(TeamEditor, { team: makeTeam(), onDelete }));
+    await click(buttonByText(/^delete team$/i));
+    expect(onDelete).not.toHaveBeenCalled();
+    await click(buttonByText(/^cancel delete$/i));
+    expect(container.querySelector('button.button-danger')).toBeNull();
+    expect(onDelete).not.toHaveBeenCalled();
+
+    await click(buttonByText(/^delete team$/i));
+    await click(buttonByText(/^confirm delete$/i));
+    expect(onDelete).toHaveBeenCalledWith('team-1');
+
+    render(null, container);
+    await mount(h(TeamEditor, { team: makeTeam(), onDelete, editLocked: true }));
+    expect(buttonByText(/^delete team$/i).disabled).toBe(true);
+    expect(container.querySelector('button.button-danger')).toBeNull();
+  });
+
   it('supports paste/import and copy/export of full Showdown text with shared-type detection', async () => {
     const clipboardText = [
       'Charizard @ Heavy-Duty Boots',

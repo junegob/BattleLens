@@ -50,6 +50,7 @@ export interface TeamEditorProps {
   onDiscardDraft?: (teamId: string) => void | Promise<void>;
   onBack?: () => void;
   onStudy?: (teamId: string) => void;
+  onDelete?: (teamId: string) => void | Promise<void>;
   onValidateServer?: (team: Team) => Promise<ValidationResult> | ValidationResult;
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -112,6 +113,7 @@ export function TeamEditor({
   onDiscardDraft,
   onBack,
   onStudy,
+  onDelete,
   onValidateServer,
   onDirtyChange,
 }: TeamEditorProps) {
@@ -141,6 +143,7 @@ export function TeamEditor({
   const [editorMode, setEditorMode] = useState<'enhanced' | 'showdown'>('enhanced');
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
 
@@ -181,6 +184,7 @@ export function TeamEditor({
     setEditorMode('enhanced');
     setRenaming(false);
     setNameDraft('');
+    setConfirmingDelete(false);
   }, [team?.id]);
 
   const selectedSet: PokemonSet | null = draft
@@ -288,6 +292,18 @@ export function TeamEditor({
   const handleCancelRename = () => {
     setRenaming(false);
     setNameDraft('');
+  };
+
+  const handleDeleteTeam = async () => {
+    if (!onDelete || editLocked) return;
+    setFieldError(null);
+    try {
+      await onDelete(draft.id);
+      setConfirmingDelete(false);
+    } catch (err) {
+      setConfirmingDelete(false);
+      setFieldError(`Could not delete team: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const handleCommitRename = () => {
@@ -614,6 +630,31 @@ export function TeamEditor({
               Study
             </button>
           )}
+          {onDelete &&
+            (confirmingDelete ? (
+              <>
+                <button
+                  type="button"
+                  class="button button-danger"
+                  disabled={editLocked}
+                  onClick={() => void handleDeleteTeam()}
+                >
+                  Confirm delete
+                </button>
+                <button type="button" class="button" onClick={() => setConfirmingDelete(false)}>
+                  Cancel delete
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                class="button button-danger-ghost"
+                disabled={editLocked}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                Delete team
+              </button>
+            ))}
           {onDiscardDraft && (
             <button
               type="button"

@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 368 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 132 tests,
+`pnpm format:check`, `pnpm test` 54 files / 369 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 133 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -33,7 +33,8 @@ workflow: Paste from clipboard, Import team text, Copy Showdown text, and a read
 export box; import preserves all standard Showdown set fields (including Happiness and Pokeball
 when present), replaces the team's sets, and infers the shared type when all imported Pokémon
 share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
-cards on the Teams screen show sprite tiles for each team member. Pokémon sprites also appear in team-preview and
+cards on the Teams screen show sprite tiles for each team member. The team editor header offers
+Rename and a confirmed Delete team action; deleting the open team returns to the Teams list. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
