@@ -76,13 +76,9 @@ export function TeamList({
     <section class="screen-section team-list-screen" aria-labelledby="team-list-heading">
       <header class="page-heading-row">
         <div>
-          <p class="eyebrow">Teams · Offline library</p>
           <h3 id="team-list-heading" class="section-heading">
             Saved teams
           </h3>
-          <p class="page-lead">
-            Build a Gen 9 Monotype team offline, then validate it with the server before queueing.
-          </p>
         </div>
         <div class="page-actions">
           <button

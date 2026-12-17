@@ -96,13 +96,9 @@ export function HistoryList({
     <section class="screen-section history-list-screen" aria-labelledby="history-list-heading">
       <header class="page-heading-row">
         <div>
-          <p class="eyebrow">Review · Offline archive</p>
           <h3 id="history-list-heading" class="section-heading">
             Battle history
           </h3>
-          <p class="page-lead">
-            Completed battles are stored locally with their raw log and coach explanations.
-          </p>
         </div>
         <div class="page-actions">
           {sorted.length > 0 && !confirmClear && (

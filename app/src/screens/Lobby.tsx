@@ -112,13 +112,9 @@ export function Lobby({
     <section class="screen-section lobby-screen" aria-labelledby="lobby-heading">
       <header class="page-heading-row">
         <div>
-          <p class="eyebrow">Play · Gen 9 Monotype</p>
           <h3 id="lobby-heading" class="section-heading">
             Queue for Gen 9 Monotype
           </h3>
-          <p class="page-lead">
-            Pick a server-validated team, then join the ladder when every check is ready.
-          </p>
         </div>
       </header>
 
@@ -255,7 +251,6 @@ export function Lobby({
           </div>
 
           <aside class="lobby-summary state-panel" aria-label="Match readiness">
-            <p class="eyebrow">Match readiness</p>
             <h4>Queue checklist</h4>
             <ul class="readiness-list">
               {readiness.map((item) => (

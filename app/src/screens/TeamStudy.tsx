@@ -93,7 +93,6 @@ export function TeamStudy({
             {team.sharedType.charAt(0).toUpperCase()}
           </span>
           <div>
-            <p class="eyebrow">Team study · Offline reference</p>
             <h3 id="team-study-heading" class="section-heading">
               {team.name}
             </h3>
@@ -120,7 +119,6 @@ export function TeamStudy({
           aria-labelledby="team-study-defensive-heading"
         >
           <div class="panel-heading">
-            <p class="eyebrow">Incoming attacks</p>
             <h4 id="team-study-defensive-heading">Defensive type summary</h4>
             <p class="team-study-intro">
               Attacking types grouped by how they affect this team's Pokémon types.
@@ -177,7 +175,6 @@ export function TeamStudy({
           aria-labelledby="team-study-offensive-heading"
         >
           <div class="panel-heading">
-            <p class="eyebrow">Your coverage</p>
             <h4 id="team-study-offensive-heading">Offensive type summary</h4>
             <p class="team-study-intro">
               Team attack types against each defending type, with super-effective coverage.

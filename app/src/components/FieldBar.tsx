@@ -16,7 +16,6 @@ export function FieldBar({ field, turn, remaining }: FieldBarProps) {
     <section class="field-bar state-panel" aria-label="Battle field">
       <header class="field-bar-header">
         <div>
-          <p class="eyebrow">Field conditions</p>
           <h4>Field — Turn {turn}</h4>
         </div>
       </header>

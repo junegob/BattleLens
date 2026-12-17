@@ -141,7 +141,6 @@ export function HistoryViewer({
             {resultMeta.symbol}
           </span>
           <div class="history-entry-body">
-            <p class="eyebrow">Saved battle replay</p>
             <h3 id="history-viewer-heading" class="section-heading">
               Saved battle vs {entry.opponent || 'Unknown opponent'}
             </h3>

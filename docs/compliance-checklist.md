@@ -14,16 +14,16 @@ Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentat
 warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
-**UI review (2026-12-17):** the application shell and all ten screens were redesigned (grouped
-sidebar navigation, status topbar, match-readiness checklist, Pokémon-style battle arena with
-opponent/player HUDs, sprite platforms, type-coloured move/switch command cards and collapsible raw
-log, roster/validation layout for the team editor, structured history and study cards). The battle
+**UI review (2026-12-17):** the application uses a plain desktop layout: grouped sidebar
+navigation, a compact status bar, flat surfaces, small radii and no marketing hero or landing-page
+copy. Sign-in is a plain username/password form inside a small centered panel (plus the saved
+account/session states). The battle screen uses a Pokémon-style arena with opponent/player HUDs,
+sprite platforms, type-coloured move/switch command cards and a collapsible raw log; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
-are colour-coded by Pokémon type; weather/terrain tiles are colour-coded by field effect. Theme
-preference is persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark
-mode uses neutral black surfaces with amber chrome accents and light mode uses bright surfaces.
-All 48 UI state screenshots under `docs/screenshots/` were regenerated from the redesigned
-screens.
+are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Theme preference is
+persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
+neutral black surfaces with amber chrome accents and light mode uses bright surfaces. All 48 UI
+state screenshots under `docs/screenshots/` were regenerated from these screens.
 
 ## A. Protocol & identity
 

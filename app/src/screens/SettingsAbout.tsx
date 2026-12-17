@@ -260,7 +260,6 @@ export function SettingsAbout({
   return (
     <section class="screen-section settings-about-screen" aria-labelledby="settings-about-heading">
       <header class="settings-about-header">
-        <p class="eyebrow">System · Preferences and attribution</p>
         <h3 id="settings-about-heading" class="section-heading">
           Settings &amp; About
         </h3>
@@ -409,13 +408,10 @@ export function SettingsAbout({
 
       <section class="settings-panel appearance-panel" aria-labelledby="appearance-heading">
         <div class="panel-heading">
-          <p class="eyebrow">Display</p>
           <h4 id="appearance-heading">Appearance</h4>
         </div>
         <p class="picker-note">
-          Choose how ShowdownEnhanced looks. System follows your Windows light or dark setting;
-          light mode uses bright surfaces and dark mode uses black surfaces with type-colour
-          accents.
+          Choose a colour theme. System follows your Windows light or dark setting.
         </p>
         {themeError && (
           <p class="field-error" role="alert">
@@ -446,9 +442,6 @@ export function SettingsAbout({
             );
           })}
         </div>
-        <p class="picker-note">
-          Tip: the top bar theme button cycles System, Light, and Dark at any time.
-        </p>
       </section>
 
       <section class="settings-panel" aria-labelledby="about-licence-heading">

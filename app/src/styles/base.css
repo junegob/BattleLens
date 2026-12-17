@@ -981,10 +981,18 @@ code {
 }
 
 .type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.04rem 0.42rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 52%, transparent);
+  border-radius: 0.35rem;
   background: var(--type-soft, var(--accent-soft));
-  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 52%, transparent);
   color: var(--text);
+  font-size: 0.69rem;
   font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .type-emblem {
@@ -5042,4 +5050,307 @@ input[type='checkbox'] {
   .mon-panel-opponent .mon-badges {
     justify-content: flex-start;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Plain desktop-application pass: flat surfaces, small radii, no marketing chrome
+--------------------------------------------------------------------------- */
+
+body {
+  background-image: none;
+}
+
+.app-sidebar {
+  background: var(--sidebar-bg);
+}
+
+.brand-mark {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: 0.45rem;
+  box-shadow: none;
+}
+
+.app-topbar {
+  justify-content: flex-end;
+  padding: 0.5rem 1.5rem;
+  background: var(--bg);
+  backdrop-filter: none;
+}
+
+.app-main {
+  max-width: 1320px;
+  padding: 1.25rem 1.5rem 2.5rem;
+}
+
+.section-heading {
+  font-size: 1.4rem;
+  letter-spacing: -0.012em;
+}
+
+.eyebrow,
+.page-lead,
+.topbar-context {
+  display: none;
+}
+
+.nav-group-label {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+.nav-button {
+  border-radius: 0.4rem;
+}
+
+.badge,
+.status-pill,
+.account-chip,
+.theme-toggle {
+  border-radius: 0.35rem;
+}
+
+.badge {
+  padding: 0.04rem 0.4rem;
+  font-size: 0.69rem;
+}
+
+.type-emblem {
+  border-radius: 0.45rem;
+  box-shadow: none;
+}
+
+.type-emblem-small {
+  border-radius: 0.35rem;
+}
+
+.button {
+  border-radius: 0.4rem;
+  box-shadow: none;
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: none;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.button-small {
+  border-radius: 0.35rem;
+}
+
+.button-large {
+  border-radius: 0.45rem;
+}
+
+.state-panel,
+.team-card,
+.history-entry,
+.settings-panel,
+.set-editor-panel,
+.import-export-panel,
+.team-picker,
+.team-study-section,
+.coach-card,
+.history-viewer-feed,
+.history-turn-controls,
+.battle-header,
+.team-preview,
+.team-settings-panel,
+.coach-feed-screen .coach-feed {
+  border-radius: 0.6rem;
+  box-shadow: none;
+}
+
+.team-card:hover {
+  box-shadow: none;
+}
+
+.state-empty {
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border-style: solid;
+  background: var(--surface-muted);
+  text-align: left;
+}
+
+.state-empty h2 {
+  font-size: 1rem;
+}
+
+.state-empty p {
+  font-size: 0.82rem;
+}
+
+.state-loading {
+  padding: 0.75rem 1rem;
+  font-size: 0.82rem;
+}
+
+.state-error {
+  display: block;
+  padding: 0.7rem 0.9rem;
+}
+
+.state-error h2,
+.state-error h4 {
+  margin-bottom: 0.15rem;
+  font-size: 0.9rem;
+}
+
+.state-error .button {
+  margin-top: 0.5rem;
+}
+
+/* Plain sign-in form */
+
+.sign-in-screen {
+  align-items: center;
+  padding-top: 1.5rem;
+}
+
+.sign-in-panel {
+  width: 100%;
+  max-width: 23rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.25rem;
+}
+
+.sign-in-panel-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.sign-in-panel-header .section-heading {
+  font-size: 1.3rem;
+}
+
+.sign-in-panel .connection-state {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.sign-in-panel .state-empty {
+  padding: 0.75rem 0.85rem;
+}
+
+.sign-in-body {
+  gap: 0.75rem;
+}
+
+.sign-in-form {
+  gap: 0.7rem;
+}
+
+.sign-in-panel .saved-session-panel,
+.sign-in-panel .account-summary {
+  padding: 0.75rem 0.85rem;
+  box-shadow: none;
+}
+
+.account-summary {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.account-summary h4 {
+  margin: 0 0 0.15rem;
+  font-size: 0.95rem;
+}
+
+.sign-in-panel .account-summary .button {
+  margin-top: 0.35rem;
+}
+
+/* Flatten type tinting outside the battle arena */
+
+.team-option[data-type].is-selected {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 12%, var(--surface));
+}
+
+.set-tab[data-type].is-selected {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 14%, var(--surface));
+}
+
+.study-category-super-effective,
+.study-category-resisted,
+.study-category-ineffective {
+  background: var(--surface-muted);
+}
+
+.study-defensive-entry[data-type],
+.study-defender[data-defender] {
+  background: var(--surface);
+}
+
+.study-defender[data-defender] {
+  background: var(--surface-muted);
+}
+
+.study-hitby-list li[data-type] {
+  background: var(--surface);
+}
+
+.move-card {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 16%, var(--surface));
+  box-shadow: none;
+}
+
+.move-card:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface));
+}
+
+.switch-card {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 12%, var(--surface));
+}
+
+.switch-card:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface));
+}
+
+.team-preview-item[data-type] {
+  background: var(--surface);
+}
+
+.history-summary-chip {
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+.battle-actives {
+  border-radius: 0.85rem;
+}
+
+.mon-panel.game-combatant {
+  border-radius: 0.6rem;
+}
+
+.battle-controls {
+  border-radius: 0.6rem;
+}
+
+.battle-result {
+  border-radius: 0.6rem;
+}
+
+.settings-panel .theme-option {
+  border-radius: 0.5rem;
+}
+
+.history-turn-controls {
+  border-radius: 0.55rem;
 }

@@ -122,7 +122,6 @@ export function Battle({
     <section class="battle-screen" aria-labelledby="battle-heading">
       <header class="battle-header state-panel">
         <div class="battle-header-main">
-          <p class="eyebrow">Live battle</p>
           <h3 id="battle-heading" class="section-heading">
             Battle — {fight.format}
           </h3>
@@ -187,7 +186,6 @@ export function Battle({
         <section class="team-preview state-panel" aria-label="Team preview">
           <header class="section-intro">
             <div>
-              <p class="eyebrow">Before turn 1</p>
               <h4>Team preview</h4>
               <p>Arrange your order and lead, then confirm before the battle begins.</p>
             </div>

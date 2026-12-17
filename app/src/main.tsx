@@ -408,7 +408,6 @@ function renderScreen(props: ScreenContentProps) {
 
 export function AppShell() {
   const state = useNavigationState();
-  const meta = SCREENS[state.screen];
   const [session, setSession] = useState<AccountSession>(() => sessionStore.get());
   const [teams, setTeams] = useState<LobbyTeam[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
@@ -1079,9 +1078,6 @@ export function AppShell() {
     navigation.navigate(target);
   };
 
-  const activeGroup = NAV_GROUPS.find((group) => group.screens.includes(state.screen));
-  const groupLabel = activeGroup?.label ?? 'ShowdownEnhanced';
-
   return (
     <div class="app-shell">
       <a class="skip-link" href="#main-content">
@@ -1147,10 +1143,6 @@ export function AppShell() {
       </aside>
       <div class="app-workspace">
         <header class="app-topbar">
-          <div class="topbar-context">
-            <span class="topbar-group">{groupLabel}</span>
-            <p class="topbar-description">{meta.description}</p>
-          </div>
           <div class="topbar-status">
             <span
               class="status-pill"

@@ -366,7 +366,6 @@ export function TeamEditor({
             {draft.sharedType.charAt(0).toUpperCase()}
           </span>
           <div>
-            <p class="eyebrow">Team editor</p>
             <h3 id="team-editor-heading" class="section-heading">
               {draft.name}
             </h3>
@@ -481,7 +480,6 @@ export function TeamEditor({
         <section class="team-settings-panel state-panel" aria-label="Team settings">
           <div class="roster-top">
             <div class="panel-heading">
-              <p class="eyebrow">Roster</p>
               <h4>Team settings</h4>
             </div>
             <div class="field-row team-type-field">
@@ -616,7 +614,6 @@ export function TeamEditor({
             <>
               <div class="set-editor-title">
                 <div>
-                  <p class="eyebrow">Set details</p>
                   <h4>
                     Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
                   </h4>
@@ -944,7 +941,6 @@ export function TeamEditor({
 
         <section class="import-export-panel state-panel" aria-label="Import and export">
           <div class="panel-heading">
-            <p class="eyebrow">Transfer and validation</p>
             <h4>Import and export</h4>
           </div>
           <div class="validation-actions">
