@@ -1,0 +1,7 @@
+packages:
+  - coach
+  - teambuilder
+  - app
+
+onlyBuiltDependencies:
+  - esbuild

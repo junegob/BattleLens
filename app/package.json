@@ -1,0 +1,22 @@
+{
+  "name": "@showdown-enhanced/app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ShowdownEnhanced Preact frontend",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "dev": "node esbuild.config.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@pkmn/img": "0.3.6",
+    "@tauri-apps/api": "2.13.0",
+    "preact": "10.29.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
