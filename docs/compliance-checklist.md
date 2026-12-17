@@ -36,7 +36,7 @@ when present), replaces the team's sets, and infers the shared type when all imp
 share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
 rename buttons. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
-left of the box, then the team emblem, always-editable team name and format controls in the same
+left of the box, then the team emblem, always-editable borderless team name and format controls in the same
 box: a searchable format dropdown and, for Monotype, the shared-type selector. Duplicate format
 badges/labels and duplicate type badges were removed from the header and roster panel. The header
 also offers a confirmed Delete team action; deleting the open team returns to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,

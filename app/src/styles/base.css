@@ -6950,3 +6950,13 @@ body {
   flex: 1;
   min-width: 12rem;
 }
+
+/* Editable titles read as plain text: no border or box chrome on hover/focus */
+
+input.team-name-input,
+input.team-name-input:hover:not(:disabled),
+input.team-name-input:focus {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
