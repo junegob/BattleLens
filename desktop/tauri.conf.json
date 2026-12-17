@@ -4,8 +4,14 @@
   "version": "0.1.0",
   "identifier": "com.showdownenhanced.client",
   "build": {
-    "beforeDevCommand": "pnpm --dir ../app build",
-    "beforeBuildCommand": "pnpm --dir ../app build",
+    "beforeDevCommand": {
+      "script": "pnpm build",
+      "cwd": "../app"
+    },
+    "beforeBuildCommand": {
+      "script": "pnpm build",
+      "cwd": "../app"
+    },
     "frontendDist": "../app/dist"
   },
   "app": {
