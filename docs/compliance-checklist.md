@@ -113,11 +113,12 @@ roster and portrait sprites are constrained inside fixed square frames with
 contain scaling so tall species sprites stay inside their boxes. Picker rows use plain names and
 plain inline stat text without nested inner boxes or chips, Stats & Nature rows are separated by
 lines rather than individually boxed. Analyze is condensed into a Team overall section and a By
-Pokémon section: the team overview prioritizes super-effective weaknesses by how many members they
-affect and severity, summarizes resisted and ineffective types as compact type chips, shows neutral
-types as a count, and lists offensive coverage by team attack type; per-Pokémon cards resolve
-nicknames to their species sprites and show each member's types with compact Weak to, Resists and
-Immune to chips.
+Pokémon section: the team overview shows a two-column Weaknesses grid prioritized by how many
+members each super-effective attack affects and by severity, then a balanced three-part strip for
+attacks resisted by all, ineffective against all, and the neutral count, with a note that team-wide
+results apply only when every member shares them; offensive coverage is grouped by team attack type
+in balanced grid cards. Per-Pokémon cards resolve nicknames to their species sprites, stretch to
+equal row heights, and show each member's types with compact Weak to, Resists and Immune to chips.
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
 team rather than the selected Pokémon. Saving a team automatically runs server validation when signed in (the separate Validate button

@@ -10538,3 +10538,95 @@ input.set-nickname-input:focus-visible {
   color: var(--text-muted);
   font-size: 0.78rem;
 }
+
+/* Clarified, balanced Analyze team overview */
+
+.study-card-caption {
+  margin: -0.2rem 0 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.study-overview-card .study-weakness-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.study-overview-card .study-weakness-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.study-other-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.study-other-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface-muted);
+}
+
+.study-other-group.is-resisted .study-symbol {
+  color: var(--success-text);
+}
+
+.study-other-group.is-ineffective .study-symbol {
+  color: var(--accent-text);
+}
+
+.study-other-group.is-neutral .study-symbol {
+  color: var(--text-muted);
+}
+
+.study-other-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.study-neutral-count {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.study-wide-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.study-coverage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 0.35rem 0.5rem;
+}
+
+.study-coverage-row {
+  flex: none;
+}
+
+.study-pokemon-grid {
+  align-items: stretch;
+}
+
+@media (max-width: 760px) {
+  .study-overview-card .study-weakness-list,
+  .study-other-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .study-overview-card .study-weakness-row:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}

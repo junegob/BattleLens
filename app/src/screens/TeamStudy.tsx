@@ -295,7 +295,7 @@ export function TeamStudy({
             <div class="study-subhead">
               <h5 id="team-study-defensive-heading">Defensive type summary</h5>
               <p class="study-subhead-note">
-                Attacking types grouped by how they affect the team's Pokémon.
+                Incoming attack types and the worst result they get against any team member.
               </p>
             </div>
             <div class="study-overview-cards">
@@ -307,9 +307,12 @@ export function TeamStudy({
                   <span class="study-symbol" aria-hidden="true">
                     {LABEL_META['super-effective'].symbol}
                   </span>
-                  {LABEL_META['super-effective'].text}
+                  Weaknesses
                   <span class="study-category-count">{weaknesses.length}</span>
                 </h6>
+                <p class="study-card-caption">
+                  Super effective attacks that hit at least one team member.
+                </p>
                 {weaknesses.length === 0 ? (
                   <p class="study-empty-inline">No super-effective attacking types.</p>
                 ) : (
@@ -346,41 +349,53 @@ export function TeamStudy({
                 )}
               </section>
 
-              <div class="study-overview-pair">
+              <div class="study-other-strip">
                 <section
-                  class="study-overview-card is-resisted"
+                  class="study-other-group is-resisted"
                   aria-labelledby="study-overview-resisted"
                 >
-                  <h6 id="study-overview-resisted" class="study-card-title">
+                  <h6 id="study-overview-resisted" class="study-other-title">
                     <span class="study-symbol" aria-hidden="true">
                       {LABEL_META.resisted.symbol}
                     </span>
-                    {LABEL_META.resisted.text}
+                    Resisted by all
                     <span class="study-category-count">{resistances.length}</span>
                   </h6>
-                  {renderMiniEntries(resistances, 'No resisted attacking types.')}
+                  {renderMiniEntries(resistances, 'None')}
                 </section>
-
                 <section
-                  class="study-overview-card is-ineffective"
+                  class="study-other-group is-ineffective"
                   aria-labelledby="study-overview-ineffective"
                 >
-                  <h6 id="study-overview-ineffective" class="study-card-title">
+                  <h6 id="study-overview-ineffective" class="study-other-title">
                     <span class="study-symbol" aria-hidden="true">
                       {LABEL_META.ineffective.symbol}
                     </span>
-                    {LABEL_META.ineffective.text}
+                    Ineffective against all
                     <span class="study-category-count">{immunities.length}</span>
                   </h6>
-                  {renderMiniEntries(immunities, 'No ineffective attacking types.')}
+                  {renderMiniEntries(immunities, 'None')}
+                </section>
+                <section
+                  class="study-other-group is-neutral"
+                  aria-labelledby="study-overview-neutral"
+                >
+                  <h6 id="study-overview-neutral" class="study-other-title">
+                    <span class="study-symbol" aria-hidden="true">
+                      {LABEL_META.neutral.symbol}
+                    </span>
+                    Neutral
+                  </h6>
+                  <p class="study-neutral-count">{neutralCount} attacking types</p>
+                  <span class="sr-only study-neutral-note">
+                    {LABEL_META.neutral.text}: {neutralCount} attacking types
+                  </span>
                 </section>
               </div>
             </div>
-            <p class="study-neutral-note">
-              <span class="study-symbol" aria-hidden="true">
-                {LABEL_META.neutral.symbol}
-              </span>{' '}
-              {LABEL_META.neutral.text}: {neutralCount} attacking types
+            <p class="study-wide-note">
+              “Resisted by all” and “Ineffective against all” apply only when every team member
+              shares that result; individual profiles are listed under By Pokémon.
             </p>
           </section>
 
@@ -388,7 +403,7 @@ export function TeamStudy({
             <div class="study-subhead">
               <h5 id="team-study-offensive-heading">Offensive type summary</h5>
               <p class="study-subhead-note">
-                Coverage: super-effective targets for each of the team's attack types.
+                Coverage: what each of the team's attack types hits for super effective damage.
               </p>
             </div>
             {coverageRows.length === 0 ? (
