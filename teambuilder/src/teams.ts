@@ -27,6 +27,11 @@ interface UpstreamSet {
   level?: number;
   shiny?: boolean;
   teraType?: string;
+  happiness?: number;
+  pokeball?: string;
+  hpType?: string;
+  dynamaxLevel?: number;
+  gigantamax?: boolean;
 }
 
 function toNumber(value: unknown, fallback: number): number {
@@ -75,6 +80,21 @@ export function normalizeParsedSet(raw: UpstreamSet): PokemonSet {
     ivs,
     derivedStats: createDefaultEvs(),
   };
+  if (typeof raw.happiness === 'number' && Number.isFinite(raw.happiness)) {
+    set.happiness = raw.happiness;
+  }
+  if (typeof raw.pokeball === 'string' && raw.pokeball.trim().length > 0) {
+    set.pokeball = raw.pokeball;
+  }
+  if (typeof raw.hpType === 'string' && raw.hpType.trim().length > 0) {
+    set.hpType = raw.hpType;
+  }
+  if (typeof raw.dynamaxLevel === 'number' && Number.isFinite(raw.dynamaxLevel)) {
+    set.dynamaxLevel = raw.dynamaxLevel;
+  }
+  if (raw.gigantamax === true) {
+    set.gigantamax = true;
+  }
   set.derivedStats = computeDerivedStats(set);
   return set;
 }
@@ -101,6 +121,11 @@ function toUpstreamSet(set: PokemonSet): UpstreamSet {
     shiny: set.shiny,
     teraType: set.teraType || undefined,
   };
+  if (typeof set.happiness === 'number') upstream.happiness = set.happiness;
+  if (set.pokeball) upstream.pokeball = set.pokeball;
+  if (set.hpType) upstream.hpType = set.hpType;
+  if (typeof set.dynamaxLevel === 'number') upstream.dynamaxLevel = set.dynamaxLevel;
+  if (set.gigantamax) upstream.gigantamax = true;
   return upstream;
 }
 

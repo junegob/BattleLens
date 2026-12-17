@@ -20,6 +20,12 @@ export interface PokemonSet {
   evs: Record<Stat, number>;
   ivs: Record<Stat, number>;
   derivedStats: Record<Stat, number>;
+  /** Optional Showdown export fields preserved so import/export stays lossless. */
+  happiness?: number;
+  pokeball?: string;
+  hpType?: string;
+  dynamaxLevel?: number;
+  gigantamax?: boolean;
 }
 
 export interface Team {

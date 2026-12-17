@@ -66,6 +66,16 @@ function moveTypeFor(moveName: string): string {
   }
 }
 
+function inferSharedType(sets: PokemonSet[], current: string): string {
+  if (sets.length === 0) return current;
+  const candidates = MONOTYPE_TYPES.filter((type) =>
+    sets.every((set) => !set.species || isSpeciesEligibleForType(set.species, type)),
+  );
+  if (candidates.length === 0) return current;
+  if (candidates.includes(current)) return current;
+  return candidates[0] ?? current;
+}
+
 function cloneTeam(team: Team): Team {
   return JSON.parse(JSON.stringify(team)) as Team;
 }
@@ -104,6 +114,10 @@ export function TeamEditor({
   const [itemQuery, setItemQuery] = useState('');
   const [moveQuery, setMoveQuery] = useState('');
   const [importText, setImportText] = useState('');
+  const [transferStatus, setTransferStatus] = useState<{
+    kind: 'ok' | 'error';
+    text: string;
+  } | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [learnableMoves, setLearnableMoves] = useState<string[]>([]);
   const [previewResult, setPreviewResult] = useState<ValidationResult | null>(null);
@@ -138,6 +152,7 @@ export function TeamEditor({
     setItemQuery('');
     setMoveQuery('');
     setImportText('');
+    setTransferStatus(null);
     setFieldError(null);
     setPreviewResult(null);
     setServerResult(
@@ -301,6 +316,7 @@ export function TeamEditor({
 
   const handleImport = () => {
     if (editLocked) return;
+    setTransferStatus(null);
     const sets = parseShowdownTeam(importText);
     if (sets.length === 0) {
       setFieldError('Could not import team text: no Pokémon sets were found.');
@@ -310,11 +326,80 @@ export function TeamEditor({
       setFieldError('Could not import team text: a team can have at most 6 Pokémon.');
       return;
     }
+    const sharedType = inferSharedType(sets, draft.sharedType);
     setFieldError(null);
     setSelectedSetIndex(0);
     setSpeciesQuery('');
     setMoveQuery('');
-    publish({ ...draft, sets });
+    setImportText('');
+    publish({ ...draft, sharedType, sets });
+    setTransferStatus({
+      kind: 'ok',
+      text: `Imported ${sets.length} Pokémon from Showdown text. Shared type set to ${sharedType}.`,
+    });
+  };
+
+  const copyExportText = async (): Promise<void> => {
+    setTransferStatus(null);
+    const text = draft.showdownText || serializeShowdownTeam(draft.sets);
+    if (!text.trim()) {
+      setTransferStatus({ kind: 'error', text: 'There is no team text to copy yet.' });
+      return;
+    }
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setTransferStatus({ kind: 'ok', text: 'Copied Showdown export text to the clipboard.' });
+        return;
+      }
+    } catch {
+      // Fall through to the manual copy fallback below.
+    }
+    const textarea = document.getElementById('showdown-export') as HTMLTextAreaElement | null;
+    if (textarea) {
+      textarea.focus();
+      textarea.select();
+      try {
+        if (typeof document.execCommand === 'function' && document.execCommand('copy')) {
+          setTransferStatus({ kind: 'ok', text: 'Copied Showdown export text to the clipboard.' });
+          return;
+        }
+      } catch {
+        // Fall through to the manual copy instruction.
+      }
+    }
+    setTransferStatus({
+      kind: 'error',
+      text: 'Could not copy automatically. Select the export text and copy it with Ctrl+C.',
+    });
+  };
+
+  const pasteImportText = async (): Promise<void> => {
+    if (editLocked) return;
+    setTransferStatus(null);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+        const text = await navigator.clipboard.readText();
+        if (!text.trim()) {
+          setTransferStatus({ kind: 'error', text: 'The clipboard does not contain team text.' });
+          return;
+        }
+        setImportText(text);
+        setTransferStatus({
+          kind: 'ok',
+          text: 'Pasted from the clipboard. Click Import team text to apply it.',
+        });
+        return;
+      }
+    } catch {
+      // Fall through to the manual paste instruction.
+    }
+    const textarea = document.getElementById('showdown-import') as HTMLTextAreaElement | null;
+    textarea?.focus();
+    setTransferStatus({
+      kind: 'error',
+      text: 'Clipboard access is unavailable. Click the import box and paste with Ctrl+V.',
+    });
   };
 
   const handlePreview = () => {
@@ -1021,19 +1106,40 @@ export function TeamEditor({
             Preview is local and never unlocks the queue. Only a server acceptance does.
           </p>
 
+          <p class="picker-note">
+            Standard Pokémon Showdown team text: copy a team from Showdown and paste it here, or
+            copy the export text below into Showdown's Import/Export box.
+          </p>
+
           <div class="import-block">
-            <label for="showdown-import">Import Showdown team text</label>
+            <div class="import-block-head">
+              <label for="showdown-import">Import Showdown team text</label>
+              <button
+                type="button"
+                class="button button-small"
+                disabled={editLocked}
+                onClick={() => {
+                  void pasteImportText();
+                }}
+              >
+                Paste from clipboard
+              </button>
+            </div>
             <textarea
               id="showdown-import"
               aria-label="Showdown import text"
               rows={6}
               value={importText}
               disabled={editLocked}
-              onInput={(event) => setImportText(event.currentTarget.value)}
+              placeholder="Paste a team copied from Pokémon Showdown here"
+              onInput={(event) => {
+                setImportText(event.currentTarget.value);
+                setTransferStatus(null);
+              }}
             />
             <button
               type="button"
-              class="button button-small"
+              class="button button-small button-primary-soft"
               disabled={editLocked}
               onClick={handleImport}
             >
@@ -1042,7 +1148,18 @@ export function TeamEditor({
           </div>
 
           <div class="import-block">
-            <label for="showdown-export">Showdown export text</label>
+            <div class="import-block-head">
+              <label for="showdown-export">Showdown export text</label>
+              <button
+                type="button"
+                class="button button-small"
+                onClick={() => {
+                  void copyExportText();
+                }}
+              >
+                Copy Showdown text
+              </button>
+            </div>
             <textarea
               id="showdown-export"
               aria-label="Showdown export text"
@@ -1051,6 +1168,16 @@ export function TeamEditor({
               value={draft.showdownText}
             />
           </div>
+
+          {transferStatus && (
+            <p
+              class={`transfer-status ${transferStatus.kind === 'error' ? 'is-error' : 'is-ok'}`}
+              role={transferStatus.kind === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+            >
+              {transferStatus.text}
+            </p>
+          )}
 
           {previewResult && (
             <section

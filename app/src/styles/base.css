@@ -6221,3 +6221,39 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.import-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.import-block-head label {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.transfer-status {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.transfer-status.is-ok {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.transfer-status.is-error {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}

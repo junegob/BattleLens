@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 352 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 120 tests,
+`pnpm format:check`, `pnpm test` 52 files / 354 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 67 tests, `pnpm test:app` 15 files / 121 tests,
 `pnpm test:compliance` 8 files / 40 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -28,8 +28,12 @@ summary-style Pokémon configuration window with portrait, type chips and level/
 type-coloured move slots, and info-rich game-menu-style species/item/move lists where every result
 card always shows its stats and reference text inline (species: types, base stats, BST and
 abilities; moves: type, category, power, accuracy, PP, priority and dex description; items:
-effect description and fling power); team cards on the Teams
-screen show sprite tiles for each team member. Pokémon sprites also appear in team-preview and
+effect description and fling power). The import/export panel provides a full copy/paste Showdown
+workflow: Paste from clipboard, Import team text, Copy Showdown text, and a read-only canonical
+export box; import preserves all standard Showdown set fields (including Happiness and Pokeball
+when present), replaces the team's sets, and infers the shared type when all imported Pokémon
+share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
+cards on the Teams screen show sprite tiles for each team member. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the

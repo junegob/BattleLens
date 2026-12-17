@@ -386,6 +386,69 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).toHaveBeenCalled();
   });
 
+  it('supports paste/import and copy/export of full Showdown text with shared-type detection', async () => {
+    const clipboardText = [
+      'Charizard @ Heavy-Duty Boots',
+      'Ability: Blaze',
+      'Tera Type: Fire',
+      'EVs: 252 SpA / 4 SpD / 252 Spe',
+      'Timid Nature',
+      '- Flamethrower',
+      '- Air Slash',
+      '',
+      'Cinderace @ Heavy-Duty Boots',
+      'Ability: Libero',
+      'EVs: 4 HP / 252 Atk / 252 Spe',
+      'Jolly Nature',
+      '- Pyro Ball',
+      '- U-turn',
+      '',
+    ].join('\n');
+    const writeText = vi.fn(async () => {});
+    const readText = vi.fn(async () => clipboardText);
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText, readText },
+      configurable: true,
+    });
+    try {
+      const draftChanges = vi.fn();
+      await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+
+      await click(buttonByText(/paste from clipboard/i));
+      const importBox = container.querySelector(
+        'textarea[aria-label="Showdown import text"]',
+      ) as HTMLTextAreaElement;
+      expect(importBox.value).toContain('Charizard @ Heavy-Duty Boots');
+      expect(container.textContent).toMatch(/pasted from the clipboard/i);
+
+      await click(buttonByText(/import team text/i));
+      expect(container.textContent).toContain('Charizard');
+      expect(container.textContent).toContain('Cinderace');
+      expect(
+        (container.querySelector('select[aria-label="Shared type"]') as HTMLSelectElement).value,
+      ).toBe('Fire');
+      expect(container.textContent).not.toMatch(/not eligible for Water/i);
+      expect(container.textContent).toMatch(/shared type set to fire/i);
+      expect(draftChanges).toHaveBeenCalled();
+
+      const exportBox = container.querySelector(
+        'textarea[aria-label="Showdown export text"]',
+      ) as HTMLTextAreaElement;
+      expect(exportBox.value).toContain('Charizard @ Heavy-Duty Boots');
+      expect(exportBox.value).toContain('Tera Type: Fire');
+      expect(exportBox.value).toContain('Cinderace @ Heavy-Duty Boots');
+      expect(exportBox.value).toContain('- Pyro Ball');
+
+      await click(buttonByText(/copy showdown text/i));
+      expect(writeText).toHaveBeenCalledWith(exportBox.value);
+      expect(container.textContent).toMatch(/copied showdown export text/i);
+    } finally {
+      if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      else delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+    }
+  });
+
   it('separates Preview (not final) local validation from server validation', async () => {
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
     await mount(h(TeamEditor, { team: makeTeam(), onValidateServer }));

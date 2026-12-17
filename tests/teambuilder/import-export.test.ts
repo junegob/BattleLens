@@ -128,6 +128,37 @@ describe('Showdown team text import/export (T055, FR-035, contracts/team-format.
     );
   });
 
+  it('preserves additional Showdown export fields losslessly', () => {
+    const text = [
+      'Snorlax @ Leftovers',
+      'Ability: Thick Fat',
+      'Happiness: 0',
+      'Pokeball: Heavy Ball',
+      'EVs: 252 HP / 4 Atk / 252 SpD',
+      'Careful Nature',
+      '- Body Slam',
+      '- Rest',
+      '',
+    ].join('\n');
+    const parsed = parseShowdownTeam(text);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({
+      species: 'Snorlax',
+      ability: 'Thick Fat',
+      item: 'Leftovers',
+      happiness: 0,
+      pokeball: 'Heavy Ball',
+    });
+    const exported = serializeShowdownTeam(parsed);
+    expect(exported).toContain('Happiness: 0');
+    expect(exported).toContain('Pokeball: Heavy Ball');
+    expect(parseShowdownTeam(exported)[0]).toMatchObject({
+      species: 'Snorlax',
+      happiness: 0,
+      pokeball: 'Heavy Ball',
+    });
+  });
+
   it('handles empty input and preserves all editor fields', () => {
     expect(parseShowdownTeam('')).toEqual([]);
     expect(serializeShowdownTeam([])).toBe('');
