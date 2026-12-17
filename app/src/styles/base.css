@@ -1193,3 +1193,122 @@ input[type='checkbox'] {
 .leave-guard {
   margin-bottom: 0.75rem;
 }
+
+/* Team study: static own-team type summaries (FR-038, FR-045) */
+.team-study-screen {
+  gap: 1rem;
+}
+
+.team-study-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.team-study-meta,
+.team-study-intro {
+  color: var(--text-muted);
+  margin: 0.25rem 0;
+}
+
+.team-study-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.team-study-section h4 {
+  margin: 0 0 0.25rem;
+}
+
+.team-study-section h5 {
+  margin: 0 0 0.25rem;
+}
+
+.study-category {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.study-category-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.study-symbol {
+  display: inline-block;
+  min-width: 1.1em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.study-defensive-list,
+.study-hitby-list,
+.study-defender-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.study-defensive-entry,
+.study-hitby-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.45rem;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.study-label,
+.study-members,
+.study-coverage {
+  color: var(--text-muted);
+}
+
+.study-members {
+  font-size: 0.9rem;
+}
+
+.study-defender-list {
+  gap: 0.6rem;
+}
+
+.study-defender {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  padding: 0.5rem 0.6rem;
+  min-width: 0;
+}
+
+.study-defender-name {
+  font-size: 0.95rem;
+}
+
+.study-coverage {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.study-empty-note {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0.25rem 0 0;
+}
+
+.team-study-screen :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

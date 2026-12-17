@@ -164,7 +164,12 @@ export function TeamList({
                       Open
                     </button>
                     {onStudy && (
-                      <button type="button" class="button" onClick={() => onStudy(team.id)}>
+                      <button
+                        type="button"
+                        class="button"
+                        disabled={editLocked}
+                        onClick={() => onStudy(team.id)}
+                      >
                         Study
                       </button>
                     )}

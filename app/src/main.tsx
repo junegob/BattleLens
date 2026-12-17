@@ -9,6 +9,7 @@ import { Lobby } from './screens/Lobby';
 import { Battle } from './screens/Battle';
 import { TeamList } from './screens/TeamList';
 import { TeamEditor } from './screens/TeamEditor';
+import { TeamStudy } from './screens/TeamStudy';
 import { EmptyState, ErrorState } from './components/States';
 import {
   SCREENS,
@@ -95,8 +96,11 @@ interface TeamActions {
   dirtyChange: (dirty: boolean) => void;
 }
 
+const NAV_SCREEN_IDS = SCREEN_IDS.filter((screen) => screen !== 'team-study');
+
 interface ScreenContentProps {
   screen: ScreenId;
+  studyTeamId: string | null;
   session: AccountSession;
   teams: LobbyTeam[];
   teamsLoading: boolean;
@@ -136,6 +140,7 @@ interface BattleActions {
 function renderScreen(props: ScreenContentProps) {
   const {
     screen,
+    studyTeamId,
     session,
     teams,
     teamsLoading,
@@ -160,6 +165,8 @@ function renderScreen(props: ScreenContentProps) {
     battleActions,
     teamActions,
   } = props;
+
+  const battleActive = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
 
   if (screen === 'sign-in') {
     return (
@@ -240,12 +247,26 @@ function renderScreen(props: ScreenContentProps) {
         onDraftChange={teamActions.draftChange}
         onDiscardDraft={teamActions.discardDraft}
         onBack={teamActions.back}
+        onStudy={teamActions.study}
         onValidateServer={
           session.connectionState === 'connected' && Boolean(session.username)
             ? teamActions.validateServer
             : undefined
         }
         onDirtyChange={teamActions.dirtyChange}
+      />
+    );
+  }
+  if (screen === 'team-study') {
+    const selected = teamRecords.find((team) => team.id === studyTeamId) ?? null;
+    return (
+      <TeamStudy
+        team={selected}
+        loading={teamStoreLoading && !selected}
+        error={teamStoreError}
+        blocked={queued || battleActive}
+        onBack={() => navigation.navigate('team-list')}
+        onRetry={teamActions.refresh}
       />
     );
   }
@@ -590,6 +611,10 @@ export function AppShell() {
       }
     },
     study: (teamId) => {
+      if (!teamId) return;
+      const active = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+      if (queued || active) return;
+      if (!teamRecords.some((team) => team.id === teamId)) return;
       navigation.navigate('team-study', { teamId });
     },
     refresh: async () => {
@@ -751,7 +776,7 @@ export function AppShell() {
         </div>
         <nav class="app-nav" aria-label="Screens">
           <ul class="nav-list">
-            {SCREEN_IDS.map((screen) => {
+            {NAV_SCREEN_IDS.map((screen) => {
               const screenMeta = SCREENS[screen];
               const active = state.screen === screen;
               return (
@@ -801,6 +826,7 @@ export function AppShell() {
           </header>
           {renderScreen({
             screen: state.screen,
+            studyTeamId: state.params.teamId ?? null,
             session,
             teams,
             teamsLoading,

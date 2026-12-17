@@ -1,0 +1,186 @@
+import { useMemo } from 'preact/hooks';
+
+import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import {
+  computeTeamStudy,
+  type TeamStudyLabel,
+  type TeamStudyView,
+} from '../../../coach/src/study/team-study';
+import type { Team } from '../../../teambuilder/src/types';
+
+export interface TeamStudyProps {
+  team: Team | null;
+  study?: TeamStudyView | null;
+  loading?: boolean;
+  error?: string | null;
+  blocked?: boolean;
+  blockedMessage?: string;
+  onBack?: () => void;
+  onRetry?: () => void;
+}
+
+const LABEL_META: Record<TeamStudyLabel, { text: string; symbol: string }> = {
+  'super-effective': { text: 'Super effective', symbol: '▲' },
+  resisted: { text: 'Resisted', symbol: '▼' },
+  ineffective: { text: 'Ineffective', symbol: '✕' },
+  neutral: { text: 'Neutral', symbol: '●' },
+};
+
+const LABEL_ORDER: readonly TeamStudyLabel[] = [
+  'super-effective',
+  'resisted',
+  'ineffective',
+  'neutral',
+];
+
+export function TeamStudy({
+  team,
+  study = null,
+  loading = false,
+  error = null,
+  blocked = false,
+  blockedMessage = 'Team study is unavailable while a match is active. Open a saved team from your teams list or editor when no match is active.',
+  onBack,
+  onRetry,
+}: TeamStudyProps) {
+  const computed = useMemo(() => (team ? computeTeamStudy(team) : null), [team]);
+  const view = study ?? computed;
+
+  if (loading) {
+    return <LoadingState label="Loading team study." />;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        title="Could not load team study"
+        message={error}
+        onRetry={onRetry ? () => void Promise.resolve(onRetry()).catch(() => {}) : undefined}
+      />
+    );
+  }
+  if (blocked) {
+    return <EmptyState title="Team study is unavailable" description={blockedMessage} />;
+  }
+  if (!team || !view) {
+    return (
+      <EmptyState
+        title="No team selected"
+        description="Open a saved team from your teams list or editor to view its static type study."
+      />
+    );
+  }
+  if (!Array.isArray(team.sets) || team.sets.length === 0) {
+    return (
+      <EmptyState
+        title="No Pokémon sets yet"
+        description="Add a Pokémon to this team to view its static type study."
+      />
+    );
+  }
+
+  const defensiveGroups = LABEL_ORDER.map((label) => ({
+    label,
+    meta: LABEL_META[label],
+    entries: Object.entries(view.defensive).filter(([, entry]) => entry.label === label),
+  }));
+  const offensiveEntries = Object.entries(view.offensive);
+
+  return (
+    <section class="screen-section team-study-screen" aria-labelledby="team-study-heading">
+      <div class="team-study-header">
+        <div>
+          <h3 id="team-study-heading" class="section-heading">
+            {team.name}
+          </h3>
+          <p class="team-study-meta">
+            Shared type: <strong>{team.sharedType}</strong> · Static type-chart reference
+          </p>
+        </div>
+        {onBack && (
+          <button type="button" class="button" onClick={onBack}>
+            Back to teams
+          </button>
+        )}
+      </div>
+
+      <section class="team-study-section" aria-labelledby="team-study-defensive-heading">
+        <h4 id="team-study-defensive-heading">Defensive type summary</h4>
+        <p class="team-study-intro">
+          Attacking types grouped by how they affect this team's Pokémon types.
+        </p>
+        {defensiveGroups.map(({ label, meta, entries }) => (
+          <section
+            key={label}
+            class={`study-category study-category-${label}`}
+            aria-labelledby={`study-category-${label}`}
+          >
+            <h5 id={`study-category-${label}`} class="study-category-heading">
+              <span class="study-symbol" aria-hidden="true">
+                {meta.symbol}
+              </span>{' '}
+              {meta.text}
+            </h5>
+            {entries.length === 0 ? (
+              <p class="study-empty-note">No attacking types in this category.</p>
+            ) : (
+              <ul class="study-defensive-list">
+                {entries.map(([attacking, entry]) => (
+                  <li
+                    key={attacking}
+                    class="study-defensive-entry"
+                    data-type={attacking}
+                    data-label={entry.label}
+                  >
+                    <span class="study-symbol" aria-hidden="true">
+                      {meta.symbol}
+                    </span>{' '}
+                    <strong>{attacking}</strong>{' '}
+                    <span class="study-label">
+                      {meta.text} ({entry.multiplier}×)
+                    </span>{' '}
+                    <span class="study-members">
+                      Members: {entry.members.length > 0 ? entry.members.join(', ') : 'None'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </section>
+
+      <section class="team-study-section" aria-labelledby="team-study-offensive-heading">
+        <h4 id="team-study-offensive-heading">Offensive type summary</h4>
+        <p class="team-study-intro">
+          Team attack types against each defending type, with super-effective coverage.
+        </p>
+        <ul class="study-defender-list">
+          {offensiveEntries.map(([defending, entry]) => (
+            <li key={defending} class="study-defender" data-defender={defending}>
+              <h5 class="study-defender-name">{defending}</h5>
+              <p class="study-coverage">
+                Coverage: {entry.coverage.length > 0 ? entry.coverage.join(', ') : 'None'}
+              </p>
+              {entry.hitBy.length === 0 ? (
+                <p class="study-empty-note">No team attack types available.</p>
+              ) : (
+                <ul class="study-hitby-list">
+                  {entry.hitBy.map((hit) => (
+                    <li key={hit.type} data-type={hit.type} data-label={hit.label}>
+                      <span class="study-symbol" aria-hidden="true">
+                        {LABEL_META[hit.label].symbol}
+                      </span>{' '}
+                      <span>
+                        {hit.type}: {LABEL_META[hit.label].text} ({hit.multiplier}×)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </section>
+  );
+}

@@ -140,3 +140,14 @@ export function previewValidateTeam(teamText: string, format: 'gen9monotype'): V
 export function normalizeDexId(text: string): string {
   return toID(text);
 }
+
+export { computeTeamStudy } from '../study/team-study';
+export type {
+  TeamStudyDefensiveEntry,
+  TeamStudyLabel,
+  TeamStudyMemberInput,
+  TeamStudyOffensiveEntry,
+  TeamStudyOffensiveHit,
+  TeamStudyTeamInput,
+  TeamStudyView,
+} from '../study/team-study';

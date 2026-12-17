@@ -175,13 +175,13 @@ description: "Task list for ShowdownEnhanced — Monotype Learning Client"
 
 ### Tests for User Story 4 (REQUIRED — write first, confirm failing)
 
-- [ ] T070 [P] [US4] Write failing tests in `tests/coach/team-study.test.ts`: defensive aggregation of super-effective/resisted/ineffective/neutral attacking types with member names, offensive coverage per defender type, static signature with no opponent/battle/turn parameters, and content audit for no recommendation/opponent references (FR-038, SC-011)
-- [ ] T071 [P] [US4] Write failing component tests in `tests/app/team-study.test.tsx` for reachability restrictions, static content, rendering states, and keyboard accessibility (FR-038, FR-045)
+- [X] T070 [P] [US4] Write failing tests in `tests/coach/team-study.test.ts`: defensive aggregation of super-effective/resisted/ineffective/neutral attacking types with member names, offensive coverage per defender type, static signature with no opponent/battle/turn parameters, and content audit for no recommendation/opponent references (FR-038, SC-011)
+- [X] T071 [P] [US4] Write failing component tests in `tests/app/team-study.test.tsx` for reachability restrictions, static content, rendering states, and keyboard accessibility (FR-038, FR-045)
 
 ### Implementation for User Story 4
 
-- [ ] T072 [US4] Implement `computeTeamStudy(team)` in `coach/src/study/team-study.ts` and export per `contracts/coach-api.md`: data-model.md `Team Study View.teamId`, `Team Study View.defensive` (multiplier, label enum `super-effective | resisted | ineffective | neutral`, members), `Team Study View.offensive` (hitBy, coverage); derived from `Team.sharedType` and team member types only, also exposing derived `Team.studySummary`; no opponent/turn/battle inputs exist (FR-038)
-- [ ] T073 [US4] Implement TeamStudy screen in `app/src/screens/TeamStudy.tsx` reachable only from `TeamList`/`TeamEditor` (never auto-surfaced in battle or team preview), showing defensive and offensive type summaries with text labels/symbols not colour-only, loading/empty/error/populated states (FR-038, FR-045)
+- [X] T072 [US4] Implement `computeTeamStudy(team)` in `coach/src/study/team-study.ts` and export per `contracts/coach-api.md`: data-model.md `Team Study View.teamId`, `Team Study View.defensive` (multiplier, label enum `super-effective | resisted | ineffective | neutral`, members), `Team Study View.offensive` (hitBy, coverage); derived from `Team.sharedType` and team member types only, also exposing derived `Team.studySummary`; no opponent/turn/battle inputs exist (FR-038)
+- [X] T073 [US4] Implement TeamStudy screen in `app/src/screens/TeamStudy.tsx` reachable only from `TeamList`/`TeamEditor` (never auto-surfaced in battle or team preview), showing defensive and offensive type summaries with text labels/symbols not colour-only, loading/empty/error/populated states (FR-038, FR-045)
 
 **Checkpoint**: Static type study works from saved teams without leaking into battle
 

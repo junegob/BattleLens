@@ -3,7 +3,7 @@
 // Drafts autosave in teams/drafts/<id>.json and restore on load; edits are locked while
 // queued or in battle.
 
-import { packTeamText } from '@showdown-enhanced/coach/dex';
+import { computeTeamStudy, packTeamText } from '@showdown-enhanced/coach/dex';
 import { searchSpecies } from './pickers';
 import { createSetForSpecies } from './set-editor';
 import { parseShowdownTeam, serializeShowdownTeam } from './teams';
@@ -73,7 +73,9 @@ function defaultGenerateId(): string {
 }
 
 function cloneTeam(team: Team): Team {
-  return JSON.parse(JSON.stringify(team)) as Team;
+  const clone = JSON.parse(JSON.stringify(team)) as Team;
+  delete clone.studySummary;
+  return { ...clone, studySummary: computeTeamStudy(clone) };
 }
 
 function sanitizeValidation(value: unknown, checkedAt: string): ValidationResult {

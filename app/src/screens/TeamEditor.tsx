@@ -39,6 +39,7 @@ export interface TeamEditorProps {
   onDraftChange?: (team: Team) => void | Promise<void>;
   onDiscardDraft?: (teamId: string) => void | Promise<void>;
   onBack?: () => void;
+  onStudy?: (teamId: string) => void;
   onValidateServer?: (team: Team) => Promise<ValidationResult> | ValidationResult;
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -71,6 +72,7 @@ export function TeamEditor({
   onDraftChange,
   onDiscardDraft,
   onBack,
+  onStudy,
   onValidateServer,
   onDirtyChange,
 }: TeamEditorProps) {
@@ -356,6 +358,16 @@ export function TeamEditor({
           <button type="button" class="button" onClick={handleBack}>
             Back to teams
           </button>
+          {onStudy && (
+            <button
+              type="button"
+              class="button"
+              disabled={editLocked}
+              onClick={() => onStudy(team.id)}
+            >
+              Study
+            </button>
+          )}
           {onDiscardDraft && (
             <button
               type="button"

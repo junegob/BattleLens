@@ -55,6 +55,16 @@ export type {
   ReferenceEntry,
   TurnGroup,
 } from './cards/types';
+export { computeTeamStudy } from './study/team-study';
+export type {
+  TeamStudyDefensiveEntry,
+  TeamStudyLabel,
+  TeamStudyMemberInput,
+  TeamStudyOffensiveEntry,
+  TeamStudyOffensiveHit,
+  TeamStudyTeamInput,
+  TeamStudyView,
+} from './study/team-study';
 export type {
   ActivePokemon,
   BattleEvent,

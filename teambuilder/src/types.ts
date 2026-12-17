@@ -1,6 +1,6 @@
-import type { ValidationResult } from '@showdown-enhanced/coach/dex';
+import type { TeamStudyView, ValidationResult } from '@showdown-enhanced/coach/dex';
 
-export type { ValidationResult };
+export type { TeamStudyView, ValidationResult };
 
 export type Stat = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe';
 
@@ -32,4 +32,6 @@ export interface Team {
   draft: boolean;
   updatedAt: string;
   showdownText: string;
+  /** Derived static type-chart summary; never stored in team files. */
+  studySummary?: TeamStudyView;
 }
