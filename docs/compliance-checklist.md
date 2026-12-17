@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 369 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 133 tests,
+`pnpm format:check`, `pnpm test` 54 files / 370 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 134 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -44,8 +44,9 @@ editable fields (nickname, gender, level, Tera Type, ability, nature, shiny) tog
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
 team rather than the selected Pokémon. Validation is a Validate button at the top
-next to Save team with a single red/yellow/green status circle; clicking it opens a comic-style
-bubble with source, checked time, result messages and Preview team / Validate with server actions. Pokémon sprites also appear in team-preview and
+next to Save team with a single red/yellow/green status circle. It stays locked until the team
+is saved; clicking it opens a comic-style bubble with source, checked time, result messages and
+a Validate with server action (the useless local Preview team action is removed). Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
@@ -60,8 +61,7 @@ persisted as System, Light or Dark (top-bar toggle plus Appearance settings); da
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
 Gen 9 singles game modes are supported for team building and battling: the Teams screen offers a
 format picker when creating teams, the team editor has a Format selector per team (Monotype keeps
-its shared-type constraint and eligibility filtering; other formats allow every species), local
-preview and server validation use the team's format, the Lobby lets the player pick any supported
+its shared-type constraint and eligibility filtering; other formats allow every species), validation uses the team's format, the Lobby lets the player pick any supported
 format the server advertises (random formats queue without a team and unsupported formats stay
 unavailable), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch

@@ -28,11 +28,7 @@ import {
   validateSetLimits,
 } from '../../../teambuilder/src/set-editor';
 import { parseShowdownTeam, serializeShowdownTeam } from '../../../teambuilder/src/teams';
-import {
-  canQueueWithValidation,
-  runLocalPreview,
-  validationLabel,
-} from '../../../teambuilder/src/validation';
+import { canQueueWithValidation, validationLabel } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { Icon } from '../components/Icon';
@@ -130,7 +126,6 @@ export function TeamEditor({
   } | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [learnableMoves, setLearnableMoves] = useState<string[]>([]);
-  const [previewResult, setPreviewResult] = useState<ValidationResult | null>(null);
   const [serverResult, setServerResult] = useState<ValidationResult | null>(() =>
     team && team.validation.source === 'server' && team.validation.verdict !== 'unvalidated'
       ? team.validation
@@ -175,7 +170,6 @@ export function TeamEditor({
     setImportText('');
     setTransferStatus(null);
     setFieldError(null);
-    setPreviewResult(null);
     setServerResult(
       team.validation.source === 'server' && team.validation.verdict !== 'unvalidated'
         ? team.validation
@@ -418,7 +412,6 @@ export function TeamEditor({
       ? inferSharedType(draft.sets, draft.sharedType || 'Normal')
       : '';
     setFieldError(null);
-    setPreviewResult(null);
     setServerResult(null);
     setTransferStatus(null);
     setSpeciesQuery('');
@@ -489,22 +482,6 @@ export function TeamEditor({
     });
   };
 
-  const handlePreview = () => {
-    try {
-      const result = runLocalPreview(draft.showdownText, draft.format);
-      setPreviewResult(result);
-    } catch (err) {
-      setPreviewResult({
-        verdict: 'error',
-        messages: [
-          `Preview (not final) could not run: ${err instanceof Error ? err.message : String(err)}`,
-        ],
-        checkedAt: new Date().toISOString(),
-        source: 'local-preview',
-      });
-    }
-  };
-
   const handleServerValidate = async () => {
     if (!onValidateServer || editLocked) return;
     setServerBusy(true);
@@ -537,9 +514,9 @@ export function TeamEditor({
   const limitErrors = selectedSet ? validateSetLimits(selectedSet).errors : [];
   const displayedError = fieldError ?? (limitErrors.length > 0 ? limitErrors[0] : null);
   const persistedResult = team.validation.verdict !== 'unvalidated' ? team.validation : null;
-  const primaryResult = serverResult ?? previewResult ?? persistedResult;
+  const primaryResult = serverResult ?? persistedResult;
   const primaryLabel = primaryResult ? validationLabel(primaryResult) : 'Not validated';
-  const secondaryPreview = serverResult && previewResult ? previewResult : null;
+  const validationLocked = dirty || editLocked;
   const validationState: 'red' | 'yellow' | 'green' = serverBusy
     ? 'yellow'
     : primaryResult && canQueueWithValidation(primaryResult)
@@ -665,9 +642,16 @@ export function TeamEditor({
               type="button"
               class="button button-validate"
               aria-label={`Validate team: ${validationState === 'green' ? 'validated' : validationState === 'yellow' ? 'pending' : 'not validated'}`}
-              aria-expanded={validationOpen}
+              aria-expanded={validationOpen && !validationLocked}
               aria-controls="validation-bubble"
-              title={primaryLabel}
+              title={
+                validationLocked
+                  ? editLocked
+                    ? 'Validation is locked while queued or in battle.'
+                    : 'Save the team before validating.'
+                  : primaryLabel
+              }
+              disabled={validationLocked}
               onClick={() => setValidationOpen((open) => !open)}
             >
               <span
@@ -677,7 +661,7 @@ export function TeamEditor({
               />
               Validate
             </button>
-            {validationOpen && (
+            {validationOpen && !validationLocked && (
               <section
                 id="validation-bubble"
                 class="validation-bubble"
@@ -726,33 +710,13 @@ export function TeamEditor({
                   </>
                 ) : (
                   <p class="validation-bubble-note">
-                    Not validated yet. Run a local preview or validate with the server to see
-                    details here.
+                    Not validated yet. Validate with the server to see details here.
                   </p>
-                )}
-                {secondaryPreview && (
-                  <div class="validation-bubble-secondary">
-                    <p>{validationLabel(secondaryPreview)}</p>
-                    {secondaryPreview.messages.length > 0 && (
-                      <ul class="validation-bubble-messages">
-                        {secondaryPreview.messages.map((message, index) => (
-                          <li key={index}>{message}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
                 )}
                 <div class="validation-bubble-actions">
                   <button
                     type="button"
-                    class="button button-small button-primary-soft"
-                    onClick={handlePreview}
-                  >
-                    Preview team
-                  </button>
-                  <button
-                    type="button"
-                    class="button button-small"
+                    class="button button-small button-primary"
                     disabled={editLocked || !onValidateServer || serverBusy}
                     onClick={() => {
                       void handleServerValidate();
@@ -767,9 +731,7 @@ export function TeamEditor({
                     offline and signed out.
                   </p>
                 )}
-                <p class="picker-note">
-                  Preview is local and never unlocks the queue. Only a server acceptance does.
-                </p>
+                <p class="picker-note">Only a server acceptance unlocks the queue.</p>
               </section>
             )}
           </div>

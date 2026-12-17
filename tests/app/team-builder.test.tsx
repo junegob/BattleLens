@@ -470,11 +470,13 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
 
   it('builds non-Monotype formats without shared-type filtering and validates with that format', async () => {
     const draftChanges = vi.fn();
+    const onSave = vi.fn(async () => {});
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
     await mount(
       h(TeamEditor, {
         team: makeTeam(),
         onDraftChange: draftChanges,
+        onSave,
         onValidateServer,
       }),
     );
@@ -500,9 +502,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(options).toContain('Pikachu');
     expect(container.textContent).not.toMatch(/not eligible for/i);
 
+    expect(buttonByText(/^validate$/i).disabled).toBe(true);
+    await click(buttonByLabel(/^save team$/i));
+    expect(buttonByText(/^validate$/i).disabled).toBe(false);
     await click(buttonByText(/^validate$/i));
-    await click(buttonByText(/preview team/i));
-    expect(container.textContent).toMatch(/Preview \(not final\)/);
     await click(buttonByText(/validate with server/i));
     expect(onValidateServer).toHaveBeenCalledTimes(1);
     expect((onValidateServer.mock.calls[0]![0] as Team).format).toBe('gen9ou');
@@ -641,16 +644,16 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     }
   });
 
-  it('separates Preview (not final) local validation from server validation', async () => {
+  it('validates only with the server and removes the useless preview action', async () => {
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
     await mount(h(TeamEditor, { team: makeTeam(), onValidateServer }));
     await click(buttonByText(/^validate$/i));
-
-    await click(buttonByText(/preview team/i));
-    expect(container.textContent).toContain('Preview (not final)');
-    expect(container.textContent).not.toContain('Server validated');
-    expect(container.textContent).toMatch(/cannot queue|not final/i);
-
+    expect(container.querySelector('#validation-bubble')).not.toBeNull();
+    expect(
+      [...container.querySelectorAll('button')].some((button) =>
+        /preview team/i.test(button.textContent ?? ''),
+      ),
+    ).toBe(false);
     await click(buttonByText(/validate with server/i));
     expect(onValidateServer).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain('Server validated');
@@ -685,7 +688,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.textContent).toMatch(/error/i);
   });
 
-  it('shows a red/yellow/green validation circle in the header and opens a comic-bubble with context info', async () => {
+  it('shows a red/green validation status circle in the header and opens a comic-bubble with context info', async () => {
     const baseSet = createSetForSpecies('Squirtle', 'Water');
     const validTeam = makeTeam({
       sets: [
@@ -711,14 +714,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(bubble.getAttribute('role')).toBe('dialog');
     expect(bubble.textContent).toMatch(/not validated yet/i);
 
-    await click(buttonByText(/preview team/i));
-    expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('yellow');
-    expect(bubble.textContent).toContain('Local preview (not final)');
-    expect(bubble.textContent).toMatch(/checked:/i);
-    expect(bubble.textContent).toContain('Preview (not final)');
-    expect(bubble.textContent).toMatch(/cannot queue|never unlocks/i);
-
     await click(buttonByText(/validate with server/i));
+    expect(bubble.textContent).toMatch(/checked:/i);
     expect(onValidateServer).toHaveBeenCalledTimes(1);
     expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('green');
     expect(bubble.textContent).toContain('Server validated');
@@ -751,7 +748,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     );
   });
 
-  it('is usable offline/signed out and disables validation server action with explanation', async () => {
+  it('is usable offline/signed out and disables server validation with explanation', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     await click(buttonByText(/^validate$/i));
     expect(container.textContent).toMatch(/sign in to validate with the server/i);
@@ -759,8 +756,36 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(serverButton.disabled).toBe(true);
     const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
     expect(nickname.disabled).toBe(false);
-    await click(buttonByText(/preview team/i));
-    expect(container.textContent).toContain('Preview (not final)');
+  });
+
+  it('locks Validate until the current team has been saved', async () => {
+    const onSave = vi.fn(async () => {});
+    const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
+    await mount(h(TeamEditor, { team: makeTeam(), onSave, onValidateServer }));
+    const validate = buttonByText(/^validate$/i);
+    expect(validate.disabled).toBe(false);
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    await act(async () => setInput(nickname, 'Bubbles'));
+    await flush();
+    expect(validate.disabled).toBe(true);
+    expect(validate.getAttribute('title')).toMatch(/save the team before validating/i);
+    await click(validate);
+    expect(container.querySelector('#validation-bubble')).toBeNull();
+
+    await click(buttonByLabel(/^save team$/i));
+    expect(validate.disabled).toBe(false);
+    await click(validate);
+    expect(container.querySelector('#validation-bubble')).not.toBeNull();
+
+    render(null, container);
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam({ draft: true }),
+        onSave,
+        onValidateServer,
+      }),
+    );
+    expect(buttonByText(/^validate$/i).disabled).toBe(true);
   });
 
   it('restores drafts, autosaves changes, and guards unsaved navigation', async () => {
