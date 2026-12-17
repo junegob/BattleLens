@@ -1941,18 +1941,6 @@ export function TeamEditor({
                                     disabled={editLocked}
                                     placeholder="Search moves this species can learn in Gen 9"
                                     onFocus={() => setMoveFocused(true)}
-                                    onBlur={(event) => {
-                                      const next = event.relatedTarget as Node | null;
-                                      if (
-                                        next &&
-                                        event.currentTarget
-                                          .closest('.move-search-panel')
-                                          ?.contains(next)
-                                      ) {
-                                        return;
-                                      }
-                                      setMoveFocused(false);
-                                    }}
                                     onInput={(event) => setMoveQuery(event.currentTarget.value)}
                                   />
                                   {moveFocused && (
@@ -2018,16 +2006,6 @@ export function TeamEditor({
                                 : 'Search species'
                             }
                             onFocus={() => setAddSpeciesFocused(true)}
-                            onBlur={(event) => {
-                              const next = event.relatedTarget as Node | null;
-                              if (
-                                next &&
-                                event.currentTarget.closest('.add-pokemon-search')?.contains(next)
-                              ) {
-                                return;
-                              }
-                              setAddSpeciesFocused(false);
-                            }}
                             onInput={(event) => setAddSpeciesQuery(event.currentTarget.value)}
                           />
                           {addSpeciesFocused && (

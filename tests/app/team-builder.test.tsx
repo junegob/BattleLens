@@ -1017,6 +1017,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(addPopup.querySelectorAll('.species-picker .picker-card')).toHaveLength(
       allWaterSpecies.length,
     );
+    // Blurring the search input (as when clicking the result scrollbar) keeps results open.
+    await act(async () => addSearch.blur());
+    await flush();
+    expect(addPopup.querySelector('.species-picker')).not.toBeNull();
+    await act(async () => addSearch.focus());
     await act(async () => setInput(addSearch, 'pelipper'));
     await flush();
     const addOptions = [...addPopup.querySelectorAll('.species-picker .picker-card')];
@@ -1096,6 +1101,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const moveSearch = container.querySelector(
       'input[aria-label="Move search"]',
     ) as HTMLInputElement;
+    await act(async () => moveSearch.blur());
+    await flush();
+    expect(container.querySelector('.move-picker')).not.toBeNull();
+    await act(async () => moveSearch.focus());
     await act(async () => setInput(moveSearch, 'surf'));
     await flush();
     expect(container.textContent).toMatch(/Surf/);

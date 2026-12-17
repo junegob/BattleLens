@@ -55,7 +55,8 @@ selecting a result closes them. Popup surfaces are translucent with subtle blur 
 low-contrast scrollbars. Species, move and item result rows are single full-row buttons, so
 clicking anywhere on a result row selects it and disabled rows are disabled buttons. Species, move
 and item popups show every matching result with no page limit inside the scrollable result list,
-and species sprites load only as rows scroll into view. Moves show a dashed-outline add slot with a centered plus when fewer than four
+and species sprites load only as rows scroll into view. Search results remain open when the search
+input loses focus, so clicking or dragging a result scrollbar does not dismiss the list. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
 Added move cards show an official category icon followed by power, accuracy, PP, priority and the
 dex effect description inline as plain stats text in the card itself, without boxed stat chips.
