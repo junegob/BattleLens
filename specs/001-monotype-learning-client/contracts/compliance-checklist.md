@@ -36,8 +36,10 @@ when present), replaces the team's sets, and infers the shared type when all imp
 share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
 rename buttons. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
-left of the box and also offers a confirmed Delete team action; deleting the open team returns
-to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
+left of the box, then the team emblem, always-editable team name and format controls in the same
+box: a searchable format dropdown and, for Monotype, the shared-type selector. Duplicate format
+badges/labels and duplicate type badges were removed from the header and roster panel. The header
+also offers a confirmed Delete team action; deleting the open team returns to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
 icons with aria-label and title tooltips. The editor Pokémon card places the sprite, name, types and
 editable fields (nickname, gender, level, Tera Type, ability, nature, shiny) together at the top.
@@ -59,11 +61,11 @@ field; opponents and every other screen (team builder, teams list, lobby, team a
 cards, team preview and switch cards) use front sprites. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
-Gen 9 singles game modes are supported for team building and battling: the Teams screen offers a
-format picker when creating teams, the team editor has a Format selector per team (Monotype keeps
-its shared-type constraint and eligibility filtering; other formats allow every species), validation uses the team's format, the Lobby lets the player pick any supported
-format the server advertises (random formats queue without a team and unsupported formats stay
-unavailable), and battle rooms use their room-id format with the format-generic retrospective
+Gen 9 singles game modes are supported for team building and battling: the Teams screen,
+team editor header and Lobby use searchable format dropdowns (Monotype keeps its shared-type
+selector in the team header and eligibility filtering; other formats allow every species),
+validation uses the team's format, the Lobby lets the player pick any supported format the server
+advertises (random formats queue without a team and unsupported formats stay unavailable), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch
 shows Teams (general) with an expandable mode tier containing only modes that have saved teams,
 clicking a mode expands its saved-team list with the team's own name (opening it in the editor),

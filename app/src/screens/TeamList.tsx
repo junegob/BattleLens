@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
+import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { formatLabel, listGameFormats } from '../../../coach/src/dex';
@@ -10,6 +11,10 @@ import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
 
 const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
+const TEAM_FORMAT_OPTIONS = TEAM_FORMATS.map((format) => ({
+  value: format.id,
+  label: format.label,
+}));
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -158,22 +163,16 @@ export function TeamList({
           </h3>
         </div>
         <div class="page-actions team-create-actions">
-          <label for="new-team-format" class="sr-only">
-            New team format
-          </label>
-          <select
+          <SearchableSelect
             id="new-team-format"
-            aria-label="New team format"
+            ariaLabel="New team format"
             value={newTeamFormat}
+            options={TEAM_FORMAT_OPTIONS}
+            placeholder="Select format"
             disabled={editLocked}
-            onChange={(event) => setNewTeamFormat(event.currentTarget.value)}
-          >
-            {TEAM_FORMATS.map((format) => (
-              <option key={format.id} value={format.id}>
-                {format.label}
-              </option>
-            ))}
-          </select>
+            class="team-create-format"
+            onChange={setNewTeamFormat}
+          />
           <button
             type="button"
             class="button button-primary"

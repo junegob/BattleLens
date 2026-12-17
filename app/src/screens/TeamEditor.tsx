@@ -32,6 +32,7 @@ import { canQueueWithValidation, validationLabel } from '../../../teambuilder/sr
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { Icon } from '../components/Icon';
+import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { TeamStudy } from './TeamStudy';
@@ -53,6 +54,10 @@ export interface TeamEditorProps {
 
 const NATURE_NAMES = getNatureNames();
 const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
+const TEAM_FORMAT_OPTIONS = TEAM_FORMATS.map((format) => ({
+  value: format.id,
+  label: format.label,
+}));
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -555,7 +560,7 @@ export function TeamEditor({
               formatLabel(draft.format).charAt(0).toUpperCase()
             )}
           </span>
-          <div>
+          <div class="team-editor-title-body">
             <h3 id="team-editor-heading" class="section-heading sr-only">
               {draft.name || 'Team editor'}
             </h3>
@@ -578,15 +583,52 @@ export function TeamEditor({
                 }
               }}
             />
-            <p class="team-editor-meta">
-              <span class="badge team-format-badge">{formatLabel(draft.format)}</span>
-              {monotypeFormat && draft.sharedType && (
-                <TypeBadge type={draft.sharedType}>{`${draft.sharedType} Monotype`}</TypeBadge>
+            <div class="team-header-selectors">
+              <SearchableSelect
+                id="team-format"
+                ariaLabel="Team format"
+                value={draft.format}
+                options={
+                  draft.format && !TEAM_FORMATS.some((format) => format.id === draft.format)
+                    ? [
+                        ...TEAM_FORMAT_OPTIONS,
+                        { value: draft.format, label: formatLabel(draft.format) },
+                      ]
+                    : TEAM_FORMAT_OPTIONS
+                }
+                placeholder="Select format"
+                disabled={editLocked}
+                onChange={handleFormatChange}
+              />
+              {monotypeFormat && (
+                <>
+                  <label for="team-shared-type" class="sr-only">
+                    Shared type
+                  </label>
+                  <select
+                    id="team-shared-type"
+                    class="team-header-type-select"
+                    aria-label="Shared type"
+                    value={draft.sharedType}
+                    disabled={editLocked}
+                    onChange={(event) => {
+                      if (editLocked) return;
+                      const sharedType = event.currentTarget.value;
+                      setSpeciesQuery('');
+                      publish({ ...draft, sharedType });
+                    }}
+                  >
+                    {MONOTYPE_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </>
               )}
-              <span class="team-editor-format">Format: {formatLabel(draft.format)}</span>
               {dirty && <span class="badge team-draft-badge">Draft (unsaved edits)</span>}
               {editLocked && <span class="badge badge-muted">Editing locked</span>}
-            </p>
+            </div>
           </div>
         </div>
         <div class="team-editor-actions">
@@ -859,57 +901,8 @@ export function TeamEditor({
           <section class="team-settings-panel state-panel" aria-label="Team settings">
             <div class="roster-top">
               <div class="panel-heading">
-                <h4>Team settings</h4>
+                <h4>Team roster</h4>
               </div>
-              <div class="field-row team-format-field">
-                <label for="team-format">Format</label>
-                <select
-                  id="team-format"
-                  aria-label="Team format"
-                  value={draft.format}
-                  disabled={editLocked}
-                  onChange={(event) => handleFormatChange(event.currentTarget.value)}
-                >
-                  {TEAM_FORMATS.map((format) => (
-                    <option key={format.id} value={format.id}>
-                      {format.label}
-                    </option>
-                  ))}
-                  {!TEAM_FORMATS.some((format) => format.id === draft.format) && (
-                    <option value={draft.format}>{formatLabel(draft.format)}</option>
-                  )}
-                </select>
-              </div>
-              {monotypeFormat && (
-                <div class="field-row team-type-field">
-                  <label for="team-shared-type">
-                    <span class="type-inline-icon" aria-hidden="true">
-                      <TypeLabel type={draft.sharedType}>
-                        <span class="type-dot" data-type={draft.sharedType} />
-                      </TypeLabel>
-                    </span>
-                    Shared type
-                  </label>
-                  <select
-                    id="team-shared-type"
-                    aria-label="Shared type"
-                    value={draft.sharedType}
-                    disabled={editLocked}
-                    onChange={(event) => {
-                      if (editLocked) return;
-                      const sharedType = event.currentTarget.value;
-                      setSpeciesQuery('');
-                      publish({ ...draft, sharedType });
-                    }}
-                  >
-                    {MONOTYPE_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
               <div class="roster-actions">
                 <button
                   type="button"

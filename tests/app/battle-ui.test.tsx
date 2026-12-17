@@ -430,17 +430,29 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     );
     expect(container.textContent).toContain('Queue for OU');
     expect(container.textContent).toContain('Server advertises OU');
-    const formatSelect = container.querySelector(
-      'select[aria-label="Game format"]',
-    ) as HTMLSelectElement;
-    expect(formatSelect).not.toBeNull();
-    expect([...formatSelect.options].map((option) => option.value)).toEqual([
-      'gen9ou',
-      'gen9randombattle',
-    ]);
+    const formatInput = container.querySelector(
+      'input[role="combobox"][aria-label="Game format"]',
+    ) as HTMLInputElement;
+    expect(formatInput).not.toBeNull();
+    expect(formatInput.value).toBe('OU');
     await act(async () => {
-      formatSelect.value = 'gen9randombattle';
-      formatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      formatInput.click();
+    });
+    await flush();
+    expect(
+      [...container.querySelectorAll('.searchable-select-option')].map((option) =>
+        option.getAttribute('data-value'),
+      ),
+    ).toEqual(['gen9ou', 'gen9randombattle']);
+    await act(async () => setInputValue(formatInput, 'random'));
+    await flush();
+    const randomOption = container.querySelector(
+      '.searchable-select-option[data-value="gen9randombattle"]',
+    ) as HTMLButtonElement;
+    expect(randomOption).not.toBeNull();
+    expect(container.querySelector('.searchable-select-option[data-value="gen9ou"]')).toBeNull();
+    await act(async () => {
+      randomOption.click();
     });
     await flush();
     expect(onSelectFormat).toHaveBeenCalledWith('gen9randombattle');

@@ -6809,3 +6809,144 @@ body {
   height: 1.05rem;
   margin: 0;
 }
+
+/* Searchable dropdown */
+
+.searchable-select {
+  position: relative;
+  min-width: 10rem;
+}
+
+.searchable-select-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchable-select-input {
+  width: 100%;
+  padding-right: 2rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.searchable-select-toggle {
+  position: absolute;
+  right: 0.2rem;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.searchable-select-toggle:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.searchable-select-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.searchable-select-menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  left: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.searchable-select-option {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.searchable-select-option:hover,
+.searchable-select-option.is-active {
+  background: var(--surface-muted);
+}
+
+.searchable-select-option.is-selected {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.searchable-select-empty {
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.team-header-selectors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+}
+
+.team-header-selectors .searchable-select {
+  min-width: 12rem;
+}
+
+.team-header-selectors .team-header-type select {
+  width: auto;
+  min-width: 8.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.team-editor-title-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.team-editor-title-body .team-name-input {
+  width: min(100%, 22rem);
+}
+
+.team-create-format {
+  min-width: 11rem;
+}
+
+.team-create-format .searchable-select-input,
+.format-selector .searchable-select-input {
+  min-height: 2.1rem;
+  font-size: 0.78rem;
+}
+
+.format-selector .searchable-select {
+  flex: 1;
+  min-width: 12rem;
+}

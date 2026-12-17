@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
+import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge } from '../components/TypeIcon';
 import { formatLabel, getGameFormat, listGameFormats } from '../../../coach/src/dex';
@@ -200,23 +201,23 @@ export function Lobby({
               <>
                 {advertisedFormats.length > 0 && (
                   <div class="state-panel format-selector">
-                    <label for="lobby-format">Game format</label>
-                    <select
+                    <SearchableSelect
                       id="lobby-format"
-                      aria-label="Game format"
+                      ariaLabel="Game format"
                       value={activeFormatId}
+                      options={[
+                        ...advertisedFormats.map((format) => ({
+                          value: format.id,
+                          label: format.label,
+                        })),
+                        ...(!advertisedFormats.some((format) => format.id === activeFormatId)
+                          ? [{ value: activeFormatId, label: queueName }]
+                          : []),
+                      ]}
+                      placeholder="Select format"
                       disabled={queued || advertisedFormats.length <= 1}
-                      onChange={(event) => chooseFormat(event.currentTarget.value)}
-                    >
-                      {advertisedFormats.map((format) => (
-                        <option key={format.id} value={format.id}>
-                          {format.label}
-                        </option>
-                      ))}
-                      {!advertisedFormats.some((format) => format.id === activeFormatId) && (
-                        <option value={activeFormatId}>{queueName}</option>
-                      )}
-                    </select>
+                      onChange={chooseFormat}
+                    />
                   </div>
                 )}
                 {!formatAvailable ? (

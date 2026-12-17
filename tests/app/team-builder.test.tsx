@@ -101,6 +101,29 @@ function buttonByLabel(pattern: RegExp): HTMLButtonElement {
   return button;
 }
 
+function combobox(ariaLabel: string): HTMLInputElement {
+  return container.querySelector(
+    `input[role="combobox"][aria-label="${ariaLabel}"]`,
+  ) as HTMLInputElement;
+}
+
+async function chooseSearchable(ariaLabel: string, value: string, query?: string): Promise<void> {
+  const input = combobox(ariaLabel);
+  await act(async () => {
+    input.click();
+  });
+  await flush();
+  if (query !== undefined) {
+    await act(async () => setInput(input, query));
+    await flush();
+  }
+  const option = container.querySelector(
+    `.searchable-select-option[data-value="${value}"]`,
+  ) as HTMLButtonElement | null;
+  if (!option) throw new Error(`option ${value} not found for ${ariaLabel}`);
+  await click(option);
+}
+
 function buttonByText(pattern: RegExp): HTMLButtonElement {
   const button = [...container.querySelectorAll('button')].find((candidate) =>
     pattern.test(candidate.textContent ?? ''),
@@ -138,11 +161,9 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     await click(buttonByText(/create team/i));
     expect(baseProps.onCreate).toHaveBeenCalledTimes(1);
 
-    const newFormat = container.querySelector(
-      'select[aria-label="New team format"]',
-    ) as HTMLSelectElement;
-    expect(newFormat).not.toBeNull();
-    await act(async () => setSelect(newFormat, 'gen9ou'));
+    expect(combobox('New team format').value).toBe('Gen 9 Monotype');
+    await chooseSearchable('New team format', 'gen9ou', 'ou');
+    expect(combobox('New team format').getAttribute('data-value')).toBe('gen9ou');
     await click(buttonByText(/create team/i));
     expect(baseProps.onCreate).toHaveBeenLastCalledWith('gen9ou');
 
@@ -227,10 +248,9 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
       (node) => node.textContent,
     );
     expect(names).toEqual(['OU Squad']);
-    const formatSelect = container.querySelector(
-      'select[aria-label="New team format"]',
-    ) as HTMLSelectElement;
-    expect(formatSelect.value).toBe('gen9ou');
+    const formatInput = combobox('New team format');
+    expect(formatInput.getAttribute('data-value')).toBe('gen9ou');
+    expect(formatInput.value).toBe('OU');
     await click(buttonByText(/create team/i));
     expect(onCreate).toHaveBeenCalledWith('gen9ou');
     await click(buttonByText(/show all teams/i));
@@ -345,6 +365,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(
       (container.querySelector('select[aria-label="Shared type"]') as HTMLSelectElement).value,
     ).toBe('Water');
+    expect(combobox('Team format').value).toBe('Gen 9 Monotype');
+    expect(combobox('Team format').closest('.team-editor-header')).not.toBeNull();
+    expect(
+      container.querySelector('select[aria-label="Shared type"]')?.closest('.team-editor-header'),
+    ).not.toBeNull();
+    // Format and type are not repeated as badges/labels in the header or settings.
+    expect(container.querySelector('.team-editor-format')).toBeNull();
+    expect(container.querySelector('.team-format-badge')).toBeNull();
   });
 
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
@@ -480,16 +508,13 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         onValidateServer,
       }),
     );
-    const formatSelect = container.querySelector(
-      'select[aria-label="Team format"]',
-    ) as HTMLSelectElement;
-    expect(formatSelect).not.toBeNull();
-    expect(formatSelect.value).toBe('gen9monotype');
-    await act(async () => setSelect(formatSelect, 'gen9ou'));
-    await flush();
-    expect(formatSelect.value).toBe('gen9ou');
+    expect(combobox('Team format').getAttribute('data-value')).toBe('gen9monotype');
+    expect(combobox('Team format').value).toBe('Gen 9 Monotype');
+    await chooseSearchable('Team format', 'gen9ou', 'ou');
+    expect(combobox('Team format').getAttribute('data-value')).toBe('gen9ou');
+    expect(combobox('Team format').value).toBe('OU');
     expect(container.querySelector('select[aria-label="Shared type"]')).toBeNull();
-    expect(container.querySelector('.team-editor-meta')?.textContent).toContain('OU');
+    expect(container.querySelector('.team-format-badge')).toBeNull();
 
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',
