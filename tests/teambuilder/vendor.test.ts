@@ -121,4 +121,13 @@ describe('vendored Showdown client modules (T058-T059, Principle II)', () => {
       expect(source).not.toMatch(/https?:\/\//);
     }
   });
+
+  it('defines the browser global shim before loading the vendored editor bundle', () => {
+    const main = readFileSync(resolve('app/src/main.tsx'), 'utf8');
+    expect(main.split('\n')[0]).toBe("import './polyfills/global';");
+    const wrapper = readFileSync(resolve('app/src/components/VendoredTeamEditor.tsx'), 'utf8');
+    expect(wrapper.split('\n')[0]).toBe("import '../polyfills/global';");
+    const polyfill = readFileSync(resolve('app/src/polyfills/global.ts'), 'utf8');
+    expect(polyfill).toContain('scope.global = scope');
+  });
 });

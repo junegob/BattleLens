@@ -1,3 +1,4 @@
+import '../polyfills/global';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 
 import { packTeamText } from '../../../coach/src/dex';
