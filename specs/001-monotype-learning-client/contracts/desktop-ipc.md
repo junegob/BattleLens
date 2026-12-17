@@ -4,13 +4,19 @@ Rust is a thin capability layer; all game logic/protocol parsing/explanation rul
 TypeScript. The frontend calls these commands via `@tauri-apps/api/core invoke` and listens to
 events via Tauri event channel.
 
+**Naming**: the camelCase names shown below are the TypeScript wrapper API exposed to the app
+(`app/src/net/ipc.ts`, task T017). Each maps 1:1 to a Rust `#[tauri::command]` function whose
+snake_case name is what the wrapper passes to `invoke` (e.g. `storageRead` → `storage_read`,
+`wsConnect` → `ws_connect`, `credentialsStore` → `credentials_store`, `openExternal` → `open_external`).
+The wrapper is the only place that calls `invoke`; tasks name the Rust functions.
+
 ## Commands
 
 ### Credentials (`commands/credentials.rs`)
 ```ts
 // Windows Credential Manager only; value never returned to app state except transiently on sign-in
 credentialsStore(server: string, username: string, password: string): Promise<void>
-credentialsLoad(server: string, username: string): Promise<string | null> // only for explicit user-initiated reconnect/sign-in
+credentialsLoad(server: string, username: string): Promise<string | null> // only for the single launch-restore attempt (FR-003) or an explicit user-initiated reconnect/sign-in
 credentialsDelete(server: string, username: string): Promise<void>
 ```
 - Errors are plain-language codes (e.g., `credential_not_found`, `credential_access_denied`); never
@@ -39,7 +45,9 @@ login(input: {
   confirmed in M0 against the upstream client's login code.
 - Password is held only for the request; never logged, written, or returned. Error mapping must never
   echo the password (FR-002, FR-044).
-- Invoked only on explicit user sign-in or explicit reconnect action.
+- Invoked only on explicit user sign-in, an explicit reconnect action, or the single launch-restore
+  sign-in attempt (FR-003: at most one credential sign-in attempt per app launch using the stored
+  credential; no retry on failure — the user reconnects explicitly).
 
 ### WebSocket Bridge (`commands/ws.rs`)
 ```ts
@@ -55,8 +63,10 @@ Events emitted to frontend:
 
 Rules:
 - Exactly one active connection at a time; `wsConnect` rejects if already connected.
-- No automatic reconnect, retry loop, or auto-login. Reconnect only on explicit user action
-  (`wsDisconnect` then `wsConnect`), with optional user-initiated backoff guidance.
+- No automatic reconnect or retry loop. Automatic sign-in happens only once, at app launch, to
+  restore the saved session (FR-003). After any failure, disconnect, kick, or conflict, reconnect
+  and login happen only on explicit user action (`wsDisconnect` then `wsConnect`), with optional
+  user-initiated backoff guidance.
 - Sets honest client identity: `User-Agent`/handshake identifier `ShowdownEnhanced/<version>` where
   protocol allows (FR-048).
 - Allowed host check: only official Showdown host(s) or the explicitly configured local server URL;

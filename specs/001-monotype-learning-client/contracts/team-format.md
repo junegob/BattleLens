@@ -31,7 +31,7 @@ nature, evs, ivs`, plus derived stats. Picker rules:
   rejection reasons as official validator; server verdict wins.
 - If server validation is unavailable (offline/unvalidated), UI shows status plainly and queueing is
   disabled (FR-034, FR-006/008 builder remains fully usable offline).
-- `ValidationResult.verdict ∈ {accepted, rejected, unvalidated, error}`; only `accepted` enables queue.
+- `ValidationResult.verdict ∈ {accepted, rejected, unvalidated, error}`, `ValidationResult.source ∈ {server, local-preview}`; **queue gate**: only server-sourced acceptance (`verdict === 'accepted' && source === 'server'`) enables queue. A local-preview `accepted` is labelled "Preview (not final)" and NEVER enables queueing.
 
 ## Storage Contract
 - `teams/index.json`: array of `Team` metadata (see data-model.md).

@@ -15,8 +15,11 @@ finding. Ambiguous features are not built until resolved conservatively.
       explicitly configured local server's login endpoint); assertion sent via `/trn`.
 
 ## B. No automation / no advantage
-- [ ] No automatic queueing, team selection, preview confirm, move/switch choice, forfeit, or
-      re-login; timers never trigger actions on the player's behalf (FR-015).
+- [ ] No automatic queueing, team selection, preview confirm, move/switch choice, or forfeit;
+      timers never trigger actions on the player's behalf (FR-015). The only automatic sign-in is
+      the single launch-restore attempt for the saved session (at most once per app launch, no
+      retries, FR-003); after any failure, disconnect, kick, or conflict there is no automatic
+      re-login (FR-049).
 - [ ] No reconnect/retry tight loops; backoff on errors/rate limits; user-initiated reconnect only.
 - [ ] Coach is retrospective-only: forbidden output audit (recommendations, best move/switch, damage/
       speed/KO estimates for considered actions, win probability, unrevealed set prediction,

@@ -49,7 +49,7 @@ A player signs in with their Pokémon Showdown account, picks a saved team, join
 
 **Acceptance Scenarios**:
 
-1. **Given** the player has not signed in, **When** they sign in with a valid Showdown username and password, **Then** they are signed in and the session persists across app restarts until they sign out.
+1. **Given** the player has not signed in, **When** they sign in with a valid Showdown username and password, **Then** they are signed in and the session persists across app restarts — restored by exactly one automatic sign-in attempt on launch, with no retries — until they sign out.
 2. **Given** the player is signed in with a legal saved team, **When** they choose that team and join the Monotype ladder queue, **Then** they are matched and shown team preview; they can cancel the queue before a match is found.
 3. **Given** team preview is shown, **When** the player arranges their order and confirms, **Then** the battle begins and the player can choose a move, switch, or forced replacement each turn through the app's own controls.
 4. **Given** a turn is in progress, **When** the player views the battle, **Then** both active Pokémon's species, HP, status, stat stages, revealed ability/item and Tera state, the turn number, remaining team members, and active field conditions (weather, terrain, hazards, screens) are visible.
@@ -127,7 +127,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 - **Server restarts or protocol changes**: the app must show a clear connection error, keep local data intact, and never send malformed or repeated requests.
 - **Format unavailable**: if the official Monotype ladder format is not available on the server, the app must say so clearly instead of queueing for a different format.
 - **Editing while queued**: teams must not be changed underneath an active queue or battle.
-- **Very long battles**: hundreds of turns must not freeze the interface or lose early turn cards.
+- **Very long battles**: battles of 300 or more turns must remain responsive (battle controls respond within one second) and must not lose early turn cards.
 - **Sign-out and account switch**: signing out must remove stored credentials; a different account must not see the previous account's session.
 - **Clock and locale**: dates and numbers must follow the user's Windows settings, while rules text stays English.
 
@@ -139,7 +139,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 
 - **FR-001**: Users MUST be able to sign in with an existing Pokémon Showdown username and password; the app MUST NOT require a separate ShowdownEnhanced account.
 - **FR-002**: Sign-in failures MUST be reported in plain language (for example wrong password, unregistered name, server unreachable) without ever echoing the password.
-- **FR-003**: A signed-in session MUST persist across app restarts until the user signs out; signing out MUST remove stored credentials from the machine.
+- **FR-003**: A signed-in session MUST persist across app restarts until the user signs out: on launch the app restores the session with exactly one sign-in attempt using stored credentials, with no retry on failure (the player then reconnects explicitly). Signing out MUST remove stored credentials from the machine.
 - **FR-004**: The app MUST display a connection state that distinguishes connected, reconnecting, and disconnected, and a lost connection MUST present a recovery action without tight automatic retries.
 - **FR-005**: When the server ends the session because the account signed in elsewhere, the app MUST explain the conflict and offer to reconnect only on demand.
 - **FR-006**: Team building and reviewing saved battle history MUST work fully without sign-in and without a network connection.
@@ -158,7 +158,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 
 **The coach**
 
-- **FR-016**: After every action and battle event reported by the server — the opponent's actions first, and also the player's own actions and end-of-turn effects — the app MUST add an explanation card to the coach feed without requiring user interaction, and the card MUST appear within one second of the server's messages arriving.
+- **FR-016**: After every action and battle event reported by the server — the opponent's actions first, and also the player's own actions and end-of-turn effects — the app MUST add an explanation card to the coach feed without requiring user interaction; cards MUST appear within one second of the server's messages arriving for at least 95% of events (SC-004).
 - **FR-017**: For every opponent move, the card MUST present the move's name, type, category, power (when applicable), accuracy, priority and target, its effectiveness against the target, and the observable outcome: damage dealt as HP and percentage, status inflicted or cured, stat changes, faints, and ability or item interactions.
 - **FR-018**: When a move's outcome is shaped by immunity, protection, accuracy, or another stated cause, the card MUST name the specific cause reported by the server.
 - **FR-019**: When an ability or held item is announced or visibly triggers, the card MUST show its name, owner, a plain-language description of its effect, and what changed as a result.
@@ -187,7 +187,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 
 **Monotype study material**
 
-- **FR-038**: A saved team's study view MUST show, aggregated over the team's types, which attacking types are super effective, resisted, or ineffective against the team, and which defender types its attack types hit super effectively or not at all. The view MUST be static reference material about the player's own team: it MUST NOT be surfaced automatically during battle, MUST NOT reference the current opponent or turn, and MUST NOT contain recommendations, opponent-type inference, or threat alerts.
+- **FR-038**: A saved team's study view MUST show, aggregated over the team's types, which attacking types are super effective, resisted, or ineffective against the team, and which defender types its attack types hit super effectively or not at all. The study view MUST be static reference material about the player's own saved team: it is reachable only outside battle, MUST NOT reference the current opponent or turn, and is subject to the retrospective-only prohibitions of FR-025a.
 
 **Battle history**
 

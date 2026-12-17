@@ -81,7 +81,8 @@ a locally configured Showdown dev server (explicit setting).
 - Coach event-batch processing (`pushServerMessage` for one server message batch) completes in
   under 100 ms (contracts/coach-api.md guarantee 8; measured in T025, T084).
 - Usable main window within 3 seconds of launch (SC-010).
-- 100+ turn battles remain responsive (virtualized feed rendering).
+- 300+ turn battles remain responsive: controls respond within 1 second and the virtualized feed
+  keeps early turn cards (spec Edge Cases; tasks T023, T027, T084).
 
 **Constraints**:
 - Strictly retrospective coach: no recommendations, predictions, damage/speed calculations for
@@ -103,7 +104,9 @@ a locally configured Showdown dev server (explicit setting).
 
 **Scale/Scope**: ~10–12 main views (sign-in/connection, main lobby/queue, battle, coach feed,
 team list, team editor, import/export, team study, history list, history viewer, settings/about),
-1 format (Gen 9 Monotype singles), 1–6 Pokémon per team, ~50 coach rule families.
+1 format (Gen 9 Monotype singles), 1–6 Pokémon per team, 22 registered coach rule ids across 11
+rule-family modules (canonical manifest in `contracts/coach-api.md`; adding a rule id requires
+updating the manifest and its positive/negative fixtures).
 
 ## Constitution Check
 

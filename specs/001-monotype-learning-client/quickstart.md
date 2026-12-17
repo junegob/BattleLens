@@ -80,14 +80,20 @@ are the required quality gates.)
 1. With a test account on a local Showdown server (or official server via explicit user action),
    validate fixture teams using the app’s Validate action.
 2. Expected: verdict and rejection reasons match the official validator/server for the same sets
-   (SC-005); label distinguishes local preview vs server verdict; rejected/unvalidated teams cannot
-   queue (FR-034).
-3. Confirm no automation: validation/queue/login only happen after explicit clicks/key presses.
+   (SC-005); label distinguishes local preview vs server verdict; a local-preview `accepted`
+   ("Preview (not final)", `source: 'local-preview'`) never enables queueing — only server-sourced
+   acceptance (`verdict === 'accepted' && source === 'server'`) does; rejected/unvalidated/error
+   teams cannot queue (FR-034).
+3. Confirm no automation: validation/queue and reconnects happen only after explicit clicks/key
+   presses; the only automatic sign-in is the single launch-restore attempt for a saved session
+   (FR-003, FR-048).
 
 ## Validation Scenario 4 — Sign-in, queue, and play a Monotype battle (manual / local server first)
 
-1. Sign in with valid Showdown username/password. Confirm session persists across restart; sign out
-   removes stored credential from Windows Credential Manager and UI (FR-001–003).
+1. Sign in with valid Showdown username/password. Confirm the session is restored on the next app
+   launch by exactly one sign-in attempt using the stored credential (no retry on failure; if the
+   server is unreachable the app shows disconnected and requires an explicit reconnect); sign out
+   removes the stored credential from Windows Credential Manager and UI (FR-001–003).
 2. Attempt sign-in with wrong password / unreachable server: plain-language error, password never
    echoed or logged (FR-002, scan app-data logs).
 3. Select a validated team, join Gen 9 Monotype singles queue; confirm queued state; cancel before
@@ -127,5 +133,5 @@ are the required quality gates.)
    locally run Showdown server; automated compliance scan finds zero non-Showdown hosts and zero
    credential strings in files/logs/exports (SC-008); `contracts/compliance-checklist.md` signed off
    with zero open findings (SC-012).
-4. Launch timing check: usable main window within 3 s (SC-010); long battle fixture (100+ turns)
-   scrolls smoothly without losing early cards.
+4. Launch timing check: usable main window within 3 s (SC-010); long battle fixture (300+ turns)
+   stays responsive (controls respond within 1 s) without losing early cards.

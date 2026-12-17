@@ -81,10 +81,12 @@ package/protocol references. Decisions are recorded below.
     `/~~showdown/action.php`; the documented `/api/login` is primary, and the exact response
     shape is confirmed in M0.) Password is held only transiently, stored/retrieved via Windows
     Credential Manager for persistent sessions; never logged or echoed (FR-002/FR-044).
-  - No automatic reconnect/login loops. Connection state machine: `connected` / `reconnecting` (only
-    during an in-flight user-requested reconnect attempt) / `disconnected`; user provides explicit
-    recover action. Concurrent-login (`|nametaken|` / conflict message) ends the session and prompts
-    reconnect on demand (FR-005/FR-008).
+  - No automatic reconnect/login loops. Session restore on launch (FR-003): one sign-in attempt
+    using the stored credential; on failure the app shows `disconnected` and waits for an explicit
+    reconnect (no retry). Connection state machine: `connected` / `reconnecting` (only during the
+    single launch-restore attempt or an in-flight user-requested reconnect) / `disconnected`;
+    the user provides the explicit recovery action. Concurrent-login (`|nametaken|` / conflict
+    message) ends the session and prompts reconnect on demand (FR-005).
   - Message encoding/parsing uses `@pkmn/protocol`; unknown messages are preserved raw for generic
     cards/log rendering.
   - Format availability (FR-014): live availability of `gen9monotype` is derived only from the

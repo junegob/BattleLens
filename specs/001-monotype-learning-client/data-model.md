@@ -82,11 +82,16 @@ Represents the signed-in Showdown identity and connection state. Never tied to t
 | username | string | Showdown username |
 | credentialKey | string | Reference to Windows Credential Manager entry (`ShowdownEnhanced:<server>:<username>`); password never held in app state beyond login request |
 | serverUrl | string | Official default (`wss://sim3.psim.us/showdown/websocket` + login endpoint) or configured local server |
-| connectionState | `'connected' \| 'reconnecting' \| 'disconnected'` | `reconnecting` only while a user-requested attempt is in flight; no auto-retry loop |
+| connectionState | `'connected' \| 'reconnecting' \| 'disconnected'` | `reconnecting` only while an explicit user reconnect attempt or the single launch-restore sign-in attempt is in flight; no auto-retry loop |
 | sessionId | string \| null | Current server session token/id for battle stream correlation |
 | conflictNotice | string \| null | Plain-language concurrent-session notice when server ends session |
 
 **Validation / rules**:
+- Session restore on launch (FR-003): if a stored credential exists, the app makes exactly one
+  sign-in attempt using it (permitted login upkeep under FR-048). If that attempt fails, the app
+  shows the saved username in `connectionState: 'disconnected'` and waits for an explicit user
+  reconnect; there is no retry. After a connection loss, kick, conflict, or sign-out, no automatic
+  sign-in happens — reconnect is always a user action.
 - Sign-out clears credential entry from Windows Credential Manager and in-memory session; account
   switch must not expose previous account's session (FR-003, edge case).
 - Login failure messages must be plain language and never include the password (FR-002).
@@ -115,7 +120,7 @@ flagged so restart restores unsaved edits and leaving prompts confirmation (FR-0
 
 **Validation / rules**:
 - Add/edit/duplicate/rename/delete; all persist across restarts (FR-029).
-- Team usable for queueing only if `validation.verdict === 'accepted'` (FR-034).
+- Team usable for queueing ONLY when `validation.verdict === 'accepted' && validation.source === 'server'` (server-sourced acceptance); a `local-preview` result never enables queueing even when its verdict reads `accepted` (FR-034, Principle II).
 - Teams cannot be edited while queued or in battle (FR-007/edge case).
 - Shared type controls eligibility display (species with primary or secondary type matching), but
   bans/exceptions are decided by validation (FR-033).
@@ -151,13 +156,20 @@ abilities (FR-031).
 
 | Field | Type | Notes |
 |---|---|---|
-| verdict | `'accepted' \| 'rejected' \| 'unvalidated' \| 'error'` | Authoritative verdict from server validator; client preview never contradicts server |
-| messages | string[] | Server rejection reasons / plain-language summary |
+| verdict | `'accepted' \| 'rejected' \| 'unvalidated' \| 'error'` | `accepted`/`rejected` reflect the authority named by `source`; `unvalidated` = no result yet; `error` = validation request failed or server unavailable |
+| messages | string[] | Rejection reasons / plain-language summary |
 | checkedAt | string (ISO 8601) | |
-| source | `'server' \| 'local-preview'` | UI marks preview vs server verdict |
+| source | `'server' \| 'local-preview'` | `'server'` = authoritative official validator verdict; `'local-preview'` = advisory `@pkmn/sim` preview, labelled "Preview (not final)" |
 
-Rules: same accept/reasons as official validator (FR-034); server verdict wins; invalid teams cannot
-queue; server unavailability yields `error` shown plainly (no queueing).
+Rules (FR-034, Principle II):
+- The authoritative verdict comes only from the official server's validator (`source: 'server'`).
+  Accept/reject reasons match the official validator; the server verdict wins.
+- **Queue gate**: a team is usable for queueing ONLY when `verdict === 'accepted' && source === 'server'`.
+  A `local-preview` result is advisory: it may show `accepted` with `source: 'local-preview'` and the
+  label "Preview (not final)", but it NEVER enables queueing (the UI and queue handler MUST check both
+  fields). Pre-queue server validation (W-L / upload flow, verified in T011) produces the
+  server-sourced result.
+- `unvalidated` or `error` never enable queueing; server unavailability yields `error` shown plainly.
 
 ## Team Study View (derived, not persisted)
 
@@ -300,7 +312,7 @@ Deterministic explanation attached to one or more Battle Events, produced by a r
 | detail | string \| null | Numeric/explanation shown in expanded section |
 
 **Validation / rules**:
-- Card appears automatically without interaction within 1 s of server messages (FR-016, SC-004).
+- Card appears automatically without interaction within 1 s of server messages for at least 95% of events (FR-016, SC-004).
 - Move cards include name, type, category, power (when applicable), accuracy, priority, target,
   effectiveness vs target, and observable outcome (damage as HP+%, status, stat changes, faints,
   ability/item interactions) (FR-017).
@@ -351,7 +363,7 @@ terms like STAB, hazards, screens, stat stages, Tera defined for novices.
 | reason | string \| null | |
 | teamUsed | { id: string; name: string } | Snapshot ref/name |
 | logPath | string | Relative path to `history/logs/<id>.log` |
-| log | string (loaded) | Full raw standard Showdown log |
+| log | string (loaded, not stored in index.json) | Full raw standard Showdown log; loaded on demand from `logPath` (`history/logs/<id>.log`), never duplicated inside `history/index.json` |
 | annotationsCache | optional derived | Coach feed recomputed from log when opened offline (same cards) |
 
 **Rules** (FR-039–041):
