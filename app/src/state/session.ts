@@ -303,7 +303,14 @@ export class SessionStore {
 
   async reconnect(): Promise<boolean> {
     if (this.state.moderationBlocked) {
-      throw new Error('action_blocked: a moderation restriction is active on this account');
+      this.state = {
+        ...this.state,
+        connectionState: 'disconnected',
+        lastError:
+          'Reconnect is blocked while a moderation restriction is active. Sign out to clear the saved session.',
+      };
+      this.notify();
+      return false;
     }
     const meta = await this.readMeta();
     const username = this.state.username || meta?.username || '';
@@ -446,7 +453,7 @@ export class SessionStore {
         const payload = line.slice('|raw|'.length);
         this.pushServerMessage(line);
         this.pushServerMessage(payload);
-        if (isModerationText(payload)) {
+        if (isModerationText(payload, this.state.username)) {
           this.state = { ...this.state, moderationNotice: payload, moderationBlocked: true };
           this.notify();
         }
@@ -461,20 +468,18 @@ export class SessionStore {
       ) {
         this.pushServerMessage(line);
         const payload = parts.slice(2).join('|');
-        if (cmd === 'popup' && isModerationText(payload)) {
+        if (cmd === 'popup' && isModerationText(payload, this.state.username)) {
           this.state = { ...this.state, moderationNotice: payload, moderationBlocked: true };
           this.notify();
         }
         continue;
       }
       if (cmd === 'formats') {
+        // A `|formats|` line carries the server's current complete format list; replace it so
+        // removed formats (including gen9monotype) stop being advertised.
         const ids = extractAdvertisedFormatIds(line);
-        if (ids.length > 0) {
-          const merged = [...this.state.advertisedFormatIds];
-          for (const id of ids) if (!merged.includes(id)) merged.push(id);
-          this.state = { ...this.state, advertisedFormatIds: merged };
-          this.notify();
-        }
+        this.state = { ...this.state, advertisedFormatIds: ids };
+        this.notify();
         continue;
       }
       if (cmd === 'updateuser') {
@@ -790,10 +795,19 @@ export class SessionStore {
   }
 }
 
-function isModerationText(text: string): boolean {
-  return /\b(?:mute|muted|lock|locked|ban|banned|kick|kicked|rate\s*limit|too many|punish\w*|restricted|suspended|disabled)\b/i.test(
-    text,
-  );
+/**
+ * True only for account-directed moderation language. Ordinary popups/chat/broadcasts that merely
+ * mention words like "banned" (for example a team-validation rejection) must not block gameplay.
+ */
+export function isModerationText(text: string, username = ''): boolean {
+  const action =
+    '(?:muted?|locked?|banned?|kicked?|rate[- ]?limited?|restricted|suspended|punished?)';
+  const subjects = ['you', 'your account', 'this account', 'account'];
+  if (username) subjects.push(escapeRegExp(username));
+  const subject = `(?:${subjects.join('|')})`;
+  const direct = new RegExp(`\\b${subject}\\b[^.!?\\n]{0,100}\\b${action}\\b`, 'i');
+  const passive = new RegExp(`\\b${action}\\b[^.!?\\n]{0,100}\\b${subject}\\b`, 'i');
+  return direct.test(text) || passive.test(text);
 }
 
 export function createSessionStore(options: SessionOptions = {}): SessionStore {

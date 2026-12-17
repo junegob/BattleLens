@@ -475,6 +475,64 @@ describe('moderation notices and blocked actions (FR-049, FR-051)', () => {
   });
 });
 
+describe('server format updates and moderation filtering', () => {
+  it('replaces advertised format ids from every |formats| message, including removed formats and empty lists', async () => {
+    const { session } = createHarness();
+    await signInViaChallstr(session, 'Alice', 'pw');
+
+    await session.handleServerMessage('|formats|[Gen 9] OU|,1|Ladders|[Gen 9] Monotype,0|');
+    expect(session.get().advertisedFormatIds).toEqual(
+      expect.arrayContaining(['gen9ou', 'gen9monotype']),
+    );
+
+    // A later server list without Monotype replaces the previous list instead of merging into it.
+    await session.handleServerMessage('|formats|[Gen 9] OU|,1|Ladders|');
+    expect(session.get().advertisedFormatIds).toEqual(['gen9ou']);
+    expect(session.get().advertisedFormatIds).not.toContain('gen9monotype');
+
+    // A valid empty format list clears availability entirely.
+    await session.handleServerMessage('|formats|');
+    expect(session.get().advertisedFormatIds).toEqual([]);
+  });
+
+  it('does not treat ordinary rejections, chat, or broadcasts as account moderation', async () => {
+    const { session, transport } = createHarness();
+    await signInViaChallstr(session, 'Alice', 'pw');
+
+    await session.handleServerMessage('|popup|Your team contains a banned Pokémon.');
+    expect(session.isActionBlocked()).toBe(false);
+    expect(session.get().moderationBlocked).toBe(false);
+
+    await session.handleServerMessage('|popup|You cannot use a disabled move.');
+    expect(session.isActionBlocked()).toBe(false);
+
+    await session.handleServerMessage('|raw|Player Bob was banned from the lobby.');
+    expect(session.isActionBlocked()).toBe(false);
+
+    const sentBefore = transport.send.mock.calls.length;
+    await session.handleServerMessage('|popup|You are muted for 5 minutes.');
+    expect(session.isActionBlocked()).toBe(true);
+    expect(session.get().moderationNotice).toBe('You are muted for 5 minutes.');
+    expect(transport.send.mock.calls.length).toBe(sentBefore);
+  });
+
+  it('refuses explicit reconnect while moderation-blocked and explains how to clear it', async () => {
+    const { session, login, transport } = createHarness();
+    await signInViaChallstr(session, 'Alice', 'pw');
+    await session.handleServerMessage(
+      '|popup|You are locked from the Monotype ladder for 30 minutes.',
+    );
+    const connectCalls = transport.connect.mock.calls.length;
+    const loginCalls = login.mock.calls.length;
+
+    await expect(session.reconnect()).resolves.toBe(false);
+    expect(transport.connect).toHaveBeenCalledTimes(connectCalls);
+    expect(login).toHaveBeenCalledTimes(loginCalls);
+    expect(session.get().lastError).toMatch(/moderation|sign out/i);
+    expect(session.get().connectionState).toBe('disconnected');
+  });
+});
+
 describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop-ipc.md)', () => {
   it('builds only documented message forms and never queues another format', () => {
     expect(buildTrnMessage('Alice', 'assert')).toBe('|/trn Alice,0,assert');

@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
 import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/src/state/lobby';
+import { loadLobbyTeams } from '../../app/src/state/teams';
+
+const SHOWDOWN_TEAM_TEXT = [
+  'Pikachu @ Light Ball',
+  'Ability: Static',
+  'Level: 100',
+  'EVs: 252 SpA / 4 SpD / 252 Spe',
+  'Timid Nature',
+  'IVs: 0 Atk',
+  '- Thunderbolt',
+  '- Surf',
+  '',
+].join('\n');
 
 function memoryHistoryStorage(initial: Record<string, string> = {}): BattleHistoryStorage & {
   files: Map<string, string>;
@@ -194,6 +207,85 @@ describe('queueing and format availability (FR-007, FR-014, FR-034)', () => {
     expect(sent).toEqual(['|/utm PACKED', '|/search gen9monotype']);
   });
 
+  it('replaces format availability on server updates and clears it on an empty format list', async () => {
+    const sent: string[] = [];
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormatIds: ['gen9monotype'],
+    });
+    const team = { id: 't1', name: 'Water', validation: SERVER_TEAM, packedTeam: 'PACKED' };
+
+    lobby.handleServerMessage('|formats|[Gen 9] OU|,1|Ladders|');
+    expect(lobby.getAdvertisedFormatIds()).toEqual(['gen9ou']);
+    expect(lobby.isFormatAvailable()).toBe(false);
+    expect((await lobby.joinQueue(team)).reason).toBe('format-unavailable');
+    expect(sent).toEqual([]);
+
+    lobby.handleServerMessage('|formats|');
+    expect(lobby.getAdvertisedFormatIds()).toEqual([]);
+    expect(lobby.isFormatAvailable()).toBe(false);
+
+    lobby.handleServerMessage('|formats|[Gen 9] OU|,1|Ladders|[Gen 9] Monotype,0|');
+    expect(lobby.isFormatAvailable()).toBe(true);
+  });
+
+  it('packs Showdown export-text saved teams before sending /utm (and loads text-only saved teams)', async () => {
+    const sent: string[] = [];
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormatIds: ['gen9monotype'],
+    });
+    const result = await lobby.joinQueue({
+      id: 't-text',
+      name: 'Text-only Team',
+      validation: SERVER_TEAM,
+      showdownText: SHOWDOWN_TEAM_TEXT,
+    });
+    expect(result.ok).toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatch(/^\|\/utm Pikachu\|/);
+    expect(sent[0]).toContain('Thunderbolt');
+    expect(sent[0]).not.toContain('\n');
+    expect(sent[1]).toBe('|/search gen9monotype');
+
+    const files = new Map<string, string>([
+      [
+        'teams/index.json',
+        JSON.stringify([
+          {
+            id: 't-text',
+            name: 'Text-only Team',
+            format: 'gen9monotype',
+            validation: SERVER_TEAM,
+          },
+        ]),
+      ],
+      ['teams/t-text.txt', SHOWDOWN_TEAM_TEXT],
+    ]);
+    const teams = await loadLobbyTeams({
+      read: async (path) => files.get(path) ?? null,
+    });
+    expect(teams).toHaveLength(1);
+    expect(teams[0]!.packedTeam).toBeUndefined();
+    expect(teams[0]!.showdownText).toBe(SHOWDOWN_TEAM_TEXT);
+
+    const secondSent: string[] = [];
+    const secondLobby = new LobbyController({
+      send: async (message) => {
+        secondSent.push(message);
+      },
+      advertisedFormatIds: ['gen9monotype'],
+    });
+    const loadedResult = await secondLobby.joinQueue(teams[0]!);
+    expect(loadedResult.ok).toBe(true);
+    expect(secondSent[0]).toMatch(/^\|\/utm Pikachu\|/);
+    expect(secondSent[1]).toBe('|/search gen9monotype');
+  });
+
   it('blocks queue actions when moderation/session guard disallows gameplay actions', async () => {
     const sent: string[] = [];
     let allowed = false;
@@ -372,6 +464,29 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
         snapshot.battle.events[index - 1]!.seq,
       );
     }
+  });
+
+  it('ignores roomless global messages once a battle is active (log and coach stay battle-only)', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+    const before = store.getSnapshot();
+
+    await store.ingestServerStream(
+      [
+        '|formats|[Gen 9] OU|,1|Ladders|',
+        '|updatesearch|{"searching":[],"games":null}',
+        '|raw|<b>Global broadcast: server maintenance soon.</b>',
+        '|c|Lobby|global chat line',
+      ].join('\n'),
+    );
+    const after = store.getSnapshot();
+    expect(after.battle.log).toBe(before.battle.log);
+    expect(after.battle.log).not.toContain('|formats|');
+    expect(after.battle.log).not.toContain('|updatesearch|');
+    expect(after.battle.log).not.toContain('Global broadcast');
+    expect(after.battle.events).toEqual(before.battle.events);
+    expect(after.cards).toEqual(before.cards);
+    expect(after.serverMessages).toEqual(before.serverMessages);
   });
 
   it('requires explicit forfeit confirmation before sending /forfeit', async () => {

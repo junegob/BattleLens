@@ -4,7 +4,7 @@
 // acceptance is advisory and never enables queueing. Format availability comes only from the
 // server-advertised format id list and never queues another format.
 
-import type { ValidationResult } from '../../../coach/src/dex';
+import { packTeamText, type ValidationResult } from '../../../coach/src/dex';
 import { extractAdvertisedFormatIds } from '../../../coach/src/protocol/stream';
 import { ShowdownProtocolClient, SUPPORTED_FORMAT } from '../net/showdown-client';
 
@@ -121,8 +121,8 @@ export class LobbyController {
       const trimmed = raw.trimEnd();
       if (!trimmed) continue;
       if (trimmed.startsWith('|formats|')) {
-        const ids = extractAdvertisedFormatIds(trimmed);
-        if (ids.length > 0) this.setAdvertisedFormatIds(ids);
+        // The server's current complete format list replaces any previous list.
+        this.setAdvertisedFormatIds(extractAdvertisedFormatIds(trimmed));
       } else if (trimmed.startsWith('|updatesearch|')) {
         const payload = trimmed.slice('|updatesearch|'.length);
         try {
@@ -158,7 +158,20 @@ export class LobbyController {
         error: 'This team has not been accepted by the server validator.',
       };
     }
-    const packedTeam = (team.packedTeam ?? team.showdownText ?? '').trim();
+    const rawPacked = (team.packedTeam ?? '').trim();
+    const showdownText = (team.showdownText ?? '').trim();
+    let packedTeam = rawPacked;
+    if (!packedTeam && showdownText) {
+      try {
+        packedTeam = packTeamText(showdownText);
+      } catch {
+        return {
+          ok: false,
+          reason: 'invalid-team-data',
+          error: 'This saved team text could not be packed for the server.',
+        };
+      }
+    }
     if (!packedTeam) {
       return {
         ok: false,

@@ -93,8 +93,9 @@ export function Lobby({
           <button
             type="button"
             class="button"
+            disabled={moderationBlocked}
             onClick={() => {
-              void onReconnect();
+              void Promise.resolve(onReconnect()).catch(() => {});
             }}
           >
             Reconnect

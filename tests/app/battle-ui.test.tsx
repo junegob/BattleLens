@@ -226,6 +226,51 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
   });
 });
 
+describe('SignIn moderation handling', () => {
+  it('blocks sign-in/reconnect controls during moderation but still offers sign-out', async () => {
+    const notice = 'You are locked from the Monotype ladder for 30 minutes.';
+    const onSignIn = vi.fn(async () => {});
+    const onSignOut = vi.fn(async () => {});
+    const onReconnect = vi.fn(async () => {});
+    await mount(
+      h(SignIn, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'disconnected',
+          credentialStored: true,
+          moderationNotice: notice,
+          moderationBlocked: true,
+        }),
+        onSignIn,
+        onSignOut,
+        onReconnect,
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(notice);
+    const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
+      /reconnect/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(reconnectButton).toBeTruthy();
+    expect(reconnectButton.disabled).toBe(true);
+    const username = container.querySelector('input[name="username"]') as HTMLInputElement;
+    const password = container.querySelector('input[name="password"]') as HTMLInputElement;
+    expect(username.disabled).toBe(true);
+    expect(password.disabled).toBe(true);
+    const signOutButton = [...container.querySelectorAll('button')].find((button) =>
+      /sign out/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(signOutButton).toBeTruthy();
+    expect(signOutButton.disabled).toBe(false);
+    await act(async () => {
+      signOutButton.click();
+    });
+    await flush();
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(onSignIn).not.toHaveBeenCalled();
+    expect(onReconnect).not.toHaveBeenCalled();
+  });
+});
+
 describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
   const teams = [
     { id: 't-preview', name: 'Preview Team', validation: PREVIEW_TEAM, packedTeam: 'P1' },
@@ -440,6 +485,34 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     });
     await flush();
     expect(onReconnect).toHaveBeenCalledTimes(1);
+
+    // Moderation block disables the reconnect action while keeping the notice visible.
+    const blockedNotice = 'Your account is locked from ladder play.';
+    await mount(
+      h(Lobby, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'disconnected',
+          credentialStored: true,
+          moderationNotice: blockedNotice,
+          moderationBlocked: true,
+        }),
+        advertisedFormatIds: [],
+        teams,
+        selectedTeamId: 't-server',
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect,
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(blockedNotice);
+    const blockedReconnect = [...container.querySelectorAll('button')].find((button) =>
+      /reconnect/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(blockedReconnect).toBeTruthy();
+    expect(blockedReconnect.disabled).toBe(true);
   });
 });
 

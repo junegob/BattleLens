@@ -64,17 +64,20 @@ fn replace_case_insensitive(haystack: &str, needle: &str, replacement: &str) -> 
     if needle.is_empty() {
         return haystack.to_string();
     }
-    let haystack_lower = haystack.to_lowercase();
-    let needle_lower = needle.to_lowercase();
-    let mut result = String::with_capacity(haystack.len());
+    // Redact exact occurrences first (covers non-ASCII secrets), then ASCII case-insensitive
+    // occurrences. `to_ascii_lowercase` preserves byte offsets, so slicing is always char-safe.
+    let exact = haystack.replace(needle, replacement);
+    let haystack_lower = exact.to_ascii_lowercase();
+    let needle_lower = needle.to_ascii_lowercase();
+    let mut result = String::with_capacity(exact.len());
     let mut cursor = 0usize;
     while let Some(found) = haystack_lower[cursor..].find(&needle_lower) {
         let start = cursor + found;
-        result.push_str(&haystack[cursor..start]);
+        result.push_str(&exact[cursor..start]);
         result.push_str(replacement);
         cursor = start + needle_lower.len();
     }
-    result.push_str(&haystack[cursor..]);
+    result.push_str(&exact[cursor..]);
     result
 }
 
@@ -393,6 +396,15 @@ mod tests {
             sanitize_server_message("line1\nline2", secret),
             Some("line1 line2".into())
         );
+    }
+
+    #[test]
+    fn redacts_unicode_password_echoes_without_panicking() {
+        let secret = "päss-İ-9834";
+        let message = format!("Invalid password {secret} for this account.");
+        let sanitized = sanitize_server_message(&message, secret).unwrap();
+        assert!(!sanitized.contains(secret));
+        assert!(sanitized.contains("[redacted]"));
     }
 
     #[test]

@@ -33,29 +33,39 @@ export function SignIn({
   const [username, setUsername] = useState(session.username);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
     setUsername(session.username);
   }, [session.username]);
 
-  const message = error ?? session.lastError;
+  const message = error ?? localError ?? session.lastError;
   const isConnected = session.connectionState === 'connected' && Boolean(session.username);
   const hasSavedSession = Boolean(session.username) && session.credentialStored;
+  const moderationBlocked = session.moderationBlocked;
 
   const handleSubmit = async (event: Event) => {
     event.preventDefault();
+    if (moderationBlocked) return;
     const enteredUsername = username.trim();
     const enteredPassword = password;
     setPassword('');
+    setLocalError(null);
     setSubmitting(true);
     try {
       await onSignIn(enteredUsername, enteredPassword);
+    } catch (err) {
+      setLocalError(
+        err instanceof Error && /blocked/i.test(err.message)
+          ? 'Sign-in is blocked while a moderation restriction is active. Sign out to clear the saved session.'
+          : 'Sign-in could not start. Try again.',
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const busy = loading || submitting;
+  const busy = loading || submitting || moderationBlocked;
 
   return (
     <section class="screen-section sign-in-screen" aria-labelledby="sign-in-heading">
@@ -134,13 +144,23 @@ export function SignIn({
                 <button
                   type="button"
                   class="button"
+                  disabled={moderationBlocked}
                   onClick={() => {
-                    void onReconnect();
+                    void Promise.resolve(onReconnect()).catch(() => {});
                   }}
                 >
                   Reconnect
                 </button>
               )}
+              <button
+                type="button"
+                class="button"
+                onClick={() => {
+                  void Promise.resolve(onSignOut()).catch(() => {});
+                }}
+              >
+                Sign out
+              </button>
             </section>
           )}
 

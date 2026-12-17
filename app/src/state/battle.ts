@@ -255,11 +255,10 @@ export class BattleStore {
   async ingestServerStream(text: string): Promise<void> {
     const rooms = splitServerStream(text);
     for (const room of rooms) {
-      let roomId = room.roomid;
-      if (!roomId) {
-        if (!this.battleId) continue;
-        roomId = this.battleId;
-      }
+      // Only room-scoped `>battle-*` streams belong to this battle. Roomless (global) server
+      // messages such as |formats|, |updatesearch|, |challstr| and global broadcasts must never be
+      // appended to a battle log or turned into coach cards.
+      const roomId = room.roomid;
       if (!roomId.startsWith('battle-')) continue;
       if (!this.battleId) this.battleId = roomId;
       if (roomId !== this.battleId) continue;

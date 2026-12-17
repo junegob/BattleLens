@@ -82,6 +82,20 @@ export function getDataVersion(): DataVersion {
   return DATA_VERSION;
 }
 
+/**
+ * Pack a Showdown export-text team (or an already packed team) into the single-line packed team
+ * format expected by the server's `|/utm <packedTeam>` upload message.
+ */
+export function packTeamText(teamText: string): string {
+  const text = String(teamText ?? '').trim();
+  if (!text) throw new Error('team_text_required');
+  const sets = text.includes('|') && !text.includes('\n') ? Teams.unpack(text) : Teams.import(text);
+  if (!sets || sets.length === 0) throw new Error('team_text_invalid');
+  const packed = Teams.pack(sets);
+  if (!packed || /[\r\n]/.test(packed)) throw new Error('team_text_invalid');
+  return packed;
+}
+
 export function previewValidateTeam(teamText: string, format: 'gen9monotype'): ValidationResult {
   const checkedAt = new Date().toISOString();
   try {

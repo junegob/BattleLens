@@ -121,7 +121,12 @@ export function Battle({
         {connectionState === 'disconnected' && onReconnect && (
           <section class="state-panel recovery-panel" aria-label="Connection recovery">
             <p>The connection closed. Reconnect only when you choose to.</p>
-            <button type="button" class="button" onClick={() => invoke(onReconnect)}>
+            <button
+              type="button"
+              class="button"
+              disabled={blockedByModeration}
+              onClick={() => invoke(onReconnect)}
+            >
               Reconnect
             </button>
           </section>
@@ -286,6 +291,7 @@ export function Battle({
                     <button
                       type="button"
                       class="button button-danger"
+                      disabled={blockedByModeration}
                       onClick={() => invoke(onConfirmForfeit)}
                     >
                       Confirm forfeit

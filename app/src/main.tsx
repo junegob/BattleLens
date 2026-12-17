@@ -211,29 +211,48 @@ export function AppShell() {
     lobbyRef.current = controller;
 
     let unlisten: (() => void) | undefined;
+    // All WebSocket events are processed strictly in arrival order so a close/kick event can never
+    // race ahead of a final battle message (for example |win| followed by a socket close).
+    let eventQueue: Promise<void> = Promise.resolve();
+    const enqueue = (task: () => Promise<void> | void) => {
+      eventQueue = eventQueue.then(task).catch(() => {});
+    };
 
     const refreshLobbyFromSession = () => {
       controller.setAdvertisedFormatIds(sessionStore.get().advertisedFormatIds);
       setQueued(controller.isQueued());
     };
 
+    const incomingBattleRoomId = (text: string): string | null => {
+      const match = />battle-[^\s\n]+/.exec(text);
+      return match ? match[0].slice(1) : null;
+    };
+
     void subscribeWsEvents({
       onMessage: ({ text }) => {
-        void (async () => {
-          if (/>battle-/.test(text) && !battleRef.current) {
-            const selected = teamsRef.current.find((team) => team.id === selectedRef.current);
-            const store = new BattleStore({
-              send: (message) => wsSend(message),
-              storage: {
-                read: (path) => storageRead(path),
-                write: (path, contents) => storageWrite(path, contents),
-              },
-              teamUsed: selected ? { id: selected.id, name: selected.name } : { id: '', name: '' },
-            });
-            store.subscribe(setBattleSnapshot);
-            battleRef.current = store;
-            setBattleSnapshot(store.getSnapshot());
-            navigation.navigate('battle');
+        enqueue(async () => {
+          const roomId = incomingBattleRoomId(text);
+          if (roomId) {
+            const current = battleRef.current;
+            const currentId = current?.getSnapshot().battle.id ?? '';
+            if (!current || (currentId && currentId !== roomId)) {
+              const selected = teamsRef.current.find((team) => team.id === selectedRef.current);
+              const store = new BattleStore({
+                send: (message) => wsSend(message),
+                storage: {
+                  read: (path) => storageRead(path),
+                  write: (path, contents) => storageWrite(path, contents),
+                },
+                teamUsed: selected
+                  ? { id: selected.id, name: selected.name }
+                  : { id: '', name: '' },
+                battleId: roomId,
+              });
+              store.subscribe(setBattleSnapshot);
+              battleRef.current = store;
+              setBattleSnapshot(store.getSnapshot());
+              navigation.navigate('battle');
+            }
           }
           if (battleRef.current) {
             await battleRef.current.ingestServerStream(text);
@@ -242,17 +261,19 @@ export function AppShell() {
           refreshLobbyFromSession();
           controller.handleServerMessage(text);
           setQueued(controller.isQueued());
-        })();
+        });
       },
       onClose: (event) => {
-        sessionStore.handleWsClose(event);
-        refreshLobbyFromSession();
-        if (battleRef.current) {
-          void battleRef.current.handleDisconnect(event.reason || 'connection closed');
-        }
+        enqueue(async () => {
+          sessionStore.handleWsClose(event);
+          refreshLobbyFromSession();
+          if (battleRef.current) {
+            await battleRef.current.handleDisconnect(event.reason || 'connection closed');
+          }
+        });
       },
       onError: (event) => {
-        sessionStore.handleTransportError(event.message);
+        enqueue(() => sessionStore.handleTransportError(event.message));
       },
     }).then((fn) => {
       unlisten = fn;
@@ -313,7 +334,11 @@ export function AppShell() {
   };
 
   const onReconnect = async (): Promise<void> => {
-    await sessionStore.reconnect();
+    try {
+      await sessionStore.reconnect();
+    } catch {
+      // Session state exposes the plain-language reason; UI stays responsive.
+    }
   };
 
   const onSelectTeam = (teamId: string): void => {
