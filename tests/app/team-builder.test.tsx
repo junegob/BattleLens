@@ -400,9 +400,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
     expect(card.querySelector('.set-editor-card-top')?.textContent).not.toMatch(/Editing set/i);
     expect(card.querySelector('.set-id-fields')).not.toBeNull();
-    expect(card.querySelector('button[aria-label="Remove selected set"]')).not.toBeNull();
+    expect(card.querySelector('.set-card-remove')).toBeNull();
+    expect(container.querySelector('.set-tabs .set-tab-remove')).not.toBeNull();
+    expect(container.querySelector('.set-tabs .set-tab-remove')?.getAttribute('aria-label')).toBe(
+      'Remove Squirtle',
+    );
     const addSlot = buttonByLabel(/^add pok/i);
-    expect(addSlot.className).toContain('add-pokemon-slot');
+    expect(addSlot.className).toContain('set-tab-add');
+    expect(addSlot.closest('.set-tabs')).not.toBeNull();
     expect(addSlot.querySelector('.icon')).not.toBeNull();
 
     await act(async () => setInput(nickname, 'Bubbles'));
@@ -415,10 +420,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   it('hides the dotted add Pokémon slot when the team already has six Pokémon', async () => {
     const sixSets = Array.from({ length: 6 }, () => createSetForSpecies('Squirtle', 'Water'));
     await mount(h(TeamEditor, { team: makeTeam({ sets: sixSets }) }));
-    expect(container.querySelector('.add-pokemon-slot')).toBeNull();
-    expect(
-      container.querySelector('.set-editor-card button[aria-label="Remove selected set"]'),
-    ).not.toBeNull();
+    expect(container.querySelector('.set-tab-add')).toBeNull();
+    expect(container.querySelectorAll('.set-tab-remove')).toHaveLength(6);
   });
 
   it('expands search results only while their search box is focused', async () => {
@@ -1048,7 +1051,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   it('prevents removing the last team set and shows persisted server validation on reopen', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
-    await click(buttonByLabel(/^remove selected set$/i));
+    const removeButton = container.querySelector('.set-tab-remove') as HTMLButtonElement;
+    expect(removeButton.getAttribute('aria-label')).toBe('Remove Squirtle');
+    await click(removeButton);
     expect(draftChanges).not.toHaveBeenCalled();
     expect(container.textContent).toMatch(/at least 1/i);
     expect(container.textContent).toContain('Squirtle');
@@ -1085,6 +1090,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(nickname.disabled).toBe(true);
     expect(speciesSearch.disabled).toBe(true);
     expect(buttonByLabel(/^add pok/i).disabled).toBe(true);
+    expect((container.querySelector('.set-tab-remove') as HTMLButtonElement).disabled).toBe(true);
     expect(buttonByLabel(/^save team$/i).disabled).toBe(true);
     await click(buttonByText(/import & export/i));
     const importBox = container.querySelector(

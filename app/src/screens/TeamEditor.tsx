@@ -927,47 +927,75 @@ export function TeamEditor({
                   isSpeciesEligibleForType(set.species, draft.sharedType);
                 const types = typesForSpecies(set.species);
                 return (
-                  <button
+                  <div
                     key={`${index}-${set.species}`}
-                    type="button"
-                    aria-pressed={index === selectedSetIndex}
-                    class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
+                    class="set-tab-wrap"
                     data-type={types[0] ?? (draft.sharedType || 'Normal')}
                     data-type2={types[1] ?? undefined}
-                    onClick={() => {
-                      setSelectedSetIndex(index);
-                      setSpeciesQuery('');
-                      setMoveQuery('');
-                      setSpeciesFocused(false);
-                      setItemFocused(false);
-                      setMoveFocused(false);
-                      setMoveSearchOpen(false);
-                      setFieldError(null);
-                    }}
                   >
-                    <span class="set-tab-index" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <span class="set-tab-sprite" aria-hidden="true">
-                      {set.species ? (
-                        <SpeciesSprite species={set.species} />
-                      ) : (
-                        <span class="set-tab-sprite-fallback">?</span>
-                      )}
-                    </span>
-                    <span class="set-tab-body">
-                      <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
-                      <span class="set-tab-sub">
-                        Lv. {set.level}
-                        {types.length > 0 ? ` · ${types.join(' / ')}` : ''}
+                    <button
+                      type="button"
+                      aria-pressed={index === selectedSetIndex}
+                      class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
+                      data-type={types[0] ?? (draft.sharedType || 'Normal')}
+                      data-type2={types[1] ?? undefined}
+                      onClick={() => {
+                        setSelectedSetIndex(index);
+                        setSpeciesQuery('');
+                        setMoveQuery('');
+                        setSpeciesFocused(false);
+                        setItemFocused(false);
+                        setMoveFocused(false);
+                        setMoveSearchOpen(false);
+                        setFieldError(null);
+                      }}
+                    >
+                      <span class="set-tab-index" aria-hidden="true">
+                        {index + 1}
                       </span>
-                      {!eligible && (
-                        <span class="set-tab-warning">(ineligible for {draft.sharedType})</span>
-                      )}
-                    </span>
-                  </button>
+                      <span class="set-tab-sprite" aria-hidden="true">
+                        {set.species ? (
+                          <SpeciesSprite species={set.species} />
+                        ) : (
+                          <span class="set-tab-sprite-fallback">?</span>
+                        )}
+                      </span>
+                      <span class="set-tab-body">
+                        <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
+                        <span class="set-tab-sub">
+                          Lv. {set.level}
+                          {types.length > 0 ? ` · ${types.join(' / ')}` : ''}
+                        </span>
+                        {!eligible && (
+                          <span class="set-tab-warning">(ineligible for {draft.sharedType})</span>
+                        )}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="set-tab-remove"
+                      aria-label={`Remove ${set.species || 'Pokémon'}`}
+                      title={`Remove ${set.species || 'Pokémon'}`}
+                      disabled={editLocked}
+                      onClick={() => handleRemoveSet(index)}
+                    >
+                      <Icon name="close" class="button-icon" />
+                    </button>
+                  </div>
                 );
               })}
+              {draft.sets.length < 6 && (
+                <button
+                  type="button"
+                  class="set-tab-add"
+                  aria-label="Add Pokémon"
+                  title="Add Pokémon"
+                  disabled={editLocked}
+                  onClick={handleAddPokemon}
+                >
+                  <Icon name="plus" class="button-icon" />
+                </button>
+              )}
             </div>
 
             {monotypeFormat &&
@@ -1008,16 +1036,6 @@ export function TeamEditor({
                         data-type={primaryType}
                         data-type2={types[1] ?? undefined}
                       >
-                        <button
-                          type="button"
-                          class="set-card-remove"
-                          aria-label="Remove selected set"
-                          title="Remove Pokémon"
-                          disabled={editLocked}
-                          onClick={() => handleRemoveSet(selectedSetIndex)}
-                        >
-                          <Icon name="close" class="button-icon" />
-                        </button>
                         <div class="set-editor-card-top">
                           <div class="set-editor-portrait" aria-hidden="true">
                             {selectedSet.species ? (
@@ -1188,18 +1206,6 @@ export function TeamEditor({
                       </div>
                     );
                   })()}
-                  {draft.sets.length < 6 && (
-                    <button
-                      type="button"
-                      class="add-pokemon-slot"
-                      aria-label="Add Pokémon"
-                      title="Add Pokémon"
-                      disabled={editLocked}
-                      onClick={handleAddPokemon}
-                    >
-                      <Icon name="plus" class="button-icon" />
-                    </button>
-                  )}
                   <div class="species-picker-section picker-block">
                     <label for="species-search">Species search</label>
                     <input

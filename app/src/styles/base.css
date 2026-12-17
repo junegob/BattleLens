@@ -7704,3 +7704,84 @@ select.set-id-select:focus {
   color: var(--text-muted);
   line-height: 1.42;
 }
+
+/* Team roster remove X and dashed add slot */
+
+.set-tab-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.set-tab-wrap .set-tab {
+  width: 100%;
+  padding-right: 1.9rem;
+}
+
+.set-tab-remove {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.set-tab-remove:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.set-tab-remove:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.set-tab-remove .button-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.set-tab-add {
+  display: grid;
+  place-items: center;
+  min-height: 4.55rem;
+  padding: 0.45rem;
+  border: 2px dashed var(--border-strong);
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.set-tab-add .button-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.set-tab-add:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.set-tab-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.set-editor-card-top {
+  padding-right: 0;
+}
