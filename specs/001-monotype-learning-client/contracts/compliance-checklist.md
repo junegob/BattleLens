@@ -67,7 +67,12 @@ roster grid alongside the tiles.
 Clicking the add tile opens a modal add-Pokémon popup with species search; choosing a species
 adds the new tile and closes the popup.
 Roster tiles can be reordered by drag-and-drop (or Alt+Arrow keys on a focused tile); the order
-sets the team order and lead.
+sets the team order and lead. The roster grid auto-fits its columns so names and subtitles wrap
+instead of clipping; roster and portrait sprites are constrained inside fixed square frames with
+contain scaling so tall species sprites stay inside their boxes. Picker rows use plain names and
+plain inline stat text without nested inner boxes or chips, Stats & Nature rows are separated by
+lines rather than individually boxed, and Analyze member lists resolve nicknames to their species
+sprites and use flatter list rows.
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
 team rather than the selected Pokémon. Saving a team automatically runs server validation when signed in (the separate Validate button

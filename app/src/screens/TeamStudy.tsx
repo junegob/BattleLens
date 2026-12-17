@@ -92,7 +92,15 @@ export function TeamStudy({
     entries: Object.entries(view.defensive).filter(([, entry]) => entry.label === label),
   }));
   const offensiveEntries = Object.entries(view.offensive);
-  const shinyMembers = new Set(team.sets.filter((set) => set.shiny).map((set) => set.species));
+  const memberLookup = new Map<string, { species: string; shiny: boolean }>();
+  for (const set of team.sets) {
+    const species = String(set.species ?? '').trim();
+    if (!species) continue;
+    const entry = { species, shiny: Boolean(set.shiny) };
+    memberLookup.set(species, entry);
+    const nickname = String(set.nickname ?? '').trim();
+    if (nickname) memberLookup.set(nickname, entry);
+  }
 
   return (
     <section
@@ -207,17 +215,20 @@ export function TeamStudy({
                         <span class="study-members">
                           Members:{' '}
                           {entry.members.length > 0
-                            ? entry.members.map((member, index) => (
-                                <span class="study-member" key={member}>
-                                  {index > 0 ? ', ' : ''}
-                                  <SpeciesSprite
-                                    species={member}
-                                    shiny={shinyMembers.has(member)}
-                                    class="study-member-sprite"
-                                  />
-                                  <span>{member}</span>
-                                </span>
-                              ))
+                            ? entry.members.map((member, index) => {
+                                const resolved = memberLookup.get(member);
+                                return (
+                                  <span class="study-member" key={member}>
+                                    {index > 0 ? ', ' : ''}
+                                    <SpeciesSprite
+                                      species={resolved?.species ?? member}
+                                      shiny={resolved?.shiny ?? false}
+                                      class="study-member-sprite"
+                                    />
+                                    <span title={resolved?.species ?? member}>{member}</span>
+                                  </span>
+                                );
+                              })
                             : 'None'}
                         </span>
                       </li>
