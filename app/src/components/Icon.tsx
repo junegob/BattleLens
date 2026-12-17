@@ -31,7 +31,8 @@ export type IconName =
   | 'copy'
   | 'close'
   | 'clipboard'
-  | 'import';
+  | 'import'
+  | 'bang';
 
 export interface IconProps {
   name: IconName;
@@ -183,6 +184,13 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M12 4v11" />
       <path d="M8 11l4 4 4-4" />
       <path d="M5 19h14" />
+    </>
+  ),
+  bang: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.2v5.8" />
+      <path d="M12 16.4v.2" />
     </>
   ),
 };

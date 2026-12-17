@@ -7233,3 +7233,45 @@ input.team-name-input:focus {
   height: 0.9rem;
   width: auto;
 }
+
+/* Automatic validation status next to Save */
+
+.validation-status-button {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  border-radius: 0.5rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.validation-status-button .button-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.validation-status-button.is-failed {
+  border: 1px solid #ef4444;
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+}
+
+.validation-status-button.is-failed:hover {
+  background: #ef4444;
+}
+
+.validation-status-button.is-passed {
+  border: 1px solid var(--success-border);
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.validation-status-pending {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+}

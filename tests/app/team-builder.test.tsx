@@ -584,14 +584,15 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(options).toContain('Pikachu');
     expect(container.textContent).not.toMatch(/not eligible for/i);
 
-    expect(buttonByText(/^validate$/i).disabled).toBe(true);
+    expect(onValidateServer).not.toHaveBeenCalled();
     await click(buttonByLabel(/^save team$/i));
-    expect(buttonByText(/^validate$/i).disabled).toBe(false);
-    await click(buttonByText(/^validate$/i));
-    await click(buttonByText(/validate with server/i));
+    await flush();
     expect(onValidateServer).toHaveBeenCalledTimes(1);
     expect((onValidateServer.mock.calls[0]![0] as Team).format).toBe('gen9ou');
     expect(draftChanges).toHaveBeenCalled();
+    expect(
+      container.querySelector('button[aria-label="Validation passed. Show details"]'),
+    ).not.toBeNull();
   });
 
   it('edits the team name in an always-visible text box and keeps it in drafts and saves', async () => {
@@ -724,36 +725,73 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     }
   });
 
-  it('validates only with the server and removes the useless preview action', async () => {
+  it('validates automatically on save, with green pass and red ! failure status next to Save', async () => {
+    const onSave = vi.fn(async () => {});
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
-    await mount(h(TeamEditor, { team: makeTeam(), onValidateServer }));
-    await click(buttonByText(/^validate$/i));
-    expect(container.querySelector('#validation-bubble')).not.toBeNull();
+    await mount(h(TeamEditor, { team: makeTeam(), onSave, onValidateServer }));
     expect(
-      [...container.querySelectorAll('button')].some((button) =>
-        /preview team/i.test(button.textContent ?? ''),
+      [...container.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Validate',
       ),
     ).toBe(false);
-    await click(buttonByText(/validate with server/i));
+    expect(container.querySelector('.validation-bubble-anchor')).toBeNull();
+    expect(onValidateServer).not.toHaveBeenCalled();
+
+    await click(buttonByLabel(/^save team$/i));
+    await flush();
     expect(onValidateServer).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain('Server validated');
+    const passed = container.querySelector(
+      'button[aria-label="Validation passed. Show details"]',
+    ) as HTMLButtonElement;
+    expect(passed).not.toBeNull();
+    expect(container.querySelector('#validation-bubble')).toBeNull();
+
+    await click(passed);
+    const bubble = container.querySelector('#validation-bubble') as HTMLElement;
+    expect(bubble.textContent).toContain('Server validated');
+    expect(bubble.textContent).toContain(
+      'Server accepted - this team can be used to join the queue.',
+    );
+    expect(bubble.textContent).toMatch(/checked:/i);
+    expect(bubble.textContent).toContain('Server validation');
+    await click(container.querySelector('button[aria-label="Close validation details"]')!);
+    expect(container.querySelector('#validation-bubble')).toBeNull();
 
     render(null, container);
     await mount(
       h(TeamEditor, {
         team: makeTeam(),
+        onSave,
         onValidateServer: async () => SERVER_REJECTED,
       }),
     );
-    await click(buttonByText(/^validate$/i));
-    await click(buttonByText(/validate with server/i));
-    expect(container.textContent).toContain('Pikachu is banned on Monotype.');
-    expect(container.textContent).toMatch(/rejected/i);
+    await click(buttonByLabel(/^save team$/i));
+    await flush();
+    const failed = container.querySelector(
+      'button[aria-label="Validation failed. Show errors"]',
+    ) as HTMLButtonElement;
+    expect(failed).not.toBeNull();
+    expect(failed.className).toContain('is-failed');
+    expect(failed.querySelector('.icon')).not.toBeNull();
+    const failedBubble = container.querySelector('#validation-bubble') as HTMLElement;
+    expect(failedBubble).not.toBeNull();
+    expect(failedBubble.textContent).toContain('Rejected by server');
+    expect(failedBubble.textContent).toContain('Pikachu is banned on Monotype.');
+    expect(failedBubble.textContent).toContain(
+      'Not accepted by the server - this team cannot be used to join the queue.',
+    );
+    await click(container.querySelector('button[aria-label="Close validation details"]')!);
+    expect(container.querySelector('#validation-bubble')).toBeNull();
+    await click(failed);
+    expect(container.querySelector('#validation-bubble')?.textContent).toContain(
+      'Pikachu is banned on Monotype.',
+    );
 
     render(null, container);
     await mount(
       h(TeamEditor, {
         team: makeTeam(),
+        onSave,
         onValidateServer: async () => ({
           verdict: 'error',
           messages: ['Server validation unavailable: not signed in.'],
@@ -762,102 +800,31 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         }),
       }),
     );
-    await click(buttonByText(/^validate$/i));
-    await click(buttonByText(/validate with server/i));
-    expect(container.textContent).toContain('Server validation unavailable');
-    expect(container.textContent).toMatch(/error/i);
-  });
-
-  it('shows a red/green validation status circle in the header and opens a comic-bubble with context info', async () => {
-    const baseSet = createSetForSpecies('Squirtle', 'Water');
-    const validTeam = makeTeam({
-      sets: [
-        {
-          ...baseSet,
-          item: 'Leftovers',
-          moves: ['Surf', 'Protect', 'Tackle', 'Water Gun'],
-          evs: { ...baseSet.evs, hp: 4 },
-        },
-      ],
-    });
-    const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
-    await mount(h(TeamEditor, { team: validTeam, onValidateServer }));
-    const validateButton = buttonByText(/^validate$/i);
-    const anchor = container.querySelector('.validation-bubble-anchor')!;
-    expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('red');
-    expect(validateButton.getAttribute('aria-expanded')).toBe('false');
-    expect(container.querySelector('#validation-bubble')).toBeNull();
-
-    await click(validateButton);
-    expect(validateButton.getAttribute('aria-expanded')).toBe('true');
-    const bubble = container.querySelector('#validation-bubble') as HTMLElement;
-    expect(bubble.getAttribute('role')).toBe('dialog');
-    expect(bubble.textContent).toMatch(/not validated yet/i);
-
-    await click(buttonByText(/validate with server/i));
-    expect(bubble.textContent).toMatch(/checked:/i);
-    expect(onValidateServer).toHaveBeenCalledTimes(1);
-    expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('green');
-    expect(bubble.textContent).toContain('Server validated');
-    expect(bubble.textContent).toContain(
-      'Server accepted - this team can be used to join the queue.',
-    );
-
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
+    await click(buttonByLabel(/^save team$/i));
     await flush();
-    expect(container.querySelector('#validation-bubble')).toBeNull();
-
-    render(null, container);
-    await mount(
-      h(TeamEditor, {
-        team: makeTeam(),
-        onValidateServer: async () => SERVER_REJECTED,
-      }),
-    );
-    await click(buttonByText(/^validate$/i));
-    await click(buttonByText(/validate with server/i));
     expect(
-      container
-        .querySelector('.validation-bubble-anchor .validation-light')
-        ?.getAttribute('data-state'),
-    ).toBe('red');
+      container.querySelector('button[aria-label="Validation failed. Show errors"]'),
+    ).not.toBeNull();
     expect(container.querySelector('#validation-bubble')?.textContent).toContain(
-      'Pikachu is banned on Monotype.',
+      'Server validation unavailable',
     );
   });
 
-  it('is usable offline/signed out and disables server validation with explanation', async () => {
-    await mount(h(TeamEditor, { team: makeTeam() }));
-    await click(buttonByText(/^validate$/i));
-    expect(container.textContent).toMatch(/sign in to validate with the server/i);
-    const serverButton = buttonByText(/validate with server/i);
-    expect(serverButton.disabled).toBe(true);
+  it('is usable offline/signed out: saving succeeds without automatic validation', async () => {
+    const onSave = vi.fn(async () => {});
+    await mount(h(TeamEditor, { team: makeTeam(), onSave }));
     const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
     expect(nickname.disabled).toBe(false);
+    await click(buttonByLabel(/^save team$/i));
+    await flush();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.validation-bubble-anchor')).toBeNull();
+    expect(container.querySelector('.validation-status-button')).toBeNull();
   });
 
-  it('locks Validate until the current team has been saved', async () => {
+  it('does not validate until saved, hides stale status on edit, and revalidates on next save', async () => {
     const onSave = vi.fn(async () => {});
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
-    await mount(h(TeamEditor, { team: makeTeam(), onSave, onValidateServer }));
-    const validate = buttonByText(/^validate$/i);
-    expect(validate.disabled).toBe(false);
-    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
-    await act(async () => setInput(nickname, 'Bubbles'));
-    await flush();
-    expect(validate.disabled).toBe(true);
-    expect(validate.getAttribute('title')).toMatch(/save the team before validating/i);
-    await click(validate);
-    expect(container.querySelector('#validation-bubble')).toBeNull();
-
-    await click(buttonByLabel(/^save team$/i));
-    expect(validate.disabled).toBe(false);
-    await click(validate);
-    expect(container.querySelector('#validation-bubble')).not.toBeNull();
-
-    render(null, container);
     await mount(
       h(TeamEditor, {
         team: makeTeam({ draft: true }),
@@ -865,7 +832,25 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         onValidateServer,
       }),
     );
-    expect(buttonByText(/^validate$/i).disabled).toBe(true);
+    expect(onValidateServer).not.toHaveBeenCalled();
+    expect(container.querySelector('.validation-status-button')).toBeNull();
+    await click(buttonByLabel(/^save team$/i));
+    await flush();
+    expect(onValidateServer).toHaveBeenCalledTimes(1);
+    expect(
+      container.querySelector('button[aria-label="Validation passed. Show details"]'),
+    ).not.toBeNull();
+
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    await act(async () => setInput(nickname, 'Bubbles'));
+    await flush();
+    expect(container.querySelector('.validation-status-button')).toBeNull();
+    await click(buttonByLabel(/^save team$/i));
+    await flush();
+    expect(onValidateServer).toHaveBeenCalledTimes(2);
+    expect(
+      container.querySelector('button[aria-label="Validation passed. Show details"]'),
+    ).not.toBeNull();
   });
 
   it('restores drafts, autosaves changes, and guards unsaved navigation', async () => {
@@ -913,7 +898,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         team: makeTeam({ validation: SERVER_ACCEPTED }),
       }),
     );
-    await click(buttonByText(/^validate$/i));
+    const passed = container.querySelector(
+      'button[aria-label="Validation passed. Show details"]',
+    ) as HTMLButtonElement;
+    expect(passed).not.toBeNull();
+    await click(passed);
     expect(container.textContent).toContain('Server validated');
     expect(container.textContent).toMatch(/can be used to join the queue/i);
   });

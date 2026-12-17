@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 371 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 135 tests,
+`pnpm format:check`, `pnpm test` 54 files / 370 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 134 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -51,10 +51,10 @@ icons with aria-label and title tooltips. The editor Pokémon card places the sp
 editable fields (nickname, gender, level, Tera Type, ability, nature, shiny) together at the top.
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
-team rather than the selected Pokémon. Validation is a Validate button at the top
-next to Save team with a single red/yellow/green status circle. It stays locked until the team
-is saved; clicking it opens a comic-style bubble with source, checked time, result messages and
-a Validate with server action (the useless local Preview team action is removed). Pokémon sprites also appear in team-preview and
+team rather than the selected Pokémon. Saving a team automatically runs server validation when signed in (the separate Validate button
+and manual Preview action were removed). A green check next to Save shows validated status; a failed
+validation shows a red ! icon next to Save and opens a comic-style bubble listing the server
+errors (clicking the red ! reopens them, and editing clears stale validation status). Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the

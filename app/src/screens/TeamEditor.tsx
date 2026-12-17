@@ -269,6 +269,8 @@ export function TeamEditor({
     setDraft(next);
     setDirty(true);
     setRestoredNotice(false);
+    setServerResult(null);
+    setValidationOpen(false);
     onDirtyChange?.(true);
     onDraftChange?.(cloneTeam(next));
   };
@@ -488,22 +490,25 @@ export function TeamEditor({
     });
   };
 
-  const handleServerValidate = async () => {
-    if (!onValidateServer || editLocked) return;
+  const runServerValidation = async (target: Team) => {
+    if (!onValidateServer) return;
     setServerBusy(true);
     setServerResult(null);
     try {
-      const result = await onValidateServer(cloneTeam(draft));
+      const result = await onValidateServer(cloneTeam(target));
       setServerResult(result);
+      setValidationOpen(result.verdict === 'rejected' || result.verdict === 'error');
     } catch (err) {
-      setServerResult({
+      const result: ValidationResult = {
         verdict: 'error',
         messages: [
           `Server validation unavailable: ${err instanceof Error ? err.message : String(err)}`,
         ],
         checkedAt: new Date().toISOString(),
         source: 'server',
-      });
+      };
+      setServerResult(result);
+      setValidationOpen(true);
     } finally {
       setServerBusy(false);
     }
@@ -519,17 +524,12 @@ export function TeamEditor({
 
   const limitErrors = selectedSet ? validateSetLimits(selectedSet).errors : [];
   const displayedError = fieldError ?? (limitErrors.length > 0 ? limitErrors[0] : null);
-  const persistedResult = team.validation.verdict !== 'unvalidated' ? team.validation : null;
-  const primaryResult = serverResult ?? persistedResult;
-  const primaryLabel = primaryResult ? validationLabel(primaryResult) : 'Not validated';
-  const validationLocked = dirty || editLocked;
-  const validationState: 'red' | 'yellow' | 'green' = serverBusy
-    ? 'yellow'
-    : primaryResult && canQueueWithValidation(primaryResult)
-      ? 'green'
-      : primaryResult && primaryResult.verdict === 'accepted'
-        ? 'yellow'
-        : 'red';
+  const primaryResult = dirty ? null : serverResult;
+  const primaryLabel = primaryResult ? validationLabel(primaryResult) : '';
+  const validationFailed = Boolean(
+    primaryResult && (primaryResult.verdict === 'rejected' || primaryResult.verdict === 'error'),
+  );
+  const validationPassed = Boolean(primaryResult && canQueueWithValidation(primaryResult));
   const formattedCheckedAt = (iso: string): string => {
     const date = new Date(iso);
     return Number.isNaN(date.getTime())
@@ -668,104 +668,91 @@ export function TeamEditor({
               <Icon name="undo" class="button-icon" />
             </button>
           )}
-          <div class="validation-bubble-anchor">
-            <button
-              type="button"
-              class="button button-validate"
-              aria-label={`Validate team: ${validationState === 'green' ? 'validated' : validationState === 'yellow' ? 'pending' : 'not validated'}`}
-              aria-expanded={validationOpen && !validationLocked}
-              aria-controls="validation-bubble"
-              title={
-                validationLocked
-                  ? editLocked
-                    ? 'Validation is locked while queued or in battle.'
-                    : 'Save the team before validating.'
-                  : primaryLabel
-              }
-              disabled={validationLocked}
-              onClick={() => setValidationOpen((open) => !open)}
-            >
-              <span
-                class={`validation-light validation-light-${validationState}`}
-                data-state={validationState}
-                aria-hidden="true"
-              />
-              Validate
-            </button>
-            {validationOpen && !validationLocked && (
-              <section
-                id="validation-bubble"
-                class="validation-bubble"
-                role="dialog"
-                aria-label="Validation details"
-              >
-                <div class="validation-bubble-head">
-                  <h5>{serverBusy ? 'Validating with server…' : primaryLabel}</h5>
-                  <button
-                    type="button"
-                    class="button button-small button-icon-only validation-bubble-close"
-                    aria-label="Close validation details"
-                    title="Close validation details"
-                    onClick={() => setValidationOpen(false)}
-                  >
-                    <Icon name="close" class="button-icon" />
-                  </button>
-                </div>
-                {primaryResult ? (
-                  <>
-                    <p class="validation-bubble-context">
-                      <span
-                        class="badge validation-source-badge"
-                        data-source={primaryResult.source}
-                      >
-                        {primaryResult.source === 'server'
-                          ? 'Server validation'
-                          : 'Local preview (not final)'}
-                      </span>
-                      <span>Checked: {formattedCheckedAt(primaryResult.checkedAt)}</span>
-                    </p>
-                    {primaryResult.messages.length > 0 && (
-                      <ul class="validation-bubble-messages">
-                        {primaryResult.messages.map((message, index) => (
-                          <li key={index}>{message}</li>
-                        ))}
-                      </ul>
-                    )}
-                    <p class="validation-bubble-note">
-                      {canQueueWithValidation(primaryResult)
-                        ? 'Server accepted - this team can be used to join the queue.'
-                        : primaryResult.source === 'local-preview'
-                          ? 'Preview is local and never unlocks the queue. Only a server acceptance does.'
-                          : 'Not accepted by the server - this team cannot be used to join the queue.'}
-                    </p>
-                  </>
-                ) : (
+          {(serverBusy || primaryResult) && (
+            <div class="validation-bubble-anchor">
+              {serverBusy ? (
+                <span
+                  class="validation-status-pending"
+                  role="status"
+                  aria-label="Validating team with the server."
+                  title="Validating team with the server."
+                >
+                  <span
+                    class="validation-light validation-light-yellow"
+                    data-state="yellow"
+                    aria-hidden="true"
+                  />
+                </span>
+              ) : validationFailed ? (
+                <button
+                  type="button"
+                  class="validation-status-button is-failed"
+                  aria-label="Validation failed. Show errors"
+                  aria-expanded={validationOpen}
+                  aria-controls="validation-bubble"
+                  title={primaryResult?.messages[0] ?? 'Validation failed'}
+                  onClick={() => setValidationOpen((open) => !open)}
+                >
+                  <Icon name="bang" class="button-icon" />
+                </button>
+              ) : validationPassed ? (
+                <button
+                  type="button"
+                  class="validation-status-button is-passed"
+                  aria-label="Validation passed. Show details"
+                  aria-expanded={validationOpen}
+                  aria-controls="validation-bubble"
+                  title="Server validated"
+                  onClick={() => setValidationOpen((open) => !open)}
+                >
+                  <Icon name="check" class="button-icon" />
+                </button>
+              ) : null}
+              {validationOpen && primaryResult && !serverBusy && (
+                <section
+                  id="validation-bubble"
+                  class="validation-bubble"
+                  role="dialog"
+                  aria-label="Validation details"
+                >
+                  <div class="validation-bubble-head">
+                    <h5>{primaryLabel}</h5>
+                    <button
+                      type="button"
+                      class="button button-small button-icon-only validation-bubble-close"
+                      aria-label="Close validation details"
+                      title="Close validation details"
+                      onClick={() => setValidationOpen(false)}
+                    >
+                      <Icon name="close" class="button-icon" />
+                    </button>
+                  </div>
+                  <p class="validation-bubble-context">
+                    <span class="badge validation-source-badge" data-source={primaryResult.source}>
+                      {primaryResult.source === 'server'
+                        ? 'Server validation'
+                        : 'Local preview (not final)'}
+                    </span>
+                    <span>Checked: {formattedCheckedAt(primaryResult.checkedAt)}</span>
+                  </p>
+                  {primaryResult.messages.length > 0 && (
+                    <ul class="validation-bubble-messages">
+                      {primaryResult.messages.map((message, index) => (
+                        <li key={index}>{message}</li>
+                      ))}
+                    </ul>
+                  )}
                   <p class="validation-bubble-note">
-                    Not validated yet. Validate with the server to see details here.
+                    {canQueueWithValidation(primaryResult)
+                      ? 'Server accepted - this team can be used to join the queue.'
+                      : primaryResult.source === 'local-preview'
+                        ? 'Preview is local and never unlocks the queue. Only a server acceptance does.'
+                        : 'Not accepted by the server - this team cannot be used to join the queue.'}
                   </p>
-                )}
-                <div class="validation-bubble-actions">
-                  <button
-                    type="button"
-                    class="button button-small button-primary"
-                    disabled={editLocked || !onValidateServer || serverBusy}
-                    onClick={() => {
-                      void handleServerValidate();
-                    }}
-                  >
-                    Validate with server
-                  </button>
-                </div>
-                {!onValidateServer && (
-                  <p class="picker-note">
-                    Sign in to validate with the server. The team builder remains fully usable
-                    offline and signed out.
-                  </p>
-                )}
-                <p class="picker-note">Only a server acceptance unlocks the queue.</p>
-              </section>
-            )}
-          </div>
+                </section>
+              )}
+            </div>
+          )}
           <button
             type="button"
             class="button button-primary button-icon-only"
@@ -788,6 +775,11 @@ export function TeamEditor({
                   setDirty(false);
                   setRestoredNotice(false);
                   onDirtyChange?.(false);
+                  setServerResult(null);
+                  setValidationOpen(false);
+                  if (onValidateServer && !editLocked) {
+                    void runServerValidation(toSave);
+                  }
                 } catch (err) {
                   setFieldError(
                     `Could not save team: ${err instanceof Error ? err.message : String(err)}`,

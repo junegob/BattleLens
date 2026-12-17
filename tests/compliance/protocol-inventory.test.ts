@@ -148,10 +148,11 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     const validation = readText(resolve('teambuilder/src/validation.ts'));
     expect(validation).toContain('await this.options.send(`|/utm ${packed}`);');
     expect(validation).toContain('await this.options.send(`|/vtm ${formatInfo.id}`);');
-    // The validation request is reached only from the explicit Validate action in TeamEditor.
+    // Validation runs automatically only after the explicit Save action in TeamEditor.
     const editor = readText(resolve('app/src/screens/TeamEditor.tsx'));
-    expect(editor).toContain('Validate with server');
-    expect(editor).toContain('handleServerValidate');
+    expect(editor).toContain('runServerValidation');
+    expect(editor).toContain('void runServerValidation(toSave)');
+    expect(editor).not.toContain('Validate with server');
     // No timer in validation calls send: the timeout only resolves an error result.
     const timeoutStart = validation.indexOf('setTimeout(() => {');
     expect(timeoutStart).toBeGreaterThan(-1);
