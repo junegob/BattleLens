@@ -7291,10 +7291,18 @@ input.team-name-input:focus {
 .set-editor-name-row {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.55rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
   min-width: 0;
+}
+
+.set-editor-name-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+  max-width: 100%;
 }
 
 input.set-nickname-input {

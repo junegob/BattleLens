@@ -59,8 +59,9 @@ Added move cards show an official category icon followed by power, accuracy, PP,
 dex effect description inline as plain stats text in the card itself, without boxed stat chips.
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set, browser autocomplete/spellcheck
-suggestions disabled, and content-based auto-sizing with room for descenders), species name and types sit at the
-top, with compact app-styled, icon-led controls below instead of native browser chrome: a
+suggestions disabled, and content-based auto-sizing with room for descenders), with the species
+name and type badges on a row directly below the nickname; compact app-styled, icon-led controls
+sit below instead of native browser chrome: a
 borderless level box, gender dropdown with random/male/female/genderless icon option lines in the
 same single-box style as the ability and nature dropdowns, a searchable Tera type dropdown whose
 rows show icon + text while the closed control shows only the selected type icon (or Tera glyph for

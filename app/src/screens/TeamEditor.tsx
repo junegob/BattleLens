@@ -1322,14 +1322,16 @@ export function TeamEditor({
                                 }))
                               }
                             />
-                            {hasNickname && selectedSet.species && (
-                              <span class="set-species-name">{selectedSet.species}</span>
-                            )}
-                            <span class="set-editor-types">
-                              {types.map((type) => (
-                                <TypeBadge type={type} key={type} />
-                              ))}
-                            </span>
+                            <div class="set-editor-name-meta">
+                              {hasNickname && selectedSet.species && (
+                                <span class="set-species-name">{selectedSet.species}</span>
+                              )}
+                              <span class="set-editor-types">
+                                {types.map((type) => (
+                                  <TypeBadge type={type} key={type} />
+                                ))}
+                              </span>
+                            </div>
                           </div>
                         </div>
                         <div class="set-id-fields" role="group" aria-label="Pokémon details">
