@@ -7496,3 +7496,93 @@ select.set-id-select:focus {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Dashed-outline add slot for missing moves */
+
+.add-move-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3.4rem;
+  padding: 0.45rem;
+  border: 2px dashed var(--border-strong);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.add-move-slot .button-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.add-move-slot:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.add-move-slot:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.move-search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Move search popup */
+
+.move-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.move-search-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.move-search-popup {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(34rem, 92vw);
+  max-height: min(72vh, 38rem);
+}
+
+.move-search-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.move-search-popup-head h5 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.move-search-popup .move-picker {
+  max-height: 24rem;
+}

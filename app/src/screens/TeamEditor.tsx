@@ -125,6 +125,11 @@ export function TeamEditor({
   const [speciesQuery, setSpeciesQuery] = useState('');
   const [itemQuery, setItemQuery] = useState('');
   const [moveQuery, setMoveQuery] = useState('');
+  const [speciesFocused, setSpeciesFocused] = useState(false);
+  const [itemFocused, setItemFocused] = useState(false);
+  const [moveFocused, setMoveFocused] = useState(false);
+  const [moveSearchOpen, setMoveSearchOpen] = useState(false);
+  const moveSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [importText, setImportText] = useState('');
   const [transferStatus, setTransferStatus] = useState<{
     kind: 'ok' | 'error';
@@ -155,6 +160,23 @@ export function TeamEditor({
   }, [validationOpen]);
 
   useEffect(() => {
+    if (moveSearchOpen && !editLocked) moveSearchInputRef.current?.focus();
+  }, [moveSearchOpen, editLocked]);
+
+  useEffect(() => {
+    if (!moveSearchOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMoveFocused(false);
+        setMoveSearchOpen(false);
+        setMoveQuery('');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [moveSearchOpen]);
+
+  useEffect(() => {
     const nextId = team?.id ?? null;
     if (loadedTeamIdRef.current === nextId) return;
     loadedTeamIdRef.current = nextId;
@@ -173,6 +195,8 @@ export function TeamEditor({
     setSpeciesQuery('');
     setItemQuery('');
     setMoveQuery('');
+    setMoveFocused(false);
+    setMoveSearchOpen(false);
     setImportText('');
     setTransferStatus(null);
     setFieldError(null);
@@ -338,6 +362,10 @@ export function TeamEditor({
     setSpeciesQuery('');
     setItemQuery('');
     setMoveQuery('');
+    setSpeciesFocused(false);
+    setItemFocused(false);
+    setMoveFocused(false);
+    setMoveSearchOpen(false);
     setFieldError(null);
     publish({ ...draft, sets });
   };
@@ -367,6 +395,7 @@ export function TeamEditor({
     }));
     setSpeciesQuery('');
     setMoveQuery('');
+    setSpeciesFocused(false);
   };
 
   const handleMoveAdd = (moveName: string) => {
@@ -377,6 +406,9 @@ export function TeamEditor({
         set.moves.length >= 4 ? [...set.moves.slice(0, 3), moveName] : [...set.moves, moveName];
       return { ...set, moves };
     });
+    setMoveFocused(false);
+    setMoveSearchOpen(false);
+    setMoveQuery('');
   };
 
   const handleMoveRemove = (moveName: string) => {
@@ -905,6 +937,10 @@ export function TeamEditor({
                       setSelectedSetIndex(index);
                       setSpeciesQuery('');
                       setMoveQuery('');
+                      setSpeciesFocused(false);
+                      setItemFocused(false);
+                      setMoveFocused(false);
+                      setMoveSearchOpen(false);
                       setFieldError(null);
                     }}
                   >
@@ -1176,30 +1212,45 @@ export function TeamEditor({
                           ? 'Search or browse species eligible for this type'
                           : 'Search species'
                       }
+                      onFocus={() => setSpeciesFocused(true)}
+                      onBlur={(event) => {
+                        const next = event.relatedTarget as Node | null;
+                        if (
+                          next &&
+                          event.currentTarget.closest('.species-picker-section')?.contains(next)
+                        ) {
+                          return;
+                        }
+                        setSpeciesFocused(false);
+                      }}
                       onInput={(event) => setSpeciesQuery(event.currentTarget.value)}
                     />
-                    {ineligibleSpecies && (
-                      <p class="picker-note" role="status">
-                        {ineligibleSpecies.name} is not eligible for {draft.sharedType} teams
-                        (types: {getSpeciesTypes(ineligibleSpecies.name).join(', ')}).
-                      </p>
-                    )}
-                    <div class="species-picker" role="group" aria-label="Species results">
-                      {speciesResults.map((species) => (
-                        <SpeciesPickerCard
-                          key={species.id}
-                          name={species.name}
-                          disabled={editLocked}
-                          onSelect={handleSpeciesSelect}
-                        />
-                      ))}
-                    </div>
-                    {speciesResults.length === 0 && !ineligibleSpecies && (
-                      <p class="picker-note">
-                        {monotypeFormat
-                          ? 'No eligible species match that search.'
-                          : 'No species match that search.'}
-                      </p>
+                    {speciesFocused && (
+                      <>
+                        {ineligibleSpecies && (
+                          <p class="picker-note" role="status">
+                            {ineligibleSpecies.name} is not eligible for {draft.sharedType} teams
+                            (types: {getSpeciesTypes(ineligibleSpecies.name).join(', ')}).
+                          </p>
+                        )}
+                        <div class="species-picker" role="group" aria-label="Species results">
+                          {speciesResults.map((species) => (
+                            <SpeciesPickerCard
+                              key={species.id}
+                              name={species.name}
+                              disabled={editLocked}
+                              onSelect={handleSpeciesSelect}
+                            />
+                          ))}
+                        </div>
+                        {speciesResults.length === 0 && !ineligibleSpecies && (
+                          <p class="picker-note">
+                            {monotypeFormat
+                              ? 'No eligible species match that search.'
+                              : 'No species match that search.'}
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
 
@@ -1212,6 +1263,17 @@ export function TeamEditor({
                       value={itemQuery}
                       disabled={editLocked}
                       placeholder="Search items"
+                      onFocus={() => setItemFocused(true)}
+                      onBlur={(event) => {
+                        const next = event.relatedTarget as Node | null;
+                        if (
+                          next &&
+                          event.currentTarget.closest('.item-picker-section')?.contains(next)
+                        ) {
+                          return;
+                        }
+                        setItemFocused(false);
+                      }}
                       onInput={(event) => setItemQuery(event.currentTarget.value)}
                     />
                     <p class="current-item">
@@ -1229,18 +1291,21 @@ export function TeamEditor({
                         </button>
                       )}
                     </p>
-                    <div class="item-picker" role="group" aria-label="Item results">
-                      {itemResults.map((item) => (
-                        <ItemPickerCard
-                          key={item.id}
-                          name={item.name}
-                          disabled={editLocked}
-                          onSelect={(itemName) =>
-                            updateSelectedSet((set) => ({ ...set, item: itemName }))
-                          }
-                        />
-                      ))}
-                    </div>
+                    {itemFocused && (
+                      <div class="item-picker" role="group" aria-label="Item results">
+                        {itemResults.map((item) => (
+                          <ItemPickerCard
+                            key={item.id}
+                            name={item.name}
+                            disabled={editLocked}
+                            onSelect={(itemName) => {
+                              updateSelectedSet((set) => ({ ...set, item: itemName }));
+                              setItemFocused(false);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div class="moves-section picker-block">
@@ -1268,26 +1333,96 @@ export function TeamEditor({
                         );
                       })}
                     </ul>
-                    <label for="move-search">Move search</label>
-                    <input
-                      id="move-search"
-                      aria-label="Move search"
-                      type="search"
-                      value={moveQuery}
-                      disabled={editLocked}
-                      placeholder="Search moves this species can learn in Gen 9"
-                      onInput={(event) => setMoveQuery(event.currentTarget.value)}
-                    />
-                    <div class="move-picker" role="group" aria-label="Legal move results">
-                      {filteredMoves.map((move) => (
-                        <MovePickerCard
-                          key={move}
-                          name={move}
-                          disabled={editLocked}
-                          onSelect={handleMoveAdd}
+                    {selectedSet.moves.length < 4 && !moveSearchOpen && (
+                      <button
+                        type="button"
+                        class="add-move-slot"
+                        aria-label="Add move"
+                        title="Add move"
+                        disabled={editLocked}
+                        onClick={() => {
+                          if (editLocked) return;
+                          setMoveQuery('');
+                          setMoveSearchOpen(true);
+                          setMoveFocused(true);
+                        }}
+                      >
+                        <Icon name="plus" class="button-icon" />
+                      </button>
+                    )}
+                    {moveSearchOpen && (
+                      <div class="move-search-overlay">
+                        <button
+                          type="button"
+                          class="move-search-backdrop"
+                          aria-label="Close move search"
+                          tabIndex={-1}
+                          onClick={() => {
+                            setMoveFocused(false);
+                            setMoveSearchOpen(false);
+                            setMoveQuery('');
+                          }}
                         />
-                      ))}
-                    </div>
+                        <section
+                          class="move-search-popup state-panel"
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label="Search moves"
+                        >
+                          <div class="move-search-popup-head">
+                            <h5>Add a move</h5>
+                            <button
+                              type="button"
+                              class="button button-small button-icon-only"
+                              aria-label="Close move search"
+                              title="Close move search"
+                              onClick={() => {
+                                setMoveFocused(false);
+                                setMoveSearchOpen(false);
+                                setMoveQuery('');
+                              }}
+                            >
+                              <Icon name="close" class="button-icon" />
+                            </button>
+                          </div>
+                          <div class="move-search-panel">
+                            <input
+                              ref={moveSearchInputRef}
+                              id="move-search"
+                              aria-label="Move search"
+                              type="search"
+                              value={moveQuery}
+                              disabled={editLocked}
+                              placeholder="Search moves this species can learn in Gen 9"
+                              onFocus={() => setMoveFocused(true)}
+                              onBlur={(event) => {
+                                const next = event.relatedTarget as Node | null;
+                                if (
+                                  next &&
+                                  event.currentTarget.closest('.move-search-panel')?.contains(next)
+                                ) {
+                                  return;
+                                }
+                                setMoveFocused(false);
+                              }}
+                              onInput={(event) => setMoveQuery(event.currentTarget.value)}
+                            />
+                            {moveFocused && (
+                              <div class="move-picker" role="group" aria-label="Legal move results">
+                                {filteredMoves.map((move) => (
+                                  <MovePickerCard
+                                    key={move}
+                                    name={move}
+                                    disabled={editLocked}
+                                    onSelect={handleMoveAdd}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </section>
+                      </div>
+                    )}
                   </div>
 
                   <div class="stats-editor picker-block">

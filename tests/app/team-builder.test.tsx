@@ -90,6 +90,17 @@ function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string):
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+async function focusAndType(input: HTMLInputElement, value: string): Promise<void> {
+  await act(async () => {
+    input.blur();
+    input.focus();
+    input.dispatchEvent(new Event('focus'));
+  });
+  await flush();
+  await act(async () => setInput(input, value));
+  await flush();
+}
+
 function setSelect(select: HTMLSelectElement, value: string): void {
   select.value = value;
   select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -410,6 +421,78 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ).not.toBeNull();
   });
 
+  it('expands search results only while their search box is focused', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    expect(container.querySelector('.species-picker')).toBeNull();
+    expect(container.querySelector('.item-picker')).toBeNull();
+    expect(container.querySelector('.move-picker')).toBeNull();
+
+    const speciesSearch = container.querySelector(
+      'input[aria-label="Species search"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      speciesSearch.focus();
+    });
+    await flush();
+    expect(container.querySelector('.species-picker')).not.toBeNull();
+
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    await act(async () => {
+      nickname.focus();
+    });
+    await flush();
+    expect(container.querySelector('.species-picker')).toBeNull();
+  });
+
+  it('shows a dashed add-move outline when moves are missing and only reveals move search on click', async () => {
+    const baseSet = createSetForSpecies('Squirtle', 'Water');
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam({ sets: [{ ...baseSet, moves: ['Surf'] }] }),
+      }),
+    );
+    expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
+    expect(container.querySelector('.move-picker')).toBeNull();
+    const slot = buttonByLabel(/^add move$/i);
+    expect(slot.className).toContain('add-move-slot');
+    await click(slot);
+    const popup = container.querySelector('.move-search-popup') as HTMLElement;
+    expect(popup).not.toBeNull();
+    expect(popup.getAttribute('role')).toBe('dialog');
+    expect(popup.getAttribute('aria-modal')).toBe('true');
+    expect(container.querySelector('.move-search-overlay')).not.toBeNull();
+    const input = container.querySelector('input[aria-label="Move search"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(container.querySelector('.move-picker')).not.toBeNull();
+    expect(container.querySelector('.add-move-slot')).toBeNull();
+
+    await act(async () => setInput(input, 'protect'));
+    await flush();
+    const protect = [...container.querySelectorAll('.move-picker button')].find(
+      (button) => button.textContent === 'Protect',
+    ) as HTMLButtonElement;
+    expect(protect).toBeTruthy();
+    await click(protect);
+    expect(container.querySelector('.move-search-popup')).toBeNull();
+    expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
+    expect(container.querySelector('.add-move-slot')).not.toBeNull();
+
+    await click(buttonByLabel(/^add move$/i));
+    expect(container.querySelector('.move-search-popup')).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.move-search-popup')).toBeNull();
+    expect(container.querySelector('.add-move-slot')).not.toBeNull();
+
+    render(null, container);
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    expect(container.querySelector('.add-move-slot')).toBeNull();
+    expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
+  });
+
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
     const draftChanges = vi.fn();
     await mount(
@@ -425,13 +508,13 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       'input[aria-label="Species search"]',
     ) as HTMLInputElement;
     expect(speciesSearch).not.toBeNull();
-    await act(async () => setInput(speciesSearch, 'squirtle'));
+    await focusAndType(speciesSearch, 'squirtle');
     const resultButtons = [...container.querySelectorAll('.species-picker button')];
     expect(resultButtons.map((b) => b.textContent)).toContain('Squirtle');
     await click(resultButtons.find((b) => b.textContent === 'Squirtle')!);
 
     // Ineligible species are flagged, not offered.
-    await act(async () => setInput(speciesSearch, 'pikachu'));
+    await focusAndType(speciesSearch, 'pikachu');
     expect(
       [...container.querySelectorAll('.species-picker button')].map((b) => b.textContent),
     ).not.toContain('Pikachu');
@@ -446,6 +529,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(abilityOptions).not.toContain('Static');
 
     // Legal moves only, loaded from shared dex.
+    await click(buttonByLabel(/^add move$/i));
     const moveSearch = container.querySelector(
       'input[aria-label="Move search"]',
     ) as HTMLInputElement;
@@ -463,7 +547,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const itemSearch = container.querySelector(
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
-    await act(async () => setInput(itemSearch, 'left'));
+    await focusAndType(itemSearch, 'left');
     const leftovers = [...container.querySelectorAll('.item-picker button')].find(
       (b) => b.textContent === 'Leftovers',
     );
@@ -611,8 +695,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',
     ) as HTMLInputElement;
-    await act(async () => setInput(speciesSearch, 'pikachu'));
-    await flush();
+    await focusAndType(speciesSearch, 'pikachu');
     const options = [...container.querySelectorAll('.species-picker button')].map(
       (button) => button.textContent,
     );
@@ -1002,12 +1085,15 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   });
 
   it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {
-    await mount(h(TeamEditor, { team: makeTeam() }));
+    const baseSet = createSetForSpecies('Squirtle', 'Water');
+    const moveTeam = makeTeam({
+      sets: [{ ...baseSet, item: 'Leftovers', moves: ['Protect', 'Tackle'] }],
+    });
+    await mount(h(TeamEditor, { team: moveTeam }));
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',
     ) as HTMLInputElement;
-    await act(async () => setInput(speciesSearch, 'squirtle'));
-    await flush();
+    await focusAndType(speciesSearch, 'squirtle');
 
     const squirtleCard = [...container.querySelectorAll('.species-picker .picker-card')].find(
       (card) => card.querySelector('button')?.textContent === 'Squirtle',
@@ -1026,6 +1112,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(squirtleText).toContain('Torrent');
     expect(squirtleText).toContain('Rain Dish');
 
+    await click(buttonByLabel(/^add move$/i));
     const moveSearch = container.querySelector(
       'input[aria-label="Move search"]',
     ) as HTMLInputElement;
@@ -1050,8 +1137,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const itemSearch = container.querySelector(
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
-    await act(async () => setInput(itemSearch, 'left'));
-    await flush();
+    await focusAndType(itemSearch, 'left');
     const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
       (card) => card.querySelector('button')?.textContent === 'Leftovers',
     );

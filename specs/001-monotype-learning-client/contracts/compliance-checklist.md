@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 372 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 136 tests,
+`pnpm format:check`, `pnpm test` 54 files / 374 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 138 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -47,7 +47,10 @@ official type set and no horizontal scrollbar. Duplicate format
 badges/labels and duplicate type badges were removed from the header and roster panel. The header
 also offers a confirmed Delete team action; deleting the open team returns to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
-icons with aria-label and title tooltips. The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
+icons with aria-label and title tooltips. Species and item searches stay compact until their search box is focused and only then expand
+their results. Moves show a dashed-outline add slot with a centered plus when fewer than four
+moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
+The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set), species name and types sit at the
 top, with compact borderless level, gender, Tera, ability, nature and shiny controls below and a
 remove X button at the top right. When the team has fewer than six Pokémon, a dashed-outline
