@@ -61,8 +61,9 @@ dex effect description inline as plain stats text in the card itself, without bo
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set), species name and types sit at the
 top, with compact app-styled, icon-led controls below instead of native browser chrome: a
-borderless level box, gender select with random/male/female/genderless icons, type-icon Tera dropdown, ability
-select with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
+borderless level box, gender dropdown with random/male/female/genderless icon option lines in the
+same single-box style as the ability and nature dropdowns, type-icon Tera dropdown, ability
+dropdown with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
 Nature panel below has a down-arrow glyph in its header (no nature/EV summary text) and holds a
 leaf-icon nature control, base stats with bars, IV inputs, EV sliders with numeric boxes and result
 stats with bars. Stats raised or lowered by the selected nature are highlighted with +/- marks,

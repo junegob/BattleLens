@@ -33,6 +33,7 @@ import { parseShowdownTeam, serializeShowdownTeam } from '../../../teambuilder/s
 import { canQueueWithValidation, validationLabel } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
+import { GenderControl } from '../components/GenderControl';
 import { Icon } from '../components/Icon';
 import { ItemIcon } from '../components/ItemIcon';
 import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
@@ -1359,42 +1360,13 @@ export function TeamEditor({
                               }}
                             />
                           </label>
-                          <label
-                            class="set-id-field id-control id-control-gender"
-                            data-gender={selectedSet.gender || 'R'}
-                          >
-                            <Icon
-                              name={
-                                selectedSet.gender === 'M'
-                                  ? 'male'
-                                  : selectedSet.gender === 'F'
-                                    ? 'female'
-                                    : selectedSet.gender === 'N'
-                                      ? 'genderless'
-                                      : 'random'
-                              }
-                              class="id-control-icon"
-                            />
-                            <select
-                              id="set-gender"
-                              class="set-id-select"
-                              aria-label="Gender"
-                              value={selectedSet.gender}
-                              disabled={editLocked}
-                              onChange={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  gender: event.currentTarget.value as PokemonSet['gender'],
-                                }))
-                              }
-                            >
-                              <option value="">Random</option>
-                              <option value="M">Male</option>
-                              <option value="F">Female</option>
-                              <option value="N">Genderless</option>
-                            </select>
-                            <Icon name="chevron" class="id-control-chevron" />
-                          </label>
+                          <GenderControl
+                            id="set-gender"
+                            ariaLabel="Gender"
+                            value={selectedSet.gender}
+                            disabled={editLocked}
+                            onChange={(gender) => updateSelectedSet((set) => ({ ...set, gender }))}
+                          />
                           <TeraTypeSelect
                             id="set-tera-type"
                             ariaLabel="Tera Type"

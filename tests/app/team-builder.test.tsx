@@ -92,11 +92,6 @@ function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string):
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function setSelect(select: HTMLSelectElement, value: string): void {
-  select.value = value;
-  select.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
 function buttonByLabel(pattern: RegExp): HTMLButtonElement {
   const button = [...container.querySelectorAll('button')].find((candidate) =>
     pattern.test(candidate.getAttribute('aria-label') ?? ''),
@@ -420,25 +415,53 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(genderControl.getAttribute('data-gender')).toBe('F');
     const genderIcon = genderControl.querySelector('.id-control-icon') as SVGElement;
     expect(genderIcon).not.toBeNull();
-    const genderSelect = genderControl.querySelector(
-      'select[aria-label="Gender"]',
-    ) as HTMLSelectElement;
-    expect([...genderSelect.options].map((option) => option.textContent)).toEqual([
-      'Random',
-      'Male',
-      'Female',
-      'Genderless',
-    ]);
-    expect(genderSelect.value).toBe('F');
+    const genderTrigger = genderControl.querySelector(
+      'button[aria-label="Gender"]',
+    ) as HTMLButtonElement;
+    expect(genderTrigger).not.toBeNull();
+    expect(genderTrigger.getAttribute('role')).toBe('combobox');
+    expect(genderTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(genderTrigger.textContent).toContain('Female');
     expect(genderControl.getAttribute('title')).toBeNull();
-    await act(async () => setSelect(genderSelect, ''));
+    expect(genderControl.querySelector('select')).toBeNull();
+    const pickGender = async (label: string) => {
+      await click(genderTrigger);
+      const option = [...container.querySelectorAll('.gender-select-option')].find(
+        (candidate) => candidate.querySelector('.gender-select-option-name')?.textContent === label,
+      ) as HTMLButtonElement;
+      expect(option).toBeTruthy();
+      await click(option);
+    };
+    await click(genderTrigger);
+    const genderMenu = container.querySelector('.gender-select-menu') as HTMLElement;
+    expect(genderMenu).not.toBeNull();
+    expect(genderMenu.getAttribute('role')).toBe('group');
+    const genderOptions = [...genderMenu.querySelectorAll('.gender-select-option')];
+    expect(
+      genderOptions.map(
+        (option) => option.querySelector('.gender-select-option-name')?.textContent,
+      ),
+    ).toEqual(['Random', 'Male', 'Female', 'Genderless']);
+    expect(genderMenu.querySelector('.is-selected .gender-select-option-name')?.textContent).toBe(
+      'Female',
+    );
+    await click(
+      genderOptions.find(
+        (option) => option.querySelector('.gender-select-option-name')?.textContent === 'Random',
+      ) as HTMLButtonElement,
+    );
+    expect(container.querySelector('.gender-select-menu')).toBeNull();
     expect(genderControl.getAttribute('data-gender')).toBe('R');
-    expect(genderSelect.selectedOptions[0]?.textContent).toBe('Random');
-    expect(genderIcon.querySelector('path')?.getAttribute('d')).toContain('M3 7h3.2');
-    await act(async () => setSelect(genderSelect, 'N'));
+    expect(genderTrigger.textContent).toContain('Random');
+    expect(genderControl.querySelector('.id-control-icon path')?.getAttribute('d')).toContain(
+      'M3 7h3.2',
+    );
+    await pickGender('Genderless');
     expect(genderControl.getAttribute('data-gender')).toBe('N');
-    await act(async () => setSelect(genderSelect, 'F'));
+    expect(genderTrigger.textContent).toContain('Genderless');
+    await pickGender('Female');
     expect(genderControl.getAttribute('data-gender')).toBe('F');
+    expect(genderTrigger.textContent).toContain('Female');
 
     const teraTrigger = card.querySelector('button[aria-label="Tera Type"]') as HTMLButtonElement;
     expect(teraTrigger).not.toBeNull();

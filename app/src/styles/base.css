@@ -8977,3 +8977,98 @@ input.stat-iv-number:focus {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text-muted) 34%, transparent) transparent;
 }
+
+/* Custom gender dropdown matching the ability and nature dropdowns */
+
+.gender-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0.04rem 0.1rem;
+  border: 0;
+  border-radius: 0.3rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gender-select-trigger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.id-control-gender.is-open .id-control-chevron {
+  transform: rotate(270deg);
+}
+
+.gender-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: min(13rem, 70vw);
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.gender-select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.42rem 0.5rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gender-select-option:hover,
+.gender-select-option.is-active {
+  background: var(--accent-soft);
+}
+
+.gender-select-option.is-selected .gender-select-option-name {
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
+.gender-select-option .gender-select-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+
+.gender-select-option[data-gender='M'] .gender-select-icon {
+  color: #3b82f6;
+}
+
+.gender-select-option[data-gender='F'] .gender-select-icon {
+  color: #ec4899;
+}
+
+.gender-select-option[data-gender='N'] .gender-select-icon {
+  color: #8b5cf6;
+}
+
+.gender-select-option[data-gender='R'] .gender-select-icon {
+  color: var(--accent-text);
+}
