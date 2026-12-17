@@ -36,6 +36,7 @@ export type IconName =
   | 'male'
   | 'female'
   | 'genderless'
+  | 'random'
   | 'tera'
   | 'star'
   | 'nature';
@@ -215,6 +216,13 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <circle cx="12" cy="12" r="5" />
       <path d="M4 12h3M17 12h3" />
+    </>
+  ),
+  random: (
+    <>
+      <path d="M3 7h3.2c4.2 0 5.4 10 9.6 10H21" />
+      <path d="M3 17h3.2c1.6 0 2.8-1.5 3.8-3.2M13.9 10.1C14.9 8.4 16 7 17.6 7H21" />
+      <path d="M18.2 3.8 21.5 7l-3.3 3.2M18.2 13.8 21.5 17l-3.3 3.2" />
     </>
   ),
   tera: (

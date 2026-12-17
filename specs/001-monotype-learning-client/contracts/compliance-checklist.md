@@ -55,7 +55,7 @@ effect description.
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set), species name and types sit at the
 top, with compact app-styled, icon-led controls below instead of native browser chrome: a
-borderless level box, gender select with male/female/genderless icon, type-icon Tera dropdown, ability
+borderless level box, gender select with random/male/female/genderless icons, type-icon Tera dropdown, ability
 select with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
 Nature panel below holds a leaf-icon nature select, base stats with bars, IV inputs, EV sliders with
 numeric boxes and result stats with bars.

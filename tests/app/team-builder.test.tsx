@@ -427,8 +427,28 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const genderControl = card.querySelector('.id-control-gender') as HTMLElement;
     expect(genderControl).not.toBeNull();
     expect(genderControl.getAttribute('data-gender')).toBe('F');
-    expect(genderControl.querySelector('.id-control-icon')).not.toBeNull();
-    expect(genderControl.querySelector('select[aria-label="Gender"]')).not.toBeNull();
+    const genderIcon = genderControl.querySelector('.id-control-icon') as SVGElement;
+    expect(genderIcon).not.toBeNull();
+    const genderSelect = genderControl.querySelector(
+      'select[aria-label="Gender"]',
+    ) as HTMLSelectElement;
+    expect([...genderSelect.options].map((option) => option.textContent)).toEqual([
+      'Random',
+      'Male',
+      'Female',
+      'Genderless',
+    ]);
+    expect(genderSelect.value).toBe('F');
+    await act(async () => setSelect(genderSelect, ''));
+    expect(genderControl.getAttribute('data-gender')).toBe('R');
+    expect(genderControl.getAttribute('title')).toBe('Gender: Random');
+    expect(genderSelect.selectedOptions[0]?.textContent).toBe('Random');
+    expect(genderIcon.querySelector('path')?.getAttribute('d')).toContain('M3 7h3.2');
+    await act(async () => setSelect(genderSelect, 'N'));
+    expect(genderControl.getAttribute('data-gender')).toBe('N');
+    expect(genderControl.getAttribute('title')).toBe('Gender: Genderless');
+    await act(async () => setSelect(genderSelect, 'F'));
+    expect(genderControl.getAttribute('data-gender')).toBe('F');
 
     const teraTrigger = card.querySelector('button[aria-label="Tera Type"]') as HTMLButtonElement;
     expect(teraTrigger).not.toBeNull();

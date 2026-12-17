@@ -1247,8 +1247,16 @@ export function TeamEditor({
                           </label>
                           <label
                             class="set-id-field id-control id-control-gender"
-                            data-gender={selectedSet.gender || undefined}
-                            title="Gender"
+                            data-gender={selectedSet.gender || 'R'}
+                            title={
+                              selectedSet.gender === 'M'
+                                ? 'Gender: Male'
+                                : selectedSet.gender === 'F'
+                                  ? 'Gender: Female'
+                                  : selectedSet.gender === 'N'
+                                    ? 'Gender: Genderless'
+                                    : 'Gender: Random'
+                            }
                           >
                             <Icon
                               name={
@@ -1256,7 +1264,9 @@ export function TeamEditor({
                                   ? 'male'
                                   : selectedSet.gender === 'F'
                                     ? 'female'
-                                    : 'genderless'
+                                    : selectedSet.gender === 'N'
+                                      ? 'genderless'
+                                      : 'random'
                               }
                               class="id-control-icon"
                             />
@@ -1273,7 +1283,7 @@ export function TeamEditor({
                                 }))
                               }
                             >
-                              <option value="">None</option>
+                              <option value="">Random</option>
                               <option value="M">Male</option>
                               <option value="F">Female</option>
                               <option value="N">Genderless</option>

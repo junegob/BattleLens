@@ -8126,6 +8126,10 @@ input.stat-iv-number:focus {
   color: #8b5cf6;
 }
 
+.id-control-gender[data-gender='R'] .id-control-icon {
+  color: var(--accent-text);
+}
+
 .set-id-field.id-control:has(.icon[name='spark']) .id-control-icon {
   color: var(--accent-text);
 }
