@@ -220,8 +220,10 @@ package/protocol references. Decisions are recorded below.
 
 - **Decision**:
   - Record/collect ≥25 real Gen 9 Monotype battle logs, strip player names/IDs, store in
-    `tests/fixtures/battles/`. Each coach rule family has positive and negative fixture tests
-    (Principle V). Golden tests for import/export and stat calculation.
+    `tests/fixtures/battles/`. **Every registered coach rule** (each rule id in
+    `coach/src/rules/registry.ts`, not merely each rule family) has at least one positive fixture
+    (the rule fires) and one negative fixture (it does not fire spuriously), enforced by a
+    registry-coverage check (Principle V). Golden tests for import/export and stat calculation.
   - Fixture tests also assert: no hidden-info claims (SC-009) by checking rule access to only
     revealed-projection state; generic fallback on synthetic unknown messages; event ordering.
   - Local Showdown dev server used for integration tests (login/queue not automated in tests against

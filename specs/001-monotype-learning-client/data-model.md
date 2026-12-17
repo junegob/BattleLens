@@ -18,7 +18,11 @@ export type TypeName = string; // one of the 18 Pokémon type names, from the sh
 export type AttackingType = TypeName;
 export type DefendingType = TypeName;
 
-export interface SideRef { side: 'self' | 'opponent'; slot?: string }
+/** `slot` is the active position within the side, matching the server's `p1a:`/`p1b:` prefixes:
+ *  `'a'` = first/only active slot, `'b'` = second active slot (reserved for formats with two
+ *  actives; never produced in v1 singles). It is omitted when the message refers to the side as a
+ *  whole (field effects, hazards, screens) rather than to one active Pokémon. */
+export interface SideRef { side: 'self' | 'opponent'; slot?: 'a' | 'b' }
 
 /** Display name only — no account id, no history, never carried across battles. */
 export interface PlayerInfo { name: string }
@@ -208,13 +212,48 @@ One parsed server message (or logical sub-event of a composite message) with tur
 |---|---|---|
 | id | string | Monotonic per-battle event id |
 | turn | number | Turn number at event time |
-| kind | string | Message type from `@pkmn/protocol` (e.g., `move`, `-damage`, `-boost`, `-ability`, `-item`, `-weather`, `-sidestart`, `switch`, `faint`, `turn`, raw/unknown) |
-| actor | SideRef \| null | `{ side: 'self' \| 'opponent', slot?: string }` |
+| kind | string | Message family: `'move' \| 'switch' \| 'faint' \| 'turn' \| 'end' \| 'other' \| 'unknown'` (the fine-grained `@pkmn/protocol` tag is in `parsed.subtype` for `other`) |
+| actor | SideRef \| null | `SideRef` per Shared Helper Types (`side: 'self' \| 'opponent'`, optional `slot`) |
 | target | SideRef \| null | |
 | rawMessage | string | Original server message line(s) for faithful generic fallback / log |
-| parsed | typed union (per `@pkmn/protocol`) | Minimal normalized fields required by rules |
-| reportedEffects | typed effect list | Server-reported HP deltas, status, boosts, volatiles, faints, etc. |
+| parsed | ParsedEventPayload | Normalized payload (union defined below); `type` mirrors the message family |
+| reportedEffects | ReportedEffect[] | Ordered server-reported effects (union defined below); never estimated |
 | seq | number | Ordering within turn for stable display |
+
+**Normalized payload and effect shapes** (canonical; rule functions and tests depend on these):
+
+```ts
+export type ParsedEventPayload =
+  | { type: 'move'; name: string; moveId: string; target?: SideRef; fromEffect?: string }
+  | { type: 'switch'; pokemon: string; species: string; from?: 'self' | 'opponent' | 'recycle' }
+  | { type: 'faint'; pokemon: string }
+  | { type: 'turn'; turn: number }
+  | { type: 'end'; winner: 'self' | 'opponent' | 'tie' | 'none'; reason?: string }
+  // any other known @pkmn/protocol message tag (e.g. '-boost', '-ability', '-weather', 'cant')
+  | { type: 'other'; subtype: string }
+  // unparseable or unknown message; becomes the generic card and is never dropped
+  | { type: 'raw'; raw: string };
+
+/** One effect the server explicitly reported for this event. No field is computed or estimated. */
+export type ReportedEffect =
+  | { type: 'damage'; target: SideRef; amount: number; hpAfter: number; hpMax: number; percent: number }
+  | { type: 'heal'; target: SideRef; amount: number; hpAfter: number; hpMax: number; percent: number }
+  | { type: 'status'; target: SideRef; status: string }        // e.g. 'brn', 'par', 'slp'
+  | { type: 'curestatus'; target: SideRef; status: string }
+  | { type: 'boost' | 'unboost'; target: SideRef; stat: Stat; stages: number }
+  | { type: 'faint'; target: SideRef }
+  | { type: 'fail' | 'immune' | 'miss' | 'activate' | 'prepare' | 'cant'; target: SideRef; cause?: string }
+  | { type: 'field'; effect: 'weather' | 'terrain' | 'hazard' | 'screen' | 'tailwind';
+      name: string; side?: 'self' | 'opponent'; state: 'start' | 'end' }
+  | { type: 'volatile' | 'enditem' | 'endability'; target: SideRef; name: string };
+```
+
+**Mapping**: `protocol/stream.ts` uses `@pkmn/protocol` to split the room stream into messages;
+`protocol/battle-tracker.ts` folds them in server order into `BattleEvent`s — a `move` message is
+one `kind: 'move'` event with its `parsed` payload, and the `-damage`, `-boost`, `-ability`,
+`-weather`, `-sidestart` etc. messages that follow are `kind: 'other'` events carrying the
+corresponding `ReportedEffect` (or `kind: 'unknown'` / `parsed.type: 'raw'` with empty effects for
+unrecognised lines). One `Coach Card` may attach several consecutive events through `eventIds`.
 
 **Rules**:
 - Events preserve server order; nested/simultaneous effects (weather → ability → item → boost →

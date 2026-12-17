@@ -53,13 +53,18 @@ finding. Ambiguous features are not built until resolved conservatively.
       (AGPL-3.0 source-availability obligation, Constitution Principle II).
 - [ ] App does not present itself as an official Pokémon Showdown product; README carries the
       non-affiliation disclaimer.
+- [ ] WebView loads no remote scripts, styles, or frames; remote content is limited to official
+      Showdown image endpoints for sprites/icons (CSP allowlist) and the login page fallback
+      (Constitution Platform Constraints).
 
 ## F. Testing & gates
 - [ ] TypeScript typecheck passes.
 - [ ] Lint/format passes.
 - [ ] Unit + component tests pass (loading/empty/error/populated states covered).
-- [ ] Coach fixture corpus (≥25 real Gen 9 Monotype battles, PII stripped) passes with each rule
-      having positive and negative fixtures; ≥95% specific cards; factual claims match log (SC-002/003).
+- [ ] Coach fixture corpus (≥25 real Gen 9 Monotype battles, PII stripped) passes with **every
+      registered rule** (each rule id in `coach/src/rules/registry.ts`) having at least one positive
+      and one negative fixture, verified by a registry-coverage check; ≥95% specific cards; factual
+      claims match log (SC-002/003, Constitution V).
 - [ ] Team import/export golden tests (≥30 teams across 18 types) and server validation parity pass
       (SC-005).
 - [ ] `cargo check` + `cargo clippy` pass when desktop shell changed.

@@ -77,7 +77,9 @@ a locally configured Showdown dev server (explicit setting).
 **Project Type**: desktop-app (Tauri v2 shell + TypeScript/Preact frontend).
 
 **Performance Goals**:
-- Coach card rendered within 1 second of triggering server message for 95% of events.
+- Coach card rendered within 1 second of triggering server message for 95% of events (SC-004).
+- Coach event-batch processing (`pushServerMessage` for one server message batch) completes in
+  under 100 ms (contracts/coach-api.md guarantee 8; measured in T025, T084).
 - Usable main window within 3 seconds of launch (SC-010).
 - 100+ turn battles remain responsive (virtualized feed rendering).
 
@@ -91,6 +93,9 @@ a locally configured Showdown dev server (explicit setting).
 - Deterministic explanations: templates + pinned data, no AI at runtime.
 - Fully offline team builder and history; only Showdown endpoints (or configured local server).
 - English UI/rules text; Windows locale for dates/numbers; keyboard-operable, color-independent.
+- WebView remote content is limited to official Showdown image endpoints for sprites/icons (via
+  `@pkmn/img`, CSP allowlist naming only those hosts) and Showdown's own login page as a fallback;
+  no remote scripts, styles, or frames (Constitution Platform Constraints, FR-053).
 - Vendored team builder tracked in `teambuilder/vendor/VENDOR.md` (AGPL-3.0 licence, pinned commit
   1926a241109d15260626dbdb1aa3dd6edc976a54); project licensed AGPL-3.0 with source availability
   for distributed builds.
@@ -109,12 +114,12 @@ team list, team editor, import/export, team study, history list, history viewer,
 | II. Upstream Truth, Vendored Fidelity | Pinned `@pkmn/*` (data `@pkmn/dex`, formats/validator `@pkmn/sim`); project licensed AGPL-3.0; teambuilder vendored from AGPL-3.0 official client with `VENDOR.md`; single shared dex source; Showdown text import/export; server is legality authority | PASS | Root `LICENSE` is AGPL-3.0; `VENDOR.md` records the AGPL-3.0 upstream licence per file; source availability is a release gate. `coach/src/dex/` is the only data-access module (formats sourced from `@pkmn/sim`); teambuilder imports it; no hand-typed game data; local preview is advisory and server verdict wins. |
 | III. Desktop, Local, Private by Default | Tauri v2 WebView2 shell; local human-readable storage; no telemetry; credentials in Windows Credential Manager only | PASS | Rust capability layer limited to keyring, login POST, file storage, single WebSocket bridge, link opening. |
 | IV. Respect the Official Server | Documented protocol only; honest identity; backoff; user-surfaced disconnects; official default + configurable local server | PASS | Single connection, explicit reconnect action, no retry loops; client name/version in User-Agent / handshake where protocol allows. |
-| V. Test-First on Real Battle Logs | Real Monotype fixture corpus; rule TDD with positive/negative fixtures; golden import/export tests; graceful degradation | PASS | Fixture corpus and per-rule fixture requirement are part of task breakdown and quickstart. |
+| V. Test-First on Real Battle Logs | Real Monotype fixture corpus; rule TDD with positive/negative fixtures for **every registered rule** (not merely each rule family); golden import/export tests; graceful degradation | PASS | Fixture corpus and per-rule (positive + negative) fixture requirement are part of the task breakdown (T024, T038) and quickstart. |
 | VI. Radical Simplicity (YAGNI) | Prefer `@pkmn/*` and vendored code; no engine/parser/dex rewrite; Rust thin; deletion preferred | PASS | No custom engine or parser; single format only; only one WebSocket bridge abstraction required for identity/UA. |
 | VII. Showdown Compliance | No cheating/automation; moderation obeyed; one identity/session; no harvesting; assets attributed; compliance checklist committed | PASS | `contracts/compliance-checklist.md` is a required deliverable; every server-touching feature maps to it; conservative default. |
 
-**Gate result**: PASS. No Complexity Tracking entries required beyond the single documented decision to
-bridge the WebSocket through Rust (see Complexity Tracking).
+**Gate result**: PASS. Complexity Tracking records four decisions: the Rust WebSocket bridge, the
+shared dex via the coach package, the Rust login request, and the `@pkmn/sim` runtime dependency.
 
 ## Project Structure
 

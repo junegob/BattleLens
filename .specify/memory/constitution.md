@@ -1,21 +1,19 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.1.0 → 1.2.0 (MINOR: licensing requirement materially expanded in Principle II,
-  new platform licensing constraint, new release gate)
-Bump rationale: Plan review found that smogon/pokemon-showdown-client (the official client whose
-  team builder is vendored) is licensed AGPL-3.0, not MIT; only the @pkmn/* packages are MIT.
-  The project adopts AGPL-3.0 so the vendored code is used lawfully with no waiting on third-party
-  relicensing. The bundler wording in Platform Constraints was also corrected (upstream uses
-  Vite 8; Preact and TypeScript versions match upstream, esbuild is our chosen bundler).
+Version change: 1.2.0 → 1.2.1 (PATCH: clarification of the Desktop shell constraint; no new
+  principle or obligation, and no change to any existing requirement's behaviour)
+Bump rationale: Spec analysis flagged a contradiction: the plan and tasks render Pokémon sprites and
+  icons in the WebView from official Showdown image endpoints (via @pkmn/img, per spec FR-053
+  "assets loaded from official sources"), while the Desktop shell bullet said remote URLs are not
+  loaded in the WebView except Showdown's login page fallback. The bullet now states explicitly the
+  only remote content allowed: the official login page fallback and official Showdown image
+  endpoints for sprites/icons, under a CSP allowlist; no remote scripts, styles, or frames.
 
-Modified principles:
-  - II. Upstream Truth, Vendored Fidelity: licence corrected to AGPL-3.0 for the vendored
-    official client; project licensed AGPL-3.0; source-availability obligation added.
+Modified principles: none
 
 Modified sections:
-  - Platform & Technology Constraints: bundler wording corrected; Licence bullet added.
-  - Development Workflow & Quality Gates: licence and source-availability gate added.
+  - Platform & Technology Constraints, Desktop shell bullet: allowed remote content clarified.
 
 Added sections: none
 Removed sections: none
@@ -219,8 +217,11 @@ a condition of connecting to the official server at all.
 
 - **Target platform**: Windows 10/11 x64 with the WebView2 runtime available. macOS, Linux,
   mobile, and web hosting are out of scope.
-- **Desktop shell**: Tauri v2. Capabilities are limited to what the app needs; remote URLs
-  are not loaded in the webview except Showdown's own login page if a fallback is needed.
+- **Desktop shell**: Tauri v2. Capabilities are limited to what the app needs. The webview
+  loads no remote scripts, styles, or frames. The only remote content allowed in the webview is
+  (a) Showdown's own login page if a fallback is needed, and (b) official Pokémon Showdown image
+  endpoints serving sprites and icons for display (via `@pkmn/img`, per spec FR-053 and
+  Principle II), restricted by a CSP allowlist naming only those hosts.
 - **Frontend**: TypeScript 6.x and Preact 10.29.x, bundled with esbuild, in a pnpm workspace.
   Preact and TypeScript major versions match the official client (which bundles with Vite 8;
   esbuild is this project's bundler choice), which keeps the vendored team builder modules
@@ -290,4 +291,4 @@ Where guidance is silent, the simplest option consistent with these principles w
   describing version change, modified/added/removed sections, and deferred items. It is
   scratch material for review and MUST be removed before the amendment is committed.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.2.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
