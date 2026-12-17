@@ -1,0 +1,225 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Icons } from '@pkmn/img';
+
+import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import { useSpriteSrc } from './SpeciesSprite';
+import { TypeBadge } from './TypeIcon';
+
+export interface TeamStripMember {
+  species: string;
+  shiny?: boolean;
+  active?: boolean;
+  fainted?: boolean;
+  /** Short HP text when the player is allowed to know it (own team or the active opponent). */
+  hpLabel?: string | null;
+  status?: string | null;
+  /** 1-based party slot to switch to; present only when the member can be switched in now. */
+  switchSlot?: number | null;
+}
+
+export interface BattleTeamStripProps {
+  side: 'self' | 'opponent';
+  members: readonly TeamStripMember[];
+  disabled?: boolean;
+  onChooseSwitch?: (slot: number) => void;
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  brn: 'Burn',
+  par: 'Paralysis',
+  psn: 'Poison',
+  tox: 'Badly poisoned',
+  slp: 'Sleep',
+  frz: 'Frozen',
+};
+
+function safeTypes(species: string): string[] {
+  try {
+    return getSpeciesTypes(species);
+  } catch {
+    return [];
+  }
+}
+
+function iconDimensions(icon: { css?: Record<string, string | number> }): {
+  width: number;
+  height: number;
+} {
+  const width =
+    typeof icon.css?.width === 'string'
+      ? Number.parseInt(icon.css.width, 10)
+      : Number(icon.css?.width);
+  const height =
+    typeof icon.css?.height === 'string'
+      ? Number.parseInt(icon.css.height, 10)
+      : Number(icon.css?.height);
+  return {
+    width: Number.isFinite(width) && width > 0 ? width : 40,
+    height: Number.isFinite(height) && height > 0 ? height : 30,
+  };
+}
+
+function TeamIconArt({ side, member }: { side: 'self' | 'opponent'; member: TeamStripMember }) {
+  const icon = Icons.getPokemon(member.species, {
+    side: side === 'self' ? 'p1' : 'p2',
+    fainted: member.fainted === true,
+  });
+  const src = useSpriteSrc(icon?.url ?? null);
+  if (!icon || !src) {
+    return <span class="battle-team-icon-art battle-team-icon-placeholder" aria-hidden="true" />;
+  }
+  const { width, height } = iconDimensions(icon);
+  return (
+    <span
+      class="battle-team-icon-art"
+      aria-hidden="true"
+      style={{
+        width: `${width}px`,
+        height: `${height}px`,
+        backgroundImage: `url(${src})`,
+        backgroundPosition: `-${icon.left}px -${icon.top}px`,
+      }}
+    />
+  );
+}
+
+/**
+ * Tiny party strip shown above the opponent's active box and below the player's active box.
+ * Hovering or focusing an icon shows quick info; clicking an available own bench icon switches to
+ * that Pokemon through the same explicit switch action as the switch cards.
+ */
+export function BattleTeamStrip({
+  side,
+  members,
+  disabled = false,
+  onChooseSwitch,
+}: BattleTeamStripProps) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (openIndex === null) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpenIndex(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [openIndex]);
+
+  if (members.length === 0) return null;
+
+  const label = side === 'self' ? 'Your team' : 'Opponent team';
+
+  return (
+    <div class={`battle-team-strip battle-team-strip-${side}`} role="group" aria-label={label}>
+      {members.map((member, index) => {
+        const open = openIndex === index;
+        const tipId = `battle-${side}-team-tip-${index}`;
+        const types = safeTypes(member.species);
+        const clickable =
+          side === 'self' &&
+          !disabled &&
+          !member.fainted &&
+          !member.active &&
+          typeof member.switchSlot === 'number';
+        const stateLabel = member.fainted
+          ? 'Fainted'
+          : member.active
+            ? 'Active'
+            : clickable
+              ? 'Ready'
+              : 'On bench';
+        const statusText = member.status
+          ? (STATUS_LABEL[member.status.toLowerCase()] ?? member.status)
+          : null;
+        const classes = [
+          'battle-team-icon',
+          member.active ? 'is-active' : '',
+          member.fainted ? 'is-fainted' : '',
+          clickable ? 'is-clickable' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const handlers = {
+          onMouseEnter: () => setOpenIndex(index),
+          onMouseOver: () => setOpenIndex(index),
+          onMouseLeave: () => setOpenIndex((current) => (current === index ? null : current)),
+          onMouseOut: (event: MouseEvent) => {
+            const next = event.relatedTarget as Node | null;
+            const current = event.currentTarget as HTMLElement | null;
+            if (!next || !current || !current.contains(next)) {
+              setOpenIndex((value) => (value === index ? null : value));
+            }
+          },
+          onFocus: () => setOpenIndex(index),
+          onBlur: () => setOpenIndex((current) => (current === index ? null : current)),
+        };
+        const tooltip = open ? (
+          <span class="battle-team-tooltip" role="tooltip" id={tipId}>
+            <span class="battle-team-tooltip-head">
+              <strong>{member.species}</strong>
+              <span
+                class="battle-team-tooltip-state"
+                data-state={
+                  member.fainted
+                    ? 'fainted'
+                    : member.active
+                      ? 'active'
+                      : clickable
+                        ? 'ready'
+                        : 'bench'
+                }
+              >
+                {stateLabel}
+              </span>
+            </span>
+            {types.length > 0 && (
+              <span class="battle-team-tooltip-types">
+                {types.map((type) => (
+                  <TypeBadge type={type} class="mon-type-chip" key={type} />
+                ))}
+              </span>
+            )}
+            {(member.hpLabel || statusText) && (
+              <span class="battle-team-tooltip-meta">
+                {member.hpLabel && <span>{member.hpLabel}</span>}
+                {statusText && <span>Status: {statusText}</span>}
+              </span>
+            )}
+            {clickable && <span class="battle-team-tooltip-hint">Click to switch in</span>}
+          </span>
+        ) : null;
+
+        return (
+          <span class="battle-team-slot" key={`${member.species}-${index}`}>
+            {clickable ? (
+              <button
+                type="button"
+                class={classes}
+                aria-label={`Switch to ${member.species}`}
+                aria-describedby={open ? tipId : undefined}
+                {...handlers}
+                onClick={() => onChooseSwitch?.(member.switchSlot as number)}
+              >
+                <TeamIconArt side={side} member={member} />
+              </button>
+            ) : (
+              <span
+                class={classes}
+                tabIndex={0}
+                aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${member.species} (${stateLabel})`}
+                aria-describedby={open ? tipId : undefined}
+                {...handlers}
+              >
+                <TeamIconArt side={side} member={member} />
+              </span>
+            )}
+            {tooltip}
+          </span>
+        );
+      })}
+    </div>
+  );
+}

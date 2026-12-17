@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
 import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
 
-import { getItem } from '../../coach/src/dex';
+import { getAbility, getItem } from '../../coach/src/dex';
 import { Battle } from '../../app/src/screens/Battle';
 import { Lobby } from '../../app/src/screens/Lobby';
 import { SignIn } from '../../app/src/screens/SignIn';
@@ -985,15 +985,48 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     ) as HTMLElement;
     expect(itemIcon).not.toBeNull();
     expect(itemIcon.style.backgroundImage).toContain('itemicons-sheet.png');
-    const itemDesc = container.querySelector(
-      '[data-side="opponent"] .mon-item-field .mon-item-desc',
+    const itemField = container.querySelector(
+      '[data-side="opponent"] .mon-item-field',
     ) as HTMLElement;
-    expect(itemDesc).not.toBeNull();
+    expect(itemField.querySelector('.mon-item-desc')).toBeNull();
+    expect(itemField.querySelector('[role="tooltip"]')).toBeNull();
     const leftovers = getItem('Leftovers');
-    expect(itemDesc.textContent).toContain(leftovers.shortDesc || leftovers.desc);
-    expect(
-      container.querySelector('[data-side="opponent"] .mon-item-field [role="tooltip"]'),
-    ).toBeNull();
+    const leftoversDesc = leftovers.shortDesc || leftovers.desc;
+    expect(itemField.textContent).not.toContain(leftoversDesc);
+    const itemTrigger = itemField.querySelector('.mon-hover-trigger') as HTMLButtonElement;
+    expect(itemTrigger).not.toBeNull();
+    await act(async () => {
+      itemTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const itemTooltip = itemField.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(itemTooltip).not.toBeNull();
+    expect(itemTooltip.textContent).toContain('Leftovers');
+    expect(itemTooltip.textContent).toContain(leftoversDesc);
+    expect(itemTrigger.getAttribute('aria-describedby')).toBe(itemTooltip.id);
+    await act(async () => {
+      itemTrigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    await flush();
+    expect(itemField.querySelector('[role="tooltip"]')).toBeNull();
+
+    const abilityField = container.querySelector(
+      '[data-side="opponent"] [data-field="ability"]',
+    ) as HTMLElement;
+    const intimidate = getAbility('Intimidate');
+    const intimidateDesc = intimidate.shortDesc || intimidate.desc;
+    expect(abilityField.querySelector('[role="tooltip"]')).toBeNull();
+    expect(abilityField.textContent).not.toContain(intimidateDesc);
+    const abilityTrigger = abilityField.querySelector('.mon-hover-trigger') as HTMLButtonElement;
+    expect(abilityTrigger).not.toBeNull();
+    await act(async () => {
+      abilityTrigger.focus();
+    });
+    await flush();
+    const abilityTooltip = abilityField.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(abilityTooltip).not.toBeNull();
+    expect(abilityTooltip.textContent).toContain('Intimidate');
+    expect(abilityTooltip.textContent).toContain(intimidateDesc);
     expect(text).toMatch(/Tera|Electric/i);
     expect(text).toMatch(/turn 1/i);
     expect(text).toMatch(/RainDance|rain/i);
@@ -1193,6 +1226,68 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(forfeit.sent).toContain('battle-gen9monotype-1234|/forfeit');
+  });
+
+  it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const onChooseSwitch = vi.fn(async () => {});
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        onChooseMove: async (index: number) => active.store.chooseMove(index),
+        onChooseSwitch,
+        onConfirmPreview: async () => active.store.confirmTeamPreview(),
+        onRequestForfeit: () => active.store.requestForfeit(),
+        onConfirmForfeit: async () => active.store.confirmForfeit(),
+        onCancelForfeit: () => active.store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    const arena = container.querySelector('.battle-actives') as HTMLElement;
+    const arenaChildren = [...arena.children].map((child) => child.className);
+    expect(arenaChildren[0]).toContain('battle-team-strip-opponent');
+    expect(arenaChildren[1]).toContain('mon-panel-opponent');
+    expect(arenaChildren[2]).toContain('mon-panel-self');
+    expect(arenaChildren[3]).toContain('battle-team-strip-self');
+    const selfStrip = container.querySelector('.battle-team-strip-self') as HTMLElement;
+    const opponentStrip = container.querySelector('.battle-team-strip-opponent') as HTMLElement;
+    expect(selfStrip.querySelectorAll('.battle-team-slot')).toHaveLength(6);
+    expect(opponentStrip.querySelectorAll('.battle-team-slot')).toHaveLength(6);
+    expect(selfStrip.querySelector('button[aria-label="Switch to Pikachu"]')).toBeNull();
+    const charizard = selfStrip.querySelector(
+      'button[aria-label="Switch to Charizard"]',
+    ) as HTMLButtonElement;
+    expect(charizard).not.toBeNull();
+    await act(async () => {
+      charizard.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const selfTip = selfStrip.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(selfTip).not.toBeNull();
+    expect(selfTip.textContent).toContain('Charizard');
+    expect(selfTip.textContent).toContain('Fire');
+    expect(selfTip.textContent).toContain('HP 100/100');
+    expect(selfTip.textContent).toContain('Click to switch in');
+
+    const vaporeon = [...opponentStrip.querySelectorAll('.battle-team-icon')].find((icon) =>
+      (icon.getAttribute('aria-label') ?? '').includes('Vaporeon'),
+    ) as HTMLElement;
+    expect(vaporeon).not.toBeNull();
+    await act(async () => {
+      vaporeon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const opponentTip = opponentStrip.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(opponentTip).not.toBeNull();
+    expect(opponentTip.textContent).toContain('Vaporeon');
+    expect(opponentTip.textContent).not.toContain('HP ');
+
+    await act(async () => {
+      charizard.click();
+    });
+    await flush();
+    expect(onChooseSwitch).toHaveBeenCalledWith(2);
   });
 
   it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {

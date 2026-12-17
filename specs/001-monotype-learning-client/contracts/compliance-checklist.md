@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 394 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 156 tests,
+`pnpm format:check`, `pnpm test` 54 files / 395 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 157 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -23,7 +23,11 @@ instead of in the sidebar; the theme toggle is icon-only. The battle screen uses
 sprite platforms, type-coloured move/switch command cards and a collapsible raw log; move and
 switch controls sit directly under the arena, while the right side column beside the arena shows
 field conditions (weather, terrain, field effects, hazards, screens, Tailwind, and remaining
-Pokémon) above the Coach explanations; the battle
+Pokémon) above the Coach explanations; revealed ability and item names keep their full
+descriptions out of the battle box and show them only in hover/focus cards; tiny team-icon strips
+mirror each other above the opponent's box and below the player's box, showing quick info on
+hover/focus, and clicking an available own bench icon performs the same explicit switch action as
+the switch cards; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Type-coloured
 gradients on Pokémon cards, roster chips, set tabs, battle panels and lobby teams blend the

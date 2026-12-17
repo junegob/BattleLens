@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
-import { getItem } from '../../../coach/src/dex';
+import { getAbility, getItem } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { ItemIcon } from './ItemIcon';
@@ -58,6 +59,16 @@ function itemDescription(itemName: string): string | null {
   }
 }
 
+function abilityDescription(abilityName: string): string | null {
+  try {
+    const ability = getAbility(abilityName);
+    if (!ability?.exists) return null;
+    return ability.shortDesc || ability.desc || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({ side, pokemon }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
@@ -77,6 +88,19 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
     : null;
   const spriteSrc = useSpriteSrc(sprite?.url ?? null);
   const iconSrc = useSpriteSrc(icon?.url ?? null);
+  const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
+
+  useEffect(() => {
+    if (!openTip) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpenTip(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [openTip]);
 
   if (!pokemon || !sprite || !icon) {
     return (
@@ -95,6 +119,21 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
   const types = safeSpeciesTypes(pokemon.species);
   const primaryType = types[0] ?? 'Normal';
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
+  const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
+  const tipHandlers = (kind: 'ability' | 'item') => ({
+    onMouseEnter: () => setOpenTip(kind),
+    onMouseOver: () => setOpenTip(kind),
+    onMouseLeave: () => setOpenTip((current) => (current === kind ? null : current)),
+    onMouseOut: (event: MouseEvent) => {
+      const next = event.relatedTarget as Node | null;
+      const current = event.currentTarget as HTMLElement | null;
+      if (!next || !current || !current.contains(next)) {
+        setOpenTip((value) => (value === kind ? null : value));
+      }
+    },
+    onFocus: () => setOpenTip(kind),
+    onBlur: () => setOpenTip((current) => (current === kind ? null : current)),
+  });
 
   return (
     <section
@@ -163,21 +202,73 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
           </div>
           <div class="mon-detail-row">
             <dt>Ability</dt>
-            <dd data-field="ability">{pokemon.ability ?? 'Not revealed'}</dd>
+            <dd data-field="ability" class="mon-hover-field">
+              {pokemon.ability ? (
+                <span class="mon-hover-anchor">
+                  <button
+                    type="button"
+                    class="mon-hover-trigger"
+                    aria-describedby={
+                      openTip === 'ability' && revealedAbilityDescription
+                        ? `battle-ability-tip-${side}`
+                        : undefined
+                    }
+                    {...tipHandlers('ability')}
+                    onClick={() =>
+                      setOpenTip((current) => (current === 'ability' ? null : 'ability'))
+                    }
+                  >
+                    {pokemon.ability}
+                  </button>
+                  {openTip === 'ability' && revealedAbilityDescription && (
+                    <span
+                      class="battle-detail-tooltip"
+                      role="tooltip"
+                      id={`battle-ability-tip-${side}`}
+                    >
+                      <span class="battle-detail-tooltip-title">{pokemon.ability}</span>
+                      <span class="battle-detail-tooltip-desc">{revealedAbilityDescription}</span>
+                    </span>
+                  )}
+                </span>
+              ) : (
+                'Not revealed'
+              )}
+            </dd>
           </div>
           <div class="mon-detail-row">
             <dt>Item</dt>
-            <dd data-field="item" class="mon-item-field">
+            <dd data-field="item" class="mon-item-field mon-hover-field">
               {pokemon.item ? (
-                <>
-                  <span class="mon-item-value">
+                <span class="mon-hover-anchor">
+                  <button
+                    type="button"
+                    class="mon-hover-trigger mon-item-trigger"
+                    aria-describedby={
+                      openTip === 'item' && revealedItemDescription
+                        ? `battle-item-tip-${side}`
+                        : undefined
+                    }
+                    {...tipHandlers('item')}
+                    onClick={() => setOpenTip((current) => (current === 'item' ? null : 'item'))}
+                  >
                     <ItemIcon item={pokemon.item} class="mon-item-icon" />
-                    {pokemon.item}
-                  </span>
-                  {revealedItemDescription && (
-                    <span class="mon-item-desc">{revealedItemDescription}</span>
+                    <span class="mon-item-value">{pokemon.item}</span>
+                  </button>
+                  {openTip === 'item' && revealedItemDescription && (
+                    <span
+                      class="battle-detail-tooltip"
+                      role="tooltip"
+                      id={`battle-item-tip-${side}`}
+                    >
+                      <span class="battle-detail-tooltip-head">
+                        <ItemIcon item={pokemon.item} class="battle-detail-tooltip-item-icon" />
+                        <span class="battle-detail-tooltip-title">{pokemon.item}</span>
+                      </span>
+                      <span class="battle-detail-tooltip-desc">{revealedItemDescription}</span>
+                    </span>
                   )}
-                </>
+                </span>
               ) : (
                 'Not revealed'
               )}

@@ -4435,7 +4435,7 @@ input[type='checkbox'] {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--surface) 35%, transparent),
     var(--shadow-sm);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .battle-actives::before {
@@ -10839,4 +10839,254 @@ input.set-nickname-input:focus-visible {
 
 .battle-side-column .field-tile-wide {
   grid-column: 1 / -1;
+}
+
+/* Battle HUD hover cards for revealed ability and item */
+.mon-hover-field {
+  overflow: visible;
+}
+
+.mon-hover-anchor {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.mon-hover-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dotted color-mix(in srgb, var(--text-muted) 62%, transparent);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: help;
+}
+
+.mon-hover-trigger:hover,
+.mon-hover-trigger:focus-visible {
+  color: var(--accent-text);
+  border-bottom-color: currentColor;
+}
+
+.battle-detail-tooltip {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  width: min(17rem, 68vw);
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.mon-panel-opponent .battle-detail-tooltip {
+  left: auto;
+  right: 0;
+}
+
+.battle-detail-tooltip-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.battle-detail-tooltip-item-icon {
+  border-radius: 0.2rem;
+}
+
+.battle-detail-tooltip-title {
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.battle-detail-tooltip-desc {
+  color: var(--text-muted);
+}
+
+/* Tiny party strips above the opponent box and below the player box */
+.battle-actives {
+  gap: 0.6rem;
+}
+
+.battle-team-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.battle-team-slot {
+  position: relative;
+  display: inline-flex;
+}
+
+.battle-team-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.35rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  cursor: default;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 120ms ease;
+}
+
+.battle-team-icon-art {
+  display: inline-block;
+  flex: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.battle-team-icon-placeholder {
+  width: 2rem;
+  height: 1.5rem;
+}
+
+button.battle-team-icon.is-clickable {
+  cursor: pointer;
+}
+
+button.battle-team-icon.is-clickable:hover:not(:disabled),
+button.battle-team-icon.is-clickable:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.battle-team-icon.is-active {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.battle-team-icon.is-fainted {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+
+.battle-team-icon.is-fainted .battle-team-icon-art {
+  filter: none;
+}
+
+.battle-team-tooltip {
+  position: absolute;
+  left: 50%;
+  z-index: 130;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: max-content;
+  max-width: 13rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.battle-team-strip-self .battle-team-tooltip {
+  bottom: calc(100% + 0.35rem);
+}
+
+.battle-team-strip-opponent .battle-team-tooltip {
+  top: calc(100% + 0.35rem);
+}
+
+.battle-team-slot:first-child .battle-team-tooltip {
+  left: 0;
+  transform: none;
+}
+
+.battle-team-slot:last-child .battle-team-tooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.battle-team-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.battle-team-tooltip-head strong {
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.battle-team-tooltip-state {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.battle-team-tooltip-state[data-state='active'],
+.battle-team-tooltip-state[data-state='ready'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.battle-team-tooltip-types {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.battle-team-tooltip-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.battle-team-tooltip-hint {
+  color: var(--accent-text);
+  font-weight: 700;
 }

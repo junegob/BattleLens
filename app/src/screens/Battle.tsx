@@ -2,6 +2,7 @@ import type { SettingsStore } from '../state/settings';
 import type { BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
 import { Icon } from '../components/Icon';
@@ -17,6 +18,10 @@ function safeTypes(species: string): string[] {
   } catch {
     return [];
   }
+}
+
+function speciesKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 function safeMoveType(moveName: string): string {
@@ -115,6 +120,57 @@ export function Battle({
   const blockedByModeration = blocked || Boolean(moderationNotice);
   const status = fight.status;
   const leadSlot = teamPreview.order[0] ?? 1;
+  const activeSelf = fight.state.actives.self;
+  const activeOpponent = fight.state.actives.opponent;
+  const ownRoster = teamPreview.self.length > 0 ? teamPreview.self : fight.state.remaining.self;
+  const ownShiny =
+    teamPreview.self.length > 0 ? teamPreview.selfShiny : fight.state.remainingShiny.self;
+  const ownRemainingKeys = new Set(fight.state.remaining.self.map(speciesKey));
+  const ownMembers = ownRoster.map((species, index) => {
+    const key = speciesKey(species);
+    const isActive = Boolean(activeSelf && speciesKey(activeSelf.species) === key);
+    const isFainted = !ownRemainingKeys.has(key);
+    const option = request?.switches.find((entry) => speciesKey(entry.species) === key);
+    const hpLabel =
+      isActive && activeSelf
+        ? `HP ${activeSelf.hpPercent}% (${activeSelf.hp}/${activeSelf.hpMax})`
+        : option
+          ? `HP ${option.hp}`
+          : null;
+    return {
+      species,
+      shiny: ownShiny[index] === true || option?.shiny === true,
+      active: isActive,
+      fainted: isFainted,
+      hpLabel,
+      status: isActive && activeSelf ? activeSelf.status : null,
+      switchSlot: !isActive && !isFainted && option ? option.slot : null,
+    };
+  });
+  const opponentRoster =
+    teamPreview.opponent.length > 0 ? teamPreview.opponent : fight.state.remaining.opponent;
+  const opponentShiny =
+    teamPreview.opponent.length > 0
+      ? teamPreview.opponentShiny
+      : fight.state.remainingShiny.opponent;
+  const opponentRemainingKeys = new Set(fight.state.remaining.opponent.map(speciesKey));
+  const opponentMembers = opponentRoster.map((species, index) => {
+    const key = speciesKey(species);
+    const isActive = Boolean(activeOpponent && speciesKey(activeOpponent.species) === key);
+    const isFainted = !opponentRemainingKeys.has(key);
+    return {
+      species,
+      shiny: opponentShiny[index] === true,
+      active: isActive,
+      fainted: isFainted,
+      hpLabel:
+        isActive && activeOpponent
+          ? `HP ${activeOpponent.hpPercent}% (${activeOpponent.hp}/${activeOpponent.hpMax})`
+          : null,
+      status: isActive && activeOpponent ? activeOpponent.status : null,
+      switchSlot: null,
+    };
+  });
 
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
@@ -282,8 +338,19 @@ export function Battle({
               data-weather={fight.state.field.weather ?? 'None'}
               data-terrain={fight.state.field.terrain ?? 'None'}
             >
+              {opponentMembers.length > 0 && (
+                <BattleTeamStrip side="opponent" members={opponentMembers} />
+              )}
               <MonPanel side="opponent" pokemon={fight.state.actives.opponent} />
               <MonPanel side="self" pokemon={fight.state.actives.self} />
+              {ownMembers.length > 0 && (
+                <BattleTeamStrip
+                  side="self"
+                  members={ownMembers}
+                  disabled={blockedByModeration}
+                  onChooseSwitch={(slot) => invoke(() => onChooseSwitch?.(slot))}
+                />
+              )}
             </div>
             {status === 'active' && !request?.teamPreview && (
               <section class="battle-controls state-panel" aria-label="Battle controls">
