@@ -1,0 +1,56 @@
+import type { ComponentChildren } from 'preact';
+
+export interface LoadingStateProps {
+  label?: string;
+}
+
+export function LoadingState({ label = 'Loading…' }: LoadingStateProps) {
+  return (
+    <section class="state-panel state-loading" role="status" aria-live="polite">
+      <p class="state-indicator" aria-hidden="true">
+        ◌
+      </p>
+      <p>{label}</p>
+    </section>
+  );
+}
+
+export interface EmptyStateProps {
+  title?: string;
+  description?: string;
+  children?: ComponentChildren;
+}
+
+export function EmptyState({ title = 'Nothing here yet', description, children }: EmptyStateProps) {
+  return (
+    <section class="state-panel state-empty">
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+      {children}
+    </section>
+  );
+}
+
+export interface ErrorStateProps {
+  title?: string;
+  message?: string;
+  onRetry?: () => void;
+}
+
+export function ErrorState({
+  title = 'Something went wrong',
+  message = 'An unexpected error occurred. You can try again or return to another screen.',
+  onRetry,
+}: ErrorStateProps) {
+  return (
+    <section class="state-panel state-error" role="alert">
+      <h2>{title}</h2>
+      <p>{message}</p>
+      {onRetry && (
+        <button type="button" class="button" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </section>
+  );
+}

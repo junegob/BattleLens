@@ -2,7 +2,7 @@
 
 mod commands;
 
-use commands::{links, storage, ws};
+use commands::{credentials, links, login, storage, ws};
 
 fn main() {
     tauri::Builder::default()
@@ -17,6 +17,10 @@ fn main() {
             ws::ws_send,
             ws::ws_disconnect,
             links::open_external,
+            credentials::credentials_store,
+            credentials::credentials_load,
+            credentials::credentials_delete,
+            login::login,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ShowdownEnhanced");

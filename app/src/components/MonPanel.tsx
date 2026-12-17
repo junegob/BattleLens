@@ -1,0 +1,145 @@
+import { Icons, Sprites } from '@pkmn/img';
+
+import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
+
+export interface MonPanelProps {
+  side: 'self' | 'opponent';
+  pokemon: ActivePokemon | null;
+}
+
+const STAT_LABEL: Record<Stat, string> = {
+  hp: 'HP',
+  atk: 'Attack',
+  def: 'Defense',
+  spa: 'Sp. Atk',
+  spd: 'Sp. Def',
+  spe: 'Speed',
+};
+
+const STATUS_TEXT: Record<string, string> = {
+  brn: 'brn (Burn)',
+  par: 'par (Paralysis)',
+  psn: 'psn (Poison)',
+  tox: 'tox (Badly poisoned)',
+  slp: 'slp (Sleep)',
+  frz: 'frz (Frozen)',
+};
+
+function statusLabel(status: string): string {
+  return STATUS_TEXT[status] ?? status;
+}
+
+/** Active Pokémon panel: species, HP bar + %, status, boosts, revealed ability/item, Tera state. */
+export function MonPanel({ side, pokemon }: MonPanelProps) {
+  const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
+  if (!pokemon) {
+    return (
+      <section class={`mon-panel mon-panel-${side} state-panel`} aria-label={heading}>
+        <h4>{heading}</h4>
+        <p>No active Pokémon.</p>
+      </section>
+    );
+  }
+
+  const boosts = (Object.keys(STAT_LABEL) as Stat[])
+    .filter((stat) => stat !== 'hp')
+    .map((stat) => ({ stat, value: pokemon.boosts[stat] ?? 0 }))
+    .filter((entry) => entry.value !== 0);
+
+  const sprite = Sprites.getPokemon(pokemon.species, {
+    gen: 9,
+    side: side === 'self' ? 'p1' : 'p2',
+  });
+  const icon = Icons.getPokemon(pokemon.species, {
+    side: side === 'self' ? 'p1' : 'p2',
+    fainted: pokemon.fainted,
+  });
+
+  return (
+    <section
+      class={`mon-panel mon-panel-${side} state-panel`}
+      aria-label={heading}
+      data-side={side}
+      data-species={pokemon.species}
+    >
+      <header class="mon-panel-header">
+        <div class="mon-identity">
+          <img
+            class="mon-sprite"
+            src={sprite.url}
+            width={sprite.w}
+            height={sprite.h}
+            alt={`${pokemon.species} sprite`}
+          />
+          <span
+            class="mon-icon"
+            role="img"
+            aria-label={`${pokemon.species} icon`}
+            style={{
+              backgroundImage: `url(${icon.url})`,
+              backgroundPosition: `-${icon.left}px -${icon.top}px`,
+              width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
+              height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
+            }}
+          />
+          <h4>
+            {heading}: {pokemon.species}
+          </h4>
+        </div>
+        <span class="mon-badges">
+          {pokemon.level !== null && <span class="badge">Level {pokemon.level}</span>}
+          {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
+        </span>
+      </header>
+
+      <div
+        class="hp-bar"
+        role="progressbar"
+        aria-label={`${pokemon.species} HP`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pokemon.hpPercent}
+      >
+        <div class="hp-bar-fill" style={{ width: `${pokemon.hpPercent}%` }} />
+      </div>
+      <p class="hp-text">
+        HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
+      </p>
+
+      <dl class="mon-details">
+        <div class="mon-detail-row">
+          <dt>Status</dt>
+          <dd data-field="status">{pokemon.status ? statusLabel(pokemon.status) : 'None'}</dd>
+        </div>
+        <div class="mon-detail-row">
+          <dt>Stat stages</dt>
+          <dd data-field="boosts">
+            {boosts.length === 0
+              ? 'None'
+              : boosts
+                  .map(({ stat, value }) => `${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`)
+                  .join(', ')}
+          </dd>
+        </div>
+        <div class="mon-detail-row">
+          <dt>Ability</dt>
+          <dd data-field="ability">{pokemon.ability ?? 'Not revealed'}</dd>
+        </div>
+        <div class="mon-detail-row">
+          <dt>Item</dt>
+          <dd data-field="item">{pokemon.item ?? 'Not revealed'}</dd>
+        </div>
+        <div class="mon-detail-row">
+          <dt>Tera</dt>
+          <dd data-field="tera">
+            {pokemon.terastallized
+              ? `${pokemon.teraType ?? 'Unknown'} (Terastallized)`
+              : pokemon.teraType
+                ? `${pokemon.teraType} (not Terastallized)`
+                : 'Not revealed'}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}

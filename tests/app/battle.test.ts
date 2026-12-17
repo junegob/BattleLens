@@ -1,0 +1,503 @@
+import { describe, expect, it } from 'vitest';
+
+import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
+import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/src/state/lobby';
+
+function memoryHistoryStorage(initial: Record<string, string> = {}): BattleHistoryStorage & {
+  files: Map<string, string>;
+  writes: string[];
+} {
+  const files = new Map(Object.entries(initial));
+  const writes: string[] = [];
+  return {
+    files,
+    writes,
+    async read(path: string) {
+      return files.get(path) ?? null;
+    },
+    async write(path: string, contents: string) {
+      writes.push(path);
+      files.set(path, contents);
+    },
+  };
+}
+
+const SERVER_TEAM = {
+  verdict: 'accepted' as const,
+  messages: [],
+  checkedAt: '2026-12-17T00:00:00.000Z',
+  source: 'server' as const,
+};
+
+const PREVIEW_TEAM = {
+  verdict: 'accepted' as const,
+  messages: [],
+  checkedAt: '2026-12-17T00:00:00.000Z',
+  source: 'local-preview' as const,
+};
+
+const LOCAL_PREVIEW_COPY = 'Preview (not final)';
+
+const FULL_TEAM_REQUEST =
+  '|request|{"teamPreview":true,"side":{"id":"p1","name":"Alice","pokemon":[' +
+  '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+  '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}' +
+  ']}}';
+
+const OWN_REQUEST_POKEMON =
+  '"side":{"id":"p1","name":"Alice","pokemon":[' +
+  '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+  '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}' +
+  ']}';
+
+const ACTIVE_REQUEST =
+  `|request|{${OWN_REQUEST_POKEMON},"active":[{"moves":[` +
+  '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false},' +
+  '{"move":"Surf","id":"surf","pp":15,"maxpp":15,"disabled":true}' +
+  ']}]}';
+
+const FORCED_SWITCH_REQUEST = `|request|{${OWN_REQUEST_POKEMON},"forceSwitch":[true]}`;
+
+function previewStream(battleId = 'battle-gen9monotype-1234'): string {
+  return [
+    `>${battleId}`,
+    '|player|p1|Alice|1|',
+    '|player|p2|Bob|2|',
+    '|teamsize|p1|6',
+    '|teamsize|p2|6',
+    '|gametype|singles',
+    '|gen|9',
+    '|tier|[Gen 9] Monotype',
+    '|clearpoke',
+    '|poke|p1|Pikachu, M|',
+    '|poke|p1|Charizard, M|',
+    '|poke|p1|Blastoise, M|',
+    '|poke|p1|Venusaur, M|',
+    '|poke|p1|Snorlax, M|',
+    '|poke|p1|Dragonite, M|',
+    '|poke|p2|Gyarados, M|',
+    '|poke|p2|Vaporeon, M|',
+    '|poke|p2|Toxapex, M|',
+    '|poke|p2|Ferrothorn, M|',
+    '|poke|p2|Slowbro, M|',
+    '|poke|p2|Keldeo, M|',
+    '|teampreview',
+    FULL_TEAM_REQUEST,
+  ].join('\n');
+}
+
+function activeBattleStream(body: string, battleId = 'battle-gen9monotype-1234'): string {
+  return [
+    `>${battleId}`,
+    ...previewStream(battleId).split('\n').slice(1, -1),
+    '|start',
+    '|switch|p1a: Pikachu|Pikachu, M|100/100',
+    '|switch|p2a: Gyarados|Gyarados, M|100/100',
+    '|turn|1',
+    body,
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+}
+
+function createBattleStore(
+  overrides: {
+    send?: (message: string) => Promise<void>;
+    storage?: BattleHistoryStorage;
+    teamUsed?: { id: string; name: string };
+    now?: () => string;
+  } = {},
+) {
+  const sent: string[] = [];
+  const storage = overrides.storage ?? memoryHistoryStorage();
+  const store = new BattleStore({
+    send: async (message) => {
+      sent.push(message);
+      if (overrides.send) await overrides.send(message);
+    },
+    storage,
+    teamUsed: overrides.teamUsed ?? { id: 'team-1', name: 'Water Squad' },
+    now: overrides.now ?? (() => '2026-12-17T12:00:00.000Z'),
+  });
+  return { store, sent, storage };
+}
+
+describe('queueing and format availability (FR-007, FR-014, FR-034)', () => {
+  it('requires server-sourced accepted validation to queue and never queues local-preview acceptance', async () => {
+    const sent: string[] = [];
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormatIds: ['gen9monotype', 'gen9ou'],
+    });
+
+    expect(isTeamQueueable(SERVER_TEAM)).toBe(true);
+    expect(isTeamQueueable(PREVIEW_TEAM)).toBe(false);
+    expect(isTeamQueueable({ ...SERVER_TEAM, verdict: 'rejected' })).toBe(false);
+    expect(isTeamQueueable({ ...SERVER_TEAM, source: 'local-preview' })).toBe(false);
+
+    const previewTeam = { id: 't1', name: 'Water', validation: PREVIEW_TEAM, packedTeam: 'PACKED' };
+    const blocked = await lobby.joinQueue(previewTeam);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.reason).toBe('team-not-server-accepted');
+    expect(lobby.isQueued()).toBe(false);
+    expect(sent).toEqual([]);
+    expect(LOCAL_PREVIEW_COPY).toBe('Preview (not final)');
+
+    const serverTeam = { id: 't1', name: 'Water', validation: SERVER_TEAM, packedTeam: 'PACKED' };
+    const joined = await lobby.joinQueue(serverTeam);
+    expect(joined.ok).toBe(true);
+    expect(lobby.isQueued()).toBe(true);
+    expect(sent).toEqual(['|/utm PACKED', '|/search gen9monotype']);
+
+    const cancelled = await lobby.cancelQueue();
+    expect(cancelled.ok).toBe(true);
+    expect(lobby.isQueued()).toBe(false);
+    expect(sent).toEqual(['|/utm PACKED', '|/search gen9monotype', '|/cancelsearch']);
+  });
+
+  it('shows format unavailable from the server-advertised id list and never queues another format', async () => {
+    const sent: string[] = [];
+    expect(isFormatAvailable(['gen9ou', 'randombattle'], 'gen9monotype')).toBe(false);
+    expect(isFormatAvailable([], 'gen9monotype')).toBe(false);
+    expect(isFormatAvailable(['gen9monotype'], 'gen9monotype')).toBe(true);
+
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormatIds: ['gen9ou', 'randombattle'],
+    });
+    const team = { id: 't1', name: 'Water', validation: SERVER_TEAM, packedTeam: 'PACKED' };
+    const result = await lobby.joinQueue(team);
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe('format-unavailable');
+    expect(lobby.isFormatAvailable()).toBe(false);
+    expect(sent).toEqual([]);
+
+    // Even when a format list later arrives without Monotype, no other format is queued.
+    lobby.setAdvertisedFormatIds(['gen9ou']);
+    expect((await lobby.joinQueue(team)).reason).toBe('format-unavailable');
+    expect(sent).toEqual([]);
+
+    lobby.setAdvertisedFormatIds(['gen9ou', 'gen9monotype']);
+    expect((await lobby.joinQueue(team)).ok).toBe(true);
+    expect(sent).toEqual(['|/utm PACKED', '|/search gen9monotype']);
+  });
+
+  it('blocks queue actions when moderation/session guard disallows gameplay actions', async () => {
+    const sent: string[] = [];
+    let allowed = false;
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      canAct: () => allowed,
+      advertisedFormatIds: ['gen9monotype'],
+    });
+    const team = { id: 't1', name: 'Water', validation: SERVER_TEAM, packedTeam: 'PACKED' };
+    const denied = await lobby.joinQueue(team);
+    expect(denied.ok).toBe(false);
+    expect(denied.reason).toMatch(/blocked|not connected/i);
+    expect(sent).toEqual([]);
+
+    allowed = true;
+    expect((await lobby.joinQueue(team)).ok).toBe(true);
+    expect(sent).toHaveLength(2);
+  });
+});
+
+describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR-012, FR-015, FR-028)', () => {
+  it('parses team preview for both players, orders it, and confirms only on explicit action', async () => {
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(previewStream());
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.battle.id).toBe('battle-gen9monotype-1234');
+    expect(snapshot.battle.format).toBe('gen9monotype');
+    expect(snapshot.battle.status).toBe('preview');
+    expect(snapshot.battle.players.self.name).toBe('Alice');
+    expect(snapshot.battle.players.opponent.name).toBe('Bob');
+    expect(snapshot.teamPreview.self).toEqual([
+      'Pikachu',
+      'Charizard',
+      'Blastoise',
+      'Venusaur',
+      'Snorlax',
+      'Dragonite',
+    ]);
+    expect(snapshot.teamPreview.opponent).toEqual([
+      'Gyarados',
+      'Vaporeon',
+      'Toxapex',
+      'Ferrothorn',
+      'Slowbro',
+      'Keldeo',
+    ]);
+    expect(snapshot.request?.teamPreview).toBe(true);
+    expect(sent).toEqual([]);
+
+    // Explicit ordering moves Charizard to the lead.
+    await store.movePreview(1, -1);
+    expect(store.getSnapshot().teamPreview.order).toEqual([2, 1, 3, 4, 5, 6]);
+    expect(sent).toEqual([]);
+
+    await store.confirmTeamPreview();
+    expect(sent).toEqual(['battle-gen9monotype-1234|/choose team 213456']);
+  });
+
+  it('handles move, switch, disabled choices, forced replacement, and never acts on timers', async () => {
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+
+    let snapshot = store.getSnapshot();
+    expect(snapshot.battle.status).toBe('active');
+    expect(snapshot.battle.turn).toBe(1);
+    expect(snapshot.request?.moves?.map((move) => move.name)).toEqual(['Thunderbolt', 'Surf']);
+    expect(snapshot.request?.moves?.[1]?.disabled).toBe(true);
+    expect(snapshot.request?.switches?.length).toBeGreaterThan(0);
+
+    await expect(store.chooseMove(2)).rejects.toThrow(/disabled|unavailable/i);
+    expect(sent).toEqual([]);
+
+    await store.chooseMove(1);
+    expect(sent).toEqual(['battle-gen9monotype-1234|/choose move 1']);
+
+    // A new request arrives for the next turn; a switch choice is then explicit.
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+    await store.chooseSwitch(3);
+    expect(sent).toEqual([
+      'battle-gen9monotype-1234|/choose move 1',
+      'battle-gen9monotype-1234|/choose switch 3',
+    ]);
+
+    // Forced replacement after a faint uses the same explicit switch control.
+    await store.ingestServerStream(
+      ['>battle-gen9monotype-1234', '|faint|p1a: Pikachu', FORCED_SWITCH_REQUEST].join('\n'),
+    );
+    snapshot = store.getSnapshot();
+    expect(snapshot.request?.forceSwitch).toBe(true);
+    await store.chooseSwitch(2);
+    expect(sent[sent.length - 1]).toBe('battle-gen9monotype-1234|/choose switch 2');
+
+    // Server timer updates only populate display state; no message is sent by the store.
+    const beforeTimer = sent.length;
+    await store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|inactive|Time left: 120 | 300 | 0',
+        '|inactive|PlayerA has 90 seconds left.',
+        '|inactive|Time left: 90 | 300 | 1',
+      ].join('\n'),
+    );
+    const timer = store.getSnapshot().battle.timer;
+    expect(timer).toEqual({ turnSecondsLeft: 90, totalSecondsLeft: 300, inGrace: true });
+    expect(store.getSnapshot().battle.state.timer).toEqual(timer);
+    expect(sent.length).toBe(beforeTimer);
+  });
+
+  it('displays server rejection/timeout messages in plain language and adds coach cards for timed-out actions', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|cant|p1a: Pikachu|Time out?',
+          '|popup|Your move could not be accepted: you already moved.',
+          '|-message|PlayerB lost due to inactivity.',
+          '|win|Alice',
+        ].join('\n'),
+      ),
+    );
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.rejectionMessages).toContain(
+      'Your move could not be accepted: you already moved.',
+    );
+    expect(snapshot.notices.join('\n')).toContain('PlayerB lost due to inactivity.');
+    expect(snapshot.battle.timer).not.toBeUndefined();
+    expect(snapshot.cards.some((card) => /timed out/i.test(card.summary))).toBe(true);
+    expect(
+      snapshot.cards.some((card) => card.category === 'turn' && card.title === 'Time out'),
+    ).toBe(true);
+    expect(snapshot.cards.some((card) => card.category === 'end')).toBe(true);
+    expect(snapshot.battle.status).toBe('ended');
+    expect(snapshot.battle.result).toBe('win');
+    expect(snapshot.battle.resultReason).toBe('PlayerB lost due to inactivity.');
+  });
+
+  it('preserves event order and unknown messages without desyncing state', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|50/100',
+          '|totallyunknown|raw-unknown-line',
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+        ].join('\n'),
+      ),
+    );
+
+    const snapshot = store.getSnapshot();
+    const raws = snapshot.battle.events.map((event) => event.rawMessage);
+    const unknownIndex = raws.indexOf('|totallyunknown|raw-unknown-line');
+    expect(unknownIndex).toBeGreaterThanOrEqual(0);
+    expect(raws.indexOf('|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados')).toBeGreaterThan(
+      unknownIndex,
+    );
+    expect(snapshot.battle.log).toContain('|totallyunknown|raw-unknown-line');
+    expect(snapshot.battle.log).toContain('|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados');
+    expect(
+      snapshot.cards.some(
+        (card) =>
+          card.category === 'generic' && card.rawMessage === '|totallyunknown|raw-unknown-line',
+      ),
+    ).toBe(true);
+    expect(snapshot.battle.state.actives.opponent?.hpPercent).toBe(40);
+    expect(snapshot.battle.events.length).toBeGreaterThanOrEqual(5);
+    // Events remain monotonic in seq and preserve server order.
+    for (let index = 1; index < snapshot.battle.events.length; index += 1) {
+      expect(snapshot.battle.events[index]!.seq).toBeGreaterThanOrEqual(
+        snapshot.battle.events[index - 1]!.seq,
+      );
+    }
+  });
+
+  it('requires explicit forfeit confirmation before sending /forfeit', async () => {
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+
+    store.requestForfeit();
+    expect(store.getSnapshot().pendingForfeit).toBe(true);
+    expect(sent).toEqual([]);
+
+    store.cancelForfeit();
+    expect(store.getSnapshot().pendingForfeit).toBe(false);
+    expect(sent).toEqual([]);
+
+    store.requestForfeit();
+    await store.confirmForfeit();
+    expect(store.getSnapshot().pendingForfeit).toBe(false);
+    expect(sent).toEqual(['battle-gen9monotype-1234|/forfeit']);
+  });
+});
+
+describe('battle result and idempotent history writes (FR-013, FR-039, SC-007)', () => {
+  it('shows the result and writes metadata + logPath to history/index.json and raw log to history/logs/<id>.log', async () => {
+    const storage = memoryHistoryStorage();
+    const { store, sent } = createBattleStore({
+      storage,
+      teamUsed: { id: 'team-1', name: 'Water Squad' },
+      now: () => '2026-12-17T12:00:00.000Z',
+    });
+
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|0/100 fnt',
+          '|faint|p1a: Pikachu',
+          '|-message|Bob forfeited.',
+          '|win|Alice',
+        ].join('\n'),
+      ),
+    );
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.battle.status).toBe('ended');
+    expect(snapshot.battle.result).toBe('win');
+    expect(snapshot.battle.resultReason).toBe('Bob forfeited.');
+    expect(snapshot.canQueueAgain).toBe(true);
+    expect(sent).toEqual([]);
+
+    const indexRaw = storage.files.get('history/index.json');
+    expect(indexRaw).toBeTruthy();
+    const entries = JSON.parse(indexRaw!);
+    expect(Array.isArray(entries)).toBe(true);
+    expect(entries).toHaveLength(1);
+    const entry = entries[0];
+    expect(entry).toEqual({
+      id: 'battle-gen9monotype-1234',
+      date: '2026-12-17T12:00:00.000Z',
+      format: 'gen9monotype',
+      opponent: 'Bob',
+      result: 'win',
+      reason: 'Bob forfeited.',
+      teamUsed: { id: 'team-1', name: 'Water Squad' },
+      logPath: 'history/logs/battle-gen9monotype-1234.log',
+    });
+    expect('log' in entry).toBe(false);
+    expect(indexRaw).not.toContain('|player|');
+    expect(indexRaw).not.toContain('|move|');
+
+    const logPath = entry.logPath as string;
+    const rawLog = storage.files.get(logPath);
+    expect(rawLog).toBeTruthy();
+    expect(rawLog).toContain('|player|p1|Alice|1|');
+    expect(rawLog).toContain('|move|p2a: Gyarados|Waterfall|p1a: Pikachu');
+    expect(rawLog).toContain('|win|Alice');
+    expect(rawLog).toBe(snapshot.battle.log);
+
+    // Re-ingesting the end message or disconnecting later must not duplicate history.
+    await store.ingestServerStream('>battle-gen9monotype-1234\n|win|Alice');
+    await store.handleDisconnect('connection_lost');
+    expect(JSON.parse(storage.files.get('history/index.json')!)).toHaveLength(1);
+
+    // A fresh store finalizing the same battle id against the same storage also stays idempotent.
+    const second = createBattleStore({
+      storage,
+      teamUsed: { id: 'team-1', name: 'Water Squad' },
+      now: () => '2026-12-17T12:05:00.000Z',
+    });
+    await second.store.ingestServerStream(
+      activeBattleStream(['|-message|Bob forfeited.', '|win|Alice'].join('\n')),
+    );
+    const finalEntries = JSON.parse(storage.files.get('history/index.json')!);
+    expect(finalEntries).toHaveLength(1);
+    expect(finalEntries[0].id).toBe('battle-gen9monotype-1234');
+    expect(finalEntries[0].logPath).toBe('history/logs/battle-gen9monotype-1234.log');
+  });
+
+  it('records an accurate disconnect result and reason once when a battle ends by disconnect', async () => {
+    const storage = memoryHistoryStorage();
+    const { store } = createBattleStore({
+      storage,
+      teamUsed: { id: 'team-2', name: 'Dragon Squad' },
+      now: () => '2026-12-17T13:00:00.000Z',
+    });
+
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST, 'battle-gen9monotype-5555'));
+    await store.handleDisconnect('connection lost');
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.battle.status).toBe('ended');
+    expect(snapshot.battle.result).toBe('loss');
+    expect(snapshot.battle.resultReason).toMatch(/disconnect|connection/i);
+
+    await store.handleDisconnect('connection lost again');
+    const entries = JSON.parse(storage.files.get('history/index.json')!);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      id: 'battle-gen9monotype-5555',
+      format: 'gen9monotype',
+      opponent: 'Bob',
+      result: 'loss',
+      teamUsed: { id: 'team-2', name: 'Dragon Squad' },
+      logPath: 'history/logs/battle-gen9monotype-5555.log',
+    });
+    expect(entries[0].reason).toMatch(/disconnect|connection/i);
+    expect(storage.files.get('history/logs/battle-gen9monotype-5555.log')).toBeTruthy();
+  });
+});

@@ -467,3 +467,371 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Sign-in, lobby, and battle screens (FR-001-FR-015, FR-045, FR-051) */
+.screen-section,
+.battle-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.section-heading {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.connection-state {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sign-in-body,
+.sign-in-screen,
+.lobby-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sign-in-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 26rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.form-field label {
+  font-weight: 600;
+}
+
+.form-field input,
+select,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.button-primary:hover {
+  filter: brightness(1.05);
+}
+
+.button-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.notice-panel {
+  margin: 0;
+}
+
+.recovery-panel,
+.saved-session-panel,
+.account-summary,
+.queued-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: flex-start;
+}
+
+.team-picker {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin: 0;
+  background: var(--surface);
+}
+
+.team-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.team-option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.team-option-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.team-validation-badge {
+  white-space: normal;
+}
+
+.queue-gate-note {
+  color: var(--text-muted);
+}
+
+.battle-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.battle-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .battle-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.battle-main-column,
+.battle-coach-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Coach column stays in normal flow and never overlays battle controls. */
+.battle-coach-column {
+  position: static;
+}
+
+.battle-actives {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.mon-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.mon-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mon-panel h4,
+.field-bar h4,
+.battle-screen h4,
+.battle-screen h5 {
+  margin: 0;
+}
+
+.hp-bar {
+  height: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.hp-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.hp-text {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-details,
+.field-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.mon-detail-row,
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mon-detail-row dt,
+.field-row dt {
+  font-weight: 600;
+}
+
+.mon-detail-row dd,
+.field-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.team-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.team-preview-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.team-preview-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.team-preview-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.team-preview-controls {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.battle-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.forfeit-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.forfeit-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.forfeit-confirm p {
+  margin: 0;
+  width: 100%;
+}
+
+.battle-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.battle-result-reason {
+  margin: 0;
+}
+
+.battle-log {
+  max-height: 24rem;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+  padding: 0.5rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.battle-log.scroll {
+  overflow-y: auto;
+}
+
+.server-message-raw {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.battle-server-messages ul,
+.battle-notices ul,
+.battle-rejections ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.mon-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.mon-sprite {
+  image-rendering: pixelated;
+  flex: none;
+}
+
+.mon-icon {
+  display: inline-block;
+  background-repeat: no-repeat;
+  flex: none;
+}
+
+.mon-badges {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}

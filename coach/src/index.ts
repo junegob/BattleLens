@@ -2,7 +2,8 @@
 // (contracts/coach-api.md).
 
 import { CoachEngine } from './rules/engine';
-import type { CoachCard, CoachInput, CoachResult } from './cards/types';
+import type { CoachCard, CoachInput, CoachResult, ReferenceEntry } from './cards/types';
+import type { BattleEvent } from './protocol/types';
 
 export function explainBattle(input: CoachInput): CoachResult {
   if (!input || typeof input.log !== 'string') {
@@ -17,15 +18,21 @@ export interface CoachSession {
   pushServerMessage(rawMessage: string): CoachCard[];
   getProjection(): CoachResult['battle'];
   getLog(): string;
+  getEvents(): BattleEvent[];
+  getCards(): CoachCard[];
+  getReferenceEntries(): ReferenceEntry[];
 }
 
 /** Incremental API used during a live battle. Only processes new server messages. */
-export function createCoachSession(_format: 'gen9monotype'): CoachSession {
-  const engine = new CoachEngine(_format);
+export function createCoachSession(format: 'gen9monotype'): CoachSession {
+  const engine = new CoachEngine(format);
   return {
     pushServerMessage: (rawMessage: string) => engine.pushServerMessage(rawMessage),
     getProjection: () => engine.getProjection(),
     getLog: () => engine.getLog(),
+    getEvents: () => engine.getEvents(),
+    getCards: () => engine.getCards(),
+    getReferenceEntries: () => engine.getReferenceEntries(),
   };
 }
 

@@ -1,0 +1,195 @@
+// Outgoing Showdown protocol message builders and sender.
+//
+// Every message here maps to the compliance-audited inventory in
+// specs/001-monotype-learning-client/contracts/desktop-ipc.md. No automated gameplay actions
+// exist: each method is only called from an explicit user action (or the login upkeep /trn).
+// No timers or background loops trigger any message.
+
+export const CLIENT_NAME = 'ShowdownEnhanced';
+export const CLIENT_VERSION = '0.1.0';
+export const SUPPORTED_FORMAT = 'gen9monotype' as const;
+
+/** Human-readable mirror of the audited outgoing inventory (tested by compliance/test suites). */
+export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
+  '|/trn <name>,0,<assertion> — explicit sign-in/reconnect or single launch-restore login upkeep',
+  '|/utm <packedTeam> then |/search gen9monotype — explicit Join queue action',
+  '|/cancelsearch — explicit Cancel queue action',
+  '|/utm <packedTeam> then |/vtm gen9monotype — explicit Validate team action',
+  '<battleId>|/choose team <order> — explicit team preview order confirm',
+  '<battleId>|/choose move <1-4> — explicit move selection',
+  '<battleId>|/choose switch <1-6> — explicit switch or forced replacement',
+  '<battleId>|/forfeit — confirmed explicit forfeit',
+  '<battleId>|/leave — connection upkeep after battle end (visual only)',
+  'Battle room join as instructed by server/lobby protocol — queue command only',
+]);
+
+function ensureSingleLine(value: string, label: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`${label}_required`);
+  }
+  if (/[\r\n]/.test(value) || value.includes('\u0000')) {
+    throw new Error(`${label}_invalid`);
+  }
+  return value;
+}
+
+function ensureRoomId(roomId: string): string {
+  const value = ensureSingleLine(roomId, 'battle_id');
+  if (value.includes('|')) throw new Error('battle_id_invalid');
+  return value;
+}
+
+function ensurePackedTeam(packedTeam: string): string {
+  return ensureSingleLine(packedTeam, 'packed_team');
+}
+
+function ensureFormat(formatId: string): typeof SUPPORTED_FORMAT {
+  if (formatId !== SUPPORTED_FORMAT) {
+    throw new Error('format_not_supported');
+  }
+  return SUPPORTED_FORMAT;
+}
+
+function ensureUsername(username: string): string {
+  const value = ensureSingleLine(username, 'username').trim();
+  if (!value || /[|,<>]/.test(value)) throw new Error('username_invalid');
+  return value;
+}
+
+function ensureAssertion(assertion: string): string {
+  const value = ensureSingleLine(assertion, 'assertion');
+  if (value.includes('<') || value.startsWith(';')) {
+    throw new Error('assertion_invalid');
+  }
+  return value;
+}
+
+export function buildTrnMessage(username: string, assertion: string): string {
+  return `|/trn ${ensureUsername(username)},0,${ensureAssertion(assertion)}`;
+}
+
+export function buildQueueMessages(
+  packedTeam: string,
+  formatId: string = SUPPORTED_FORMAT,
+): string[] {
+  const format = ensureFormat(formatId);
+  const team = ensurePackedTeam(packedTeam);
+  return [`|/utm ${team}`, `|/search ${format}`];
+}
+
+export function buildCancelSearchMessage(): string {
+  return '|/cancelsearch';
+}
+
+export function buildValidateMessages(
+  packedTeam: string,
+  formatId: string = SUPPORTED_FORMAT,
+): string[] {
+  const format = ensureFormat(formatId);
+  const team = ensurePackedTeam(packedTeam);
+  return [`|/utm ${team}`, `|/vtm ${format}`];
+}
+
+export function buildTeamChoiceMessage(battleId: string, order: readonly number[]): string {
+  const room = ensureRoomId(battleId);
+  if (!Array.isArray(order) || order.length !== 6) {
+    throw new Error('team_order_invalid');
+  }
+  const seen = new Set<number>();
+  for (const slot of order) {
+    if (!Number.isInteger(slot) || slot < 1 || slot > 6 || seen.has(slot)) {
+      throw new Error('team_order_invalid');
+    }
+    seen.add(slot);
+  }
+  return `${room}|/choose team ${order.join('')}`;
+}
+
+export function buildMoveMessage(battleId: string, moveIndex: number): string {
+  const room = ensureRoomId(battleId);
+  if (!Number.isInteger(moveIndex) || moveIndex < 1 || moveIndex > 4) {
+    throw new Error('move_index_invalid');
+  }
+  return `${room}|/choose move ${moveIndex}`;
+}
+
+export function buildSwitchMessage(battleId: string, slot: number): string {
+  const room = ensureRoomId(battleId);
+  if (!Number.isInteger(slot) || slot < 1 || slot > 6) {
+    throw new Error('switch_slot_invalid');
+  }
+  return `${room}|/choose switch ${slot}`;
+}
+
+export function buildForfeitMessage(battleId: string): string {
+  return `${ensureRoomId(battleId)}|/forfeit`;
+}
+
+export function buildRoomLeaveMessage(battleId: string): string {
+  return `${ensureRoomId(battleId)}|/leave`;
+}
+
+export type ProtocolSend = (message: string) => Promise<void>;
+
+/**
+ * Explicit-action protocol client. All gameplay messages are emitted only when one of these
+ * methods is explicitly invoked; there is no automatic retry/timer path.
+ */
+export class ShowdownProtocolClient {
+  private readonly send: ProtocolSend;
+  private readonly canAct: () => boolean;
+
+  constructor(send: ProtocolSend, canAct: () => boolean = () => true) {
+    this.send = send;
+    this.canAct = canAct;
+  }
+
+  private async sendAll(messages: string[]): Promise<void> {
+    if (!this.canAct()) {
+      throw new Error('action_blocked: not connected or blocked by moderation');
+    }
+    for (const message of messages) {
+      await this.send(message);
+    }
+  }
+
+  /** Login upkeep only: called after a successful login/restore/reconnect. */
+  async sendTrn(username: string, assertion: string): Promise<void> {
+    if (!this.canAct()) {
+      throw new Error('action_blocked: not connected or blocked by moderation');
+    }
+    await this.send(buildTrnMessage(username, assertion));
+  }
+
+  async joinQueue(packedTeam: string): Promise<void> {
+    await this.sendAll(buildQueueMessages(packedTeam));
+  }
+
+  async cancelQueue(): Promise<void> {
+    await this.sendAll([buildCancelSearchMessage()]);
+  }
+
+  async validateTeam(packedTeam: string): Promise<void> {
+    await this.sendAll(buildValidateMessages(packedTeam));
+  }
+
+  async chooseTeam(battleId: string, order: readonly number[]): Promise<void> {
+    await this.sendAll([buildTeamChoiceMessage(battleId, order)]);
+  }
+
+  async chooseMove(battleId: string, moveIndex: number): Promise<void> {
+    await this.sendAll([buildMoveMessage(battleId, moveIndex)]);
+  }
+
+  async chooseSwitch(battleId: string, slot: number): Promise<void> {
+    await this.sendAll([buildSwitchMessage(battleId, slot)]);
+  }
+
+  async forfeit(battleId: string): Promise<void> {
+    await this.sendAll([buildForfeitMessage(battleId)]);
+  }
+
+  async leaveRoom(battleId: string): Promise<void> {
+    await this.sendAll([buildRoomLeaveMessage(battleId)]);
+  }
+}

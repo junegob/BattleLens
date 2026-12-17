@@ -1,0 +1,884 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
+import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
+
+import { Battle } from '../../app/src/screens/Battle';
+import { Lobby } from '../../app/src/screens/Lobby';
+import { SignIn } from '../../app/src/screens/SignIn';
+import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
+import type { AccountSession } from '../../app/src/state/session';
+
+function memoryStorage(): BattleHistoryStorage {
+  const files = new Map<string, string>();
+  return {
+    async read(path: string) {
+      return files.get(path) ?? null;
+    },
+    async write(path: string, contents: string) {
+      files.set(path, contents);
+    },
+  };
+}
+
+function makeSession(overrides: Partial<AccountSession> = {}): AccountSession {
+  return {
+    username: '',
+    credentialKey: '',
+    serverUrl: 'wss://sim3.psim.us/showdown/websocket',
+    connectionState: 'disconnected',
+    sessionId: null,
+    conflictNotice: null,
+    serverMode: 'official',
+    credentialStored: false,
+    lastError: null,
+    moderationNotice: null,
+    moderationBlocked: false,
+    advertisedFormatIds: [],
+    serverMessages: [],
+    ...overrides,
+  };
+}
+
+const SERVER_TEAM = {
+  verdict: 'accepted' as const,
+  messages: [],
+  checkedAt: '2026-12-17T00:00:00.000Z',
+  source: 'server' as const,
+};
+
+const PREVIEW_TEAM = {
+  verdict: 'accepted' as const,
+  messages: [],
+  checkedAt: '2026-12-17T00:00:00.000Z',
+  source: 'local-preview' as const,
+};
+
+let container: HTMLElement;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+});
+
+afterEach(() => {
+  render(null, container);
+  container.remove();
+  document.body.innerHTML = '';
+});
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+async function mount(node: ReturnType<typeof h>): Promise<void> {
+  await act(async () => {
+    render(node, container);
+  });
+  await flush();
+}
+
+function setInputValue(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
+  it('renders empty (signed-out), loading, error, and populated (signed-in) states', async () => {
+    const onSignIn = vi.fn(async () => {});
+    await mount(h(SignIn, { session: makeSession(), onSignIn, onSignOut: vi.fn() }));
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+    expect(container.textContent).toMatch(/not signed in|no saved session/i);
+    const username = container.querySelector('input[name="username"]') as HTMLInputElement;
+    const password = container.querySelector('input[name="password"]') as HTMLInputElement;
+    expect(username).not.toBeNull();
+    expect(password).not.toBeNull();
+    expect(password.type).toBe('password');
+    expect(container.querySelector('label[for="signin-username"]')?.textContent).toMatch(
+      /username/i,
+    );
+    expect(container.querySelector('label[for="signin-password"]')?.textContent).toMatch(
+      /password/i,
+    );
+
+    await mount(h(SignIn, { session: makeSession(), onSignIn, onSignOut: vi.fn(), loading: true }));
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/signing in/i);
+
+    await mount(
+      h(SignIn, {
+        session: makeSession({ lastError: 'The username or password is incorrect.' }),
+        onSignIn,
+        onSignOut: vi.fn(),
+        error: 'The username or password is incorrect.',
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(
+      'The username or password is incorrect.',
+    );
+    expect(container.textContent).not.toContain('super-secret-pw');
+
+    const signedIn = makeSession({
+      username: 'Alice',
+      connectionState: 'connected',
+      sessionId: 'session-1',
+      credentialKey: 'ShowdownEnhanced:sim3.psim.us:Alice',
+      credentialStored: true,
+    });
+    const onSignOut = vi.fn(async () => {});
+    await mount(h(SignIn, { session: signedIn, onSignIn, onSignOut }));
+    expect(container.textContent).toContain('Alice');
+    expect(container.textContent).toMatch(/signed in/i);
+    expect(container.textContent).toContain('Connected');
+    expect(container.textContent).toContain('Credential saved');
+    expect(container.querySelector('.state-empty')).toBeNull();
+  });
+
+  it('submits via keyboard form controls, never echoes the password, and offers sign-out/reconnect controls', async () => {
+    const onSignIn = vi.fn(async () => {});
+    const onSignOut = vi.fn(async () => {});
+    const onReconnect = vi.fn(async () => {});
+
+    await mount(
+      h(SignIn, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'disconnected',
+          credentialStored: true,
+          lastError: 'Could not reach the Pokémon Showdown server.',
+        }),
+        onSignIn,
+        onSignOut,
+        onReconnect,
+      }),
+    );
+
+    const username = container.querySelector('input[name="username"]') as HTMLInputElement;
+    const password = container.querySelector('input[name="password"]') as HTMLInputElement;
+    await act(async () => {
+      username.focus();
+      setInputValue(username, 'Alice');
+      setInputValue(password, 'super-secret-pw');
+    });
+    await flush();
+    expect(document.activeElement).toBe(username);
+
+    const form = container.querySelector('form') as HTMLFormElement;
+    expect(form).not.toBeNull();
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(onSignIn).toHaveBeenCalledWith('Alice', 'super-secret-pw');
+    expect(container.textContent).not.toContain('super-secret-pw');
+
+    // Signed-in populated state offers sign-out; disconnected saved session offers reconnect.
+    await mount(
+      h(SignIn, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'connected',
+          credentialStored: true,
+        }),
+        onSignIn,
+        onSignOut,
+        onReconnect,
+      }),
+    );
+    const signOutButton = [...container.querySelectorAll('button')].find((button) =>
+      /sign out/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(signOutButton).toBeTruthy();
+    signOutButton.focus();
+    expect(document.activeElement).toBe(signOutButton);
+    await act(async () => {
+      signOutButton.click();
+    });
+    await flush();
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+
+    await mount(
+      h(SignIn, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'disconnected',
+          credentialStored: true,
+        }),
+        onSignIn,
+        onSignOut,
+        onReconnect,
+      }),
+    );
+    const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
+      /reconnect/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(reconnectButton).toBeTruthy();
+    await act(async () => {
+      reconnectButton.click();
+    });
+    await flush();
+    expect(onReconnect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
+  const teams = [
+    { id: 't-preview', name: 'Preview Team', validation: PREVIEW_TEAM, packedTeam: 'P1' },
+    { id: 't-server', name: 'Server Team', validation: SERVER_TEAM, packedTeam: 'P2' },
+  ];
+
+  it('renders loading, empty, error, and populated states', async () => {
+    const baseProps = {
+      session: makeSession({
+        username: 'Alice',
+        connectionState: 'connected',
+        credentialStored: true,
+      }),
+      advertisedFormatIds: ['gen9monotype'],
+      teams,
+      selectedTeamId: 't-server',
+      queued: false,
+      onSelectTeam: vi.fn(),
+      onJoinQueue: vi.fn(async () => {}),
+      onCancelQueue: vi.fn(async () => {}),
+      onReconnect: vi.fn(async () => {}),
+    };
+
+    await mount(h(Lobby, { ...baseProps, loading: true }));
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/loading/i);
+
+    await mount(h(Lobby, { ...baseProps, teams: [] }));
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+    expect(container.textContent).toMatch(/no saved teams/i);
+
+    await mount(h(Lobby, { ...baseProps, error: 'Could not read saved teams.' }));
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(
+      'Could not read saved teams.',
+    );
+
+    await mount(h(Lobby, baseProps));
+    expect(container.textContent).toContain('Server Team');
+    expect(container.textContent).toContain('Preview Team');
+    expect(container.textContent).toContain('Preview (not final)');
+    expect(container.textContent).toContain('Connected');
+  });
+
+  it('enforces the exact queue gate and requires explicit join/cancel actions', async () => {
+    const onJoinQueue = vi.fn(async () => {});
+    const onSelectTeam = vi.fn();
+    const onCancelQueue = vi.fn(async () => {});
+
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9monotype'],
+        teams,
+        selectedTeamId: 't-preview',
+        queued: false,
+        onSelectTeam,
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect: vi.fn(async () => {}),
+      }),
+    );
+
+    const previewRadio = container.querySelector('input[value="t-preview"]') as HTMLInputElement;
+    expect(previewRadio).not.toBeNull();
+    await act(async () => {
+      previewRadio.click();
+    });
+    await flush();
+    expect(onSelectTeam).toHaveBeenCalledWith('t-preview');
+
+    const joinButton = [...container.querySelectorAll('button')].find((button) =>
+      /join.*queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(joinButton).toBeTruthy();
+    expect(joinButton.disabled).toBe(true);
+    expect(container.textContent).toMatch(/preview \(not final\)|server validation/i);
+    await act(async () => {
+      joinButton.click();
+    });
+    await flush();
+    expect(onJoinQueue).not.toHaveBeenCalled();
+
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9monotype'],
+        teams,
+        selectedTeamId: 't-server',
+        queued: false,
+        onSelectTeam,
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect: vi.fn(async () => {}),
+      }),
+    );
+    const enabledJoin = [...container.querySelectorAll('button')].find((button) =>
+      /join.*queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(enabledJoin.disabled).toBe(false);
+    enabledJoin.focus();
+    expect(document.activeElement).toBe(enabledJoin);
+    await act(async () => {
+      enabledJoin.click();
+    });
+    await flush();
+    expect(onJoinQueue).toHaveBeenCalledWith('t-server');
+
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9monotype'],
+        teams,
+        selectedTeamId: 't-server',
+        queued: true,
+        onSelectTeam,
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect: vi.fn(async () => {}),
+      }),
+    );
+    expect(container.textContent).toMatch(/queued|searching/i);
+    const cancelButton = [...container.querySelectorAll('button')].find((button) =>
+      /cancel queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(cancelButton).not.toBeNull();
+    await act(async () => {
+      cancelButton.click();
+    });
+    await flush();
+    expect(onCancelQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows format unavailable from the advertised list without queueing another format, and surfaces recovery/moderation', async () => {
+    const onJoinQueue = vi.fn(async () => {});
+    const onCancelQueue = vi.fn(async () => {});
+    const onReconnect = vi.fn(async () => {});
+
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9ou', 'randombattle'],
+        teams,
+        selectedTeamId: 't-server',
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect,
+      }),
+    );
+    expect(container.textContent).toMatch(/gen 9 monotype is not available/i);
+    const joinButton = [...container.querySelectorAll('button')].find((button) =>
+      /join.*queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement | undefined;
+    if (joinButton) {
+      expect(joinButton.disabled).toBe(true);
+      await act(async () => {
+        joinButton.click();
+      });
+      await flush();
+    }
+    expect(onJoinQueue).not.toHaveBeenCalled();
+
+    const notice = 'You are locked from the Monotype ladder for 30 minutes.';
+    await mount(
+      h(Lobby, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'connected',
+          moderationNotice: notice,
+          moderationBlocked: true,
+        }),
+        advertisedFormatIds: ['gen9monotype'],
+        teams,
+        selectedTeamId: 't-server',
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect,
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(notice);
+    const blockedJoin = [...container.querySelectorAll('button')].find((button) =>
+      /join.*queue/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(blockedJoin.disabled).toBe(true);
+
+    await mount(
+      h(Lobby, {
+        session: makeSession({
+          username: 'Alice',
+          connectionState: 'disconnected',
+          credentialStored: true,
+        }),
+        advertisedFormatIds: [],
+        teams,
+        selectedTeamId: 't-server',
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onJoinQueue,
+        onCancelQueue,
+        onReconnect,
+      }),
+    );
+    expect(container.textContent).toContain('Disconnected');
+    const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
+      /reconnect/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(reconnectButton).toBeTruthy();
+    await act(async () => {
+      reconnectButton.click();
+    });
+    await flush();
+    expect(onReconnect).toHaveBeenCalledTimes(1);
+  });
+});
+
+const OWN_POKEMON =
+  '"side":{"id":"p1","name":"Alice","pokemon":[' +
+  '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+  '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}]}';
+
+const ACTIVE_REQUEST =
+  `|request|{${OWN_POKEMON},"active":[{"moves":[` +
+  '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false},' +
+  '{"move":"Surf","id":"surf","pp":15,"maxpp":15,"disabled":true}]}]}';
+
+const FORCED_SWITCH_REQUEST = `|request|{${OWN_POKEMON},"forceSwitch":[true]}`;
+
+const PREVIEW_REQUEST =
+  '|request|{"teamPreview":true,"side":{"id":"p1","name":"Alice","pokemon":[' +
+  '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+  '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}]}}';
+
+function battleStream(body: string, battleId = 'battle-gen9monotype-1234'): string {
+  return [
+    `>${battleId}`,
+    '|player|p1|Alice|1|',
+    '|player|p2|Bob|2|',
+    '|teamsize|p1|6',
+    '|teamsize|p2|6',
+    '|gametype|singles',
+    '|gen|9',
+    '|tier|[Gen 9] Monotype',
+    '|clearpoke',
+    '|poke|p1|Pikachu, M|',
+    '|poke|p1|Charizard, M|',
+    '|poke|p1|Blastoise, M|',
+    '|poke|p1|Venusaur, M|',
+    '|poke|p1|Snorlax, M|',
+    '|poke|p1|Dragonite, M|',
+    '|poke|p2|Gyarados, M|',
+    '|poke|p2|Vaporeon, M|',
+    '|poke|p2|Toxapex, M|',
+    '|poke|p2|Ferrothorn, M|',
+    '|poke|p2|Slowbro, M|',
+    '|poke|p2|Keldeo, M|',
+    '|start',
+    '|switch|p1a: Pikachu|Pikachu, M|100/100',
+    '|switch|p2a: Gyarados|Gyarados, M|100/100',
+    '|turn|1',
+    body,
+  ].join('\n');
+}
+
+const PREVIEW_STREAM = [
+  '>battle-gen9monotype-1234',
+  '|player|p1|Alice|1|',
+  '|player|p2|Bob|2|',
+  '|teamsize|p1|6',
+  '|teamsize|p2|6',
+  '|gametype|singles',
+  '|gen|9',
+  '|tier|[Gen 9] Monotype',
+  '|clearpoke',
+  '|poke|p1|Pikachu, M|',
+  '|poke|p1|Charizard, M|',
+  '|poke|p1|Blastoise, M|',
+  '|poke|p1|Venusaur, M|',
+  '|poke|p1|Snorlax, M|',
+  '|poke|p1|Dragonite, M|',
+  '|poke|p2|Gyarados, M|',
+  '|poke|p2|Vaporeon, M|',
+  '|poke|p2|Toxapex, M|',
+  '|poke|p2|Ferrothorn, M|',
+  '|poke|p2|Slowbro, M|',
+  '|poke|p2|Keldeo, M|',
+  '|teampreview',
+  PREVIEW_REQUEST,
+].join('\n');
+
+async function createStoreWithStream(stream: string) {
+  const sent: string[] = [];
+  const store = new BattleStore({
+    send: async (message) => {
+      sent.push(message);
+    },
+    storage: memoryStorage(),
+    teamUsed: { id: 'team-1', name: 'Water Squad' },
+    now: () => '2026-12-17T12:00:00.000Z',
+  });
+  await store.ingestServerStream(stream);
+  return { store, sent };
+}
+
+describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)', () => {
+  it('renders loading, empty, and error states', async () => {
+    await mount(
+      h(Battle, {
+        battle: null,
+        loading: true,
+        onChooseMove: vi.fn(),
+        onChooseSwitch: vi.fn(),
+        onMovePreview: vi.fn(),
+        onConfirmPreview: vi.fn(),
+        onRequestForfeit: vi.fn(),
+        onConfirmForfeit: vi.fn(),
+        onCancelForfeit: vi.fn(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/loading/i);
+
+    await mount(
+      h(Battle, {
+        battle: null,
+        onChooseMove: vi.fn(),
+        onChooseSwitch: vi.fn(),
+        onMovePreview: vi.fn(),
+        onConfirmPreview: vi.fn(),
+        onRequestForfeit: vi.fn(),
+        onConfirmForfeit: vi.fn(),
+        onCancelForfeit: vi.fn(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+    expect(container.textContent).toMatch(/no battle/i);
+
+    await mount(
+      h(Battle, {
+        battle: null,
+        error: 'Could not read the battle stream.',
+        onChooseMove: vi.fn(),
+        onChooseSwitch: vi.fn(),
+        onMovePreview: vi.fn(),
+        onConfirmPreview: vi.fn(),
+        onRequestForfeit: vi.fn(),
+        onConfirmForfeit: vi.fn(),
+        onCancelForfeit: vi.fn(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(
+      'Could not read the battle stream.',
+    );
+  });
+
+  it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
+    const { store } = await createStoreWithStream(
+      battleStream(
+        [
+          ACTIVE_REQUEST,
+          '|-status|p1a: Pikachu|par',
+          '|-boost|p2a: Gyarados|atk|1',
+          '|-ability|p2a: Gyarados|Intimidate|boost',
+          '|-item|p2a: Gyarados|Leftovers',
+          '|-terastallize|p1a: Pikachu|Electric',
+          '|-weather|RainDance',
+          '|-fieldstart|move: Electric Terrain',
+          '|-sidestart|p2: Bob|move: Stealth Rock',
+          '|-sidestart|p1: Alice|move: Reflect',
+          '|-sidestart|p1: Alice|move: Tailwind',
+          '|inactive|Time left: 90 | 300 | 1',
+          '|message|Your move was rejected because the timer expired.',
+          '|raw|Server broadcast: Please follow the rules.',
+          '|c|Staff|Welcome to the battle room!',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|50/100',
+        ].join('\n'),
+      ),
+    );
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.cards.length).toBeGreaterThan(0);
+
+    await mount(
+      h(Battle, {
+        battle: snapshot,
+        onChooseMove: async (index: number) => store.chooseMove(index),
+        onChooseSwitch: async (slot: number) => store.chooseSwitch(slot),
+        onMovePreview: async (index: number, direction: number) =>
+          store.movePreview(index, direction as -1 | 1),
+        onConfirmPreview: async () => store.confirmTeamPreview(),
+        onRequestForfeit: () => store.requestForfeit(),
+        onConfirmForfeit: async () => store.confirmForfeit(),
+        onCancelForfeit: () => store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('Pikachu');
+    expect(text).toContain('Gyarados');
+    const sprite = container.querySelector('img.mon-sprite') as HTMLImageElement;
+    expect(sprite).not.toBeNull();
+    expect(sprite.src).toContain('play.pokemonshowdown.com');
+    expect(container.querySelector('.mon-icon')).not.toBeNull();
+    expect(text).toContain('HP');
+    expect(text).toContain('50%');
+    expect(text).toContain('par');
+    expect(text).toMatch(/battle bond|\+1|Attack/i);
+    expect(text).toContain('Intimidate');
+    expect(text).toContain('Leftovers');
+    expect(text).toMatch(/Tera|Electric/i);
+    expect(text).toMatch(/turn 1/i);
+    expect(text).toMatch(/RainDance|rain/i);
+    expect(text).toContain('Electric Terrain');
+    expect(text).toContain('Stealth Rock');
+    expect(text).toContain('Reflect');
+    expect(text).toContain('Tailwind');
+    expect(text).toMatch(/remaining/i);
+    expect(text).toMatch(/timer/i);
+    expect(text).toContain('90');
+    expect(text).toMatch(/grace/i);
+    expect(text).toContain('Your move was rejected because the timer expired.');
+    expect(text).toContain('Server broadcast: Please follow the rules.');
+    expect(text).toContain('Welcome to the battle room!');
+    // Complete raw log is available, scrollable, and includes verbatim room messages.
+    const log = container.querySelector('.battle-log') as HTMLElement;
+    expect(log).not.toBeNull();
+    expect(log.textContent).toContain('|raw|Server broadcast: Please follow the rules.');
+    expect(log.textContent).toContain('|move|p2a: Gyarados|Waterfall|p1a: Pikachu');
+    expect(log.className).toMatch(/scroll|overflow/i);
+    expect(log.getAttribute('tabindex')).toBe('0');
+
+    // Live coach feed integrated and auto-populated, with hide/reopen control.
+    expect(container.querySelector('.coach-feed')).not.toBeNull();
+    expect(container.querySelectorAll('.coach-card').length).toBeGreaterThan(0);
+    expect(container.querySelector('.coach-feed-toggle')).not.toBeNull();
+    expect(text).toMatch(/Waterfall/);
+
+    // Retrospective-only UI: no recommendation/prediction/threat surfaces.
+    const lower = text.toLowerCase();
+    for (const forbidden of [
+      'recommend',
+      'best move',
+      'win probability',
+      'prediction',
+      'threat alert',
+      'should switch',
+      'damage range',
+    ]) {
+      expect(lower).not.toContain(forbidden);
+    }
+
+    // Move controls are keyboard-focusable buttons; disabled moves are not clickable.
+    const moveButtons = [
+      ...container.querySelectorAll('.battle-move-button'),
+    ] as HTMLButtonElement[];
+    expect(moveButtons.length).toBeGreaterThanOrEqual(2);
+    const thunderbolt = moveButtons.find((button) => /Thunderbolt/.test(button.textContent ?? ''))!;
+    const surf = moveButtons.find((button) => /Surf/.test(button.textContent ?? ''))!;
+    expect(thunderbolt.disabled).toBe(false);
+    expect(surf.disabled).toBe(true);
+    thunderbolt.focus();
+    expect(document.activeElement).toBe(thunderbolt);
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+  });
+
+  it('supports team preview ordering/confirm, switches, forced replacement, and confirmed forfeit', async () => {
+    const preview = await createStoreWithStream(PREVIEW_STREAM);
+    await mount(
+      h(Battle, {
+        battle: preview.store.getSnapshot(),
+        onChooseMove: async (index: number) => preview.store.chooseMove(index),
+        onChooseSwitch: async (slot: number) => preview.store.chooseSwitch(slot),
+        onMovePreview: async (index: number, direction: number) =>
+          preview.store.movePreview(index, direction as -1 | 1),
+        onConfirmPreview: async () => preview.store.confirmTeamPreview(),
+        onRequestForfeit: () => preview.store.requestForfeit(),
+        onConfirmForfeit: async () => preview.store.confirmForfeit(),
+        onCancelForfeit: () => preview.store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    expect(container.textContent).toContain('Team preview');
+    expect(container.textContent).toContain('Gyarados');
+    expect(container.textContent).toContain('Keldeo');
+    const moveEarlier = container.querySelector(
+      'button[aria-label="Move Charizard earlier"]',
+    ) as HTMLButtonElement;
+    expect(moveEarlier).not.toBeNull();
+    await act(async () => {
+      moveEarlier.click();
+    });
+    await flush();
+    const confirm = [...container.querySelectorAll('button')].find((button) =>
+      /confirm team order/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(confirm).not.toBeNull();
+    await act(async () => {
+      confirm.click();
+    });
+    await flush();
+    expect(preview.sent).toContain('battle-gen9monotype-1234|/choose team 213456');
+
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        onChooseMove: async (index: number) => active.store.chooseMove(index),
+        onChooseSwitch: async (slot: number) => active.store.chooseSwitch(slot),
+        onMovePreview: async (index: number, direction: number) =>
+          active.store.movePreview(index, direction as -1 | 1),
+        onConfirmPreview: async () => active.store.confirmTeamPreview(),
+        onRequestForfeit: () => active.store.requestForfeit(),
+        onConfirmForfeit: async () => active.store.confirmForfeit(),
+        onCancelForfeit: () => active.store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    const switchButton = [...container.querySelectorAll('button')].find((button) =>
+      /switch to charizard/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(switchButton).not.toBeNull();
+    await act(async () => {
+      switchButton.click();
+    });
+    await flush();
+    expect(active.sent).toContain('battle-gen9monotype-1234|/choose switch 2');
+
+    const forced = await createStoreWithStream(
+      battleStream(['|faint|p1a: Pikachu', FORCED_SWITCH_REQUEST].join('\n')),
+    );
+    await mount(
+      h(Battle, {
+        battle: forced.store.getSnapshot(),
+        onChooseMove: async (index: number) => forced.store.chooseMove(index),
+        onChooseSwitch: async (slot: number) => forced.store.chooseSwitch(slot),
+        onMovePreview: async (index: number, direction: number) =>
+          forced.store.movePreview(index, direction as -1 | 1),
+        onConfirmPreview: async () => forced.store.confirmTeamPreview(),
+        onRequestForfeit: () => forced.store.requestForfeit(),
+        onConfirmForfeit: async () => forced.store.confirmForfeit(),
+        onCancelForfeit: () => forced.store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+      }),
+    );
+    expect(container.textContent).toMatch(/replacement/i);
+    const replaceButton = [...container.querySelectorAll('button')].find((button) =>
+      /switch to charizard/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      replaceButton.click();
+    });
+    await flush();
+    expect(forced.sent).toContain('battle-gen9monotype-1234|/choose switch 2');
+
+    // Forfeit requires a second, explicit confirmation click.
+    const forfeit = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const forfeitProps = {
+      battle: forfeit.store.getSnapshot(),
+      onChooseMove: async (index: number) => forfeit.store.chooseMove(index),
+      onChooseSwitch: async (slot: number) => forfeit.store.chooseSwitch(slot),
+      onMovePreview: async (index: number, direction: number) =>
+        forfeit.store.movePreview(index, direction as -1 | 1),
+      onConfirmPreview: async () => forfeit.store.confirmTeamPreview(),
+      onRequestForfeit: () => forfeit.store.requestForfeit(),
+      onConfirmForfeit: async () => forfeit.store.confirmForfeit(),
+      onCancelForfeit: () => forfeit.store.cancelForfeit(),
+      onQueueAgain: vi.fn(),
+      onReconnect: vi.fn(),
+    };
+    await mount(h(Battle, forfeitProps));
+    const forfeitButton = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Forfeit',
+    ) as HTMLButtonElement;
+    expect(forfeitButton).not.toBeNull();
+    await act(async () => {
+      forfeitButton.click();
+    });
+    await flush();
+    expect(forfeit.sent).toEqual([]);
+    // Re-render with updated store snapshot showing confirmation state.
+    await mount(h(Battle, { ...forfeitProps, battle: forfeit.store.getSnapshot() }));
+    const confirmForfeit = [...container.querySelectorAll('button')].find((button) =>
+      /confirm forfeit/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(confirmForfeit).not.toBeNull();
+    await act(async () => {
+      confirmForfeit.click();
+    });
+    await flush();
+    expect(forfeit.sent).toContain('battle-gen9monotype-1234|/forfeit');
+  });
+
+  it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {
+    const { store } = await createStoreWithStream(
+      battleStream([ACTIVE_REQUEST, '|-message|Bob forfeited.', '|win|Alice'].join('\n')),
+    );
+    const onQueueAgain = vi.fn();
+    await mount(
+      h(Battle, {
+        battle: store.getSnapshot(),
+        onChooseMove: async (index: number) => store.chooseMove(index),
+        onChooseSwitch: async (slot: number) => store.chooseSwitch(slot),
+        onMovePreview: async (index: number, direction: number) =>
+          store.movePreview(index, direction as -1 | 1),
+        onConfirmPreview: async () => store.confirmTeamPreview(),
+        onRequestForfeit: () => store.requestForfeit(),
+        onConfirmForfeit: async () => store.confirmForfeit(),
+        onCancelForfeit: () => store.cancelForfeit(),
+        onQueueAgain,
+        onReconnect: vi.fn(),
+      }),
+    );
+    const text = container.textContent ?? '';
+    expect(text).toMatch(/victory|you won/i);
+    expect(text).toContain('Bob forfeited.');
+    const queueAgain = [...container.querySelectorAll('button')].find((button) =>
+      /queue again/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(queueAgain).not.toBeNull();
+    queueAgain.focus();
+    expect(document.activeElement).toBe(queueAgain);
+    await act(async () => {
+      queueAgain.click();
+    });
+    await flush();
+    expect(onQueueAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('defines visible keyboard focus styles in the app stylesheet', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:/s);
+  });
+});

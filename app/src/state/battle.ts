@@ -1,0 +1,588 @@
+// Battle store: consumes the server stream splitter, coach battle tracker/session, and request
+// messages to expose the data-model Battle plus live UI state (FR-008-FR-013, FR-015, FR-028,
+// FR-039, FR-051). Includes idempotent history writes keyed by battle id.
+
+import { createCoachSession, type CoachSession } from '../../../coach/src/index';
+import type { CoachCard, ReferenceEntry } from '../../../coach/src/cards/types';
+import { splitServerStream } from '../../../coach/src/protocol/stream';
+import type {
+  BattleEvent,
+  BattleProjection,
+  BattleResult,
+  PlayerInfo,
+  TimerState,
+} from '../../../coach/src/protocol/types';
+import { storageRead, storageWrite } from '../net/ipc';
+import {
+  buildForfeitMessage,
+  buildMoveMessage,
+  buildSwitchMessage,
+  buildTeamChoiceMessage,
+  SUPPORTED_FORMAT,
+} from '../net/showdown-client';
+
+export const HISTORY_INDEX_PATH = 'history/index.json';
+
+export interface BattleHistoryStorage {
+  read(path: string): Promise<string | null>;
+  write(path: string, contents: string): Promise<void>;
+}
+
+export interface BattleHistoryEntry {
+  id: string;
+  date: string;
+  format: string;
+  opponent: string;
+  result: 'win' | 'loss' | 'tie';
+  reason: string | null;
+  teamUsed: { id: string; name: string };
+  logPath: string;
+}
+
+export interface BattleRequestMove {
+  name: string;
+  id: string;
+  pp: number;
+  maxpp: number;
+  disabled: boolean;
+}
+
+export interface BattleSwitchOption {
+  slot: number;
+  species: string;
+  hp: string;
+  active: boolean;
+  fainted: boolean;
+}
+
+export interface BattleRequest {
+  teamPreview: boolean;
+  forceSwitch: boolean;
+  wait: boolean;
+  moves: BattleRequestMove[];
+  switches: BattleSwitchOption[];
+  rqid?: number;
+}
+
+export interface TeamPreviewState {
+  self: string[];
+  opponent: string[];
+  order: number[];
+}
+
+export type BattleStatus = 'preview' | 'active' | 'ended';
+
+export interface Battle {
+  id: string;
+  format: string;
+  players: { self: PlayerInfo; opponent: PlayerInfo };
+  teamIds: { self: string };
+  state: BattleProjection;
+  events: BattleEvent[];
+  turn: number;
+  timer: TimerState | null;
+  result: BattleResult;
+  resultReason: string | null;
+  log: string;
+  status: BattleStatus;
+}
+
+export interface BattleSnapshot {
+  battle: Battle;
+  cards: CoachCard[];
+  referenceEntries: ReferenceEntry[];
+  request: BattleRequest | null;
+  teamPreview: TeamPreviewState;
+  rejectionMessages: string[];
+  notices: string[];
+  pendingForfeit: boolean;
+  canQueueAgain: boolean;
+  teamUsed: { id: string; name: string };
+  /** Faithful raw battle-room broadcast/chat/moderation lines (never filtered or altered). */
+  serverMessages: string[];
+}
+
+export interface BattleStoreOptions {
+  send: (message: string) => Promise<void>;
+  storage?: BattleHistoryStorage;
+  teamUsed?: { id: string; name: string };
+  now?: () => string;
+  battleId?: string;
+}
+
+type SideId = 'p1' | 'p2';
+
+const defaultHistoryStorage: BattleHistoryStorage = {
+  read: (path) => storageRead(path),
+  write: (path, contents) => storageWrite(path, contents),
+};
+
+function emptyProjection(): BattleProjection {
+  return {
+    actives: { self: null, opponent: null },
+    field: {
+      weather: null,
+      terrain: null,
+      pseudoWeather: [],
+      hazards: { self: [], opponent: [] },
+      screens: { self: [], opponent: [] },
+      tailwind: { self: false, opponent: false },
+    },
+    remaining: { self: [], opponent: [] },
+    turn: 0,
+    timer: null,
+    result: null,
+  };
+}
+
+function speciesFromDetails(details: string): string {
+  return details.split(',')[0]?.trim() ?? '';
+}
+
+function normalizeName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function otherSide(side: SideId): SideId {
+  return side === 'p1' ? 'p2' : 'p1';
+}
+
+type BattleListener = (snapshot: BattleSnapshot) => void;
+
+export class BattleStore {
+  private readonly send: (message: string) => Promise<void>;
+  private readonly storage: BattleHistoryStorage;
+  private readonly now: () => string;
+  private readonly coach: CoachSession = createCoachSession('gen9monotype');
+  private battleId: string | null;
+  private format: string = SUPPORTED_FORMAT;
+  private status: BattleStatus = 'preview';
+  private selfSide: SideId = 'p1';
+  private sideNames: Record<SideId, string> = { p1: '', p2: '' };
+  private previewBySide: Record<SideId, string[]> = { p1: [], p2: [] };
+  private teamPreviewOrder: number[] = [];
+  private request: BattleRequest | null = null;
+  private cards: CoachCard[] = [];
+  private rejectionMessages: string[] = [];
+  private notices: string[] = [];
+  private serverMessages: string[] = [];
+  private pendingForfeit = false;
+  private pendingReason: string | null = null;
+  private derivedResult: BattleResult = null;
+  private resultReason: string | null = null;
+  private historyFinalized = false;
+  private historyStorage: BattleHistoryStorage;
+  private teamUsed: { id: string; name: string };
+  private readonly listeners = new Set<BattleListener>();
+
+  constructor(options: BattleStoreOptions) {
+    this.send = options.send;
+    this.storage = options.storage ?? defaultHistoryStorage;
+    this.historyStorage = this.storage;
+    this.now = options.now ?? (() => new Date().toISOString());
+    this.teamUsed = options.teamUsed ? { ...options.teamUsed } : { id: '', name: '' };
+    this.battleId = options.battleId ?? null;
+    if (this.battleId) {
+      this.format = this.formatFromRoomId(this.battleId);
+    }
+  }
+
+  subscribe(listener: BattleListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  setTeamUsed(teamUsed: { id: string; name: string }): void {
+    this.teamUsed = { ...teamUsed };
+    this.notify();
+  }
+
+  getSnapshot(): BattleSnapshot {
+    const projection = this.coach.getProjection();
+    const selfPreview = [...this.previewBySide[this.selfSide]];
+    const opponentPreview = [...this.previewBySide[otherSide(this.selfSide)]];
+    const order = this.resolvedOrder(selfPreview.length);
+    const result = projection.result ?? this.derivedResult;
+    const players = {
+      self: { name: this.sideNames[this.selfSide] },
+      opponent: { name: this.sideNames[otherSide(this.selfSide)] },
+    };
+    const battle: Battle = {
+      id: this.battleId ?? '',
+      format: this.format,
+      players,
+      teamIds: { self: this.teamUsed.id },
+      state: projection ?? emptyProjection(),
+      events: this.coach.getEvents(),
+      turn: projection?.turn ?? 0,
+      timer: projection?.timer ?? null,
+      result,
+      resultReason: this.resultReason,
+      log: this.coach.getLog(),
+      status: this.status,
+    };
+    return {
+      battle,
+      cards: this.cards.map((card) => ({
+        ...card,
+        eventIds: [...card.eventIds],
+        detail: card.detail.map((item) => ({ ...item })),
+        claims: card.claims.map((claim) => ({
+          ...claim,
+          sourceEventIds: [...claim.sourceEventIds],
+        })),
+        references: card.references.map((ref) => ({ ...ref })),
+      })),
+      referenceEntries: this.coach.getReferenceEntries(),
+      request: this.request
+        ? {
+            ...this.request,
+            moves: this.request.moves.map((move) => ({ ...move })),
+            switches: this.request.switches.map((option) => ({ ...option })),
+          }
+        : null,
+      teamPreview: { self: selfPreview, opponent: opponentPreview, order },
+      rejectionMessages: [...this.rejectionMessages],
+      notices: [...this.notices],
+      pendingForfeit: this.pendingForfeit,
+      canQueueAgain: this.status === 'ended' && result !== null,
+      teamUsed: { ...this.teamUsed },
+      serverMessages: [...this.serverMessages],
+    };
+  }
+
+  /** Feed a raw WebSocket message batch (multi-room `>` stream). */
+  async ingestServerStream(text: string): Promise<void> {
+    const rooms = splitServerStream(text);
+    for (const room of rooms) {
+      let roomId = room.roomid;
+      if (!roomId) {
+        if (!this.battleId) continue;
+        roomId = this.battleId;
+      }
+      if (!roomId.startsWith('battle-')) continue;
+      if (!this.battleId) this.battleId = roomId;
+      if (roomId !== this.battleId) continue;
+      this.format = this.formatFromRoomId(roomId);
+      for (const message of room.messages) {
+        await this.processBattleLine(message.raw);
+      }
+    }
+    this.notify();
+  }
+
+  movePreview(index: number, direction: -1 | 1): void {
+    const length = this.resolvedOrder(this.previewBySide[this.selfSide].length).length;
+    const order = [...this.resolvedOrder(length)];
+    const target = index + direction;
+    if (index < 0 || index >= order.length || target < 0 || target >= order.length) return;
+    const tmp = order[index]!;
+    order[index] = order[target]!;
+    order[target] = tmp;
+    this.teamPreviewOrder = order;
+    this.notify();
+  }
+
+  async confirmTeamPreview(): Promise<void> {
+    if (!this.battleId || this.status !== 'preview' || !this.request?.teamPreview) {
+      throw new Error('team_preview_unavailable');
+    }
+    const message = buildTeamChoiceMessage(this.battleId, this.resolvedOrder(6));
+    await this.send(message);
+    this.request = null;
+    this.notify();
+  }
+
+  async chooseMove(moveIndex: number): Promise<void> {
+    if (!this.battleId || this.status !== 'active' || !this.request || this.request.wait) {
+      throw new Error('move_unavailable: no active move request');
+    }
+    const move = this.request.moves[moveIndex - 1];
+    if (!move || move.disabled) {
+      throw new Error('move_disabled_or_unavailable');
+    }
+    await this.send(buildMoveMessage(this.battleId, moveIndex));
+    this.request = null;
+    this.notify();
+  }
+
+  async chooseSwitch(slot: number): Promise<void> {
+    if (!this.battleId || this.status !== 'active' || !this.request || this.request.wait) {
+      throw new Error('switch_unavailable: no active request');
+    }
+    const option = this.request.switches.find((candidate) => candidate.slot === slot);
+    if (!option || option.fainted) {
+      throw new Error('switch_unavailable');
+    }
+    await this.send(buildSwitchMessage(this.battleId, slot));
+    this.request = null;
+    this.notify();
+  }
+
+  requestForfeit(): void {
+    if (!this.battleId || this.status === 'ended' || this.status === 'preview') return;
+    this.pendingForfeit = true;
+    this.notify();
+  }
+
+  cancelForfeit(): void {
+    this.pendingForfeit = false;
+    this.notify();
+  }
+
+  async confirmForfeit(): Promise<void> {
+    if (!this.battleId) throw new Error('battle_unavailable');
+    if (!this.pendingForfeit) throw new Error('forfeit_not_confirmed');
+    await this.send(buildForfeitMessage(this.battleId));
+    this.pendingForfeit = false;
+    this.notify();
+  }
+
+  /** Called by the session/connection layer when the transport closes mid-battle. */
+  async handleDisconnect(reason: string): Promise<void> {
+    if (!this.battleId) return;
+    if (this.status !== 'ended') {
+      this.status = 'ended';
+      if (!this.derivedResult) this.derivedResult = 'loss';
+      if (!this.resultReason) {
+        this.resultReason = `Disconnected before the battle ended: ${reason}`;
+      }
+      this.notify();
+      await this.finalizeHistory();
+    }
+    this.notify();
+  }
+
+  private async processBattleLine(raw: string): Promise<void> {
+    const returned = this.coach.pushServerMessage(raw);
+    for (const card of returned) {
+      const existing = this.cards.findIndex((candidate) => candidate.id === card.id);
+      if (existing >= 0) this.cards[existing] = card;
+      else this.cards.push(card);
+    }
+
+    if (raw.startsWith('|player|')) {
+      const parts = raw.split('|');
+      const side = parts[2];
+      const name = parts[3] ?? '';
+      if (side === 'p1' || side === 'p2') this.sideNames[side] = name;
+    } else if (raw.startsWith('|poke|')) {
+      const parts = raw.split('|');
+      const side = parts[2];
+      const species = speciesFromDetails(parts[3] ?? '');
+      if ((side === 'p1' || side === 'p2') && species) {
+        if (!this.previewBySide[side].includes(species)) this.previewBySide[side].push(species);
+      }
+    } else if (raw === '|teampreview|' || raw.startsWith('|teampreview|')) {
+      this.status = 'preview';
+      this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
+    } else if (raw.startsWith('|request|')) {
+      this.handleRequest(raw.slice('|request|'.length));
+    } else if (raw === '|start|' || raw.startsWith('|start|')) {
+      this.status = 'active';
+      this.request = null;
+    } else if (raw === '|tie|' || raw.startsWith('|tie|')) {
+      this.derivedResult = 'tie';
+      this.status = 'ended';
+      this.resultReason = this.pendingReason ?? this.resultReason;
+      await this.finalizeHistory();
+    } else if (raw.startsWith('|win|') || raw.startsWith('|forcewin|')) {
+      const winner = raw.slice(raw.indexOf('|', 1) + 1);
+      const selfName = normalizeName(this.sideNames[this.selfSide]);
+      const winnerName = normalizeName(winner);
+      this.derivedResult = selfName && winnerName === selfName ? 'win' : 'loss';
+      this.status = 'ended';
+      this.resultReason = this.pendingReason ?? this.resultReason;
+      await this.finalizeHistory();
+    } else if (raw.startsWith('|-message|')) {
+      const text = raw.slice('|-message|'.length);
+      if (text) {
+        this.notices.push(text);
+        this.pendingReason = text;
+      }
+    } else if (raw.startsWith('|message|')) {
+      const text = raw.slice('|message|'.length);
+      if (text) this.notices.push(text);
+    } else if (raw.startsWith('|popup|')) {
+      const payload = raw.slice('|popup|'.length);
+      for (const line of payload.split('||')) {
+        const trimmed = line.trim();
+        if (trimmed) this.rejectionMessages.push(trimmed);
+      }
+    } else if (raw.startsWith('|error|')) {
+      const text = raw.slice('|error|'.length);
+      if (text) this.rejectionMessages.push(text);
+    } else if (
+      raw.startsWith('|raw|') ||
+      raw.startsWith('|c|') ||
+      raw.startsWith('|c:|') ||
+      raw.startsWith('|chat|') ||
+      raw.startsWith('|html|') ||
+      raw.startsWith('|uhtml|') ||
+      raw.startsWith('|uhtmlchange|')
+    ) {
+      // Faithful verbatim room message storage; never filtered or rewritten.
+      this.serverMessages.push(raw);
+    }
+    this.notify();
+  }
+
+  private handleRequest(payload: string): void {
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(payload) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    const side = parsed.side as Record<string, unknown> | undefined;
+    if (side && (side.id === 'p1' || side.id === 'p2')) {
+      this.selfSide = side.id;
+      if (side.name && typeof side.name === 'string' && !this.sideNames[this.selfSide]) {
+        this.sideNames[this.selfSide] = side.name;
+      }
+      if (side.name && typeof side.name === 'string') {
+        this.sideNames[this.selfSide] = side.name;
+      }
+    }
+    const wait = parsed.wait === true;
+    if (parsed.teamPreview === true) {
+      this.status = 'preview';
+      this.request = {
+        teamPreview: true,
+        forceSwitch: false,
+        wait,
+        moves: [],
+        switches: this.parseSwitchOptions(side),
+        rqid: typeof parsed.rqid === 'number' ? parsed.rqid : undefined,
+      };
+      this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
+      return;
+    }
+    const moves: BattleRequestMove[] = [];
+    const active = parsed.active;
+    if (Array.isArray(active) && active.length > 0) {
+      const activeSlot = active[0] as Record<string, unknown>;
+      if (Array.isArray(activeSlot.moves)) {
+        for (const moveRaw of activeSlot.moves) {
+          const move = moveRaw as Record<string, unknown>;
+          moves.push({
+            name: String(move.move ?? move.id ?? ''),
+            id: String(move.id ?? ''),
+            pp: typeof move.pp === 'number' ? move.pp : 0,
+            maxpp: typeof move.maxpp === 'number' ? move.maxpp : 0,
+            disabled: move.disabled === true,
+          });
+        }
+      }
+    }
+    const forceSwitch =
+      Array.isArray(parsed.forceSwitch) && parsed.forceSwitch.some((value) => value === true);
+    if (wait && moves.length === 0 && !forceSwitch) {
+      this.request = {
+        teamPreview: false,
+        forceSwitch: false,
+        wait: true,
+        moves: [],
+        switches: [],
+      };
+      return;
+    }
+    if (this.status !== 'ended') this.status = 'active';
+    this.request = {
+      teamPreview: false,
+      forceSwitch,
+      wait,
+      moves,
+      switches: this.parseSwitchOptions(side),
+      rqid: typeof parsed.rqid === 'number' ? parsed.rqid : undefined,
+    };
+  }
+
+  private parseSwitchOptions(side: Record<string, unknown> | undefined): BattleSwitchOption[] {
+    if (!side || !Array.isArray(side.pokemon)) return [];
+    const options: BattleSwitchOption[] = [];
+    side.pokemon.forEach((rawPokemon, index) => {
+      const pokemon = rawPokemon as Record<string, unknown>;
+      const species =
+        speciesFromDetails(String(pokemon.details ?? '')) ||
+        String(pokemon.ident ?? '')
+          .split(':')[1]
+          ?.trim() ||
+        '';
+      const hp = String(pokemon.condition ?? '');
+      const active = pokemon.active === true;
+      const fainted = /(?:^|\s)fnt/i.test(hp) || hp.startsWith('0/');
+      if (!active && !fainted && species) {
+        options.push({ slot: index + 1, species, hp, active, fainted });
+      }
+    });
+    return options;
+  }
+
+  private resolvedOrder(length: number): number[] {
+    const expected = Math.min(6, Math.max(0, length));
+    const current = this.teamPreviewOrder;
+    if (current.length === expected && new Set(current).size === expected) {
+      let valid = true;
+      for (const slot of current) {
+        if (!Number.isInteger(slot) || slot < 1 || slot > expected) {
+          valid = false;
+          break;
+        }
+      }
+      if (valid) return [...current];
+    }
+    return Array.from({ length: expected }, (_, index) => index + 1);
+  }
+
+  private formatFromRoomId(roomId: string): string {
+    const parts = roomId.split('-');
+    return parts[0] === 'battle' && parts[1] ? parts[1] : SUPPORTED_FORMAT;
+  }
+
+  private async finalizeHistory(): Promise<void> {
+    if (this.historyFinalized || !this.battleId) return;
+    this.historyFinalized = true;
+    const snapshot = this.getSnapshot();
+    const result = snapshot.battle.result ?? 'loss';
+    const logPath = `history/logs/${this.battleId}.log`;
+    const entry: BattleHistoryEntry = {
+      id: this.battleId,
+      date: this.now(),
+      format: this.format,
+      opponent: snapshot.battle.players.opponent.name,
+      result,
+      reason: this.resultReason,
+      teamUsed: { ...this.teamUsed },
+      logPath,
+    };
+    try {
+      const rawLog = snapshot.battle.log;
+      const existingLog = await this.storage.read(logPath);
+      if (existingLog === null) await this.storage.write(logPath, rawLog);
+      const indexRaw = await this.storage.read(HISTORY_INDEX_PATH);
+      let entries: BattleHistoryEntry[] = [];
+      if (indexRaw) {
+        try {
+          const parsed = JSON.parse(indexRaw) as unknown;
+          if (Array.isArray(parsed)) entries = parsed as BattleHistoryEntry[];
+        } catch {
+          entries = [];
+        }
+      }
+      if (!entries.some((candidate) => candidate.id === entry.id)) {
+        entries.push(entry);
+        await this.storage.write(HISTORY_INDEX_PATH, JSON.stringify(entries, null, 2));
+      }
+    } catch {
+      // Storage failures leave local gameplay intact; history can be retried on later end events.
+      this.historyFinalized = false;
+    }
+  }
+
+  private notify(): void {
+    if (this.listeners.size === 0) return;
+    const snapshot = this.getSnapshot();
+    for (const listener of this.listeners) listener(snapshot);
+  }
+}
