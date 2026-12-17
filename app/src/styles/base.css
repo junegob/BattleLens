@@ -7617,3 +7617,90 @@ select.set-id-select:focus {
   width: 1.05rem;
   height: 1.05rem;
 }
+
+/* Selected move tooltip */
+
+.selected-moves li {
+  overflow: visible;
+}
+
+.selected-moves li::before {
+  border-radius: 0.45rem 0 0 0.45rem;
+}
+
+.move-tooltip-trigger {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  border-radius: 0.35rem;
+}
+
+.move-detail-card {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(19rem, 74vw);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  text-align: left;
+  white-space: normal;
+}
+
+.selected-moves li:nth-child(even) .move-detail-card {
+  right: 0;
+  left: auto;
+}
+
+.move-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.move-detail-head strong {
+  font-size: 0.86rem;
+}
+
+.move-detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+}
+
+.move-detail-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.22rem;
+  padding: 0.06rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--surface-muted);
+  font-size: 0.66rem;
+}
+
+.move-detail-stat span {
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.move-detail-stat strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-detail-desc {
+  color: var(--text-muted);
+  line-height: 1.42;
+}

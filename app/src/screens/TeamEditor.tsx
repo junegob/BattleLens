@@ -34,6 +34,7 @@ import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components
 import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { TypeSelect } from '../components/TypeSelect';
+import { MoveTooltip } from '../components/MoveTooltip';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { TeamStudy } from './TeamStudy';
@@ -1315,10 +1316,12 @@ export function TeamEditor({
                         const moveType = moveTypeFor(move);
                         return (
                           <li key={move} class="selected-move" data-type={moveType}>
-                            <span class="selected-move-info">
-                              <span class="selected-move-name">{move}</span>
-                              <TypeBadge type={moveType} class="move-type-chip" />
-                            </span>
+                            <MoveTooltip moveName={move}>
+                              <span class="selected-move-info">
+                                <span class="selected-move-name">{move}</span>
+                                <TypeBadge type={moveType} class="move-type-chip" />
+                              </span>
+                            </MoveTooltip>
                             <button
                               type="button"
                               class="button button-small button-icon-only selected-move-remove"

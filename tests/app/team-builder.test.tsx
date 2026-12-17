@@ -493,6 +493,49 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
   });
 
+  it('shows hover/focus tooltips with category, power, PP, and effect for added moves', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const trigger = container.querySelector('.move-tooltip-trigger') as HTMLElement;
+    expect(trigger).not.toBeNull();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    const surf = getMove('Surf');
+
+    await act(async () => {
+      trigger.focus();
+    });
+    await flush();
+    const tooltip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tooltip).not.toBeNull();
+    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
+    expect(tooltip.textContent).toContain('Surf');
+    expect(tooltip.textContent).toContain('Water');
+    expect(tooltip.textContent).toContain(surf.category);
+    expect(tooltip.textContent).toContain('Power');
+    expect(tooltip.textContent).toContain('90');
+    expect(tooltip.textContent).toContain('PP');
+    expect(tooltip.textContent).toContain(String(surf.pp));
+    expect(tooltip.textContent).toContain(surf.shortDesc || surf.desc);
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    await act(async () => {
+      trigger.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
     const draftChanges = vi.fn();
     await mount(
