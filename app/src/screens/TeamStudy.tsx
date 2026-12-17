@@ -19,6 +19,8 @@ export interface TeamStudyProps {
   error?: string | null;
   blocked?: boolean;
   blockedMessage?: string;
+  /** Render only the analysis content for embedding in a tab of the team editor panel. */
+  embedded?: boolean;
   onBack?: () => void;
   onRetry?: () => void;
 }
@@ -43,7 +45,8 @@ export function TeamStudy({
   loading = false,
   error = null,
   blocked = false,
-  blockedMessage = 'Team study is unavailable while a match is active. Open a saved team from your teams list or editor when no match is active.',
+  blockedMessage = 'Team analysis is unavailable while a match is active. Open a saved team from your teams list or editor when no match is active.',
+  embedded = false,
   onBack,
   onRetry,
 }: TeamStudyProps) {
@@ -51,25 +54,25 @@ export function TeamStudy({
   const view = study ?? computed;
 
   if (loading) {
-    return <LoadingState label="Loading team study." />;
+    return <LoadingState label="Loading team analysis." />;
   }
   if (error) {
     return (
       <ErrorState
-        title="Could not load team study"
+        title="Could not load team analysis"
         message={error}
         onRetry={onRetry ? () => void Promise.resolve(onRetry()).catch(() => {}) : undefined}
       />
     );
   }
   if (blocked) {
-    return <EmptyState title="Team study is unavailable" description={blockedMessage} />;
+    return <EmptyState title="Team analysis is unavailable" description={blockedMessage} />;
   }
   if (!team || !view) {
     return (
       <EmptyState
         title="No team selected"
-        description="Open a saved team from your teams list or editor to view its static type study."
+        description="Open a saved team from your teams list or editor to view its static type analysis."
       />
     );
   }
@@ -77,7 +80,7 @@ export function TeamStudy({
     return (
       <EmptyState
         title="No Pokémon sets yet"
-        description="Add a Pokémon to this team to view its static type study."
+        description="Add a Pokémon to this team to view its static type analysis."
       />
     );
   }
@@ -90,53 +93,58 @@ export function TeamStudy({
   const offensiveEntries = Object.entries(view.offensive);
 
   return (
-    <section class="screen-section team-study-screen" aria-labelledby="team-study-heading">
-      <header class="team-study-header state-panel">
-        <div class="team-editor-title">
-          <span class="type-emblem" data-type={team.sharedType || undefined} aria-hidden="true">
-            {team.sharedType ? (
-              <TypeLabel type={team.sharedType}>
-                {team.sharedType.charAt(0).toUpperCase()}
-              </TypeLabel>
-            ) : (
-              formatLabel(team.format).charAt(0).toUpperCase()
-            )}
-          </span>
-          <div>
-            <h3 id="team-study-heading" class="section-heading">
-              {team.name}
-            </h3>
-            <p class="team-study-meta">
-              <span class="badge team-format-badge">{formatLabel(team.format)}</span>
-              {team.sharedType && <TypeBadge type={team.sharedType} />}
-              <span>
-                {team.sharedType ? (
-                  <>
-                    Shared type: <strong>{team.sharedType}</strong> ·{' '}
-                  </>
-                ) : null}
-                Static type-chart reference
-              </span>
-            </p>
-            <div class="study-party-strip" role="group" aria-label="Team members">
-              {team.sets.map((set, index) => (
-                <span
-                  class="study-party-slot"
-                  key={`${set.species}-${index}`}
-                  data-type={getSpeciesTypes(set.species)[0] ?? team.sharedType}
-                >
-                  <SpeciesSprite species={set.species} class="study-party-sprite" />
+    <section
+      class={embedded ? 'team-study-embedded' : 'screen-section team-study-screen'}
+      aria-labelledby={embedded ? undefined : 'team-study-heading'}
+    >
+      {!embedded && (
+        <header class="team-study-header state-panel">
+          <div class="team-editor-title">
+            <span class="type-emblem" data-type={team.sharedType || undefined} aria-hidden="true">
+              {team.sharedType ? (
+                <TypeLabel type={team.sharedType}>
+                  {team.sharedType.charAt(0).toUpperCase()}
+                </TypeLabel>
+              ) : (
+                formatLabel(team.format).charAt(0).toUpperCase()
+              )}
+            </span>
+            <div>
+              <h3 id="team-study-heading" class="section-heading">
+                {team.name}
+              </h3>
+              <p class="team-study-meta">
+                <span class="badge team-format-badge">{formatLabel(team.format)}</span>
+                {team.sharedType && <TypeBadge type={team.sharedType} />}
+                <span>
+                  {team.sharedType ? (
+                    <>
+                      Shared type: <strong>{team.sharedType}</strong> ·{' '}
+                    </>
+                  ) : null}
+                  Static type analysis
                 </span>
-              ))}
+              </p>
+              <div class="study-party-strip" role="group" aria-label="Team members">
+                {team.sets.map((set, index) => (
+                  <span
+                    class="study-party-slot"
+                    key={`${set.species}-${index}`}
+                    data-type={getSpeciesTypes(set.species)[0] ?? team.sharedType}
+                  >
+                    <SpeciesSprite species={set.species} class="study-party-sprite" />
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-        {onBack && (
-          <button type="button" class="button" onClick={onBack}>
-            Back to teams
-          </button>
-        )}
-      </header>
+          {onBack && (
+            <button type="button" class="button" onClick={onBack}>
+              Back to teams
+            </button>
+          )}
+        </header>
+      )}
 
       <div class="study-grid">
         <section

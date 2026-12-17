@@ -132,7 +132,7 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     expect(container.textContent ?? '').not.toMatch(FORBIDDEN);
   });
 
-  it('is reachable from TeamList but the Study action is disabled while editing is locked', async () => {
+  it('is reachable from TeamList via Analyze, which is disabled while editing is locked', async () => {
     const onStudy = vi.fn();
     const baseProps = {
       teams: [makeTeam()],
@@ -146,41 +146,45 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     };
 
     await mount(h(TeamList, baseProps));
-    await click(buttonByText(/study/i));
+    await click(buttonByText(/analyze/i));
     expect(onStudy).toHaveBeenCalledWith('team-1');
 
     onStudy.mockClear();
     await mount(h(TeamList, { ...baseProps, editLocked: true }));
-    const lockedButton = buttonByText(/study/i);
+    const lockedButton = buttonByText(/analyze/i);
     expect(lockedButton.disabled).toBe(true);
     await click(lockedButton);
     expect(onStudy).not.toHaveBeenCalled();
   });
 
-  it('is reachable from TeamEditor and passed the current team id', async () => {
-    const onStudy = vi.fn();
-    await mount(h(TeamEditor, { team: makeTeam(), onStudy }));
-    await click(buttonByText(/study/i));
-    expect(onStudy).toHaveBeenCalledWith('team-1');
+  it('shows type analysis inside the Analyze tab of the team editor panel', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const analyzeTab = buttonByText(/^analyze$/i);
+    expect(analyzeTab.getAttribute('role')).toBe('tab');
+    expect(analyzeTab.getAttribute('aria-selected')).toBe('false');
+    await click(analyzeTab);
+    expect(analyzeTab.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[role="tabpanel"].analyze-tab')).not.toBeNull();
+    expect(container.textContent).toContain('Defensive type summary');
+    expect(container.textContent).toContain('Offensive type summary');
+    expect(container.textContent).toContain('Squirtle');
+    expect(container.textContent).toContain('Electric');
+    expect(container.textContent).not.toMatch(FORBIDDEN);
+    // The standalone Study header action is gone from the editor header.
+    expect(
+      [...container.querySelectorAll('.team-editor-actions button')].some(
+        (button) => button.textContent?.trim() === 'Study',
+      ),
+    ).toBe(false);
   });
 
-  it('guards unsaved draft edits before leaving the editor for Study', async () => {
-    const onStudy = vi.fn();
-    await mount(h(TeamEditor, { team: makeTeam({ draft: true }), onStudy }));
-    await click(buttonByText(/study/i));
-    expect(onStudy).not.toHaveBeenCalled();
-    expect(container.textContent).toMatch(/unsaved changes/i);
-    await click(buttonByText(/leave/i));
-    expect(onStudy).toHaveBeenCalledWith('team-1');
-  });
-
-  it('disables the TeamEditor Study action while editing is locked', async () => {
-    const onStudy = vi.fn();
-    await mount(h(TeamEditor, { team: makeTeam(), editLocked: true, onStudy }));
-    const button = buttonByText(/study/i);
-    expect(button.disabled).toBe(true);
-    await click(button);
-    expect(onStudy).not.toHaveBeenCalled();
+  it('shows the blocked analysis tab while editing is locked', async () => {
+    await mount(h(TeamEditor, { team: makeTeam(), editLocked: true }));
+    await click(buttonByText(/^analyze$/i));
+    expect(container.querySelector('[role="tabpanel"].analyze-tab')?.textContent).toMatch(
+      /unavailable/i,
+    );
+    expect(container.textContent).not.toContain('Defensive type summary');
   });
 
   it('supports keyboard operation with focusable controls, visible focus, and back navigation', async () => {

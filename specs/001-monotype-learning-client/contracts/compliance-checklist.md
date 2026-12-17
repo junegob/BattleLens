@@ -28,13 +28,17 @@ summary-style Pokémon configuration window with portrait, type chips and level/
 type-coloured move slots, and info-rich game-menu-style species/item/move lists where every result
 card always shows its stats and reference text inline (species: types, base stats, BST and
 abilities; moves: type, category, power, accuracy, PP, priority and dex description; items:
-effect description and fling power). The import/export panel provides a full copy/paste Showdown
+effect description and fling power). The Import & export tab provides a full copy/paste Showdown
 workflow: Paste from clipboard, Import team text, Copy Showdown text, and a read-only canonical
 export box; import preserves all standard Showdown set fields (including Happiness and Pokeball
 when present), replaces the team's sets, and infers the shared type when all imported Pokémon
 share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
 cards on the Teams screen show sprite tiles for each team member. The team editor header offers
-Rename and a confirmed Delete team action; deleting the open team returns to the Teams list. Pokémon sprites also appear in team-preview and
+Rename and a confirmed Delete team action; deleting the open team returns to the Teams list.
+The Pokémon team panel uses tabs - Enhanced editor, Official Showdown editor, Import & export,
+and Analyze (the renamed static type analysis view). Validation is a Validate button at the top
+next to Save team with a single red/yellow/green status circle; clicking it opens a comic-style
+bubble with source, checked time, result messages and Preview team / Validate with server actions. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
@@ -43,7 +47,7 @@ Showdown type icons (`Icons.getType`, `/sprites/types/<Type>.png`) are used for 
 emblems, shared-type labels and move-type tags through the same on-demand cache path (text
 fallbacks remain while an icon is loading), and no icon files are bundled. Back
 sprites are used only for your own active Pokémon on the battle
-field; opponents and every other screen (team builder, teams list, lobby, team study, reference
+field; opponents and every other screen (team builder, teams list, lobby, team analysis, reference
 cards, team preview and switch cards) use front sprites. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple

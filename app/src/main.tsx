@@ -326,7 +326,6 @@ function renderScreen(props: ScreenContentProps) {
         onDraftChange={teamActions.draftChange}
         onDiscardDraft={teamActions.discardDraft}
         onBack={teamActions.back}
-        onStudy={teamActions.study}
         onDelete={teamActions.remove}
         onValidateServer={
           session.connectionState === 'connected' && Boolean(session.username)

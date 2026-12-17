@@ -304,7 +304,7 @@ export function TeamList({
                             disabled={editLocked}
                             onClick={() => onStudy(team.id)}
                           >
-                            Study
+                            Analyze
                           </button>
                         )}
                         <button

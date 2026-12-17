@@ -58,7 +58,7 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
   },
   'team-study': {
     id: 'team-study',
-    label: 'Team study',
+    label: 'Team analysis',
     description: 'Static type matchups for your own saved team.',
   },
   'history-list': {

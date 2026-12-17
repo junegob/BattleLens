@@ -150,7 +150,7 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     expect(container.textContent).not.toMatch(/server validated/i);
   });
 
-  it('shows server vs preview labels and draft indicator as text, and supports open/study', async () => {
+  it('shows server vs preview labels and draft indicator as text, and supports open/analyze', async () => {
     const onOpen = vi.fn();
     const onStudy = vi.fn();
     const preview = makeTeam({
@@ -186,7 +186,7 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
 
     await click(buttonByText(/open/i));
     expect(onOpen).toHaveBeenCalledWith('preview');
-    await click(buttonByText(/study/i));
+    await click(buttonByText(/analyze/i));
     expect(onStudy).toHaveBeenCalledWith('preview');
   });
 
@@ -420,6 +420,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   it('imports and exports Showdown text losslessly', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+    await click(buttonByText(/import & export/i));
     const importBox = container.querySelector(
       'textarea[aria-label="Showdown import text"]',
     ) as HTMLTextAreaElement;
@@ -479,6 +480,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(options).toContain('Pikachu');
     expect(container.textContent).not.toMatch(/not eligible for/i);
 
+    await click(buttonByText(/^validate$/i));
     await click(buttonByText(/preview team/i));
     expect(container.textContent).toMatch(/Preview \(not final\)/);
     await click(buttonByText(/validate with server/i));
@@ -578,6 +580,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     try {
       const draftChanges = vi.fn();
       await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+      await click(buttonByText(/import & export/i));
 
       await click(buttonByText(/paste from clipboard/i));
       const importBox = container.querySelector(
@@ -616,8 +619,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   it('separates Preview (not final) local validation from server validation', async () => {
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
     await mount(h(TeamEditor, { team: makeTeam(), onValidateServer }));
+    await click(buttonByText(/^validate$/i));
 
-    await click(buttonByText(/preview/i));
+    await click(buttonByText(/preview team/i));
     expect(container.textContent).toContain('Preview (not final)');
     expect(container.textContent).not.toContain('Server validated');
     expect(container.textContent).toMatch(/cannot queue|not final/i);
@@ -633,6 +637,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         onValidateServer: async () => SERVER_REJECTED,
       }),
     );
+    await click(buttonByText(/^validate$/i));
     await click(buttonByText(/validate with server/i));
     expect(container.textContent).toContain('Pikachu is banned on Monotype.');
     expect(container.textContent).toMatch(/rejected/i);
@@ -649,19 +654,87 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         }),
       }),
     );
+    await click(buttonByText(/^validate$/i));
     await click(buttonByText(/validate with server/i));
     expect(container.textContent).toContain('Server validation unavailable');
     expect(container.textContent).toMatch(/error/i);
   });
 
+  it('shows a red/yellow/green validation circle in the header and opens a comic-bubble with context info', async () => {
+    const baseSet = createSetForSpecies('Squirtle', 'Water');
+    const validTeam = makeTeam({
+      sets: [
+        {
+          ...baseSet,
+          item: 'Leftovers',
+          moves: ['Surf', 'Protect', 'Tackle', 'Water Gun'],
+          evs: { ...baseSet.evs, hp: 4 },
+        },
+      ],
+    });
+    const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
+    await mount(h(TeamEditor, { team: validTeam, onValidateServer }));
+    const validateButton = buttonByText(/^validate$/i);
+    const anchor = container.querySelector('.validation-bubble-anchor')!;
+    expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('red');
+    expect(validateButton.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('#validation-bubble')).toBeNull();
+
+    await click(validateButton);
+    expect(validateButton.getAttribute('aria-expanded')).toBe('true');
+    const bubble = container.querySelector('#validation-bubble') as HTMLElement;
+    expect(bubble.getAttribute('role')).toBe('dialog');
+    expect(bubble.textContent).toMatch(/not validated yet/i);
+
+    await click(buttonByText(/preview team/i));
+    expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('yellow');
+    expect(bubble.textContent).toContain('Local preview (not final)');
+    expect(bubble.textContent).toMatch(/checked:/i);
+    expect(bubble.textContent).toContain('Preview (not final)');
+    expect(bubble.textContent).toMatch(/cannot queue|never unlocks/i);
+
+    await click(buttonByText(/validate with server/i));
+    expect(onValidateServer).toHaveBeenCalledTimes(1);
+    expect(anchor.querySelector('.validation-light')?.getAttribute('data-state')).toBe('green');
+    expect(bubble.textContent).toContain('Server validated');
+    expect(bubble.textContent).toContain(
+      'Server accepted - this team can be used to join the queue.',
+    );
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('#validation-bubble')).toBeNull();
+
+    render(null, container);
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        onValidateServer: async () => SERVER_REJECTED,
+      }),
+    );
+    await click(buttonByText(/^validate$/i));
+    await click(buttonByText(/validate with server/i));
+    expect(
+      container
+        .querySelector('.validation-bubble-anchor .validation-light')
+        ?.getAttribute('data-state'),
+    ).toBe('red');
+    expect(container.querySelector('#validation-bubble')?.textContent).toContain(
+      'Pikachu is banned on Monotype.',
+    );
+  });
+
   it('is usable offline/signed out and disables validation server action with explanation', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
+    await click(buttonByText(/^validate$/i));
     expect(container.textContent).toMatch(/sign in to validate with the server/i);
     const serverButton = buttonByText(/validate with server/i);
     expect(serverButton.disabled).toBe(true);
     const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
     expect(nickname.disabled).toBe(false);
-    await click(buttonByText(/preview/i));
+    await click(buttonByText(/preview team/i));
     expect(container.textContent).toContain('Preview (not final)');
   });
 
@@ -703,6 +776,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     });
     await flush();
     expect(draftChanges).toHaveBeenCalled();
+    await click(buttonByText(/import & export/i));
     const exportBox = container.querySelector(
       'textarea[aria-label="Showdown export text"]',
     ) as HTMLTextAreaElement;
@@ -730,6 +804,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         team: makeTeam({ validation: SERVER_ACCEPTED }),
       }),
     );
+    await click(buttonByText(/^validate$/i));
     expect(container.textContent).toContain('Server validated');
     expect(container.textContent).toMatch(/can be used to join the queue/i);
   });
@@ -748,6 +823,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',
     ) as HTMLInputElement;
+    await click(buttonByText(/import & export/i));
     const importBox = container.querySelector(
       'textarea[aria-label="Showdown import text"]',
     ) as HTMLTextAreaElement;

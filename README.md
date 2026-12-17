@@ -36,7 +36,7 @@ actions.
 
 Spec-driven development (SDD), Phases 1–8 complete: workspace scaffold, foundation, US1
 retrospective coach engine and feed, US2 account session/lobby/battle/history, US3 offline vendored
-team builder, US4 static own-team type-chart study view, US5 offline battle history review, and
+team builder, US4 static own-team type-chart analysis view, US5 offline battle history review, and
 Phase 8 polish (compliance audits, Settings & About, English-only copy audit, accessibility audit
 and screenshots, performance validation, documentation, and validation gates).
 
