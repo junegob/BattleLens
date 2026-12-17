@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 389 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 151 tests,
+`pnpm format:check`, `pnpm test` 54 files / 390 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 152 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -108,8 +108,12 @@ hint label above the tiles. Names and subtitles wrap instead of clipping in the 
 roster and portrait sprites are constrained inside fixed square frames with
 contain scaling so tall species sprites stay inside their boxes. Picker rows use plain names and
 plain inline stat text without nested inner boxes or chips, Stats & Nature rows are separated by
-lines rather than individually boxed, and Analyze member lists resolve nicknames to their species
-sprites and use flatter list rows.
+lines rather than individually boxed. Analyze is condensed into a Team overall section and a By
+Pokémon section: the team overview prioritizes super-effective weaknesses by how many members they
+affect and severity, summarizes resisted and ineffective types as compact type chips, shows neutral
+types as a count, and lists offensive coverage by team attack type; per-Pokémon cards resolve
+nicknames to their species sprites and show each member's types with compact Weak to, Resists and
+Immune to chips.
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
 team rather than the selected Pokémon. Saving a team automatically runs server validation when signed in (the separate Validate button

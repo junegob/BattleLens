@@ -10082,3 +10082,418 @@ input.set-nickname-input:focus-visible {
   background: transparent;
   box-shadow: none;
 }
+
+/* Condensed Analyze layout: Team overall + By Pokémon */
+
+.study-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.study-team-overall,
+.study-pokemon-section {
+  gap: 0.75rem;
+}
+
+.study-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.study-subhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.65rem;
+}
+
+.study-subhead h5 {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.study-subhead-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.study-overview-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 0.55rem;
+  align-items: start;
+}
+
+.study-overview-card {
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface-muted);
+}
+
+.study-overview-card.is-super-effective {
+  border-color: color-mix(in srgb, var(--danger-border) 45%, var(--border));
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface-muted));
+}
+
+.study-overview-card.is-resisted {
+  border-color: color-mix(in srgb, var(--success-border) 38%, var(--border));
+  background: color-mix(in srgb, var(--success) 4%, var(--surface-muted));
+}
+
+.study-overview-card.is-super-effective .study-symbol,
+.study-profile-row.is-super-effective .study-symbol {
+  color: var(--danger-text);
+}
+
+.study-overview-card.is-resisted .study-symbol,
+.study-profile-row.is-resisted .study-symbol {
+  color: var(--success-text);
+}
+
+.study-overview-card.is-ineffective .study-symbol,
+.study-profile-row.is-ineffective .study-symbol {
+  color: var(--accent-text);
+}
+
+.study-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.study-weakness-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.study-weakness-row {
+  padding-top: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.study-weakness-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.study-weakness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+}
+
+.study-multiplier,
+.study-mini-multiplier {
+  font-size: 0.72rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-weakness-count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.study-team-overall .study-members {
+  display: flex;
+  flex-basis: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.study-mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.study-mini-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 35%, var(--border));
+  border-radius: 0.4rem;
+  background: var(--surface);
+}
+
+.study-type-chip {
+  padding: 0.06rem 0.38rem;
+  font-size: 0.65rem;
+}
+
+.study-empty-inline {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.study-neutral-note {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.1rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.study-coverage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.35rem 0.5rem;
+}
+
+.study-coverage-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid color-mix(in srgb, var(--type-color, var(--accent)) 55%, var(--border));
+  border-radius: 0.45rem;
+  background: var(--surface-muted);
+}
+
+.study-coverage-targets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.35rem;
+  min-width: 0;
+}
+
+.study-coverage-prefix {
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.study-target-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+}
+
+.study-target-chip {
+  padding: 0.02rem 0.32rem;
+  font-size: 0.6rem;
+}
+
+.study-pokemon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.study-pokemon-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 32%, var(--border));
+  border-left: 4px solid color-mix(in srgb, var(--type-color, var(--accent)) 62%, var(--border));
+  border-radius: 0.55rem;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--type-color, var(--accent)) 9%, var(--surface)) 0%,
+    var(--surface) 62%
+  );
+}
+
+.study-pokemon-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.study-pokemon-portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 35%, var(--border));
+  border-radius: 0.4rem;
+  background:
+    radial-gradient(
+      circle at 50% 72%,
+      color-mix(in srgb, var(--type-color, var(--accent)) 28%, transparent),
+      transparent 66%
+    ),
+    var(--surface-inset);
+}
+
+.study-pokemon-sprite {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.study-pokemon-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.study-pokemon-name {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.study-pokemon-species {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 650;
+}
+
+.study-pokemon-types {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  margin-top: 0.1rem;
+}
+
+.study-pokemon-type {
+  padding: 0.02rem 0.34rem;
+  font-size: 0.6rem;
+}
+
+.study-profile-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.study-profile-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.35rem;
+  padding-top: 0.32rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.study-profile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding-top: 0.12rem;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.study-profile-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+}
+
+.study-profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.26rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 35%, var(--border));
+  border-radius: 0.35rem;
+  background: var(--surface);
+}
+
+.study-profile-multiplier {
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-chip-badge {
+  padding: 0.02rem 0.3rem;
+  font-size: 0.6rem;
+}
+
+@media (max-width: 900px) {
+  .study-overview-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Balanced Analyze team overview: full-width weaknesses grid + compact pair */
+
+.study-overview-cards {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.study-overview-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  align-items: start;
+}
+
+.study-overview-card .study-weakness-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.35rem 0.6rem;
+}
+
+.study-overview-card .study-weakness-row {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--type-color, var(--accent)) 55%, var(--border));
+  border-radius: 0.45rem;
+  background: var(--surface);
+}
+
+.study-overview-card .study-weakness-row:first-child {
+  padding-top: 0.4rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+@media (max-width: 900px) {
+  .study-overview-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

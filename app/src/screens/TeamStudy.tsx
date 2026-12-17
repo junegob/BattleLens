@@ -4,7 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
-import { formatLabel } from '../../../coach/src/dex';
+import { formatLabel, getTypeChart } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
   computeTeamStudy,
@@ -26,19 +26,17 @@ export interface TeamStudyProps {
   onRetry?: () => void;
 }
 
+interface TypeHit {
+  type: string;
+  multiplier: number;
+}
+
 const LABEL_META: Record<TeamStudyLabel, { text: string; symbol: string }> = {
   'super-effective': { text: 'Super effective', symbol: '▲' },
   resisted: { text: 'Resisted', symbol: '▼' },
   ineffective: { text: 'Ineffective', symbol: '✕' },
   neutral: { text: 'Neutral', symbol: '●' },
 };
-
-const LABEL_ORDER: readonly TeamStudyLabel[] = [
-  'super-effective',
-  'resisted',
-  'ineffective',
-  'neutral',
-];
 
 export function TeamStudy({
   team,
@@ -86,12 +84,41 @@ export function TeamStudy({
     );
   }
 
-  const defensiveGroups = LABEL_ORDER.map((label) => ({
-    label,
-    meta: LABEL_META[label],
-    entries: Object.entries(view.defensive).filter(([, entry]) => entry.label === label),
-  }));
+  const defensiveEntries = Object.entries(view.defensive);
   const offensiveEntries = Object.entries(view.offensive);
+  const typeOrder = defensiveEntries.map(([type]) => type);
+  const typeRank = new Map(typeOrder.map((type, index) => [type, index]));
+  const chart = getTypeChart();
+
+  const sortByType = (a: TypeHit, b: TypeHit) =>
+    (typeRank.get(a.type) ?? 0) - (typeRank.get(b.type) ?? 0);
+
+  // Team weaknesses put the most widely shared/most severe attacking types first.
+  const weaknesses = defensiveEntries
+    .filter(([, entry]) => entry.label === 'super-effective')
+    .sort(
+      ([typeA, a], [typeB, b]) =>
+        b.members.length - a.members.length ||
+        b.multiplier - a.multiplier ||
+        (typeRank.get(typeA) ?? 0) - (typeRank.get(typeB) ?? 0),
+    );
+  const resistances = defensiveEntries
+    .filter(([, entry]) => entry.label === 'resisted')
+    .sort(
+      ([typeA, a], [typeB, b]) =>
+        a.multiplier - b.multiplier || (typeRank.get(typeA) ?? 0) - (typeRank.get(typeB) ?? 0),
+    );
+  const immunities = defensiveEntries.filter(([, entry]) => entry.label === 'ineffective');
+  const neutralCount = defensiveEntries.filter(([, entry]) => entry.label === 'neutral').length;
+
+  const teamAttackTypes = offensiveEntries[0]?.[1].hitBy.map((hit) => hit.type) ?? [];
+  const coverageRows = teamAttackTypes.map((type) => ({
+    type,
+    targets: offensiveEntries
+      .filter(([, entry]) => entry.coverage.includes(type))
+      .map(([defending]) => defending),
+  }));
+
   const memberLookup = new Map<string, { species: string; shiny: boolean }>();
   for (const set of team.sets) {
     const species = String(set.species ?? '').trim();
@@ -101,6 +128,91 @@ export function TeamStudy({
     const nickname = String(set.nickname ?? '').trim();
     if (nickname) memberLookup.set(nickname, entry);
   }
+
+  const renderMember = (member: string, key: string) => {
+    const resolved = memberLookup.get(member);
+    return (
+      <span class="study-member" key={key}>
+        <SpeciesSprite
+          species={resolved?.species ?? member}
+          shiny={resolved?.shiny ?? false}
+          class="study-member-sprite"
+        />
+        <span title={resolved?.species ?? member}>{member}</span>
+      </span>
+    );
+  };
+
+  const renderMiniEntries = (
+    entries: [string, { multiplier: number; label: TeamStudyLabel }][],
+    emptyText: string,
+  ) =>
+    entries.length === 0 ? (
+      <p class="study-empty-inline">{emptyText}</p>
+    ) : (
+      <ul class="study-mini-list">
+        {entries.map(([attacking, entry]) => (
+          <li
+            key={attacking}
+            class="study-mini-entry"
+            data-type={attacking}
+            data-label={entry.label}
+          >
+            <span class="sr-only">
+              {LABEL_META[entry.label].text} ({entry.multiplier}×){' '}
+            </span>
+            <TypeBadge type={attacking} class="study-type-chip" />
+            <span class="study-mini-multiplier">{entry.multiplier}×</span>
+          </li>
+        ))}
+      </ul>
+    );
+
+  const renderProfileChips = (hits: TypeHit[], label: TeamStudyLabel) => (
+    <ul class="study-profile-chips">
+      {hits.map((hit) => (
+        <li key={hit.type} class="study-profile-chip" data-type={hit.type} data-label={label}>
+          <span class="sr-only">
+            {LABEL_META[label].text} ({hit.multiplier}×){' '}
+          </span>
+          <TypeBadge type={hit.type} class="study-chip-badge" />
+          <span class="study-profile-multiplier">{hit.multiplier}×</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const memberProfiles = team.sets.map((set, index) => {
+    const species = String(set.species ?? '').trim();
+    const nickname = String(set.nickname ?? '').trim();
+    const displayName = nickname || species || `Slot ${index + 1}`;
+    const speciesTypes = species ? getSpeciesTypes(species) : [];
+    const defenseTypes =
+      speciesTypes.length > 0 ? speciesTypes : team.sharedType ? [team.sharedType] : [];
+    const profile = typeOrder.map((attacking) => {
+      let multiplier = 1;
+      for (const defending of defenseTypes) {
+        const value = chart[attacking]?.[defending];
+        multiplier *= typeof value === 'number' ? value : 1;
+      }
+      return { type: attacking, multiplier };
+    });
+    return {
+      key: `${species}-${index}`,
+      displayName,
+      species,
+      nickname,
+      shiny: Boolean(set.shiny),
+      types: defenseTypes,
+      weaknesses: profile
+        .filter((hit) => hit.multiplier > 1)
+        .sort((a, b) => b.multiplier - a.multiplier || sortByType(a, b)),
+      resistances: profile
+        .filter((hit) => hit.multiplier > 0 && hit.multiplier < 1)
+        .sort((a, b) => a.multiplier - b.multiplier || sortByType(a, b)),
+      immunities: profile.filter((hit) => hit.multiplier === 0).sort(sortByType),
+    };
+  });
 
   return (
     <section
@@ -167,119 +279,227 @@ export function TeamStudy({
         </header>
       )}
 
-      <div class="study-grid">
+      <div class="study-sections">
         <section
-          class="team-study-section state-panel"
-          aria-labelledby="team-study-defensive-heading"
+          class="team-study-section study-team-overall state-panel"
+          aria-labelledby="team-study-overall-heading"
         >
           <div class="panel-heading">
-            <h4 id="team-study-defensive-heading">Defensive type summary</h4>
+            <h4 id="team-study-overall-heading">Team overall</h4>
             <p class="team-study-intro">
-              Attacking types grouped by how they affect this team's Pokémon types.
+              Shared defensive weaknesses and attack coverage across the whole team.
             </p>
           </div>
-          <div class="study-category-grid">
-            {defensiveGroups.map(({ label, meta, entries }) => (
+
+          <section class="study-subsection" aria-labelledby="team-study-defensive-heading">
+            <div class="study-subhead">
+              <h5 id="team-study-defensive-heading">Defensive type summary</h5>
+              <p class="study-subhead-note">
+                Attacking types grouped by how they affect the team's Pokémon.
+              </p>
+            </div>
+            <div class="study-overview-cards">
               <section
-                key={label}
-                class={`study-category study-category-${label}`}
-                aria-labelledby={`study-category-${label}`}
+                class="study-overview-card is-super-effective"
+                aria-labelledby="study-overview-weaknesses"
               >
-                <h5 id={`study-category-${label}`} class="study-category-heading">
+                <h6 id="study-overview-weaknesses" class="study-card-title">
                   <span class="study-symbol" aria-hidden="true">
-                    {meta.symbol}
-                  </span>{' '}
-                  {meta.text}
-                  <span class="study-category-count">{entries.length}</span>
-                </h5>
-                {entries.length === 0 ? (
-                  <p class="study-empty-note">No attacking types in this category.</p>
+                    {LABEL_META['super-effective'].symbol}
+                  </span>
+                  {LABEL_META['super-effective'].text}
+                  <span class="study-category-count">{weaknesses.length}</span>
+                </h6>
+                {weaknesses.length === 0 ? (
+                  <p class="study-empty-inline">No super-effective attacking types.</p>
                 ) : (
-                  <ul class="study-defensive-list">
-                    {entries.map(([attacking, entry]) => (
+                  <ul class="study-weakness-list">
+                    {weaknesses.map(([attacking, entry]) => (
                       <li
                         key={attacking}
-                        class="study-defensive-entry"
+                        class="study-weakness-row"
                         data-type={attacking}
                         data-label={entry.label}
                       >
-                        <span class="study-symbol" aria-hidden="true">
-                          {meta.symbol}
-                        </span>{' '}
-                        <TypeBadge type={attacking} class="study-type-chip">
-                          <strong>{attacking}</strong>
-                        </TypeBadge>{' '}
-                        <span class="study-label">
-                          {meta.text} ({entry.multiplier}×)
-                        </span>{' '}
-                        <span class="study-members">
-                          Members:{' '}
+                        <div class="study-weakness-head">
+                          <span class="sr-only">
+                            {LABEL_META[entry.label].text} ({entry.multiplier}×){' '}
+                          </span>
+                          <TypeBadge type={attacking} class="study-type-chip" />
+                          <span class="study-multiplier">{entry.multiplier}×</span>
+                          <span class="study-weakness-count">
+                            {entry.members.length === 1
+                              ? '1 member'
+                              : `${entry.members.length} members`}
+                          </span>
+                        </div>
+                        <div class="study-members">
                           {entry.members.length > 0
-                            ? entry.members.map((member, index) => {
-                                const resolved = memberLookup.get(member);
-                                return (
-                                  <span class="study-member" key={member}>
-                                    {index > 0 ? ', ' : ''}
-                                    <SpeciesSprite
-                                      species={resolved?.species ?? member}
-                                      shiny={resolved?.shiny ?? false}
-                                      class="study-member-sprite"
-                                    />
-                                    <span title={resolved?.species ?? member}>{member}</span>
-                                  </span>
-                                );
-                              })
+                            ? entry.members.map((member, index) =>
+                                renderMember(member, `${attacking}-${index}`),
+                              )
                             : 'None'}
-                        </span>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
               </section>
-            ))}
-          </div>
+
+              <div class="study-overview-pair">
+                <section
+                  class="study-overview-card is-resisted"
+                  aria-labelledby="study-overview-resisted"
+                >
+                  <h6 id="study-overview-resisted" class="study-card-title">
+                    <span class="study-symbol" aria-hidden="true">
+                      {LABEL_META.resisted.symbol}
+                    </span>
+                    {LABEL_META.resisted.text}
+                    <span class="study-category-count">{resistances.length}</span>
+                  </h6>
+                  {renderMiniEntries(resistances, 'No resisted attacking types.')}
+                </section>
+
+                <section
+                  class="study-overview-card is-ineffective"
+                  aria-labelledby="study-overview-ineffective"
+                >
+                  <h6 id="study-overview-ineffective" class="study-card-title">
+                    <span class="study-symbol" aria-hidden="true">
+                      {LABEL_META.ineffective.symbol}
+                    </span>
+                    {LABEL_META.ineffective.text}
+                    <span class="study-category-count">{immunities.length}</span>
+                  </h6>
+                  {renderMiniEntries(immunities, 'No ineffective attacking types.')}
+                </section>
+              </div>
+            </div>
+            <p class="study-neutral-note">
+              <span class="study-symbol" aria-hidden="true">
+                {LABEL_META.neutral.symbol}
+              </span>{' '}
+              {LABEL_META.neutral.text}: {neutralCount} attacking types
+            </p>
+          </section>
+
+          <section class="study-subsection" aria-labelledby="team-study-offensive-heading">
+            <div class="study-subhead">
+              <h5 id="team-study-offensive-heading">Offensive type summary</h5>
+              <p class="study-subhead-note">
+                Coverage: super-effective targets for each of the team's attack types.
+              </p>
+            </div>
+            {coverageRows.length === 0 ? (
+              <p class="study-empty-inline">No team attack types available.</p>
+            ) : (
+              <ul class="study-coverage-list">
+                {coverageRows.map(({ type, targets }) => (
+                  <li key={type} class="study-coverage-row" data-type={type}>
+                    <TypeBadge type={type} class="study-type-chip" />
+                    <div class="study-coverage-targets">
+                      {targets.length > 0 ? (
+                        <>
+                          <span class="study-coverage-prefix">Super effective vs</span>
+                          <span class="study-target-list">
+                            {targets.map((target) => (
+                              <TypeBadge key={target} type={target} class="study-target-chip" />
+                            ))}
+                          </span>
+                        </>
+                      ) : (
+                        <span class="study-empty-inline">No super-effective coverage</span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </section>
 
         <section
-          class="team-study-section state-panel"
-          aria-labelledby="team-study-offensive-heading"
+          class="team-study-section study-pokemon-section state-panel"
+          aria-labelledby="team-study-pokemon-heading"
         >
           <div class="panel-heading">
-            <h4 id="team-study-offensive-heading">Offensive type summary</h4>
+            <h4 id="team-study-pokemon-heading">By Pokémon</h4>
             <p class="team-study-intro">
-              Team attack types against each defending type, with super-effective coverage.
+              Each team member's type weaknesses, resistances and immunities.
             </p>
           </div>
-          <ul class="study-defender-list">
-            {offensiveEntries.map(([defending, entry]) => (
-              <li key={defending} class="study-defender" data-defender={defending}>
-                <div class="study-defender-head">
-                  <TypeBadge type={defending} class="study-type-chip">
-                    <h5 class="study-defender-name">{defending}</h5>
-                  </TypeBadge>
-                </div>
-                <p class="study-coverage">
-                  Coverage: {entry.coverage.length > 0 ? entry.coverage.join(', ') : 'None'}
-                </p>
-                {entry.hitBy.length === 0 ? (
-                  <p class="study-empty-note">No team attack types available.</p>
-                ) : (
-                  <ul class="study-hitby-list">
-                    {entry.hitBy.map((hit) => (
-                      <li key={hit.type} data-type={hit.type} data-label={hit.label}>
+          <div class="study-pokemon-grid">
+            {memberProfiles.map((profile) => (
+              <article
+                class="study-pokemon-card"
+                key={profile.key}
+                data-type={profile.types[0] ?? team.sharedType}
+                data-type2={profile.types[1] ?? undefined}
+                aria-label={`${profile.displayName} type profile`}
+              >
+                <header class="study-pokemon-head">
+                  <span class="study-pokemon-portrait" aria-hidden="true">
+                    <SpeciesSprite
+                      species={profile.species}
+                      shiny={profile.shiny}
+                      class="study-pokemon-sprite"
+                    />
+                  </span>
+                  <div class="study-pokemon-identity">
+                    <h5 class="study-pokemon-name">{profile.displayName}</h5>
+                    {profile.nickname && profile.species && (
+                      <span class="study-pokemon-species">{profile.species}</span>
+                    )}
+                    <span class="study-pokemon-types">
+                      {profile.types.map((type) => (
+                        <TypeBadge type={type} key={type} class="study-pokemon-type" />
+                      ))}
+                    </span>
+                  </div>
+                </header>
+                <div class="study-profile-rows">
+                  <div class="study-profile-row is-super-effective">
+                    <span class="study-profile-label">
+                      <span class="study-symbol" aria-hidden="true">
+                        {LABEL_META['super-effective'].symbol}
+                      </span>
+                      Weak to
+                    </span>
+                    {profile.weaknesses.length > 0 ? (
+                      renderProfileChips(profile.weaknesses, 'super-effective')
+                    ) : (
+                      <span class="study-empty-inline">None</span>
+                    )}
+                  </div>
+                  <div class="study-profile-row is-resisted">
+                    <span class="study-profile-label">
+                      <span class="study-symbol" aria-hidden="true">
+                        {LABEL_META.resisted.symbol}
+                      </span>
+                      Resists
+                    </span>
+                    {profile.resistances.length > 0 ? (
+                      renderProfileChips(profile.resistances, 'resisted')
+                    ) : (
+                      <span class="study-empty-inline">None</span>
+                    )}
+                  </div>
+                  {profile.immunities.length > 0 && (
+                    <div class="study-profile-row is-ineffective">
+                      <span class="study-profile-label">
                         <span class="study-symbol" aria-hidden="true">
-                          {LABEL_META[hit.label].symbol}
-                        </span>{' '}
-                        <span>
-                          {hit.type}: {LABEL_META[hit.label].text} ({hit.multiplier}×)
+                          {LABEL_META.ineffective.symbol}
                         </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
+                        Immune to
+                      </span>
+                      {renderProfileChips(profile.immunities, 'ineffective')}
+                    </div>
+                  )}
+                </div>
+              </article>
             ))}
-          </ul>
+          </div>
         </section>
       </div>
     </section>

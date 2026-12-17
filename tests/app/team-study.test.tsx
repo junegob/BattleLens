@@ -155,6 +155,33 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     expect(gyaradosMember?.src).not.toContain('ani-shiny');
   });
 
+  it('condenses the analysis into a Team overall section and per-Pokemon cards', async () => {
+    const base = makeTeam();
+    const team = makeTeam({
+      sets: [{ ...base.sets[0]!, nickname: 'Bubbles' }, base.sets[1]!],
+    });
+    await mount(h(TeamStudy, { team }));
+    expect(container.querySelectorAll('.study-team-overall')).toHaveLength(1);
+    expect(container.querySelectorAll('.study-pokemon-section')).toHaveLength(1);
+    const cards = [...container.querySelectorAll('.study-pokemon-card')];
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.textContent).toContain('Bubbles');
+    expect(cards[0]?.textContent).toContain('Squirtle');
+    expect(cards[0]?.textContent).toContain('Weak to');
+    expect(cards[0]?.textContent).toContain('Resists');
+    expect(cards[0]?.textContent).toMatch(/Super effective \(2×\)/);
+    expect(cards[1]?.textContent).toContain('Gyarados');
+    expect(cards[1]?.textContent).toMatch(/Super effective \(4×\)/);
+    // Shared weaknesses appear first in the team overview.
+    const firstWeakness = container.querySelector('.study-weakness-row');
+    expect(firstWeakness?.getAttribute('data-type')).toBe('Electric');
+    expect(firstWeakness?.textContent).toContain('2 members');
+    // Neutral attacking types are summarized as a count instead of listed entries.
+    expect(container.querySelector('.study-neutral-note')?.textContent).toContain('Neutral');
+    expect(container.querySelectorAll('.study-defensive-entry')).toHaveLength(0);
+    expect(container.querySelectorAll('.study-coverage-row').length).toBeGreaterThan(0);
+  });
+
   it('is static own-team-only content with no recommendation, prediction, threat, or opponent UI', async () => {
     await mount(h(TeamStudy, { team: makeTeam() }));
     const text = container.textContent ?? '';
