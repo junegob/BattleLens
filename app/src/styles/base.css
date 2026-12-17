@@ -9407,3 +9407,17 @@ input.stat-iv-number:focus {
   color: var(--text-muted);
   line-height: 1.42;
 }
+
+/* Tighten spacing between species name and dual-type icons in the editor card */
+
+.set-editor-name-meta {
+  gap: 0.2rem 0.38rem;
+}
+
+.set-editor-name-meta .set-editor-types {
+  gap: 0.12rem;
+}
+
+.set-editor-name-meta .set-editor-types .type-badge:has(.type-icon) {
+  padding: 0;
+}
