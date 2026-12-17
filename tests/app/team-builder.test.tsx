@@ -264,11 +264,19 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     await click(buttonByText(/^duplicate$/i));
     expect(onDuplicate).toHaveBeenCalledWith('team-1');
 
-    await click(buttonByText(/^rename$/i));
     const nameInput = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
     expect(nameInput).not.toBeNull();
+    expect(nameInput.value).toBe('Water Squad');
+    expect(
+      [...container.querySelectorAll('.team-card-actions button')].some(
+        (button) => button.textContent?.trim() === 'Rename',
+      ),
+    ).toBe(false);
     await act(async () => setInput(nameInput, 'New Name'));
-    await click(buttonByText(/save name/i));
+    await act(async () => {
+      nameInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await flush();
     expect(onRename).toHaveBeenCalledWith('team-1', 'New Name');
 
     await click(buttonByText(/^delete$/i));
@@ -300,7 +308,9 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     expect(buttonByText(/create team/i).disabled).toBe(true);
     expect(buttonByText(/^duplicate$/i).disabled).toBe(true);
     expect(buttonByText(/^delete$/i).disabled).toBe(true);
-    expect(buttonByText(/^rename$/i).disabled).toBe(true);
+    expect(
+      (container.querySelector('input[aria-label="Team name"]') as HTMLInputElement).disabled,
+    ).toBe(true);
     expect(buttonByText(/open/i).disabled).toBe(false);
     await click(buttonByText(/open/i));
     expect(onOpen).toHaveBeenCalledWith('team-1');
@@ -489,7 +499,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).toHaveBeenCalled();
   });
 
-  it('renames a team from the editor and keeps the new name in drafts and saves', async () => {
+  it('edits the team name in an always-visible text box and keeps it in drafts and saves', async () => {
     const draftChanges = vi.fn();
     const onSave = vi.fn(async () => {});
     await mount(
@@ -499,38 +509,41 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
         onSave,
       }),
     );
-    expect(container.querySelector('#team-editor-heading')?.textContent).toBe('Water Squad');
-    await click(buttonByText(/^rename$/i));
     const input = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
     expect(input).not.toBeNull();
+    expect(input.value).toBe('Water Squad');
+    expect(
+      [...container.querySelectorAll('.team-editor-actions button')].some(
+        (button) => button.textContent?.trim() === 'Rename',
+      ),
+    ).toBe(false);
     await act(async () => setInput(input, '  New Squad  '));
     await act(async () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('#team-editor-heading')?.textContent).toBe('New Squad');
+    expect(input.value).toBe('New Squad');
     expect((draftChanges.mock.calls.at(-1)![0] as Team).name).toBe('New Squad');
-    expect(container.querySelector('input[aria-label="Team name"]')).toBeNull();
 
     await click(buttonByText(/^save team$/i));
     expect((onSave.mock.calls.at(-1)![0] as Team).name).toBe('New Squad');
 
-    // Escape cancels an in-progress rename without publishing.
-    await click(buttonByText(/^rename$/i));
-    const second = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
-    await act(async () => setInput(second, 'Ignored'));
+    // Escape restores the last committed name.
+    await act(async () => setInput(input, 'Ignored'));
     await act(async () => {
-      second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('#team-editor-heading')?.textContent).toBe('New Squad');
-    expect(container.querySelector('input[aria-label="Team name"]')).toBeNull();
+    expect(input.value).toBe('New Squad');
 
-    // An empty name is rejected.
-    await click(buttonByText(/^rename$/i));
-    const third = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
-    await act(async () => setInput(third, '   '));
-    expect(buttonByText(/^save name$/i).disabled).toBe(true);
+    // An empty name is rejected and restored on blur.
+    await act(async () => setInput(input, '   '));
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await flush();
+    expect(input.value).toBe('New Squad');
+    expect(container.textContent).toMatch(/team name is required/i);
   });
 
   it('deletes the open team from the editor header only after confirmation', async () => {

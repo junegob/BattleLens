@@ -6658,3 +6658,90 @@ body {
 .validation-bubble-close {
   flex: none;
 }
+
+/* Always-editable names and inline Pok\u00e9mon summary fields */
+
+.team-name-input {
+  display: block;
+  width: min(100%, 22rem);
+  min-height: 2.1rem;
+  margin: 0;
+  padding: 0.14rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.team-name-input:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--surface-muted);
+}
+
+.team-name-input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.team-name-input:disabled {
+  opacity: 0.85;
+}
+
+.team-card .team-name-input {
+  flex: 1 1 10rem;
+  width: auto;
+  max-width: 20rem;
+  min-height: 1.85rem;
+  padding: 0.08rem 0.35rem;
+  font-size: 1.06rem;
+  letter-spacing: -0.012em;
+}
+
+.set-editor-title.set-editor-card {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem 0.95rem;
+}
+
+.set-editor-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.set-editor-card .set-editor-fields {
+  flex: 1 1 26rem;
+  min-width: 0;
+  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.45rem 0.55rem;
+}
+
+.set-editor-card .set-editor-fields .field-row {
+  padding: 0.35rem 0.45rem;
+}
+
+.set-editor-card .set-editor-fields input:not([type='checkbox']),
+.set-editor-card .set-editor-fields select {
+  min-height: 1.9rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.78rem;
+}
+
+.set-editor-shiny-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.9rem;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 650;
+}

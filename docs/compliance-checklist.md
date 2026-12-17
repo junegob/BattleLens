@@ -34,8 +34,10 @@ workflow: Paste from clipboard, Import team text, Copy Showdown text, and a read
 export box; import preserves all standard Showdown set fields (including Happiness and Pokeball
 when present), replaces the team's sets, and infers the shared type when all imported Pokémon
 share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
-cards on the Teams screen show sprite tiles for each team member. The team editor header offers
-Rename and a confirmed Delete team action; deleting the open team returns to the Teams list.
+cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
+rename buttons. The team editor header also offers a confirmed Delete team action; deleting the
+open team returns to the Teams list. The editor Pokémon card places the sprite, name, types and
+editable fields (nickname, gender, level, Tera Type, ability, nature, shiny) together at the top.
 The Pokémon team panel uses tabs - Enhanced editor, Import & export, and Analyze (the renamed
 static type analysis view). Validation is a Validate button at the top
 next to Save team with a single red/yellow/green status circle; clicking it opens a comic-style

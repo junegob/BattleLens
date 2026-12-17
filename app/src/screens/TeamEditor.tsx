@@ -139,15 +139,9 @@ export function TeamEditor({
   const [leavePrompt, setLeavePrompt] = useState(false);
   const [validationOpen, setValidationOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<'enhanced' | 'import' | 'analyze'>('enhanced');
-  const [renaming, setRenaming] = useState(false);
-  const [nameDraft, setNameDraft] = useState('');
+  const [nameDraft, setNameDraft] = useState(() => team?.name ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const renameInputRef = useRef<HTMLInputElement | null>(null);
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
-
-  useEffect(() => {
-    if (renaming) renameInputRef.current?.focus();
-  }, [renaming]);
 
   useEffect(() => {
     if (!validationOpen) return;
@@ -189,8 +183,7 @@ export function TeamEditor({
     setLeavePrompt(false);
     setValidationOpen(false);
     setEditorMode('enhanced');
-    setRenaming(false);
-    setNameDraft('');
+    setNameDraft(team.name);
     setConfirmingDelete(false);
   }, [team?.id]);
 
@@ -289,16 +282,26 @@ export function TeamEditor({
     publish({ ...draft, sets });
   };
 
-  const handleStartRename = () => {
+  const handleTeamNameInput = (value: string) => {
     if (editLocked || !draft) return;
-    setNameDraft(draft.name);
-    setFieldError(null);
-    setRenaming(true);
+    setNameDraft(value);
   };
 
-  const handleCancelRename = () => {
-    setRenaming(false);
-    setNameDraft('');
+  const commitTeamName = () => {
+    if (editLocked || !draft) return;
+    const trimmed = nameDraft.trim();
+    if (!trimmed) {
+      setNameDraft(draft.name);
+      setFieldError('Team name is required.');
+      return;
+    }
+    if (trimmed !== draft.name) {
+      setFieldError(null);
+      setNameDraft(trimmed);
+      publish({ ...draft, name: trimmed });
+    } else if (nameDraft !== draft.name) {
+      setNameDraft(draft.name);
+    }
   };
 
   const handleDeleteTeam = async () => {
@@ -310,21 +313,6 @@ export function TeamEditor({
     } catch (err) {
       setConfirmingDelete(false);
       setFieldError(`Could not delete team: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  };
-
-  const handleCommitRename = () => {
-    if (editLocked || !draft) return;
-    const trimmed = nameDraft.trim();
-    if (!trimmed) {
-      setFieldError('Team name is required.');
-      return;
-    }
-    setRenaming(false);
-    setNameDraft('');
-    if (trimmed !== draft.name) {
-      setFieldError(null);
-      publish({ ...draft, name: trimmed });
     }
   };
 
@@ -581,43 +569,28 @@ export function TeamEditor({
             )}
           </span>
           <div>
-            <h3 id="team-editor-heading" class="section-heading">
-              {draft.name}
+            <h3 id="team-editor-heading" class="section-heading sr-only">
+              {draft.name || 'Team editor'}
             </h3>
-            {renaming && (
-              <div class="inline-form rename-form team-editor-rename">
-                <label for="team-editor-rename-input">Team name</label>
-                <input
-                  id="team-editor-rename-input"
-                  ref={renameInputRef}
-                  aria-label="Team name"
-                  type="text"
-                  value={nameDraft}
-                  disabled={editLocked}
-                  onInput={(event) => setNameDraft(event.currentTarget.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      handleCommitRename();
-                    } else if (event.key === 'Escape') {
-                      event.preventDefault();
-                      handleCancelRename();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  class="button button-primary button-small"
-                  disabled={editLocked || nameDraft.trim() === ''}
-                  onClick={handleCommitRename}
-                >
-                  Save name
-                </button>
-                <button type="button" class="button button-small" onClick={handleCancelRename}>
-                  Cancel rename
-                </button>
-              </div>
-            )}
+            <input
+              class="team-name-input"
+              aria-label="Team name"
+              type="text"
+              value={nameDraft}
+              disabled={editLocked}
+              placeholder="Team name"
+              onInput={(event) => handleTeamNameInput(event.currentTarget.value)}
+              onBlur={commitTeamName}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitTeamName();
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setNameDraft(draft.name);
+                }
+              }}
+            />
             <p class="team-editor-meta">
               <span class="badge team-format-badge">{formatLabel(draft.format)}</span>
               {monotypeFormat && draft.sharedType && (
@@ -630,11 +603,6 @@ export function TeamEditor({
           </div>
         </div>
         <div class="team-editor-actions">
-          {!renaming && (
-            <button type="button" class="button" disabled={editLocked} onClick={handleStartRename}>
-              Rename
-            </button>
-          )}
           <button type="button" class="button" onClick={handleBack}>
             Back to teams
           </button>
@@ -792,11 +760,14 @@ export function TeamEditor({
             onClick={() => {
               void (async () => {
                 try {
+                  const committedName = nameDraft.trim() || draft.name;
                   const toSave: Team = {
                     ...draft,
+                    name: committedName,
                     draft: false,
                     showdownText: serializeShowdownTeam(draft.sets),
                   };
+                  setNameDraft(committedName);
                   await onSave?.(cloneTeam(toSave));
                   setDraft(toSave);
                   setDirty(false);
@@ -1140,32 +1111,176 @@ export function TeamEditor({
                     const types = typesForSpecies(selectedSet.species);
                     const primaryType = types[0] ?? (draft.sharedType || 'Normal');
                     return (
-                      <div class="set-editor-title" data-type={primaryType}>
-                        <div class="set-editor-portrait" aria-hidden="true">
-                          {selectedSet.species ? (
-                            <SpeciesSprite
-                              species={selectedSet.species}
-                              class="set-editor-sprite"
-                            />
-                          ) : (
-                            <span class="set-editor-sprite-fallback">?</span>
-                          )}
+                      <div class="set-editor-title set-editor-card" data-type={primaryType}>
+                        <div class="set-editor-identity">
+                          <div class="set-editor-portrait" aria-hidden="true">
+                            {selectedSet.species ? (
+                              <SpeciesSprite
+                                species={selectedSet.species}
+                                class="set-editor-sprite"
+                              />
+                            ) : (
+                              <span class="set-editor-sprite-fallback">?</span>
+                            )}
+                          </div>
+                          <div class="set-editor-heading">
+                            <h4>
+                              Editing set {selectedSetIndex + 1}:{' '}
+                              {selectedSet.species || 'Choose a Pokémon'}
+                            </h4>
+                            <div class="set-editor-meta">
+                              <span class="set-editor-types">
+                                {types.map((type) => (
+                                  <TypeBadge type={type} key={type} />
+                                ))}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                        <div class="set-editor-heading">
-                          <h4>
-                            Editing set {selectedSetIndex + 1}:{' '}
-                            {selectedSet.species || 'Choose a Pokémon'}
-                          </h4>
-                          <div class="set-editor-meta">
-                            <span class="set-editor-types">
-                              {types.map((type) => (
-                                <TypeBadge type={type} key={type} />
+                        <div
+                          class="field-grid set-editor-fields"
+                          role="group"
+                          aria-label="Pokémon details"
+                        >
+                          <div class="field-row">
+                            <label for="set-nickname">Nickname</label>
+                            <input
+                              id="set-nickname"
+                              aria-label="Nickname"
+                              type="text"
+                              value={selectedSet.nickname}
+                              disabled={editLocked}
+                              onInput={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  nickname: event.currentTarget.value,
+                                }))
+                              }
+                            />
+                          </div>
+                          <div class="field-row">
+                            <label for="set-gender">Gender</label>
+                            <select
+                              id="set-gender"
+                              aria-label="Gender"
+                              value={selectedSet.gender}
+                              disabled={editLocked}
+                              onChange={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  gender: event.currentTarget.value as PokemonSet['gender'],
+                                }))
+                              }
+                            >
+                              <option value="">None</option>
+                              <option value="M">M</option>
+                              <option value="F">F</option>
+                              <option value="N">N</option>
+                            </select>
+                          </div>
+                          <div class="field-row">
+                            <label for="set-level">Level</label>
+                            <input
+                              id="set-level"
+                              aria-label="Level"
+                              type="number"
+                              min={1}
+                              max={100}
+                              value={String(selectedSet.level)}
+                              disabled={editLocked}
+                              onInput={(event) => {
+                                const result = updateLevel(selectedSet, event.currentTarget.value);
+                                if (result.error) {
+                                  setFieldError(result.error);
+                                  return;
+                                }
+                                updateSelectedSet(() => result.set);
+                              }}
+                            />
+                          </div>
+                          <div class="field-row">
+                            <label for="set-tera-type">Tera Type</label>
+                            <select
+                              id="set-tera-type"
+                              aria-label="Tera Type"
+                              value={selectedSet.teraType ?? ''}
+                              disabled={editLocked}
+                              onChange={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  teraType: event.currentTarget.value || null,
+                                }))
+                              }
+                            >
+                              <option value="">None</option>
+                              {MONOTYPE_TYPES.map((type) => (
+                                <option key={type} value={type}>
+                                  {type}
+                                </option>
                               ))}
-                            </span>
-                            <span class="set-editor-sub">
-                              Lv. {selectedSet.level} · {selectedSet.ability || 'No ability'} ·{' '}
-                              {selectedSet.nature} Nature
-                            </span>
+                            </select>
+                          </div>
+                          <div class="field-row">
+                            <label for="set-ability">Ability</label>
+                            <select
+                              id="set-ability"
+                              aria-label="Ability"
+                              value={selectedSet.ability}
+                              disabled={editLocked}
+                              onChange={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  ability: event.currentTarget.value,
+                                }))
+                              }
+                            >
+                              {getLegalAbilitiesForSpecies(selectedSet.species).map((ability) => (
+                                <option key={ability} value={ability}>
+                                  {ability}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div class="field-row">
+                            <label for="set-nature">Nature</label>
+                            <select
+                              id="set-nature"
+                              aria-label="Nature"
+                              value={selectedSet.nature}
+                              disabled={editLocked}
+                              onChange={(event) => {
+                                const result = updateNature(selectedSet, event.currentTarget.value);
+                                if (result.error) {
+                                  setFieldError(result.error);
+                                  return;
+                                }
+                                updateSelectedSet(() => result.set);
+                              }}
+                            >
+                              {NATURE_NAMES.map((nature) => (
+                                <option key={nature} value={nature}>
+                                  {nature}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div class="field-row set-editor-shiny-row">
+                            <label for="set-shiny">
+                              <input
+                                id="set-shiny"
+                                aria-label="Shiny"
+                                type="checkbox"
+                                checked={selectedSet.shiny}
+                                disabled={editLocked}
+                                onChange={(event) =>
+                                  updateSelectedSet((set) => ({
+                                    ...set,
+                                    shiny: event.currentTarget.checked,
+                                  }))
+                                }
+                              />{' '}
+                              Shiny
+                            </label>
                           </div>
                         </div>
                       </div>
@@ -1209,126 +1324,6 @@ export function TeamEditor({
                           : 'No species match that search.'}
                       </p>
                     )}
-                  </div>
-
-                  <div class="field-grid">
-                    <div class="field-row">
-                      <label for="set-nickname">Nickname</label>
-                      <input
-                        id="set-nickname"
-                        aria-label="Nickname"
-                        type="text"
-                        value={selectedSet.nickname}
-                        disabled={editLocked}
-                        onInput={(event) =>
-                          updateSelectedSet((set) => ({
-                            ...set,
-                            nickname: event.currentTarget.value,
-                          }))
-                        }
-                      />
-                    </div>
-                    <div class="field-row">
-                      <label for="set-gender">Gender</label>
-                      <select
-                        id="set-gender"
-                        aria-label="Gender"
-                        value={selectedSet.gender}
-                        disabled={editLocked}
-                        onChange={(event) =>
-                          updateSelectedSet((set) => ({
-                            ...set,
-                            gender: event.currentTarget.value as PokemonSet['gender'],
-                          }))
-                        }
-                      >
-                        <option value="">None</option>
-                        <option value="M">M</option>
-                        <option value="F">F</option>
-                        <option value="N">N</option>
-                      </select>
-                    </div>
-                    <div class="field-row">
-                      <label for="set-level">Level</label>
-                      <input
-                        id="set-level"
-                        aria-label="Level"
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={String(selectedSet.level)}
-                        disabled={editLocked}
-                        onInput={(event) => {
-                          const result = updateLevel(selectedSet, event.currentTarget.value);
-                          if (result.error) {
-                            setFieldError(result.error);
-                            return;
-                          }
-                          updateSelectedSet(() => result.set);
-                        }}
-                      />
-                    </div>
-                    <div class="field-row">
-                      <label for="set-tera-type">Tera Type</label>
-                      <select
-                        id="set-tera-type"
-                        aria-label="Tera Type"
-                        value={selectedSet.teraType ?? ''}
-                        disabled={editLocked}
-                        onChange={(event) =>
-                          updateSelectedSet((set) => ({
-                            ...set,
-                            teraType: event.currentTarget.value || null,
-                          }))
-                        }
-                      >
-                        <option value="">None</option>
-                        {MONOTYPE_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {type}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div class="field-row">
-                      <label for="set-ability">Ability</label>
-                      <select
-                        id="set-ability"
-                        aria-label="Ability"
-                        value={selectedSet.ability}
-                        disabled={editLocked}
-                        onChange={(event) =>
-                          updateSelectedSet((set) => ({
-                            ...set,
-                            ability: event.currentTarget.value,
-                          }))
-                        }
-                      >
-                        {getLegalAbilitiesForSpecies(selectedSet.species).map((ability) => (
-                          <option key={ability} value={ability}>
-                            {ability}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div class="field-row">
-                      <label for="set-shiny">
-                        <input
-                          id="set-shiny"
-                          aria-label="Shiny"
-                          type="checkbox"
-                          checked={selectedSet.shiny}
-                          disabled={editLocked}
-                          onChange={(event) =>
-                            updateSelectedSet((set) => ({
-                              ...set,
-                              shiny: event.currentTarget.checked,
-                            }))
-                          }
-                        />{' '}
-                        Shiny
-                      </label>
-                    </div>
                   </div>
 
                   <div class="item-picker-section picker-block">
@@ -1412,30 +1407,6 @@ export function TeamEditor({
                         />
                       ))}
                     </div>
-                  </div>
-
-                  <div class="field-row">
-                    <label for="set-nature">Nature</label>
-                    <select
-                      id="set-nature"
-                      aria-label="Nature"
-                      value={selectedSet.nature}
-                      disabled={editLocked}
-                      onChange={(event) => {
-                        const result = updateNature(selectedSet, event.currentTarget.value);
-                        if (result.error) {
-                          setFieldError(result.error);
-                          return;
-                        }
-                        updateSelectedSet(() => result.set);
-                      }}
-                    >
-                      {NATURE_NAMES.map((nature) => (
-                        <option key={nature} value={nature}>
-                          {nature}
-                        </option>
-                      ))}
-                    </select>
                   </div>
 
                   <div class="stats-editor picker-block">

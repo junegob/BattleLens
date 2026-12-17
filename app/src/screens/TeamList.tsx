@@ -49,6 +49,55 @@ function run(action: (() => void | Promise<void>) | undefined): void {
   }
 }
 
+function TeamNameInput({
+  team,
+  editLocked,
+  onRename,
+}: {
+  team: Team;
+  editLocked: boolean;
+  onRename: (teamId: string, name: string) => void | Promise<void>;
+}) {
+  const [value, setValue] = useState(team.name);
+  useEffect(() => {
+    setValue(team.name);
+  }, [team.id, team.name]);
+  const commit = () => {
+    if (editLocked) return;
+    const next = value.trim();
+    if (!next) {
+      setValue(team.name);
+      return;
+    }
+    if (next !== team.name) {
+      run(() => onRename(team.id, next));
+    } else if (value !== team.name) {
+      setValue(team.name);
+    }
+  };
+  return (
+    <input
+      class="team-name-input"
+      aria-label="Team name"
+      type="text"
+      value={value}
+      disabled={editLocked}
+      placeholder="Team name"
+      onInput={(event) => setValue(event.currentTarget.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commit();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          setValue(team.name);
+        }
+      }}
+    />
+  );
+}
+
 export function TeamList({
   teams,
   loading = false,
@@ -65,8 +114,6 @@ export function TeamList({
   onStudy,
   onRefresh,
 }: TeamListProps) {
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const activeFormat = formatFilter
     ? (TEAM_FORMATS.find((format) => format.id === formatFilter) ?? null)
@@ -80,13 +127,10 @@ export function TeamList({
   }, [activeFormat?.id]);
 
   useEffect(() => {
-    if (renamingId && !teams.some((team) => team.id === renamingId)) {
-      setRenamingId(null);
-    }
     if (pendingDeleteId && !teams.some((team) => team.id === pendingDeleteId)) {
       setPendingDeleteId(null);
     }
-  }, [teams, renamingId, pendingDeleteId]);
+  }, [teams, pendingDeleteId]);
 
   if (loading) {
     return <LoadingState label="Loading your saved teams." />;
@@ -175,7 +219,6 @@ export function TeamList({
           {visibleTeams.map((team) => {
             const label = validationLabel(team.validation);
             const isPreview = team.validation.source === 'local-preview';
-            const isRenaming = renamingId === team.id;
             const isDeleting = pendingDeleteId === team.id;
             const initial = team.sharedType
               ? team.sharedType.charAt(0).toUpperCase()
@@ -203,7 +246,8 @@ export function TeamList({
                   </span>
                   <div class="team-card-body">
                     <div class="team-card-header">
-                      <h4 class="team-card-name">{team.name}</h4>
+                      <h4 class="team-card-name sr-only">{team.name}</h4>
+                      <TeamNameInput team={team} editLocked={editLocked} onRename={onRename} />
                       <div class="team-card-badges">
                         <span class="badge team-format-badge">{formatLabel(team.format)}</span>
                         {team.sharedType && <TypeBadge type={team.sharedType} />}
@@ -242,124 +286,64 @@ export function TeamList({
                       })}
                     </ul>
 
-                    {isRenaming ? (
-                      <div class="inline-form rename-form">
-                        <label for={`rename-${team.id}`}>Team name</label>
-                        <input
-                          id={`rename-${team.id}`}
-                          aria-label="Team name"
-                          type="text"
-                          value={renameValue}
-                          ref={(element) => {
-                            if (element && document.activeElement !== element) element.focus();
-                          }}
-                          onInput={(event) => setRenameValue(event.currentTarget.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault();
-                              const next = renameValue.trim();
-                              if (!next || editLocked) return;
-                              setRenamingId(null);
-                              run(() => onRename(team.id, next));
-                            } else if (event.key === 'Escape') {
-                              event.preventDefault();
-                              setRenamingId(null);
-                            }
-                          }}
-                        />
-                        <button
-                          type="button"
-                          class="button button-primary button-small"
-                          disabled={editLocked || renameValue.trim() === ''}
-                          onClick={() => {
-                            const next = renameValue.trim();
-                            if (!next) return;
-                            setRenamingId(null);
-                            run(() => onRename(team.id, next));
-                          }}
-                        >
-                          Save name
-                        </button>
+                    <div class="team-card-actions">
+                      <button
+                        type="button"
+                        class="button button-primary-soft button-small"
+                        onClick={() => onOpen(team.id)}
+                      >
+                        Open
+                      </button>
+                      {onStudy && (
                         <button
                           type="button"
                           class="button button-small"
-                          onClick={() => setRenamingId(null)}
+                          disabled={editLocked}
+                          onClick={() => onStudy(team.id)}
                         >
-                          Cancel rename
+                          Analyze
                         </button>
-                      </div>
-                    ) : (
-                      <div class="team-card-actions">
-                        <button
-                          type="button"
-                          class="button button-primary-soft button-small"
-                          onClick={() => onOpen(team.id)}
-                        >
-                          Open
-                        </button>
-                        {onStudy && (
+                      )}
+                      <button
+                        type="button"
+                        class="button button-small"
+                        disabled={editLocked}
+                        onClick={() => run(() => onDuplicate(team.id))}
+                      >
+                        Duplicate
+                      </button>
+                      {isDeleting ? (
+                        <>
+                          <button
+                            type="button"
+                            class="button button-danger button-small"
+                            disabled={editLocked}
+                            onClick={() => {
+                              setPendingDeleteId(null);
+                              run(() => onDelete(team.id));
+                            }}
+                          >
+                            Confirm delete
+                          </button>
                           <button
                             type="button"
                             class="button button-small"
-                            disabled={editLocked}
-                            onClick={() => onStudy(team.id)}
+                            onClick={() => setPendingDeleteId(null)}
                           >
-                            Analyze
+                            Cancel delete
                           </button>
-                        )}
+                        </>
+                      ) : (
                         <button
                           type="button"
-                          class="button button-small"
+                          class="button button-danger-ghost button-small"
                           disabled={editLocked}
-                          onClick={() => run(() => onDuplicate(team.id))}
+                          onClick={() => setPendingDeleteId(team.id)}
                         >
-                          Duplicate
+                          Delete
                         </button>
-                        <button
-                          type="button"
-                          class="button button-small"
-                          disabled={editLocked}
-                          onClick={() => {
-                            setPendingDeleteId(null);
-                            setRenameValue(team.name);
-                            setRenamingId(team.id);
-                          }}
-                        >
-                          Rename
-                        </button>
-                        {isDeleting ? (
-                          <>
-                            <button
-                              type="button"
-                              class="button button-danger button-small"
-                              disabled={editLocked}
-                              onClick={() => {
-                                setPendingDeleteId(null);
-                                run(() => onDelete(team.id));
-                              }}
-                            >
-                              Confirm delete
-                            </button>
-                            <button
-                              type="button"
-                              class="button button-small"
-                              onClick={() => setPendingDeleteId(null)}
-                            >
-                              Cancel delete
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            class="button button-danger-ghost button-small"
-                            disabled={editLocked}
-                            onClick={() => setPendingDeleteId(team.id)}
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               </li>
