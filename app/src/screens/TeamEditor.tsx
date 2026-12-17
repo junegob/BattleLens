@@ -21,6 +21,7 @@ import {
   STAT_ORDER,
   createSetForSpecies,
   getLegalAbilitiesForSpecies,
+  getNatureEffect,
   getNatureNames,
   updateEv,
   updateIv,
@@ -35,6 +36,7 @@ import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components
 import { Icon } from '../components/Icon';
 import { ItemIcon } from '../components/ItemIcon';
 import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
+import { NatureControl } from '../components/NatureControl';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { TypeSelect } from '../components/TypeSelect';
 import { AbilityControl } from '../components/AbilityControl';
@@ -1440,44 +1442,29 @@ export function TeamEditor({
                   })()}
                   {(() => {
                     const baseStats = baseStatsForSpecies(selectedSet.species);
-                    const totalEv = STAT_ORDER.reduce(
-                      (total, stat) => total + selectedSet.evs[stat],
-                      0,
-                    );
+                    const natureEffect = getNatureEffect(selectedSet.nature);
                     return (
                       <details class="pokemon-stats-panel">
                         <summary>
                           <span>Stats &amp; Nature</span>
-                          <span class="stats-summary-meta">
-                            {selectedSet.nature} Nature · {totalEv}/510 EV
-                          </span>
+                          <Icon name="chevron" class="stats-summary-chevron" />
                         </summary>
                         <div class="stats-panel-body">
-                          <label class="stats-panel-nature set-id-field id-control" title="Nature">
-                            <Icon name="nature" class="id-control-icon" />
-                            <select
-                              id="set-nature"
-                              class="set-id-select"
-                              aria-label="Nature"
-                              value={selectedSet.nature}
-                              disabled={editLocked}
-                              onChange={(event) => {
-                                const result = updateNature(selectedSet, event.currentTarget.value);
-                                if (result.error) {
-                                  setFieldError(result.error);
-                                  return;
-                                }
-                                updateSelectedSet(() => result.set);
-                              }}
-                            >
-                              {NATURE_NAMES.map((nature) => (
-                                <option key={nature} value={nature}>
-                                  {nature}
-                                </option>
-                              ))}
-                            </select>
-                            <Icon name="chevron" class="id-control-chevron" />
-                          </label>
+                          <NatureControl
+                            id="set-nature"
+                            ariaLabel="Nature"
+                            value={selectedSet.nature}
+                            options={NATURE_NAMES}
+                            disabled={editLocked}
+                            onChange={(nature) => {
+                              const result = updateNature(selectedSet, nature);
+                              if (result.error) {
+                                setFieldError(result.error);
+                                return;
+                              }
+                              updateSelectedSet(() => result.set);
+                            }}
+                          />
                           <div class="stat-rows">
                             <div class="stat-row stat-row-head" aria-hidden="true">
                               <span class="stat-name">Stat</span>
@@ -1492,9 +1479,36 @@ export function TeamEditor({
                               const ev = selectedSet.evs[stat];
                               const iv = selectedSet.ivs[stat];
                               const result = selectedSet.derivedStats[stat];
+                              const natureModifier =
+                                natureEffect?.plus === stat
+                                  ? 'buff'
+                                  : natureEffect?.minus === stat
+                                    ? 'nerf'
+                                    : null;
                               return (
-                                <div class="stat-row" key={stat} data-stat={stat}>
-                                  <span class="stat-name">{label}</span>
+                                <div
+                                  class={`stat-row${
+                                    natureModifier ? ` is-nature-${natureModifier}` : ''
+                                  }`}
+                                  key={stat}
+                                  data-stat={stat}
+                                  data-nature={natureModifier ?? undefined}
+                                >
+                                  <span class="stat-name">
+                                    {label}
+                                    {natureModifier && (
+                                      <span
+                                        class={`stat-nature-mark is-${natureModifier}`}
+                                        aria-label={
+                                          natureModifier === 'buff'
+                                            ? `${label} raised by nature`
+                                            : `${label} lowered by nature`
+                                        }
+                                      >
+                                        {natureModifier === 'buff' ? '+' : '-'}
+                                      </span>
+                                    )}
+                                  </span>
                                   <span class="stat-base" aria-label={`${label} base stat ${base}`}>
                                     <span class="stat-base-value">{base}</span>
                                     <span class="stat-bar" aria-hidden="true">
@@ -1560,7 +1574,16 @@ export function TeamEditor({
                                       updateSelectedSet(() => update.set, update.error);
                                     }}
                                   />
-                                  <span class="stat-result" aria-label={`${label} stat ${result}`}>
+                                  <span
+                                    class="stat-result"
+                                    aria-label={`${label} stat ${result}${
+                                      natureModifier === 'buff'
+                                        ? ', raised by nature'
+                                        : natureModifier === 'nerf'
+                                          ? ', lowered by nature'
+                                          : ''
+                                    }`}
+                                  >
                                     <strong>{result}</strong>
                                     <span class="stat-bar stat-result-bar" aria-hidden="true">
                                       <span

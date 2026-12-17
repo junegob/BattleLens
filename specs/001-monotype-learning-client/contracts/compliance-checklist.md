@@ -63,10 +63,13 @@ The editor Pokémon card is an ID-style summary: the sprite, large borderless ni
 top, with compact app-styled, icon-led controls below instead of native browser chrome: a
 borderless level box, gender select with random/male/female/genderless icons, type-icon Tera dropdown, ability
 select with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
-Nature panel below holds a leaf-icon nature select, base stats with bars, IV inputs, EV sliders with
-numeric boxes and result stats with bars. Hovering or keyboard-focusing the ability control shows a
-tooltip with the ability name and its dex description; Escape, blur or pointer leave closes it.
-Gender, Tera Type and ability controls carry no redundant native title hover text.
+Nature panel below has a down-arrow glyph in its header (no nature/EV summary text) and holds a
+leaf-icon nature control, base stats with bars, IV inputs, EV sliders with numeric boxes and result
+stats with bars. Stats raised or lowered by the selected nature are highlighted with +/- marks,
+success/danger colours and result numbers; hovering or keyboard-focusing the nature control shows a
+tooltip describing its +10%/-10% or neutral effect. Hovering or keyboard-focusing the ability
+control shows a tooltip with the ability name and its dex description; Escape, blur or pointer
+leave closes it. Gender, Tera Type and ability controls carry no redundant native title hover text.
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
 roster grid alongside the tiles.

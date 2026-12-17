@@ -1003,8 +1003,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const panel = container.querySelector('details.pokemon-stats-panel') as HTMLDetailsElement;
     expect(panel).not.toBeNull();
     expect(card?.nextElementSibling).toBe(panel);
-    expect(panel.querySelector('summary')?.textContent).toContain('Stats & Nature');
-    expect(panel.querySelector('summary')?.textContent).toContain('EV');
+    expect(panel.querySelector('summary')?.textContent).toBe('Stats & Nature');
+    expect(panel.querySelector('summary')?.textContent).not.toContain('EV');
+    expect(panel.querySelector('summary')?.textContent).not.toContain('Serious Nature');
+    expect(panel.querySelector('.stats-summary-chevron')).not.toBeNull();
+    expect(panel.querySelectorAll('.stat-row[data-nature]')).toHaveLength(0);
     expect(panel.querySelectorAll('input[type="range"]')).toHaveLength(6);
     expect(panel.querySelectorAll('.stat-base .stat-bar-fill')).toHaveLength(6);
     expect(panel.querySelectorAll('.stat-result .stat-bar-fill')).toHaveLength(6);
@@ -1046,11 +1049,46 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     );
     await act(async () => setSelect(nature, 'Adamant'));
     await flush();
-    const atkAfter = Number(
-      panel.querySelector('[data-stat="atk"] .stat-result strong')?.textContent,
+    const atkRow = panel.querySelector('[data-stat="atk"]') as HTMLElement;
+    const spaRow = panel.querySelector('[data-stat="spa"]') as HTMLElement;
+    const defRow = panel.querySelector('[data-stat="def"]') as HTMLElement;
+    expect(atkRow.classList.contains('is-nature-buff')).toBe(true);
+    expect(atkRow.getAttribute('data-nature')).toBe('buff');
+    expect(atkRow.querySelector('.stat-nature-mark')?.textContent).toBe('+');
+    expect(atkRow.querySelector('.stat-nature-mark')?.getAttribute('aria-label')).toBe(
+      'Atk raised by nature',
     );
+    expect(spaRow.classList.contains('is-nature-nerf')).toBe(true);
+    expect(spaRow.getAttribute('data-nature')).toBe('nerf');
+    expect(spaRow.querySelector('.stat-nature-mark')?.textContent).toBe('-');
+    expect(spaRow.querySelector('.stat-nature-mark')?.getAttribute('aria-label')).toBe(
+      'SpA lowered by nature',
+    );
+    expect(defRow.hasAttribute('data-nature')).toBe(false);
+    expect(defRow.querySelector('.stat-nature-mark')).toBeNull();
+    expect(atkRow.querySelector('.stat-result')?.getAttribute('aria-label')).toContain(
+      'raised by nature',
+    );
+    const atkAfter = Number(atkRow.querySelector('.stat-result strong')?.textContent);
     expect(atkAfter).toBeGreaterThan(atkBefore);
-    expect(panel.querySelector('summary')?.textContent).toContain('Adamant Nature');
+    expect(panel.querySelector('summary')?.textContent).toBe('Stats & Nature');
+
+    await act(async () => {
+      nature.focus();
+    });
+    await flush();
+    const natureTooltip = container.querySelector('.nature-detail-card') as HTMLElement;
+    expect(natureTooltip).not.toBeNull();
+    expect(natureTooltip.getAttribute('role')).toBe('tooltip');
+    expect(nature.getAttribute('aria-describedby')).toBe(natureTooltip.id);
+    expect(natureTooltip.textContent).toContain('Adamant Nature');
+    expect(natureTooltip.textContent).toContain('Raises Attack by 10%');
+    expect(natureTooltip.textContent).toContain('lowers Sp. Atk by 10%');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.nature-detail-card')).toBeNull();
   });
 
   it('imports and exports Showdown text losslessly', async () => {

@@ -8656,3 +8656,110 @@ input.stat-iv-number:focus {
 .move-search-popup .picker-card:focus-visible {
   background: color-mix(in srgb, var(--type-color, var(--accent)) 12%, var(--surface));
 }
+
+/* Stats panel header arrow, nature highlight and nature tooltip */
+
+.stats-summary-chevron {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  color: var(--text-muted);
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.pokemon-stats-panel[open] .stats-summary-chevron {
+  transform: rotate(270deg);
+}
+
+.pokemon-stats-panel .stat-row-head,
+.pokemon-stats-panel .stat-row {
+  grid-template-columns: 3.2rem minmax(4.5rem, 1fr) minmax(9rem, 1.6fr) 3.4rem minmax(5rem, 1.2fr);
+}
+
+.pokemon-stats-panel .stat-row .stat-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.stat-nature-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.stat-nature-mark.is-buff {
+  background: color-mix(in srgb, var(--success) 18%, transparent);
+  color: var(--success-text, var(--success));
+}
+
+.stat-nature-mark.is-nerf {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--danger-text, var(--danger));
+}
+
+.pokemon-stats-panel .stat-row.is-nature-buff {
+  background: color-mix(in srgb, var(--success) 7%, transparent);
+}
+
+.pokemon-stats-panel .stat-row.is-nature-nerf {
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+}
+
+.pokemon-stats-panel .stat-row.is-nature-buff .stat-result strong {
+  color: var(--success-text, var(--success));
+}
+
+.pokemon-stats-panel .stat-row.is-nature-nerf .stat-result strong {
+  color: var(--danger-text, var(--danger));
+}
+
+.id-control-nature.is-open {
+  background: var(--surface);
+}
+
+.nature-detail-card {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: min(20rem, 74vw);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.nature-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.nature-detail-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  color: var(--success-text, var(--success));
+}
+
+.nature-detail-desc {
+  color: var(--text-muted);
+  line-height: 1.42;
+}
