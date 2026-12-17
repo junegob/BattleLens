@@ -1286,13 +1286,6 @@ export function TeamEditor({
                     const primaryType = types[0] ?? (draft.sharedType || 'Normal');
                     const hasNickname = selectedSet.nickname.trim().length > 0;
                     const placeholderName = selectedSet.species || 'Nickname';
-                    const nameWidth = Math.min(
-                      28,
-                      Math.max(
-                        6,
-                        (hasNickname ? selectedSet.nickname : placeholderName).length + 1,
-                      ),
-                    );
                     return (
                       <div
                         class="set-editor-title set-editor-card"
@@ -1321,7 +1314,6 @@ export function TeamEditor({
                               spellcheck={false}
                               value={selectedSet.nickname}
                               placeholder={placeholderName}
-                              style={{ width: `${nameWidth}ch` }}
                               disabled={editLocked}
                               onInput={(event) =>
                                 updateSelectedSet((set) => ({

@@ -7299,11 +7299,13 @@ input.team-name-input:focus {
 
 input.set-nickname-input {
   display: block;
+  width: auto;
+  field-sizing: content;
   min-width: 5ch;
-  max-width: min(100%, 20rem);
-  min-height: 2.1rem;
+  max-width: 100%;
+  min-height: 2.5rem;
   margin: 0;
-  padding: 0.06rem 0.2rem;
+  padding: 0.12rem 0.25rem;
   border: none;
   border-radius: 0.35rem;
   background: transparent;
@@ -7312,7 +7314,7 @@ input.set-nickname-input {
   font-size: 1.55rem;
   font-weight: 800;
   letter-spacing: -0.015em;
-  line-height: 1.15;
+  line-height: 1.35;
   box-shadow: none;
 }
 
