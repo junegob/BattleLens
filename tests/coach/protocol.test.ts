@@ -188,6 +188,37 @@ describe('revealed-only battle projection boundary', () => {
     expect(remaining).not.toContain('Pikachu');
   });
 
+  it('projects shiny flags for active and remaining Pok\u00e9mon from revealed details', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|2',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M, shiny|',
+        '|poke|p1|Charizard, M|',
+        '|poke|p2|Gyarados, M, shiny|',
+        '|poke|p2|Dragonite, M|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, L50, M, shiny|100/100',
+        '|switch|p2a: Gyarados|Gyarados, L50, M, shiny|100/100',
+        '|turn|1',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self?.shiny).toBe(true);
+    expect(projection.actives.opponent?.shiny).toBe(true);
+    expect(projection.remaining.self).toEqual(['Pikachu', 'Charizard']);
+    expect(projection.remainingShiny.self).toEqual([true, false]);
+    expect(projection.remaining.opponent).toEqual(['Gyarados', 'Dragonite']);
+    expect(projection.remainingShiny.opponent).toEqual([true, false]);
+  });
+
   it('records the battle result from win and tie messages', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add('|player|p1|Alice|1|\n|player|p2|Bob|2|\n|win|Bob');

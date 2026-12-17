@@ -281,6 +281,7 @@ export function Lobby({
                               {team.leadSpecies ? (
                                 <SpeciesSprite
                                   species={team.leadSpecies}
+                                  shiny={team.leadShiny}
                                   class="team-lead-sprite"
                                 />
                               ) : (
@@ -290,7 +291,11 @@ export function Lobby({
                           )}
                           {!teamType && team.leadSpecies && (
                             <span class="type-emblem type-emblem-small" aria-hidden="true">
-                              <SpeciesSprite species={team.leadSpecies} class="team-lead-sprite" />
+                              <SpeciesSprite
+                                species={team.leadSpecies}
+                                shiny={team.leadShiny}
+                                class="team-lead-sprite"
+                              />
                             </span>
                           )}
                           <span class="team-option-text">

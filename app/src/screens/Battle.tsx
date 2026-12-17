@@ -119,6 +119,10 @@ export function Battle({
           .map((slot) => teamPreview.self[slot - 1])
           .filter((species): species is string => Boolean(species))
       : teamPreview.self;
+  const orderedSelfShiny =
+    teamPreview.order.length > 0
+      ? teamPreview.order.map((slot) => teamPreview.selfShiny?.[slot - 1] === true)
+      : (teamPreview.selfShiny ?? []);
 
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
@@ -204,7 +208,11 @@ export function Battle({
                     data-type2={safeTypes(species)[1] ?? undefined}
                   >
                     <span class="preview-slot">{position + 1}</span>
-                    <SpeciesSprite species={species} class="preview-sprite" />
+                    <SpeciesSprite
+                      species={species}
+                      shiny={orderedSelfShiny[position] === true}
+                      class="preview-sprite"
+                    />
                     <span class="preview-species">{species}</span>
                     <span class="preview-types">
                       {safeTypes(species).map((type) => (
@@ -246,7 +254,11 @@ export function Battle({
                     data-type2={safeTypes(species)[1] ?? undefined}
                   >
                     <span class="preview-slot">{index + 1}</span>
-                    <SpeciesSprite species={species} class="preview-sprite" />
+                    <SpeciesSprite
+                      species={species}
+                      shiny={teamPreview.opponentShiny?.[index] === true}
+                      class="preview-sprite"
+                    />
                     <span class="preview-species">{species}</span>
                     <span class="preview-types">
                       {safeTypes(species).map((type) => (
@@ -284,6 +296,7 @@ export function Battle({
               field={fight.state.field}
               turn={fight.turn}
               remaining={fight.state.remaining}
+              remainingShiny={fight.state.remainingShiny}
             />
 
             {status === 'active' && !request?.teamPreview && (
@@ -348,7 +361,11 @@ export function Battle({
                               disabled={blockedByModeration}
                               onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
                             >
-                              <SpeciesSprite species={option.species} class="switch-card-sprite" />
+                              <SpeciesSprite
+                                species={option.species}
+                                shiny={option.shiny}
+                                class="switch-card-sprite"
+                              />
                               <span class="switch-card-label">Switch to {option.species}</span>
                               <span class="switch-card-types">
                                 {types.map((type) => (

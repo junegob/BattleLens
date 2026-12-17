@@ -92,6 +92,7 @@ export function TeamStudy({
     entries: Object.entries(view.defensive).filter(([, entry]) => entry.label === label),
   }));
   const offensiveEntries = Object.entries(view.offensive);
+  const shinyMembers = new Set(team.sets.filter((set) => set.shiny).map((set) => set.species));
 
   return (
     <section
@@ -145,7 +146,11 @@ export function TeamStudy({
                     data-type={getSpeciesTypes(set.species)[0] ?? team.sharedType}
                     data-type2={getSpeciesTypes(set.species)[1] ?? undefined}
                   >
-                    <SpeciesSprite species={set.species} class="study-party-sprite" />
+                    <SpeciesSprite
+                      species={set.species}
+                      shiny={set.shiny}
+                      class="study-party-sprite"
+                    />
                   </span>
                 ))}
               </div>
@@ -205,7 +210,11 @@ export function TeamStudy({
                             ? entry.members.map((member, index) => (
                                 <span class="study-member" key={member}>
                                   {index > 0 ? ', ' : ''}
-                                  <SpeciesSprite species={member} class="study-member-sprite" />
+                                  <SpeciesSprite
+                                    species={member}
+                                    shiny={shinyMembers.has(member)}
+                                    class="study-member-sprite"
+                                  />
                                   <span>{member}</span>
                                 </span>
                               ))

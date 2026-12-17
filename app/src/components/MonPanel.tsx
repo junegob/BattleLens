@@ -54,6 +54,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
     ? Sprites.getPokemon(pokemon.species, {
         gen: 9,
         side: side === 'self' ? 'p1' : 'p2',
+        shiny: pokemon.shiny,
       })
     : null;
   const icon = pokemon

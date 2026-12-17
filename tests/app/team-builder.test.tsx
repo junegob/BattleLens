@@ -1374,6 +1374,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(front).not.toBeNull();
     expect(front!.url).not.toContain('ani-back');
     expect(back!.url).toContain('ani-back');
+    const shinyFront = getSpeciesSprite('Gyarados', { shiny: true });
+    const shinyBack = getSpeciesSprite('Gyarados', { back: true, shiny: true });
+    expect(shinyFront!.url).toContain('ani-shiny');
+    expect(shinyFront!.url).not.toContain('ani-back');
+    expect(shinyBack!.url).toContain('ani-back-shiny');
 
     await mount(
       h(TeamList, {
@@ -1400,6 +1405,60 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ] as HTMLImageElement[];
     expect(editorSprites.length).toBeGreaterThan(0);
     for (const sprite of editorSprites) expect(sprite.src).not.toContain('ani-back');
+  });
+
+  it('uses shiny sprites for shiny sets in the editor, roster, team list, and toggles live', async () => {
+    const shinyTeam = makeTeam({
+      sets: [
+        {
+          ...createSetForSpecies('Squirtle', 'Water'),
+          shiny: true,
+          moves: ['Surf', 'Protect', 'Tackle', 'Water Gun'],
+        },
+        {
+          ...createSetForSpecies('Pelipper', 'Water'),
+          shiny: false,
+          moves: ['Surf', 'Protect', 'Tackle', 'Water Gun'],
+        },
+      ],
+    });
+    await mount(h(TeamEditor, { team: shinyTeam }));
+    const rosterSprites = [
+      ...container.querySelectorAll('.set-tab-sprite img'),
+    ] as HTMLImageElement[];
+    expect(rosterSprites).toHaveLength(2);
+    expect(rosterSprites[0]!.src).toContain('ani-shiny');
+    expect(rosterSprites[1]!.src).not.toContain('ani-shiny');
+    const portrait = container.querySelector('img.set-editor-sprite') as HTMLImageElement;
+    expect(portrait.src).toContain('ani-shiny');
+
+    const shinyToggle = container.querySelector('#set-shiny') as HTMLInputElement;
+    expect(shinyToggle.checked).toBe(true);
+    await act(async () => {
+      shinyToggle.click();
+    });
+    await flush();
+    expect(
+      (container.querySelector('img.set-editor-sprite') as HTMLImageElement).src,
+    ).not.toContain('ani-shiny');
+    expect(
+      (container.querySelectorAll('.set-tab-sprite img')[0] as HTMLImageElement).src,
+    ).not.toContain('ani-shiny');
+
+    await mount(
+      h(TeamList, {
+        teams: [shinyTeam],
+        onOpen: vi.fn(),
+        onCreate: vi.fn(),
+        onDuplicate: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn(),
+        onStudy: vi.fn(),
+      }),
+    );
+    const listSprites = [...container.querySelectorAll('img.roster-sprite')] as HTMLImageElement[];
+    expect(listSprites[0]!.src).toContain('ani-shiny');
+    expect(listSprites[1]!.src).not.toContain('ani-shiny');
   });
 
   it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {

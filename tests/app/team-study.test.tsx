@@ -125,6 +125,33 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     expect(text).toContain('Coverage');
   });
 
+  it('uses shiny sprites for shiny team members in the party strip and member lists', async () => {
+    const base = makeTeam();
+    const shinyTeam = makeTeam({
+      sets: [
+        { ...base.sets[0]!, shiny: true },
+        { ...base.sets[1]!, shiny: false },
+      ],
+    });
+    await mount(h(TeamStudy, { team: shinyTeam }));
+    const partySprites = [
+      ...container.querySelectorAll('img.study-party-sprite'),
+    ] as HTMLImageElement[];
+    expect(partySprites[0]!.src).toContain('ani-shiny');
+    expect(partySprites[1]!.src).not.toContain('ani-shiny');
+    const memberSprites = [
+      ...container.querySelectorAll('img.study-member-sprite'),
+    ] as HTMLImageElement[];
+    const squirtleMember = memberSprites.find((sprite) =>
+      sprite.parentElement?.textContent?.includes('Squirtle'),
+    );
+    const gyaradosMember = memberSprites.find((sprite) =>
+      sprite.parentElement?.textContent?.includes('Gyarados'),
+    );
+    expect(squirtleMember?.src).toContain('ani-shiny');
+    expect(gyaradosMember?.src).not.toContain('ani-shiny');
+  });
+
   it('is static own-team-only content with no recommendation, prediction, threat, or opponent UI', async () => {
     await mount(h(TeamStudy, { team: makeTeam() }));
     const text = container.textContent ?? '';

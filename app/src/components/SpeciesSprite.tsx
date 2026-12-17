@@ -12,17 +12,22 @@ export interface SpeciesSpriteInfo {
 /**
  * Resolve a Pokémon sprite URL using the pinned @pkmn/img package. Front sprites are the default
  * everywhere; back sprites are only requested explicitly for the player's own active Pokémon on
- * the battle field. The desktop shell downloads each image on demand and caches it locally under
- * app-data so later launches reuse the cached copy.
+ * the battle field. Shiny sprites use Showdown's shiny sprite folders when requested. The desktop
+ * shell downloads each image on demand and caches it locally under app-data so later launches reuse
+ * the cached copy.
  */
 export function getSpeciesSprite(
   species: string,
-  options: { back?: boolean } = {},
+  options: { back?: boolean; shiny?: boolean } = {},
 ): SpeciesSpriteInfo | null {
   const trimmed = species?.trim();
   if (!trimmed) return null;
   try {
-    const sprite = Sprites.getPokemon(trimmed, { gen: 9, side: options.back ? 'p1' : 'p2' });
+    const sprite = Sprites.getPokemon(trimmed, {
+      gen: 9,
+      side: options.back ? 'p1' : 'p2',
+      shiny: options.shiny === true,
+    });
     return { url: sprite.url, w: sprite.w, h: sprite.h };
   } catch {
     return null;
@@ -116,11 +121,18 @@ export interface SpeciesSpriteProps {
   class?: string;
   /** Use the back sprite. Only set this for the player's own active Pokémon in battle. */
   back?: boolean;
+  /** Use the shiny sprite variant for sets or revealed battle Pokémon that are shiny. */
+  shiny?: boolean;
 }
 
 /** Decorative sprite image with empty alt text; the species name is always rendered as text nearby. */
-export function SpeciesSprite({ species, class: className, back = false }: SpeciesSpriteProps) {
-  const sprite = getSpeciesSprite(species, { back });
+export function SpeciesSprite({
+  species,
+  class: className,
+  back = false,
+  shiny = false,
+}: SpeciesSpriteProps) {
+  const sprite = getSpeciesSprite(species, { back, shiny });
   const src = useSpriteSrc(sprite?.url);
   if (!sprite) return null;
   const classes = className ? `species-sprite ${className}` : 'species-sprite';

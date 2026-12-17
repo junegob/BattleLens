@@ -1105,7 +1105,7 @@ export function TeamEditor({
                       </span>
                       <span class="set-tab-sprite" aria-hidden="true">
                         {set.species ? (
-                          <SpeciesSprite species={set.species} />
+                          <SpeciesSprite species={set.species} shiny={set.shiny} />
                         ) : (
                           <span class="set-tab-sprite-fallback">?</span>
                         )}
@@ -1191,6 +1191,7 @@ export function TeamEditor({
                             {selectedSet.species ? (
                               <SpeciesSprite
                                 species={selectedSet.species}
+                                shiny={selectedSet.shiny}
                                 class="set-editor-sprite"
                               />
                             ) : (

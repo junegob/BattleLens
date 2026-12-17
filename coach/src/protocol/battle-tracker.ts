@@ -98,6 +98,8 @@ export class BattleTracker {
   getProjection(): BattleProjection {
     const selfSideId = this.playerSideId;
     const opponentSideId: SideId = selfSideId === 'p1' ? 'p2' : 'p1';
+    const selfRemaining = this.remainingPokemon(selfSideId, true);
+    const opponentRemaining = this.remainingPokemon(opponentSideId, false);
 
     return {
       actives: {
@@ -124,8 +126,12 @@ export class BattleTracker {
         },
       },
       remaining: {
-        self: this.remainingSpecies(selfSideId, true),
-        opponent: this.remainingSpecies(opponentSideId, false),
+        self: selfRemaining.map((entry) => entry.species),
+        opponent: opponentRemaining.map((entry) => entry.species),
+      },
+      remainingShiny: {
+        self: selfRemaining.map((entry) => entry.shiny),
+        opponent: opponentRemaining.map((entry) => entry.shiny),
       },
       turn: typeof this.battle.turn === 'number' ? this.battle.turn : 0,
       timer: this.timer ? { ...this.timer } : null,
@@ -386,6 +392,7 @@ export class BattleTracker {
       item,
       teraType,
       terastallized,
+      shiny: Boolean(pokemon.shiny),
       fainted: Boolean(pokemon.fainted) || hp <= 0,
     };
   }
@@ -407,16 +414,19 @@ export class BattleTracker {
     return Object.prototype.hasOwnProperty.call(this.side(sideId).sideConditions, 'tailwind');
   }
 
-  private remainingSpecies(sideId: SideId, isSelf: boolean): string[] {
+  private remainingPokemon(
+    sideId: SideId,
+    isSelf: boolean,
+  ): Array<{ species: string; shiny: boolean }> {
     const side = this.side(sideId);
-    const out: string[] = [];
+    const out: Array<{ species: string; shiny: boolean }> = [];
     const seen = new Set<string>();
 
-    const add = (species: string) => {
+    const add = (species: string, shiny: boolean) => {
       const id = toID(species);
       if (!id || seen.has(id)) return;
       seen.add(id);
-      out.push(species);
+      out.push({ species, shiny });
     };
 
     for (const pokemon of side.team) {
@@ -426,7 +436,7 @@ export class BattleTracker {
         const key = this.key(sideId, species);
         if (!this.revealed.species[sideId].has(key)) continue;
       }
-      add(species);
+      add(species, Boolean(pokemon.shiny));
     }
 
     if (isSelf && this.ownTeam) {
@@ -437,7 +447,7 @@ export class BattleTracker {
       );
       for (const set of this.ownTeam) {
         const species = set.species || set.name;
-        if (species && !faintedIds.has(toID(species))) add(species);
+        if (species && !faintedIds.has(toID(species))) add(species, Boolean(set.shiny));
       }
     }
 

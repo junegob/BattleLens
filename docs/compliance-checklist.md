@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 379 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 143 tests,
+`pnpm format:check`, `pnpm test` 54 files / 384 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 147 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -82,7 +82,11 @@ emblems, shared-type labels and move-type tags through the same on-demand cache 
 fallbacks remain while an icon is loading), and no icon files are bundled. Back
 sprites are used only for your own active Pokémon on the battle
 field; opponents and every other screen (team builder, teams list, lobby, team analysis, reference
-cards, team preview and switch cards) use front sprites. Theme preference is
+cards, team preview and switch cards) use front sprites. Sets marked Shiny use Showdown's shiny
+sprite variants in the editor roster and portrait, Teams cards, Lobby lead icon, and Analyze party
+strip and member lists; team preview, active battle HUDs, switch cards and remaining lists also use
+shiny sprites when the server details mark the Pokémon shiny, through the same allowlisted
+on-demand sprite cache. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
 Gen 9 singles game modes are supported for team building and battling: the Teams screen,

@@ -41,6 +41,7 @@ export interface BattleSwitchOption {
   hp: string;
   active: boolean;
   fainted: boolean;
+  shiny: boolean;
 }
 
 export interface BattleRequest {
@@ -56,6 +57,8 @@ export interface TeamPreviewState {
   self: string[];
   opponent: string[];
   order: number[];
+  selfShiny: boolean[];
+  opponentShiny: boolean[];
 }
 
 export type BattleStatus = 'preview' | 'active' | 'ended';
@@ -117,6 +120,7 @@ function emptyProjection(): BattleProjection {
       tailwind: { self: false, opponent: false },
     },
     remaining: { self: [], opponent: [] },
+    remainingShiny: { self: [], opponent: [] },
     turn: 0,
     timer: null,
     result: null,
@@ -125,6 +129,10 @@ function emptyProjection(): BattleProjection {
 
 function speciesFromDetails(details: string): string {
   return details.split(',')[0]?.trim() ?? '';
+}
+
+function isShinyDetails(details: string): boolean {
+  return details.split(',').some((part) => part.trim().toLowerCase() === 'shiny');
 }
 
 function normalizeName(name: string): string {
@@ -148,6 +156,10 @@ export class BattleStore {
   private selfSide: SideId = 'p1';
   private sideNames: Record<SideId, string> = { p1: '', p2: '' };
   private previewBySide: Record<SideId, string[]> = { p1: [], p2: [] };
+  private previewShinyBySide: Record<SideId, Map<string, boolean>> = {
+    p1: new Map(),
+    p2: new Map(),
+  };
   private teamPreviewOrder: number[] = [];
   private request: BattleRequest | null = null;
   private cards: CoachCard[] = [];
@@ -189,6 +201,12 @@ export class BattleStore {
     const projection = this.coach.getProjection();
     const selfPreview = [...this.previewBySide[this.selfSide]];
     const opponentPreview = [...this.previewBySide[otherSide(this.selfSide)]];
+    const selfShiny = selfPreview.map(
+      (species) => this.previewShinyBySide[this.selfSide].get(species) === true,
+    );
+    const opponentShiny = opponentPreview.map(
+      (species) => this.previewShinyBySide[otherSide(this.selfSide)].get(species) === true,
+    );
     const order = this.resolvedOrder(selfPreview.length);
     const result = projection.result ?? this.derivedResult;
     const players = {
@@ -229,7 +247,13 @@ export class BattleStore {
             switches: this.request.switches.map((option) => ({ ...option })),
           }
         : null,
-      teamPreview: { self: selfPreview, opponent: opponentPreview, order },
+      teamPreview: {
+        self: selfPreview,
+        opponent: opponentPreview,
+        order,
+        selfShiny,
+        opponentShiny,
+      },
       rejectionMessages: [...this.rejectionMessages],
       notices: [...this.notices],
       pendingForfeit: this.pendingForfeit,
@@ -356,9 +380,11 @@ export class BattleStore {
     } else if (raw.startsWith('|poke|')) {
       const parts = raw.split('|');
       const side = parts[2];
-      const species = speciesFromDetails(parts[3] ?? '');
+      const details = parts[3] ?? '';
+      const species = speciesFromDetails(details);
       if ((side === 'p1' || side === 'p2') && species) {
         if (!this.previewBySide[side].includes(species)) this.previewBySide[side].push(species);
+        this.previewShinyBySide[side].set(species, isShinyDetails(details));
       }
     } else if (raw === '|teampreview|' || raw.startsWith('|teampreview|')) {
       this.status = 'preview';
@@ -433,6 +459,19 @@ export class BattleStore {
     }
     const wait = parsed.wait === true;
     if (parsed.teamPreview === true) {
+      if (side && Array.isArray(side.pokemon)) {
+        for (const rawPokemon of side.pokemon) {
+          const pokemon = rawPokemon as Record<string, unknown>;
+          const details = String(pokemon.details ?? '');
+          const species = speciesFromDetails(details);
+          if (species) {
+            const shiny = isShinyDetails(details);
+            if (shiny || !this.previewShinyBySide[this.selfSide].has(species)) {
+              this.previewShinyBySide[this.selfSide].set(species, shiny);
+            }
+          }
+        }
+      }
       this.status = 'preview';
       this.request = {
         teamPreview: true,
@@ -500,7 +539,14 @@ export class BattleStore {
       const active = pokemon.active === true;
       const fainted = /(?:^|\s)fnt/i.test(hp) || hp.startsWith('0/');
       if (!active && !fainted && species) {
-        options.push({ slot: index + 1, species, hp, active, fainted });
+        options.push({
+          slot: index + 1,
+          species,
+          hp,
+          active,
+          fainted,
+          shiny: isShinyDetails(String(pokemon.details ?? '')),
+        });
       }
     });
     return options;

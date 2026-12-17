@@ -76,6 +76,7 @@ export interface ActivePokemon {
   item: string | null;
   teraType: string | null;
   terastallized: boolean;
+  shiny: boolean;
   fainted: boolean;
 }
 
@@ -90,6 +91,7 @@ export interface BattleProjection {
     tailwind: { self: boolean; opponent: boolean };
   };
   remaining: { self: string[]; opponent: string[] };
+  remainingShiny: { self: boolean[]; opponent: boolean[] };
   turn: number;
   timer: TimerState | null;
   result: BattleResult;

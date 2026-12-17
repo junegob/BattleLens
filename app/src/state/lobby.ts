@@ -20,6 +20,7 @@ export interface LobbyTeam {
   validation: ValidationResult;
   sharedType?: string;
   leadSpecies?: string;
+  leadShiny?: boolean;
   packedTeam?: string;
   showdownText?: string;
 }

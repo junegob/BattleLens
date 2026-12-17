@@ -702,6 +702,7 @@ export function AppShell() {
         validation: team.validation,
         sharedType: team.sharedType,
         leadSpecies: team.sets[0]?.species,
+        leadShiny: team.sets[0]?.shiny === true,
         showdownText: team.showdownText,
       }));
       teamsRef.current = lobbyList;
@@ -953,6 +954,7 @@ export function AppShell() {
           validation: team.validation,
           sharedType: team.sharedType,
           leadSpecies: team.sets[0]?.species,
+          leadShiny: team.sets[0]?.shiny === true,
           showdownText: team.showdownText,
         }));
         teamsRef.current = lobbyList;

@@ -408,6 +408,30 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(sent).toEqual(['battle-gen9monotype-1234|/choose team 213456']);
   });
 
+  it('tracks shiny flags from team preview and switch request details', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      previewStream()
+        .replace('|poke|p1|Pikachu, M|', '|poke|p1|Pikachu, M, shiny|')
+        .replace('|poke|p2|Gyarados, M|', '|poke|p2|Gyarados, M, shiny|'),
+    );
+    const preview = store.getSnapshot().teamPreview;
+    expect(preview.selfShiny[0]).toBe(true);
+    expect(preview.selfShiny.slice(1).every((value) => value === false)).toBe(true);
+    expect(preview.opponentShiny[0]).toBe(true);
+    expect(preview.opponentShiny.slice(1).every((value) => value === false)).toBe(true);
+
+    const shinyRequest = ACTIVE_REQUEST.replace(
+      '"details":"Charizard, M"',
+      '"details":"Charizard, M, shiny"',
+    );
+    const active = createBattleStore();
+    await active.store.ingestServerStream(activeBattleStream(shinyRequest));
+    const switches = active.store.getSnapshot().request?.switches ?? [];
+    expect(switches.find((option) => option.species === 'Charizard')?.shiny).toBe(true);
+    expect(switches.find((option) => option.species === 'Blastoise')?.shiny).toBe(false);
+  });
+
   it('handles move, switch, disabled choices, forced replacement, and never acts on timers', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));

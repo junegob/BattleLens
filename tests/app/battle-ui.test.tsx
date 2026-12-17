@@ -761,6 +761,68 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
+  it('renders shiny sprites in team preview, active HUD, switch cards, and remaining lists', async () => {
+    const preview = await createStoreWithStream(
+      PREVIEW_STREAM.replace('|poke|p1|Pikachu, M|', '|poke|p1|Pikachu, M, shiny|').replace(
+        '|poke|p2|Gyarados, M|',
+        '|poke|p2|Gyarados, M, shiny|',
+      ),
+    );
+    await mount(h(Battle, { battle: preview.store.getSnapshot() }));
+    const previewItem = (name: string) =>
+      [...container.querySelectorAll('.team-preview-item')].find((item) =>
+        item.textContent?.includes(name),
+      ) as HTMLElement | undefined;
+    expect(previewItem('Pikachu')?.querySelector('img')?.getAttribute('src')).toContain(
+      'ani-shiny',
+    );
+    expect(previewItem('Gyarados')?.querySelector('img')?.getAttribute('src')).toContain(
+      'ani-shiny',
+    );
+    expect(previewItem('Charizard')?.querySelector('img')?.getAttribute('src')).not.toContain(
+      'ani-shiny',
+    );
+
+    const shinyRequest = ACTIVE_REQUEST.replace(
+      '"details":"Pikachu, M"',
+      '"details":"Pikachu, M, shiny"',
+    ).replace('"details":"Charizard, M"', '"details":"Charizard, M, shiny"');
+    const active = await createStoreWithStream(
+      battleStream(shinyRequest)
+        .replace('|poke|p1|Pikachu, M|', '|poke|p1|Pikachu, M, shiny|')
+        .replace('|poke|p2|Gyarados, M|', '|poke|p2|Gyarados, M, shiny|')
+        .replace('|switch|p1a: Pikachu|Pikachu, M|', '|switch|p1a: Pikachu|Pikachu, M, shiny|')
+        .replace('|switch|p2a: Gyarados|Gyarados, M|', '|switch|p2a: Gyarados|Gyarados, M, shiny|'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    expect(
+      container.querySelector('[data-side="self"] img.mon-sprite')?.getAttribute('src'),
+    ).toContain('ani-back-shiny');
+    expect(
+      container.querySelector('[data-side="opponent"] img.mon-sprite')?.getAttribute('src'),
+    ).toContain('ani-shiny');
+
+    const charizardSwitch = [...container.querySelectorAll('.switch-card')].find((card) =>
+      card.textContent?.includes('Charizard'),
+    ) as HTMLElement | undefined;
+    expect(charizardSwitch?.querySelector('img')?.getAttribute('src')).toContain('ani-shiny');
+    const blastoiseSwitch = [...container.querySelectorAll('.switch-card')].find((card) =>
+      card.textContent?.includes('Blastoise'),
+    ) as HTMLElement | undefined;
+    expect(blastoiseSwitch?.querySelector('img')?.getAttribute('src')).not.toContain('ani-shiny');
+
+    const remainingItem = (name: string) =>
+      [...container.querySelectorAll('.species-list-item')].find((item) =>
+        item.textContent?.includes(name),
+      ) as HTMLElement | undefined;
+    expect(remainingItem('Pikachu')?.querySelector('img')?.getAttribute('src')).toContain(
+      'ani-shiny',
+    );
+    expect(remainingItem('Vaporeon')?.querySelector('img')?.getAttribute('src')).not.toContain(
+      'ani-shiny',
+    );
+  });
+
   it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
     const { store } = await createStoreWithStream(
       battleStream(
