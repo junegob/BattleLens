@@ -10,6 +10,7 @@ import { Battle } from '../../app/src/screens/Battle';
 import { Lobby } from '../../app/src/screens/Lobby';
 import { SignIn } from '../../app/src/screens/SignIn';
 import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
+import { createSettingsStore } from '../../app/src/state/settings';
 import type { AccountSession } from '../../app/src/state/session';
 
 function memoryStorage(): BattleHistoryStorage {
@@ -1501,6 +1502,112 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const noSpectators = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
     await mount(h(Battle, { battle: noSpectators.store.getSnapshot() }));
     expect(container.querySelector('.battle-spectators')).toBeNull();
+  });
+
+  it('plays lightweight CSS battle animations from new events and honors the toggle and reduced motion', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|40/100',
+        '|-status|p2a: Gyarados|par',
+        '|-boost|p1a: Pikachu|spa|1',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(selfPanel.className).toMatch(/fx-lunge-up/);
+    expect(opponentPanel.className).toMatch(/fx-hit/);
+    const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
+    expect(projectile).not.toBeNull();
+    expect(projectile.getAttribute('data-type')).toBe('Electric');
+    expect(projectile.getAttribute('data-category')).toBe('Special');
+    expect(container.querySelector('.battle-fx-impact')).not.toBeNull();
+    expect(container.querySelector('.battle-fx-status-overlay')?.getAttribute('data-status')).toBe(
+      'par',
+    );
+    expect(container.querySelector('.battle-fx-boost-label')?.textContent).toBe('Sp. Atk +1');
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).not.toMatch(
+      /fx-lunge-up/,
+    );
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).not.toMatch(
+      /fx-hit/,
+    );
+
+    // Disabled via Settings -> no animation cues are applied.
+    const settings = createSettingsStore({
+      async read() {
+        return null;
+      },
+      async write() {},
+    });
+    await settings.load();
+    await settings.update({ battleAnimations: false });
+    const disabledBattle = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-2222'),
+    );
+    await mount(h(Battle, { battle: disabledBattle.store.getSnapshot(), settings }));
+    await disabledBattle.store.ingestServerStream(
+      '>battle-gen9monotype-2222\n|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+    );
+    await mount(h(Battle, { battle: disabledBattle.store.getSnapshot(), settings }));
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+
+    // prefers-reduced-motion -> no animation cues are applied.
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() {
+        return false;
+      },
+    })) as typeof window.matchMedia;
+    try {
+      const reducedBattle = await createStoreWithStream(
+        battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-3333'),
+      );
+      await mount(h(Battle, { battle: reducedBattle.store.getSnapshot() }));
+      await reducedBattle.store.ingestServerStream(
+        [
+          '>battle-gen9monotype-3333',
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+        ].join('\n'),
+      );
+      await mount(h(Battle, { battle: reducedBattle.store.getSnapshot() }));
+      await flush();
+      expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+      expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+    } finally {
+      if (originalMatchMedia === undefined) {
+        delete (window as unknown as { matchMedia?: unknown }).matchMedia;
+      } else {
+        window.matchMedia = originalMatchMedia;
+      }
+    }
   });
 
   it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {

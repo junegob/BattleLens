@@ -3,6 +3,7 @@ import { Icons, Sprites } from '@pkmn/img';
 
 import { getAbility, getItem } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
+import { formatBoostLabel, type PanelBoostFx } from '../state/battle-animations';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
@@ -11,6 +12,12 @@ import { TypeBadge } from './TypeIcon';
 export interface MonPanelProps {
   side: 'self' | 'opponent';
   pokemon: ActivePokemon | null;
+  /** Transient animation class (lunge/hit/faint) derived from newly logged events. */
+  fxClass?: string;
+  /** Token used to restart transient overlays on repeated events. */
+  fxToken?: number;
+  fxStatus?: string | null;
+  fxBoost?: PanelBoostFx | null;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -70,7 +77,14 @@ function abilityDescription(abilityName: string): string | null {
 }
 
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
-export function MonPanel({ side, pokemon }: MonPanelProps) {
+export function MonPanel({
+  side,
+  pokemon,
+  fxClass,
+  fxToken = 0,
+  fxStatus,
+  fxBoost,
+}: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
   const sprite = pokemon
@@ -137,7 +151,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
@@ -314,6 +328,23 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
           }}
         />
       </div>
+      {fxStatus && (
+        <span
+          key={`fx-status-${fxToken}`}
+          class="battle-fx-status-overlay"
+          data-status={fxStatus}
+          aria-hidden="true"
+        />
+      )}
+      {fxBoost && (
+        <span
+          key={`fx-boost-${fxToken}`}
+          class={`battle-fx-boost-overlay is-${fxBoost.direction}`}
+          aria-hidden="true"
+        >
+          <span class="battle-fx-boost-label">{formatBoostLabel(fxBoost)}</span>
+        </span>
+      )}
     </section>
   );
 }

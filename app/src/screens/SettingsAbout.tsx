@@ -59,6 +59,8 @@ export interface SettingsAboutProps {
   onSaveSettings?: (next: SettingsSavePayload) => Promise<void> | void;
   /** Persist and apply the colour theme preference immediately. */
   onThemeChange?: (theme: ThemePreference) => Promise<void> | void;
+  /** Persist the optional battle animation preference immediately. */
+  onBattleAnimationsChange?: (enabled: boolean) => Promise<void> | void;
   /** External links are opened only through the allowlisted Rust open_external command. */
   onOpenExternal?: (url: string) => Promise<void> | void;
   /** Canonical DataVersion object; defaults to getDataVersion(). */
@@ -150,6 +152,7 @@ export function SettingsAbout({
   onRetry,
   onSaveSettings,
   onThemeChange,
+  onBattleAnimationsChange,
   onOpenExternal,
   dataVersion,
   clientVersion = CLIENT_VERSION,
@@ -160,6 +163,7 @@ export function SettingsAbout({
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [themeError, setThemeError] = useState<string | null>(null);
+  const [animationsError, setAnimationsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -225,6 +229,16 @@ export function SettingsAbout({
   };
 
   const activeTheme: ThemePreference = settings.theme ?? 'system';
+  const animationsEnabled = settings.battleAnimations !== false;
+  const changeBattleAnimations = async (enabled: boolean): Promise<void> => {
+    setAnimationsError(null);
+    try {
+      if (onBattleAnimationsChange) await Promise.resolve(onBattleAnimationsChange(enabled));
+      else await settingsStore.update({ battleAnimations: enabled });
+    } catch {
+      setAnimationsError('Could not save the battle animations preference. Try again.');
+    }
+  };
 
   const handleSubmit = async (event: Event): Promise<void> => {
     event.preventDefault();
@@ -442,6 +456,33 @@ export function SettingsAbout({
             );
           })}
         </div>
+      </section>
+
+      <section class="settings-panel" aria-labelledby="battle-animations-heading">
+        <h4 id="battle-animations-heading">Battle animations</h4>
+        <p class="picker-note">
+          Show lightweight visual effects for logged moves, hits, statuses, stat changes, and
+          faints. System reduced-motion settings always disable animations.
+        </p>
+        {animationsError && (
+          <p class="field-error" role="alert">
+            {animationsError}
+          </p>
+        )}
+        <label class="settings-toggle-label">
+          <input
+            type="checkbox"
+            name="battle-animations"
+            checked={animationsEnabled}
+            onChange={(event) => {
+              void changeBattleAnimations(event.currentTarget.checked);
+            }}
+          />
+          <span>
+            <strong>Enable battle animations</strong>
+            <span>Uses only already-logged events and existing cached sprites.</span>
+          </span>
+        </label>
       </section>
 
       <section class="settings-panel" aria-labelledby="about-licence-heading">

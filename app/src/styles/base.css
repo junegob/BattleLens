@@ -11679,3 +11679,536 @@ button.battle-team-icon.is-clickable:focus-visible {
   opacity: 0.42;
   filter: grayscale(1);
 }
+
+/* Lightweight retrospective battle animations (CSS-only, event-driven) */
+.battle-fx-lifecycle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: fx-lifecycle 520ms linear both;
+}
+
+@keyframes fx-lifecycle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.battle-fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.battle-fx-projectile {
+  position: absolute;
+  left: 50%;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffffff 0%,
+    var(--type-color, var(--accent)) 52%,
+    color-mix(in srgb, var(--type-color, var(--accent)) 35%, transparent) 100%
+  );
+  box-shadow: 0 0 18px 5px color-mix(in srgb, var(--type-color, var(--accent)) 65%, transparent);
+}
+
+.battle-fx-projectile[data-category='Physical'] {
+  border-radius: 26%;
+}
+
+.battle-fx-projectile[data-category='Status'] {
+  border: 2px solid var(--type-color, var(--accent));
+  background: radial-gradient(
+    circle,
+    transparent 34%,
+    var(--type-color, var(--accent)) 40%,
+    transparent 64%
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--type-color, var(--accent)) 55%, transparent);
+}
+
+.battle-fx-projectile.is-self-to-opponent {
+  animation: fx-proj-up 300ms ease-in both;
+}
+
+.battle-fx-projectile.is-opponent-to-self {
+  animation: fx-proj-down 300ms ease-in both;
+}
+
+.battle-fx-projectile.is-same-side {
+  animation: fx-proj-pulse 300ms ease-out both;
+}
+
+.battle-fx-projectile.is-same-side.is-target-opponent {
+  top: 28%;
+}
+
+.battle-fx-projectile.is-same-side.is-target-self {
+  top: 72%;
+}
+
+@keyframes fx-proj-up {
+  0% {
+    top: 70%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    top: 28%;
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes fx-proj-down {
+  0% {
+    top: 28%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    top: 70%;
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes fx-proj-pulse {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+
+.battle-fx-impact {
+  position: absolute;
+  left: 50%;
+  width: 5.2rem;
+  height: 5.2rem;
+  border: 3px solid var(--type-color, var(--accent));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--type-color, var(--accent)) 45%, transparent) 0%,
+    transparent 66%
+  );
+  box-shadow: 0 0 22px color-mix(in srgb, var(--type-color, var(--accent)) 55%, transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+}
+
+.battle-fx-impact[data-category='Physical'] {
+  border-radius: 28%;
+}
+
+.battle-fx-impact[data-category='Status'] {
+  border-style: dashed;
+}
+
+.battle-fx-impact.is-target-opponent {
+  top: 28%;
+  animation: fx-impact 230ms 250ms ease-out both;
+}
+
+.battle-fx-impact.is-target-self {
+  top: 72%;
+  animation: fx-impact 230ms 250ms ease-out both;
+}
+
+@keyframes fx-impact {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.65);
+  }
+}
+
+.mon-panel.fx-lunge-up .mon-sprite-wrap {
+  animation: fx-lunge-up-a 480ms ease-out both;
+}
+
+.mon-panel.fx-lunge-up.fx-parity-b .mon-sprite-wrap {
+  animation-name: fx-lunge-up-b;
+}
+
+.mon-panel.fx-lunge-down .mon-sprite-wrap {
+  animation: fx-lunge-down-a 480ms ease-out both;
+}
+
+.mon-panel.fx-lunge-down.fx-parity-b .mon-sprite-wrap {
+  animation-name: fx-lunge-down-b;
+}
+
+@keyframes fx-lunge-up-a {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-16px) scale(1.05);
+  }
+  55% {
+    transform: translateY(4px) scale(1);
+  }
+}
+
+@keyframes fx-lunge-up-b {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-16px) scale(1.05);
+  }
+  55% {
+    transform: translateY(4px) scale(1);
+  }
+}
+
+@keyframes fx-lunge-down-a {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(16px) scale(1.05);
+  }
+  55% {
+    transform: translateY(-4px) scale(1);
+  }
+}
+
+@keyframes fx-lunge-down-b {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(16px) scale(1.05);
+  }
+  55% {
+    transform: translateY(-4px) scale(1);
+  }
+}
+
+.mon-panel.fx-hit {
+  animation: fx-hit-a 480ms ease-out both;
+}
+
+.mon-panel.fx-hit.fx-parity-b {
+  animation-name: fx-hit-b;
+}
+
+@keyframes fx-hit-a {
+  0% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  12% {
+    transform: translateX(-6px);
+    filter: brightness(1.4);
+  }
+  28% {
+    transform: translateX(6px);
+    filter: brightness(1.2);
+  }
+  44% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+  78% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes fx-hit-b {
+  0% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  12% {
+    transform: translateX(-6px);
+    filter: brightness(1.4);
+  }
+  28% {
+    transform: translateX(6px);
+    filter: brightness(1.2);
+  }
+  44% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+  78% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+}
+
+.mon-panel.fx-faint {
+  animation: fx-faint-a 480ms ease-out both;
+}
+
+.mon-panel.fx-faint.fx-parity-b {
+  animation-name: fx-faint-b;
+}
+
+@keyframes fx-faint-a {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: grayscale(0);
+  }
+  45% {
+    opacity: 0.55;
+    transform: translateY(12px) scale(0.985);
+    filter: grayscale(0.7);
+  }
+  100% {
+    opacity: 0.28;
+    transform: translateY(24px) scale(0.96);
+    filter: grayscale(1);
+  }
+}
+
+@keyframes fx-faint-b {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: grayscale(0);
+  }
+  45% {
+    opacity: 0.55;
+    transform: translateY(12px) scale(0.985);
+    filter: grayscale(0.7);
+  }
+  100% {
+    opacity: 0.28;
+    transform: translateY(24px) scale(0.96);
+    filter: grayscale(1);
+  }
+}
+
+.battle-fx-status-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--fx-status-color, #eab308) 48%, transparent) 0%,
+    transparent 74%
+  );
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fx-status-color, #eab308) 58%, transparent);
+  animation: fx-status-tint 480ms ease-out both;
+}
+
+.battle-fx-status-overlay[data-status='brn'] {
+  --fx-status-color: #f97316;
+}
+
+.battle-fx-status-overlay[data-status='par'] {
+  --fx-status-color: #eab308;
+}
+
+.battle-fx-status-overlay[data-status='psn'],
+.battle-fx-status-overlay[data-status='tox'] {
+  --fx-status-color: #a855f7;
+}
+
+.battle-fx-status-overlay[data-status='slp'] {
+  --fx-status-color: #64748b;
+}
+
+.battle-fx-status-overlay[data-status='frz'] {
+  --fx-status-color: #22d3ee;
+}
+
+@keyframes fx-status-tint {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.battle-fx-boost-overlay {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: fx-boost 480ms ease-out both;
+}
+
+.battle-fx-boost-label {
+  padding: 0.14rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--success) 55%, var(--border));
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--success-text);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.battle-fx-boost-overlay.is-down .battle-fx-boost-label {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  color: var(--danger-text);
+}
+
+.battle-fx-boost-overlay::before,
+.battle-fx-boost-overlay::after {
+  content: '\2726';
+  position: absolute;
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  animation: fx-sparkle 480ms ease-out both;
+}
+
+.battle-fx-boost-overlay::before {
+  left: -1.1rem;
+  top: -0.5rem;
+}
+
+.battle-fx-boost-overlay::after {
+  right: -1.1rem;
+  bottom: -0.3rem;
+  animation-delay: 30ms;
+}
+
+@keyframes fx-boost {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.85);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.05);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(1);
+  }
+}
+
+@keyframes fx-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.15) rotate(25deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(60deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-fx-layer,
+  .battle-fx-status-overlay,
+  .battle-fx-boost-overlay,
+  .battle-fx-lifecycle {
+    display: none !important;
+  }
+
+  .mon-panel[class*='fx-'] {
+    animation: none !important;
+  }
+
+  .mon-panel[class*='fx-'] .mon-sprite-wrap {
+    animation: none !important;
+  }
+}
+
+/* Battle animations settings toggle */
+.settings-toggle-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface-muted);
+  cursor: pointer;
+}
+
+.settings-toggle-label input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0.15rem 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.settings-toggle-label > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.settings-toggle-label strong {
+  color: var(--text);
+  font-size: 0.84rem;
+}

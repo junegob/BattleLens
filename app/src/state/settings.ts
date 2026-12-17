@@ -9,6 +9,7 @@ export interface Settings {
   serverMode: SettingsServerMode;
   localServerUrl: string | null;
   coachFeedVisible: boolean;
+  battleAnimations: boolean;
   lastTeamId: string | null;
   theme: ThemePreference;
 }
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   serverMode: 'official',
   localServerUrl: null,
   coachFeedVisible: true,
+  battleAnimations: true,
   lastTeamId: null,
   theme: 'system',
 });
@@ -47,11 +49,15 @@ export function sanitizeSettings(value: unknown): Settings {
     typeof raw.coachFeedVisible === 'boolean'
       ? raw.coachFeedVisible
       : DEFAULT_SETTINGS.coachFeedVisible;
+  const battleAnimations =
+    typeof raw.battleAnimations === 'boolean'
+      ? raw.battleAnimations
+      : DEFAULT_SETTINGS.battleAnimations;
   const lastTeamId =
     typeof raw.lastTeamId === 'string' && raw.lastTeamId.length > 0 ? raw.lastTeamId : null;
   const theme: ThemePreference =
     raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : 'system';
-  return { serverMode, localServerUrl, coachFeedVisible, lastTeamId, theme };
+  return { serverMode, localServerUrl, coachFeedVisible, battleAnimations, lastTeamId, theme };
 }
 
 export class SettingsStore {
@@ -93,6 +99,7 @@ export class SettingsStore {
       serverMode: this.settings.serverMode,
       localServerUrl: this.settings.localServerUrl,
       coachFeedVisible: this.settings.coachFeedVisible,
+      battleAnimations: this.settings.battleAnimations,
       lastTeamId: this.settings.lastTeamId,
       theme: this.settings.theme,
     };

@@ -1,4 +1,12 @@
-import type { SettingsStore } from '../state/settings';
+import { useEffect, useRef, useState } from 'preact/hooks';
+
+import { settingsStore, type SettingsStore } from '../state/settings';
+import {
+  deriveBattleFx,
+  panelFxClass,
+  prefersReducedMotion,
+  type BattleFxState,
+} from '../state/battle-animations';
 import type { BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
@@ -106,6 +114,50 @@ export function Battle({
   settings,
   onRetryCoach,
 }: BattleProps) {
+  const fxSettings = settings ?? settingsStore;
+  const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(
+    () => fxSettings.get().battleAnimations !== false,
+  );
+  const [fx, setFx] = useState<BattleFxState | null>(null);
+  const processedSeqRef = useRef<number | null>(null);
+  const battleIdRef = useRef<string | null>(null);
+  const fxTokenRef = useRef(0);
+
+  useEffect(() => {
+    setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
+    return fxSettings.subscribe((next) => setAnimationsEnabled(next.battleAnimations !== false));
+  }, [fxSettings]);
+
+  useEffect(() => {
+    if (!animationsEnabled) {
+      setFx(null);
+      return;
+    }
+    const events = battle?.battle.events ?? [];
+    const battleId = battle?.battle.id ?? null;
+    const lastSeq = events.length > 0 ? events[events.length - 1]!.seq : -1;
+    if (battleIdRef.current !== battleId) {
+      battleIdRef.current = battleId;
+      processedSeqRef.current = lastSeq;
+      setFx(null);
+      return;
+    }
+    if (processedSeqRef.current === null) {
+      processedSeqRef.current = lastSeq;
+      return;
+    }
+    const fresh = events.filter((event) => event.seq > (processedSeqRef.current as number));
+    if (fresh.length === 0) return;
+    processedSeqRef.current = fresh[fresh.length - 1]!.seq;
+    if (battle?.battle.status === 'preview' || prefersReducedMotion()) return;
+    const token = fxTokenRef.current + 1;
+    const derived = deriveBattleFx(fresh, token);
+    if (derived) {
+      fxTokenRef.current = token;
+      setFx(derived);
+    }
+  }, [battle?.battle.events, battle?.battle.status, battle?.battle.id, animationsEnabled]);
+
   if (loading) {
     return <LoadingState label="Loading battle…" />;
   }
@@ -366,12 +418,26 @@ export function Battle({
                     )}
                     <span class="battle-bench-spacer" aria-hidden="true" />
                   </div>
-                  <MonPanel side="opponent" pokemon={fight.state.actives.opponent} />
+                  <MonPanel
+                    side="opponent"
+                    pokemon={fight.state.actives.opponent}
+                    fxClass={panelFxClass(fx, 'opponent')}
+                    fxToken={fx?.token ?? 0}
+                    fxStatus={fx?.opponent.status ?? null}
+                    fxBoost={fx?.opponent.boost ?? null}
+                  />
                 </div>
               </div>
               <div class="battle-arena-row battle-arena-row-self">
                 <div class="battle-arena-combatant battle-arena-combatant-self">
-                  <MonPanel side="self" pokemon={fight.state.actives.self} />
+                  <MonPanel
+                    side="self"
+                    pokemon={fight.state.actives.self}
+                    fxClass={panelFxClass(fx, 'self')}
+                    fxToken={fx?.token ?? 0}
+                    fxStatus={fx?.self.status ?? null}
+                    fxBoost={fx?.self.boost ?? null}
+                  />
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />
                     {ownMembers.length > 0 && (
@@ -427,6 +493,40 @@ export function Battle({
                   </div>
                 </div>
               </div>
+              {fx && (
+                <>
+                  <span
+                    key={`fx-lifecycle-${fx.token}`}
+                    class="battle-fx-lifecycle"
+                    aria-hidden="true"
+                    onAnimationEnd={() => {
+                      setFx((current) => (current?.token === fx.token ? null : current));
+                    }}
+                  />
+                  {fx.projectile && (
+                    <div class="battle-fx-layer" aria-hidden="true">
+                      <span
+                        key={`fx-projectile-${fx.token}`}
+                        class={`battle-fx-projectile ${
+                          fx.projectile.sameSide
+                            ? `is-same-side is-target-${fx.projectile.targetSide}`
+                            : fx.projectile.actorSide === 'self'
+                              ? 'is-self-to-opponent'
+                              : 'is-opponent-to-self'
+                        }`}
+                        data-type={fx.projectile.moveType}
+                        data-category={fx.projectile.category}
+                      />
+                      <span
+                        key={`fx-impact-${fx.token}`}
+                        class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
+                        data-type={fx.projectile.moveType}
+                        data-category={fx.projectile.category}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
             </div>
             {status === 'active' && !request?.teamPreview && (
               <section class="battle-controls state-panel" aria-label="Battle controls">

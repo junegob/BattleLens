@@ -47,6 +47,7 @@ describe('settings store', () => {
     expect(settings.serverMode).toBe('official');
     expect(settings.localServerUrl).toBeNull();
     expect(settings.coachFeedVisible).toBe(true);
+    expect(settings.battleAnimations).toBe(true);
     expect(settings.lastTeamId).toBeNull();
     expect(settings.theme).toBe('system');
     expect(storage.reads).toEqual([SETTINGS_PATH]);
@@ -61,11 +62,13 @@ describe('settings store', () => {
       serverMode: 'local',
       localServerUrl: 'ws://localhost:8000/showdown/websocket',
       coachFeedVisible: false,
+      battleAnimations: false,
       lastTeamId: 'team-1',
       theme: 'dark',
     });
     expect(updated.serverMode).toBe('local');
     expect(updated.coachFeedVisible).toBe(false);
+    expect(updated.battleAnimations).toBe(false);
     expect(updated.theme).toBe('dark');
     expect(storage.writes).toContain(SETTINGS_PATH);
 
@@ -74,6 +77,7 @@ describe('settings store', () => {
       serverMode: 'local',
       localServerUrl: 'ws://localhost:8000/showdown/websocket',
       coachFeedVisible: false,
+      battleAnimations: false,
       lastTeamId: 'team-1',
       theme: 'dark',
     });
@@ -91,6 +95,7 @@ describe('settings store', () => {
         serverMode: 'unknown',
         localServerUrl: 42,
         coachFeedVisible: 'yes',
+        battleAnimations: 'yes',
         lastTeamId: 7,
         theme: 'neon',
       }),
@@ -100,6 +105,7 @@ describe('settings store', () => {
       serverMode: 'official',
       localServerUrl: null,
       coachFeedVisible: true,
+      battleAnimations: true,
       lastTeamId: null,
       theme: 'system',
     });

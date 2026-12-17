@@ -381,6 +381,7 @@ terms like STAB, hazards, screens, stat stages, Tera defined for novices.
 | serverMode | `'official' \| 'local'` | Default official; local requires explicit URL |
 | localServerUrl | string \| null | Only used when `serverMode = 'local'` |
 | coachFeedVisible | boolean | Hide/reopen preference |
+| battleAnimations | boolean | Lightweight CSS-only battle animation preference (default on; reduced-motion always disables) |
 | lastTeamId | string \| null | |
 | localeFormat | derived | Dates/numbers follow Windows settings; rules/UI text English |
 | dataVersion | derived: DataVersion | Same `getDataVersion()` object as `ReferenceEntry.dataVersion` (`DataVersion.pkmnDex`, `.pkmnSim`, `.clientPin`, `.generatedAt`); About displays all four fields |

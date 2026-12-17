@@ -162,6 +162,7 @@ interface ScreenContentProps {
   onRetrySettings: () => Promise<void>;
   onSaveSettings: (next: SettingsSavePayload) => Promise<void>;
   onThemeChange: (theme: ThemePreference) => Promise<void>;
+  onBattleAnimationsChange: (enabled: boolean) => Promise<void>;
   onSignIn: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onReconnect: () => Promise<void>;
@@ -231,6 +232,7 @@ function renderScreen(props: ScreenContentProps) {
     onRetrySettings,
     onSaveSettings,
     onThemeChange,
+    onBattleAnimationsChange,
     onSignIn,
     onSignOut,
     onReconnect,
@@ -398,6 +400,7 @@ function renderScreen(props: ScreenContentProps) {
         onRetry={onRetrySettings}
         onSaveSettings={onSaveSettings}
         onThemeChange={onThemeChange}
+        onBattleAnimationsChange={onBattleAnimationsChange}
         onOpenExternal={openExternal}
       />
     );
@@ -834,6 +837,11 @@ export function AppShell() {
 
   const onThemeChange = async (theme: ThemePreference): Promise<void> => {
     const updated = await settingsStore.update({ theme });
+    setSettings(updated);
+  };
+
+  const onBattleAnimationsChange = async (enabled: boolean): Promise<void> => {
+    const updated = await settingsStore.update({ battleAnimations: enabled });
     setSettings(updated);
   };
 
@@ -1364,6 +1372,7 @@ export function AppShell() {
               onRetrySettings,
               onSaveSettings,
               onThemeChange,
+              onBattleAnimationsChange,
               onSignIn,
               onSignOut,
               onReconnect,

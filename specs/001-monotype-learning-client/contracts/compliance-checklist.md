@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 401 tests, `pnpm build`, `pnpm test:coach` 21 files /
-128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 161 tests,
+`pnpm format:check`, `pnpm test` 54 files / 405 tests, `pnpm build`, `pnpm test:coach` 21 files /
+128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 165 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -33,7 +33,12 @@ menu sprites, show an at-a-glance HP bar and status badge on every icon for the 
 for opponent members whose condition has been revealed (unrevealed opponent bench shows an unknown
 HP bar and no status badge), keep fuller quick info on hover/focus, keep fainted members visible
 in greyscale with an FNT badge, and clicking an available own bench icon performs the same
-explicit switch action as the switch cards; the battle
+explicit switch action as the switch cards; battle moves drive lightweight CSS-only retrospective
+effects derived from already-logged events (attacker lunge, type-coloured projectile/impact burst,
+target flash/shake, HP bar drain, faint fade/fall, status tint, and stat-change sparkle) with
+animationend cleanup, no timers, no new assets or hosts, and no hidden-information inference; the
+Battle animations toggle in Settings & About disables them and prefers-reduced-motion always
+disables them; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Type-coloured
 gradients on Pokémon cards, roster chips, set tabs, battle panels and lobby teams blend the

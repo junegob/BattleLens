@@ -306,6 +306,41 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     expect(save.type).toBe('submit');
   });
 
+  it('offers a persisted Battle animations toggle', async () => {
+    const onBattleAnimationsChange = vi.fn(async () => {});
+    await mount(
+      h(SettingsAbout, {
+        settings: { ...OFFICIAL_SETTINGS, battleAnimations: true },
+        onBattleAnimationsChange,
+      }),
+    );
+    const toggle = container.querySelector('input[name="battle-animations"]') as HTMLInputElement;
+    expect(toggle).not.toBeNull();
+    expect(toggle.checked).toBe(true);
+    expect(container.textContent).toContain('Battle animations');
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(onBattleAnimationsChange).toHaveBeenCalledWith(false);
+
+    await mount(
+      h(SettingsAbout, {
+        settings: { ...OFFICIAL_SETTINGS, battleAnimations: false },
+        onBattleAnimationsChange,
+      }),
+    );
+    const offToggle = container.querySelector(
+      'input[name="battle-animations"]',
+    ) as HTMLInputElement;
+    expect(offToggle.checked).toBe(false);
+    await act(async () => {
+      offToggle.click();
+    });
+    await flush();
+    expect(onBattleAnimationsChange).toHaveBeenLastCalledWith(true);
+  });
+
   it('offers System, Light, and Dark appearance choices and persists the selected theme', async () => {
     const onThemeChange = vi.fn(async () => {});
     await mount(

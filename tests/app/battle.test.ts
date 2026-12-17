@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
 import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/src/state/lobby';
 import { loadLobbyTeams } from '../../app/src/state/teams';
+import {
+  deriveBattleFx,
+  formatBoostLabel,
+  panelFxClass,
+} from '../../app/src/state/battle-animations';
 
 const SHOWDOWN_TEAM_TEXT = [
   'Pikachu @ Light Ball',
@@ -627,6 +632,92 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     await store.confirmForfeit();
     expect(store.getSnapshot().pendingForfeit).toBe(false);
     expect(sent).toEqual(['battle-gen9monotype-1234|/forfeit']);
+  });
+});
+
+describe('lightweight retrospective battle animation cues', () => {
+  it('derives lunge, projectile, hit, status, boost, and faint cues from logged events only', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+          '|-status|p2a: Gyarados|par',
+          '|-boost|p1a: Pikachu|spa|1',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const fresh = events.slice(moveIndex);
+    const fx = deriveBattleFx(fresh, 7);
+    expect(fx).not.toBeNull();
+    expect(fx!.token).toBe(7);
+    expect(fx!.self.animation).toBe('lunge-up');
+    expect(fx!.self.boost).toEqual({ direction: 'up', stat: 'spa', stages: 1 });
+    expect(fx!.opponent.animation).toBe('hit');
+    expect(fx!.opponent.status).toBe('par');
+    expect(fx!.projectile).toEqual({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Electric',
+      category: 'Special',
+      sameSide: false,
+    });
+    expect(panelFxClass(fx, 'self')).toContain('fx-lunge-up');
+    expect(panelFxClass(fx, 'opponent')).toContain('fx-hit');
+    expect(formatBoostLabel(fx!.self.boost!)).toBe('Sp. Atk +1');
+
+    const faintFx = deriveBattleFx(
+      [
+        {
+          id: 'e-faint',
+          turn: 1,
+          kind: 'faint',
+          actor: { side: 'opponent' },
+          target: null,
+          rawMessage: '|faint|p2a: Gyarados',
+          parsed: { type: 'faint', pokemon: 'p2a: Gyarados' },
+          reportedEffects: [{ type: 'faint', target: { side: 'opponent' } }],
+          seq: 99,
+        },
+      ],
+      8,
+    );
+    expect(faintFx!.opponent.animation).toBe('faint');
+    expect(faintFx!.opponent.status).toBeNull();
+    expect(faintFx!.opponent.boost).toBeNull();
+    expect(panelFxClass(faintFx, 'opponent')).toContain('fx-faint');
+  });
+
+  it('treats self-target status moves as same-side pulses and ignores non-visual events', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Swords Dance|p1a: Pikachu',
+          '|-boost|p1a: Pikachu|atk|2',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const fx = deriveBattleFx(events.slice(moveIndex), 1);
+    expect(fx!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'self',
+      category: 'Status',
+      sameSide: true,
+    });
+    expect(fx!.self.animation).toBe('lunge-up');
+    expect(fx!.opponent.animation).toBeNull();
+    expect(fx!.self.boost).toEqual({ direction: 'up', stat: 'atk', stages: 2 });
+
+    const turnEvent = events.find((event) => event.rawMessage === '|turn|1');
+    expect(deriveBattleFx(turnEvent ? [turnEvent] : [], 2)).toBeNull();
   });
 });
 
