@@ -1,0 +1,54 @@
+Ace30 (Squirtle) @ Sitrus Berry
+Ability: Torrent
+Tera Type: Water
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Aqua Jet
+- Aqua Tail
+- Bite
+- Blizzard
+
+Wartortle (F) @ Expert Belt
+Ability: Rain Dish
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aqua Tail
+- Bite
+- Blizzard
+- Body Slam
+
+Blastoise @ Safety Goggles
+Ability: Torrent
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Aqua Tail
+- Aura Sphere
+- Avalanche
+- Bite
+
+Psyduck @ Choice Specs
+Ability: Damp
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Aqua Tail
+- Blizzard
+- Body Slam
+- Brick Break
+
+Golduck @ Choice Band
+Ability: Cloud Nine
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Aqua Jet
+- Aqua Tail
+- Blizzard
+- Body Slam
+
+Poliwag @ Expert Belt
+Ability: Swift Swim
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Blizzard
+- Body Slam
+- Bubble Beam
+- Bulldoze

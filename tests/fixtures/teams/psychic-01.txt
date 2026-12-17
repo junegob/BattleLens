@@ -1,0 +1,54 @@
+Raichu-Alola @ Rocky Helmet
+Ability: Surge Surfer
+Tera Type: Psychic
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Alluring Voice
+- Body Slam
+- Brick Break
+- Charge Beam
+
+Slowpoke @ Choice Band
+Ability: Own Tempo
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Avalanche
+- Belch
+- Blizzard
+- Body Slam
+
+Slowbro @ Rocky Helmet
+Ability: Regenerator
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Avalanche
+- Blizzard
+- Body Press
+- Body Slam
+
+Drowzee @ Black Sludge
+Ability: Insomnia
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Body Slam
+- Brick Break
+- Confusion
+- Dazzling Gleam
+
+Hypno @ Air Balloon
+Ability: Forewarn
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Confusion
+
+Exeggcute @ Choice Scarf
+Ability: Harvest
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Absorb
+- Ancient Power
+- Bullet Seed
+- Confusion

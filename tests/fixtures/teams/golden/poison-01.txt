@@ -1,0 +1,55 @@
+Bulbasaur @ Sitrus Berry
+Ability: Overgrow
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Tera Type: Poison
+- Acid Spray
+- Body Slam
+- Bullet Seed
+- Double-Edge
+
+Ivysaur (F) @ Expert Belt
+Ability: Chlorophyll
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Acid Spray
+- Body Slam
+- Bullet Seed
+- Double-Edge
+
+Venusaur @ Safety Goggles
+Ability: Overgrow
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Acid Spray
+- Body Slam
+- Bulldoze
+- Bullet Seed
+
+Ekans @ Assault Vest
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acid
+- Acid Spray
+- Belch
+- Bite
+
+Arbok @ Focus Sash
+Ability: Shed Skin
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Acid
+- Acid Spray
+- Belch
+- Bite
+
+Oddish @ Leftovers
+Ability: Run Away
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Absorb
+- Acid
+- Acid Spray
+- Bullet Seed
+

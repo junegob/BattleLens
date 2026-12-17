@@ -1,0 +1,55 @@
+Ace21 (Jigglypuff) @ Choice Scarf
+Ability: Cute Charm
+Tera Type: Normal
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Alluring Voice
+- Blizzard
+- Body Press
+- Body Slam
+
+Wigglytuff @ Assault Vest
+Ability: Competitive
+EVs: 252 HP / 4 Def / 252 SpD
+IVs: 0 Atk
+Timid Nature
+- Alluring Voice
+- Blizzard
+- Body Press
+- Body Slam
+
+Meowth @ Choice Band
+Ability: Unnerve
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Assurance
+- Bite
+- Body Slam
+
+Persian @ Rocky Helmet
+Ability: Limber
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aerial Ace
+- Assurance
+- Bite
+- Body Slam
+
+Doduo @ Expert Belt
+Ability: Early Bird
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acrobatics
+- Aerial Ace
+- Assurance
+- Body Slam
+
+Dodrio @ Safety Goggles
+Ability: Tangled Feet
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Acrobatics
+- Aerial Ace
+- Body Slam
+- Brave Bird

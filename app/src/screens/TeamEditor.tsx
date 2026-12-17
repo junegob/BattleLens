@@ -1,0 +1,896 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+
+import { getSpecies } from '../../../coach/src/dex';
+import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import {
+  MONOTYPE_TYPES,
+  getSpeciesTypes,
+  isSpeciesEligibleForType,
+} from '../../../teambuilder/src/monotype';
+import { getLearnableMoves, searchItems, searchSpecies } from '../../../teambuilder/src/pickers';
+import {
+  STAT_LABELS,
+  STAT_ORDER,
+  createSetForSpecies,
+  getLegalAbilitiesForSpecies,
+  getNatureNames,
+  updateEv,
+  updateIv,
+  updateLevel,
+  updateNature,
+  validateSetLimits,
+} from '../../../teambuilder/src/set-editor';
+import { parseShowdownTeam, serializeShowdownTeam } from '../../../teambuilder/src/teams';
+import {
+  canQueueWithValidation,
+  runLocalPreview,
+  validationLabel,
+} from '../../../teambuilder/src/validation';
+import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
+
+export interface TeamEditorProps {
+  team: Team | null;
+  loading?: boolean;
+  error?: string | null;
+  editLocked?: boolean;
+  lockReason?: string | null;
+  onSave?: (team: Team) => void | Promise<void>;
+  onDraftChange?: (team: Team) => void | Promise<void>;
+  onDiscardDraft?: (teamId: string) => void | Promise<void>;
+  onBack?: () => void;
+  onValidateServer?: (team: Team) => Promise<ValidationResult> | ValidationResult;
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+const NATURE_NAMES = getNatureNames();
+
+function cloneTeam(team: Team): Team {
+  return JSON.parse(JSON.stringify(team)) as Team;
+}
+
+function invoke(action: (() => void | Promise<void>) | undefined): void {
+  if (!action) return;
+  try {
+    const result = action();
+    if (result && typeof (result as Promise<void>).catch === 'function') {
+      void (result as Promise<void>).catch(() => {});
+    }
+  } catch {
+    // Screen state keeps errors visible without breaking the editor.
+  }
+}
+
+export function TeamEditor({
+  team,
+  loading = false,
+  error = null,
+  editLocked = false,
+  lockReason = null,
+  onSave,
+  onDraftChange,
+  onDiscardDraft,
+  onBack,
+  onValidateServer,
+  onDirtyChange,
+}: TeamEditorProps) {
+  const [draft, setDraft] = useState<Team | null>(() => (team ? cloneTeam(team) : null));
+  const [dirty, setDirty] = useState<boolean>(() => Boolean(team?.draft));
+  const [restoredNotice, setRestoredNotice] = useState<boolean>(() => Boolean(team?.draft));
+  const [selectedSetIndex, setSelectedSetIndex] = useState(0);
+  const [speciesQuery, setSpeciesQuery] = useState('');
+  const [itemQuery, setItemQuery] = useState('');
+  const [moveQuery, setMoveQuery] = useState('');
+  const [importText, setImportText] = useState('');
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [learnableMoves, setLearnableMoves] = useState<string[]>([]);
+  const [previewResult, setPreviewResult] = useState<ValidationResult | null>(null);
+  const [serverResult, setServerResult] = useState<ValidationResult | null>(null);
+  const [serverBusy, setServerBusy] = useState(false);
+  const [leavePrompt, setLeavePrompt] = useState(false);
+  const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
+
+  useEffect(() => {
+    const nextId = team?.id ?? null;
+    if (loadedTeamIdRef.current === nextId) return;
+    loadedTeamIdRef.current = nextId;
+    if (!team) {
+      setDraft(null);
+      setDirty(false);
+      setRestoredNotice(false);
+      onDirtyChange?.(false);
+      return;
+    }
+    setDraft(cloneTeam(team));
+    setDirty(Boolean(team.draft));
+    onDirtyChange?.(Boolean(team.draft));
+    setRestoredNotice(Boolean(team.draft));
+    setSelectedSetIndex(0);
+    setSpeciesQuery('');
+    setItemQuery('');
+    setMoveQuery('');
+    setImportText('');
+    setFieldError(null);
+    setPreviewResult(null);
+    setServerResult(null);
+    setLeavePrompt(false);
+  }, [team?.id]);
+
+  const selectedSet: PokemonSet | null = draft
+    ? (draft.sets[selectedSetIndex] ?? draft.sets[0] ?? null)
+    : null;
+  const selectedSpeciesName = selectedSet?.species ?? '';
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedSpeciesName) {
+      setLearnableMoves([]);
+      return () => {
+        cancelled = true;
+      };
+    }
+    void getLearnableMoves(selectedSpeciesName).then((moves) => {
+      if (!cancelled) setLearnableMoves(moves);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSpeciesName]);
+
+  const speciesResults = useMemo(() => {
+    if (!draft) return [];
+    return searchSpecies(speciesQuery, { type: draft.sharedType, limit: 20 });
+  }, [draft?.sharedType, speciesQuery]);
+
+  const ineligibleSpecies = useMemo(() => {
+    if (!draft) return null;
+    const query = speciesQuery.trim();
+    if (!query) return null;
+    const species = getSpecies(query);
+    if (!species.exists) return null;
+    if (isSpeciesEligibleForType(species.name, draft.sharedType)) return null;
+    return species;
+  }, [draft?.sharedType, speciesQuery]);
+
+  const itemResults = useMemo(
+    () => (itemQuery.trim() ? searchItems(itemQuery, 20) : searchItems('', 20)),
+    [itemQuery],
+  );
+
+  const filteredMoves = useMemo(() => {
+    const needle = moveQuery.trim().toLowerCase();
+    return learnableMoves
+      .filter((move) => !needle || move.toLowerCase().includes(needle))
+      .slice(0, 20);
+  }, [learnableMoves, moveQuery]);
+
+  if (loading) {
+    return <LoadingState label="Loading team editor." />;
+  }
+  if (error) {
+    return <ErrorState title="Could not load the team" message={error} />;
+  }
+  if (!team || !draft) {
+    return (
+      <EmptyState
+        title="No team selected"
+        description="Select a team from your saved teams or create a new one to start editing."
+      />
+    );
+  }
+
+  const publish = (nextDraft: Team) => {
+    const sets = nextDraft.sets;
+    const next: Team = {
+      ...nextDraft,
+      format: 'gen9monotype',
+      draft: true,
+      showdownText: serializeShowdownTeam(sets),
+      updatedAt: new Date().toISOString(),
+    };
+    setDraft(next);
+    setDirty(true);
+    setRestoredNotice(false);
+    onDirtyChange?.(true);
+    onDraftChange?.(cloneTeam(next));
+  };
+
+  const updateSelectedSet = (
+    updater: (set: PokemonSet) => PokemonSet,
+    errorMessage: string | null = null,
+  ) => {
+    if (editLocked || !draft || !selectedSet) return;
+    setFieldError(errorMessage);
+    const sets = draft.sets.map((set, index) => (index === selectedSetIndex ? updater(set) : set));
+    publish({ ...draft, sets });
+  };
+
+  const handleAddPokemon = () => {
+    if (editLocked || !draft) return;
+    if (draft.sets.length >= 6) {
+      setFieldError('A team can have at most 6 Pokémon.');
+      return;
+    }
+    const match = searchSpecies('', { type: draft.sharedType, limit: 1 })[0];
+    const newSet = createSetForSpecies(match?.name ?? 'Pikachu', draft.sharedType);
+    const sets = [...draft.sets, newSet];
+    setSelectedSetIndex(sets.length - 1);
+    setSpeciesQuery('');
+    setItemQuery('');
+    setMoveQuery('');
+    setFieldError(null);
+    publish({ ...draft, sets });
+  };
+
+  const handleRemoveSet = (index: number) => {
+    if (editLocked || !draft) return;
+    const sets = draft.sets.filter((_, candidate) => candidate !== index);
+    const nextIndex = Math.max(0, Math.min(index, sets.length - 1));
+    setSelectedSetIndex(nextIndex);
+    setFieldError(null);
+    publish({ ...draft, sets });
+  };
+
+  const handleSpeciesSelect = (speciesName: string) => {
+    if (editLocked) return;
+    const species = getSpecies(speciesName);
+    if (!species.exists) return;
+    const abilities = getLegalAbilitiesForSpecies(species.name);
+    updateSelectedSet((set) => ({
+      ...set,
+      species: species.name,
+      ability: abilities.includes(set.ability) ? set.ability : (abilities[0] ?? ''),
+    }));
+    setSpeciesQuery('');
+    setMoveQuery('');
+  };
+
+  const handleMoveAdd = (moveName: string) => {
+    if (editLocked) return;
+    updateSelectedSet((set) => {
+      if (set.moves.includes(moveName)) return set;
+      const moves =
+        set.moves.length >= 4 ? [...set.moves.slice(0, 3), moveName] : [...set.moves, moveName];
+      return { ...set, moves };
+    });
+  };
+
+  const handleMoveRemove = (moveName: string) => {
+    if (editLocked) return;
+    updateSelectedSet((set) => ({ ...set, moves: set.moves.filter((move) => move !== moveName) }));
+  };
+
+  const handleImport = () => {
+    if (editLocked) return;
+    const sets = parseShowdownTeam(importText);
+    if (sets.length === 0) {
+      setFieldError('Could not import team text: no Pokémon sets were found.');
+      return;
+    }
+    if (sets.length > 6) {
+      setFieldError('Could not import team text: a team can have at most 6 Pokémon.');
+      return;
+    }
+    setFieldError(null);
+    setSelectedSetIndex(0);
+    setSpeciesQuery('');
+    setMoveQuery('');
+    publish({ ...draft, sets });
+  };
+
+  const handlePreview = () => {
+    try {
+      const result = runLocalPreview(draft.showdownText);
+      setPreviewResult(result);
+    } catch (err) {
+      setPreviewResult({
+        verdict: 'error',
+        messages: [
+          `Preview (not final) could not run: ${err instanceof Error ? err.message : String(err)}`,
+        ],
+        checkedAt: new Date().toISOString(),
+        source: 'local-preview',
+      });
+    }
+  };
+
+  const handleServerValidate = async () => {
+    if (!onValidateServer || editLocked) return;
+    setServerBusy(true);
+    setServerResult(null);
+    try {
+      const result = await onValidateServer(cloneTeam(draft));
+      setServerResult(result);
+    } catch (err) {
+      setServerResult({
+        verdict: 'error',
+        messages: [
+          `Server validation unavailable: ${err instanceof Error ? err.message : String(err)}`,
+        ],
+        checkedAt: new Date().toISOString(),
+        source: 'server',
+      });
+    } finally {
+      setServerBusy(false);
+    }
+  };
+
+  const handleBack = () => {
+    if (dirty && !editLocked) {
+      setLeavePrompt(true);
+      return;
+    }
+    onBack?.();
+  };
+
+  const limitErrors = selectedSet ? validateSetLimits(selectedSet).errors : [];
+  const displayedError = fieldError ?? (limitErrors.length > 0 ? limitErrors[0] : null);
+  const previewLabel = previewResult ? validationLabel(previewResult) : null;
+  const serverLabel = serverResult ? validationLabel(serverResult) : null;
+
+  return (
+    <section class="screen-section team-editor-screen" aria-labelledby="team-editor-heading">
+      <div class="team-editor-header">
+        <div>
+          <h3 id="team-editor-heading" class="section-heading">
+            {draft.name}
+          </h3>
+          <p class="team-editor-meta">Format: {draft.format}</p>
+        </div>
+        <div class="team-editor-actions">
+          <button type="button" class="button" onClick={handleBack}>
+            Back to teams
+          </button>
+          {onDiscardDraft && (
+            <button
+              type="button"
+              class="button"
+              disabled={editLocked || !draft.draft}
+              onClick={() => invoke(() => onDiscardDraft(draft.id))}
+            >
+              Discard draft
+            </button>
+          )}
+          <button
+            type="button"
+            class="button button-primary"
+            disabled={editLocked || !onSave}
+            onClick={() => {
+              void (async () => {
+                try {
+                  const toSave: Team = {
+                    ...draft,
+                    draft: false,
+                    showdownText: serializeShowdownTeam(draft.sets),
+                  };
+                  await onSave?.(cloneTeam(toSave));
+                  setDraft(toSave);
+                  setDirty(false);
+                  setRestoredNotice(false);
+                  onDirtyChange?.(false);
+                } catch (err) {
+                  setFieldError(
+                    `Could not save team: ${err instanceof Error ? err.message : String(err)}`,
+                  );
+                }
+              })();
+            }}
+          >
+            Save team
+          </button>
+        </div>
+      </div>
+
+      {editLocked && (
+        <section class="state-panel edit-lock-notice" role="status" aria-live="polite">
+          <p>Editing is disabled while queued or in battle. {lockReason ? lockReason : ''}</p>
+        </section>
+      )}
+      {restoredNotice && (
+        <section class="state-panel draft-restored-notice" role="status" aria-live="polite">
+          <p>Draft restored from autosave. Save the team to keep these changes.</p>
+        </section>
+      )}
+      {leavePrompt && (
+        <section class="state-panel leave-guard" role="dialog" aria-label="Unsaved changes">
+          <h4>Unsaved changes</h4>
+          <p>Your draft is saved locally and will be restored next time you open this team.</p>
+          <div class="inline-actions">
+            <button type="button" class="button" onClick={() => setLeavePrompt(false)}>
+              Stay in editor
+            </button>
+            <button
+              type="button"
+              class="button"
+              onClick={() => {
+                setLeavePrompt(false);
+                onBack?.();
+              }}
+            >
+              Leave (draft kept)
+            </button>
+          </div>
+        </section>
+      )}
+
+      {displayedError && (
+        <p class="field-error" role="alert">
+          {displayedError}
+        </p>
+      )}
+
+      <div class="team-editor-grid">
+        <section class="team-settings-panel" aria-label="Team settings">
+          <h4>Team settings</h4>
+          <div class="field-row">
+            <label for="team-shared-type">Shared type</label>
+            <select
+              id="team-shared-type"
+              aria-label="Shared type"
+              value={draft.sharedType}
+              disabled={editLocked}
+              onChange={(event) => {
+                if (editLocked) return;
+                const sharedType = event.currentTarget.value;
+                setSpeciesQuery('');
+                publish({ ...draft, sharedType });
+              }}
+            >
+              {MONOTYPE_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="set-tabs" role="tablist" aria-label="Team sets">
+            {draft.sets.map((set, index) => {
+              const eligible =
+                !set.species || isSpeciesEligibleForType(set.species, draft.sharedType);
+              return (
+                <button
+                  key={`${index}-${set.species}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === selectedSetIndex}
+                  class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    setSelectedSetIndex(index);
+                    setSpeciesQuery('');
+                    setMoveQuery('');
+                    setFieldError(null);
+                  }}
+                >
+                  {index + 1}. {set.species || 'Choose Pokémon'}
+                  {!eligible ? ' (ineligible for ' + draft.sharedType + ')' : ''}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            class="button"
+            disabled={editLocked || draft.sets.length >= 6}
+            onClick={handleAddPokemon}
+          >
+            Add Pokémon
+          </button>
+          {selectedSet && (
+            <button
+              type="button"
+              class="button"
+              disabled={editLocked}
+              onClick={() => handleRemoveSet(selectedSetIndex)}
+            >
+              Remove selected set
+            </button>
+          )}
+
+          {selectedSet && !isSpeciesEligibleForType(selectedSet.species, draft.sharedType) && (
+            <p class="ineligible-flag" role="alert">
+              {selectedSet.species} is not eligible for {draft.sharedType} teams.
+            </p>
+          )}
+        </section>
+
+        <section class="set-editor-panel" aria-label="Set editor">
+          {!selectedSet ? (
+            <EmptyState
+              title="No Pokémon sets yet"
+              description="Add a Pokémon to begin building the team."
+            />
+          ) : (
+            <>
+              <h4>
+                Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
+              </h4>
+              <div class="species-picker-section">
+                <label for="species-search">Species search</label>
+                <input
+                  id="species-search"
+                  aria-label="Species search"
+                  type="search"
+                  value={speciesQuery}
+                  disabled={editLocked}
+                  placeholder="Search or browse species eligible for this type"
+                  onInput={(event) => setSpeciesQuery(event.currentTarget.value)}
+                />
+                {ineligibleSpecies && (
+                  <p class="picker-note" role="status">
+                    {ineligibleSpecies.name} is not eligible for {draft.sharedType} teams (types:{' '}
+                    {getSpeciesTypes(ineligibleSpecies.name).join(', ')}).
+                  </p>
+                )}
+                <div class="species-picker" role="listbox" aria-label="Species results">
+                  {speciesResults.map((species) => (
+                    <button
+                      key={species.id}
+                      type="button"
+                      class="picker-option"
+                      disabled={editLocked}
+                      onClick={() => handleSpeciesSelect(species.name)}
+                    >
+                      {species.name}
+                    </button>
+                  ))}
+                </div>
+                {speciesResults.length === 0 && !ineligibleSpecies && (
+                  <p class="picker-note">No eligible species match that search.</p>
+                )}
+              </div>
+
+              <div class="field-grid">
+                <div class="field-row">
+                  <label for="set-nickname">Nickname</label>
+                  <input
+                    id="set-nickname"
+                    aria-label="Nickname"
+                    type="text"
+                    value={selectedSet.nickname}
+                    disabled={editLocked}
+                    onInput={(event) =>
+                      updateSelectedSet((set) => ({ ...set, nickname: event.currentTarget.value }))
+                    }
+                  />
+                </div>
+                <div class="field-row">
+                  <label for="set-gender">Gender</label>
+                  <select
+                    id="set-gender"
+                    aria-label="Gender"
+                    value={selectedSet.gender}
+                    disabled={editLocked}
+                    onChange={(event) =>
+                      updateSelectedSet((set) => ({
+                        ...set,
+                        gender: event.currentTarget.value as PokemonSet['gender'],
+                      }))
+                    }
+                  >
+                    <option value="">None</option>
+                    <option value="M">M</option>
+                    <option value="F">F</option>
+                    <option value="N">N</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label for="set-level">Level</label>
+                  <input
+                    id="set-level"
+                    aria-label="Level"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={String(selectedSet.level)}
+                    disabled={editLocked}
+                    onInput={(event) => {
+                      const result = updateLevel(selectedSet, event.currentTarget.value);
+                      if (result.error) {
+                        setFieldError(result.error);
+                        return;
+                      }
+                      updateSelectedSet(() => result.set);
+                    }}
+                  />
+                </div>
+                <div class="field-row">
+                  <label for="set-tera-type">Tera Type</label>
+                  <select
+                    id="set-tera-type"
+                    aria-label="Tera Type"
+                    value={selectedSet.teraType ?? ''}
+                    disabled={editLocked}
+                    onChange={(event) =>
+                      updateSelectedSet((set) => ({
+                        ...set,
+                        teraType: event.currentTarget.value || null,
+                      }))
+                    }
+                  >
+                    <option value="">None</option>
+                    {MONOTYPE_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label for="set-ability">Ability</label>
+                  <select
+                    id="set-ability"
+                    aria-label="Ability"
+                    value={selectedSet.ability}
+                    disabled={editLocked}
+                    onChange={(event) =>
+                      updateSelectedSet((set) => ({ ...set, ability: event.currentTarget.value }))
+                    }
+                  >
+                    {getLegalAbilitiesForSpecies(selectedSet.species).map((ability) => (
+                      <option key={ability} value={ability}>
+                        {ability}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label for="set-shiny">
+                    <input
+                      id="set-shiny"
+                      aria-label="Shiny"
+                      type="checkbox"
+                      checked={selectedSet.shiny}
+                      disabled={editLocked}
+                      onChange={(event) =>
+                        updateSelectedSet((set) => ({ ...set, shiny: event.currentTarget.checked }))
+                      }
+                    />{' '}
+                    Shiny
+                  </label>
+                </div>
+              </div>
+
+              <div class="item-picker-section">
+                <label for="item-search">Item search</label>
+                <input
+                  id="item-search"
+                  aria-label="Item search"
+                  type="search"
+                  value={itemQuery}
+                  disabled={editLocked}
+                  placeholder="Search items"
+                  onInput={(event) => setItemQuery(event.currentTarget.value)}
+                />
+                <p class="current-item">
+                  Current item: {selectedSet.item || 'None'}
+                  {selectedSet.item && (
+                    <button
+                      type="button"
+                      class="button"
+                      disabled={editLocked}
+                      onClick={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
+                    >
+                      Clear item
+                    </button>
+                  )}
+                </p>
+                <div class="item-picker" role="listbox" aria-label="Item results">
+                  {itemResults.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      class="picker-option"
+                      disabled={editLocked}
+                      onClick={() => updateSelectedSet((set) => ({ ...set, item: item.name }))}
+                    >
+                      {item.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div class="moves-section">
+                <h5>Moves ({selectedSet.moves.length}/4)</h5>
+                <ul class="selected-moves">
+                  {selectedSet.moves.map((move) => (
+                    <li key={move}>
+                      <span>{move}</span>
+                      <button
+                        type="button"
+                        class="button"
+                        disabled={editLocked}
+                        onClick={() => handleMoveRemove(move)}
+                      >
+                        Remove {move}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <label for="move-search">Move search</label>
+                <input
+                  id="move-search"
+                  aria-label="Move search"
+                  type="search"
+                  value={moveQuery}
+                  disabled={editLocked}
+                  placeholder="Search moves this species can learn in Gen 9"
+                  onInput={(event) => setMoveQuery(event.currentTarget.value)}
+                />
+                <div class="move-picker" role="listbox" aria-label="Legal move results">
+                  {filteredMoves.map((move) => (
+                    <button
+                      key={move}
+                      type="button"
+                      class="picker-option"
+                      disabled={editLocked}
+                      onClick={() => handleMoveAdd(move)}
+                    >
+                      {move}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div class="field-row">
+                <label for="set-nature">Nature</label>
+                <select
+                  id="set-nature"
+                  aria-label="Nature"
+                  value={selectedSet.nature}
+                  disabled={editLocked}
+                  onChange={(event) => {
+                    const result = updateNature(selectedSet, event.currentTarget.value);
+                    if (result.error) {
+                      setFieldError(result.error);
+                      return;
+                    }
+                    updateSelectedSet(() => result.set);
+                  }}
+                >
+                  {NATURE_NAMES.map((nature) => (
+                    <option key={nature} value={nature}>
+                      {nature}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="stats-editor">
+                <h5>EVs (0-252 each, total 510) and IVs (0-31)</h5>
+                <div class="stat-rows">
+                  {STAT_ORDER.map((stat: Stat) => (
+                    <div class="stat-row" key={stat}>
+                      <span class="stat-name">{STAT_LABELS[stat]}</span>
+                      <label for={`ev-${stat}`}>EV {STAT_LABELS[stat]}</label>
+                      <input
+                        id={`ev-${stat}`}
+                        aria-label={`EV ${STAT_LABELS[stat]}`}
+                        type="number"
+                        min={0}
+                        max={252}
+                        value={String(selectedSet.evs[stat])}
+                        disabled={editLocked}
+                        onInput={(event) => {
+                          const result = updateEv(selectedSet, stat, event.currentTarget.value);
+                          updateSelectedSet(() => result.set, result.error);
+                        }}
+                      />
+                      <label for={`iv-${stat}`}>IV {STAT_LABELS[stat]}</label>
+                      <input
+                        id={`iv-${stat}`}
+                        aria-label={`IV ${STAT_LABELS[stat]}`}
+                        type="number"
+                        min={0}
+                        max={31}
+                        value={String(selectedSet.ivs[stat])}
+                        disabled={editLocked}
+                        onInput={(event) => {
+                          const result = updateIv(selectedSet, stat, event.currentTarget.value);
+                          updateSelectedSet(() => result.set, result.error);
+                        }}
+                      />
+                      <span class="derived-stat" aria-label={`${STAT_LABELS[stat]} stat`}>
+                        {STAT_LABELS[stat]}: {selectedSet.derivedStats[stat]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div class="derived-stats" aria-label="Derived stats">
+                  {STAT_ORDER.map((stat) => (
+                    <span key={stat} class="derived-stat-chip">
+                      {STAT_LABELS[stat]} {selectedSet.derivedStats[stat]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section class="import-export-panel" aria-label="Import and export">
+          <h4>Import and export</h4>
+          <label for="showdown-import">Import Showdown team text</label>
+          <textarea
+            id="showdown-import"
+            aria-label="Showdown import text"
+            rows={6}
+            value={importText}
+            disabled={editLocked}
+            onInput={(event) => setImportText(event.currentTarget.value)}
+          />
+          <button type="button" class="button" disabled={editLocked} onClick={handleImport}>
+            Import team text
+          </button>
+
+          <label for="showdown-export">Showdown export text</label>
+          <textarea
+            id="showdown-export"
+            aria-label="Showdown export text"
+            rows={8}
+            readOnly
+            value={draft.showdownText}
+          />
+
+          <div class="validation-actions">
+            <button type="button" class="button" onClick={handlePreview}>
+              Preview team
+            </button>
+            <button
+              type="button"
+              class="button"
+              disabled={editLocked || !onValidateServer || serverBusy}
+              onClick={() => {
+                void handleServerValidate();
+              }}
+            >
+              Validate with server
+            </button>
+            {!onValidateServer && (
+              <p class="picker-note">
+                Sign in to validate with the server. The team builder remains fully usable offline
+                and signed out.
+              </p>
+            )}
+          </div>
+
+          {previewResult && (
+            <section
+              class="validation-result validation-preview"
+              aria-label="Local preview result"
+              aria-live="polite"
+            >
+              <h5>{previewLabel}</h5>
+              <p>Preview (not final) - this team cannot queue until the server accepts it.</p>
+              <ul>
+                {previewResult.messages.map((message, index) => (
+                  <li key={index}>{message}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {serverResult && (
+            <section
+              class="validation-result validation-server"
+              aria-label="Server validation result"
+              aria-live="polite"
+            >
+              <h5>{serverLabel}</h5>
+              <ul>
+                {serverResult.messages.map((message, index) => (
+                  <li key={index}>{message}</li>
+                ))}
+              </ul>
+              <p>
+                {canQueueWithValidation(serverResult)
+                  ? 'Server accepted - this team can be used to join the queue.'
+                  : 'Not accepted by the server - this team cannot be used to join the queue.'}
+              </p>
+            </section>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}

@@ -7,6 +7,8 @@ import { CoachFeed } from './screens/CoachFeed';
 import { SignIn } from './screens/SignIn';
 import { Lobby } from './screens/Lobby';
 import { Battle } from './screens/Battle';
+import { TeamList } from './screens/TeamList';
+import { TeamEditor } from './screens/TeamEditor';
 import { EmptyState, ErrorState } from './components/States';
 import {
   SCREENS,
@@ -19,10 +21,28 @@ import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
 import { settingsStore } from './state/settings';
-import { loadLobbyTeams } from './state/teams';
-import { storageRead, storageWrite, subscribeWsEvents, wsSend } from './net/ipc';
+import { installCloseRequestedGuard } from './state/close-guard';
+import {
+  storageDelete,
+  storageList,
+  storageRead,
+  storageWrite,
+  subscribeWsEvents,
+  wsSend,
+} from './net/ipc';
+import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
+import { createServerValidator } from '../../teambuilder/src/validation';
 
 export { EmptyState, ErrorState, LoadingState } from './components/States';
+
+const appTeamStore = createTeamStore({
+  storage: {
+    read: (path) => storageRead(path),
+    write: (path, contents) => storageWrite(path, contents),
+    delete: (path) => storageDelete(path),
+    list: (dir) => storageList(dir),
+  },
+});
 
 interface ErrorBoundaryProps {
   children: ComponentChildren;
@@ -59,12 +79,35 @@ function useNavigationState(): NavigationState {
   return state;
 }
 
+interface TeamActions {
+  open: (teamId: string) => void;
+  create: () => Promise<void>;
+  duplicate: (teamId: string) => Promise<void>;
+  rename: (teamId: string, name: string) => Promise<void>;
+  remove: (teamId: string) => Promise<void>;
+  study: (teamId: string) => void;
+  refresh: () => Promise<void>;
+  back: () => void;
+  save: (team: Team) => Promise<void>;
+  draftChange: (team: Team) => Promise<void>;
+  discardDraft: (teamId: string) => Promise<void>;
+  validateServer: (team: Team) => Promise<ValidationResult>;
+  dirtyChange: (dirty: boolean) => void;
+}
+
 interface ScreenContentProps {
   screen: ScreenId;
   session: AccountSession;
   teams: LobbyTeam[];
   teamsLoading: boolean;
   teamsError: string | null;
+  teamRecords: Team[];
+  teamStoreLoading: boolean;
+  teamStoreError: string | null;
+  editorTeamId: string | null;
+  editorKey: number;
+  editLocked: boolean;
+  lockReason: string | null;
   selectedTeamId: string | null;
   queued: boolean;
   lobbyError: string | null;
@@ -76,6 +119,7 @@ interface ScreenContentProps {
   onJoinQueue: (teamId: string) => Promise<void>;
   onCancelQueue: () => Promise<void>;
   battleActions: BattleActions;
+  teamActions: TeamActions;
 }
 
 interface BattleActions {
@@ -96,6 +140,13 @@ function renderScreen(props: ScreenContentProps) {
     teams,
     teamsLoading,
     teamsError,
+    teamRecords,
+    teamStoreLoading,
+    teamStoreError,
+    editorTeamId,
+    editorKey,
+    editLocked,
+    lockReason,
     selectedTeamId,
     queued,
     lobbyError,
@@ -107,6 +158,7 @@ function renderScreen(props: ScreenContentProps) {
     onJoinQueue,
     onCancelQueue,
     battleActions,
+    teamActions,
   } = props;
 
   if (screen === 'sign-in') {
@@ -156,6 +208,43 @@ function renderScreen(props: ScreenContentProps) {
       />
     );
   }
+  if (screen === 'team-list') {
+    return (
+      <TeamList
+        teams={teamRecords}
+        loading={teamStoreLoading && teamRecords.length === 0}
+        error={teamStoreError}
+        editLocked={editLocked}
+        lockReason={lockReason}
+        onOpen={teamActions.open}
+        onCreate={teamActions.create}
+        onDuplicate={teamActions.duplicate}
+        onRename={teamActions.rename}
+        onDelete={teamActions.remove}
+        onStudy={teamActions.study}
+        onRefresh={teamActions.refresh}
+      />
+    );
+  }
+  if (screen === 'team-editor') {
+    const selected = teamRecords.find((team) => team.id === editorTeamId) ?? null;
+    return (
+      <TeamEditor
+        key={editorKey}
+        team={selected}
+        loading={teamStoreLoading && !selected}
+        error={teamStoreError}
+        editLocked={editLocked}
+        lockReason={lockReason}
+        onSave={teamActions.save}
+        onDraftChange={teamActions.draftChange}
+        onDiscardDraft={teamActions.discardDraft}
+        onBack={teamActions.back}
+        onValidateServer={teamActions.validateServer}
+        onDirtyChange={teamActions.dirtyChange}
+      />
+    );
+  }
   if (screen === 'coach-feed') {
     return (
       <article class="screen-panel" aria-labelledby={`screen-title-${screen}`}>
@@ -187,6 +276,16 @@ export function AppShell() {
   const [teams, setTeams] = useState<LobbyTeam[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
   const [teamsError, setTeamsError] = useState<string | null>(null);
+  const [teamRecords, setTeamRecords] = useState<Team[]>([]);
+  const [teamStoreLoading, setTeamStoreLoading] = useState(true);
+  const [teamStoreError, setTeamStoreError] = useState<string | null>(null);
+  const [editorTeamId, setEditorTeamId] = useState<string | null>(null);
+  const [editorKey, setEditorKey] = useState(0);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<{
+    screen: ScreenId;
+    params: Record<string, string>;
+  } | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
@@ -196,6 +295,49 @@ export function AppShell() {
   const battleRef = useRef<BattleStore | null>(null);
   const teamsRef = useRef<LobbyTeam[]>([]);
   const selectedRef = useRef<string | null>(null);
+  const serverValidatorRef = useRef<ReturnType<typeof createServerValidator> | null>(null);
+  const editorTeamIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    editorTeamIdRef.current = editorTeamId;
+  }, [editorTeamId]);
+
+  useEffect(() => {
+    const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+    appTeamStore.setEditLock({ queued, inBattle });
+  }, [queued, battleSnapshot?.battle.status]);
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    const setup = async () => {
+      if (typeof window === 'undefined') return;
+      const tauriWindow = window as unknown as {
+        __TAURI_INTERNALS__?: unknown;
+        __TAURI__?: unknown;
+      };
+      if (!tauriWindow.__TAURI_INTERNALS__ && !tauriWindow.__TAURI__) return;
+      try {
+        const { getCurrentWindow } = await import('@tauri-apps/api/window');
+        const appWindow = getCurrentWindow();
+        const stop = await installCloseRequestedGuard({
+          handler: (callback) => appWindow.onCloseRequested((event) => callback(event)),
+          getTeams: () => appTeamStore.listTeams(),
+          confirm: (message) => window.confirm(message),
+          destroy: () => appWindow.destroy(),
+        });
+        if (disposed) stop();
+        else unlisten = stop;
+      } catch {
+        // Close guard is only available inside the Tauri desktop shell.
+      }
+    };
+    void setup();
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     const unsubSession = sessionStore.subscribe(setSession);
@@ -209,6 +351,15 @@ export function AppShell() {
       advertisedFormatIds: sessionStore.get().advertisedFormatIds,
     });
     lobbyRef.current = controller;
+    serverValidatorRef.current = createServerValidator({
+      send: (message) => wsSend(message),
+      isSignedIn: () => {
+        const current = sessionStore.get();
+        return Boolean(current.username) && current.sessionId !== null;
+      },
+      isConnected: () => sessionStore.get().connectionState === 'connected',
+      isBlocked: () => sessionStore.isActionBlocked(),
+    });
 
     let unlisten: (() => void) | undefined;
     // All WebSocket events are processed strictly in arrival order so a close/kick event can never
@@ -257,6 +408,7 @@ export function AppShell() {
           if (battleRef.current) {
             await battleRef.current.ingestServerStream(text);
           }
+          serverValidatorRef.current?.handleServerMessage(text);
           await sessionStore.handleServerMessage(text);
           refreshLobbyFromSession();
           controller.handleServerMessage(text);
@@ -279,6 +431,24 @@ export function AppShell() {
       unlisten = fn;
     });
 
+    const syncTeamsFromStore = (list: Team[]) => {
+      setTeamRecords(list);
+      const lobbyList: LobbyTeam[] = list.map((team) => ({
+        id: team.id,
+        name: team.name,
+        validation: team.validation,
+        showdownText: team.showdownText,
+      }));
+      teamsRef.current = lobbyList;
+      setTeams(lobbyList);
+      if (selectedRef.current && !lobbyList.some((team) => team.id === selectedRef.current)) {
+        selectedRef.current = null;
+        setSelectedTeamId(null);
+        lobbyRef.current?.selectTeam(null);
+      }
+    };
+    const unsubscribeTeamStore = appTeamStore.subscribe(syncTeamsFromStore);
+
     void (async () => {
       try {
         const settings = await settingsStore.load();
@@ -295,9 +465,9 @@ export function AppShell() {
     void (async () => {
       try {
         setTeamsLoading(true);
-        const list = await loadLobbyTeams({ read: (path) => storageRead(path) });
-        teamsRef.current = list;
-        setTeams(list);
+        setTeamStoreLoading(true);
+        const list = await appTeamStore.load();
+        syncTeamsFromStore(list);
         const preferred = settingsStore.get().lastTeamId;
         const initial =
           (preferred && list.find((team) => team.id === preferred)?.id) ?? list[0]?.id ?? null;
@@ -307,15 +477,19 @@ export function AppShell() {
           controller.selectTeam(initial);
         }
         setTeamsError(null);
+        setTeamStoreError(null);
       } catch {
         setTeamsError('Could not read saved teams.');
+        setTeamStoreError('Could not read saved teams.');
       } finally {
         setTeamsLoading(false);
+        setTeamStoreLoading(false);
       }
     })();
 
     return () => {
       unsubSession();
+      unsubscribeTeamStore();
       unlisten?.();
     };
   }, []);
@@ -365,6 +539,119 @@ export function AppShell() {
     setLobbyError(result.ok ? null : (result.error ?? 'Could not cancel the queue.'));
   };
 
+  const teamActions: TeamActions = {
+    open: (teamId) => {
+      const team = teamRecords.find((candidate) => candidate.id === teamId);
+      setEditorTeamId(teamId);
+      setEditorKey((key) => key + 1);
+      setEditorDirty(Boolean(team?.draft));
+      navigation.navigate('team-editor', { teamId });
+    },
+    create: async () => {
+      try {
+        const team = await appTeamStore.createTeam({ name: 'New Team', sharedType: 'Normal' });
+        setTeamStoreError(null);
+        const open = teamActions.open;
+        open(team.id);
+      } catch (err) {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    duplicate: async (teamId) => {
+      try {
+        await appTeamStore.duplicateTeam(teamId);
+        setTeamStoreError(null);
+      } catch (err) {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    rename: async (teamId, name) => {
+      try {
+        await appTeamStore.renameTeam(teamId, name);
+        setTeamStoreError(null);
+      } catch (err) {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    remove: async (teamId) => {
+      try {
+        await appTeamStore.deleteTeam(teamId);
+        if (editorTeamIdRef.current === teamId) {
+          setEditorTeamId(null);
+          setEditorDirty(false);
+        }
+        setTeamStoreError(null);
+      } catch (err) {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    study: (teamId) => {
+      navigation.navigate('team-study', { teamId });
+    },
+    refresh: async () => {
+      setTeamStoreLoading(true);
+      try {
+        const list = await appTeamStore.load();
+        setTeamRecords(list);
+        setTeamStoreError(null);
+      } catch {
+        setTeamStoreError('Could not read saved teams.');
+      } finally {
+        setTeamStoreLoading(false);
+      }
+    },
+    back: () => {
+      setEditorDirty(false);
+      navigation.navigate('team-list');
+    },
+    save: async (team) => {
+      const current = appTeamStore.getTeam(team.id);
+      if (!current) throw new Error('Team not found.');
+      if (current.showdownText !== team.showdownText || current.sharedType !== team.sharedType) {
+        await appTeamStore.updateTeam(team.id, {
+          sets: team.sets,
+          sharedType: team.sharedType,
+        });
+      }
+      await appTeamStore.saveTeam(team.id);
+    },
+    draftChange: async (team) => {
+      try {
+        await appTeamStore.updateTeam(team.id, {
+          sets: team.sets,
+          sharedType: team.sharedType,
+        });
+      } catch (err) {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    discardDraft: async (teamId) => {
+      try {
+        await appTeamStore.discardDraft(teamId);
+        setEditorKey((key) => key + 1);
+        setEditorDirty(false);
+        setTeamStoreError(null);
+      } catch (err) {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    validateServer: async (team) => {
+      const validator = serverValidatorRef.current;
+      if (!validator) {
+        return {
+          verdict: 'error',
+          messages: ['Server validation unavailable: validator is not initialized.'],
+          checkedAt: new Date().toISOString(),
+          source: 'server',
+        };
+      }
+      const result = await validator.validateTeam(team.showdownText);
+      await appTeamStore.setValidation(team.id, result);
+      return result;
+    },
+    dirtyChange: (dirty) => setEditorDirty(dirty),
+  };
+
   const battleActions: BattleActions = {
     chooseMove: async (index) => {
       await battleRef.current?.chooseMove(index);
@@ -395,6 +682,22 @@ export function AppShell() {
     },
   };
 
+  const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+  const editLocked = queued || inBattle;
+  const lockReason = queued
+    ? 'You are queued for matchmaking.'
+    : inBattle
+      ? 'You are in a battle.'
+      : null;
+
+  const navigateWithGuard = (target: ScreenId): void => {
+    if (state.screen === 'team-editor' && target !== 'team-editor' && editorDirty) {
+      setPendingNavigation({ screen: target, params: {} });
+      return;
+    }
+    navigation.navigate(target);
+  };
+
   return (
     <div class="app-shell">
       <header class="app-header">
@@ -413,7 +716,7 @@ export function AppShell() {
                     type="button"
                     class={`nav-button${active ? ' is-active' : ''}`}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => navigation.navigate(screen)}
+                    onClick={() => navigateWithGuard(screen)}
                   >
                     {screenMeta.label}
                   </button>
@@ -425,6 +728,29 @@ export function AppShell() {
       </header>
       <main class="app-main" id="main-content" tabIndex={-1}>
         <ErrorBoundary>
+          {pendingNavigation && (
+            <section class="state-panel leave-guard" role="dialog" aria-label="Unsaved changes">
+              <h4>Unsaved changes</h4>
+              <p>Your draft is saved locally and will be restored next time you open this team.</p>
+              <div class="inline-actions">
+                <button type="button" class="button" onClick={() => setPendingNavigation(null)}>
+                  Stay in editor
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  onClick={() => {
+                    const target = pendingNavigation;
+                    setPendingNavigation(null);
+                    setEditorDirty(false);
+                    navigation.navigate(target.screen, target.params);
+                  }}
+                >
+                  Leave (draft kept)
+                </button>
+              </div>
+            </section>
+          )}
           <header class="screen-header">
             <h2>{meta.label}</h2>
             <p>{meta.description}</p>
@@ -435,6 +761,13 @@ export function AppShell() {
             teams,
             teamsLoading,
             teamsError,
+            teamRecords,
+            teamStoreLoading,
+            teamStoreError,
+            editorTeamId,
+            editorKey,
+            editLocked,
+            lockReason,
             selectedTeamId,
             queued,
             lobbyError,
@@ -446,6 +779,7 @@ export function AppShell() {
             onJoinQueue,
             onCancelQueue,
             battleActions,
+            teamActions,
           })}
         </ErrorBoundary>
       </main>

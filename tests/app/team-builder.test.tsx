@@ -1,0 +1,534 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
+import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
+
+import { TeamList } from '../../app/src/screens/TeamList';
+import { TeamEditor } from '../../app/src/screens/TeamEditor';
+import { createSetForSpecies } from '../../teambuilder/src/set-editor';
+import { serializeShowdownTeam } from '../../teambuilder/src/teams';
+import { installCloseRequestedGuard, shouldVetoClose } from '../../app/src/state/close-guard';
+import type { Team, ValidationResult } from '../../teambuilder/src/types';
+
+function makeTeam(overrides: Partial<Team> = {}): Team {
+  const sets = overrides.sets ?? [
+    {
+      ...createSetForSpecies('Squirtle', 'Water'),
+      item: 'Leftovers',
+      moves: ['Surf', 'Protect', 'Tackle', 'Water Gun'],
+    },
+  ];
+  const base: Team = {
+    id: 'team-1',
+    name: 'Water Squad',
+    format: 'gen9monotype',
+    sharedType: 'Water',
+    sets,
+    validation: {
+      verdict: 'unvalidated',
+      messages: [],
+      checkedAt: '2026-12-17T00:00:00.000Z',
+      source: 'local-preview',
+    },
+    draft: false,
+    updatedAt: '2026-12-17T00:00:00.000Z',
+    showdownText: serializeShowdownTeam(sets),
+  };
+  return { ...base, ...overrides };
+}
+
+const SERVER_ACCEPTED: ValidationResult = {
+  verdict: 'accepted',
+  messages: ['Your team is valid for [Gen 9] Monotype.'],
+  checkedAt: '2026-12-17T12:00:00.000Z',
+  source: 'server',
+};
+
+const SERVER_REJECTED: ValidationResult = {
+  verdict: 'rejected',
+  messages: ['Pikachu is banned on Monotype.'],
+  checkedAt: '2026-12-17T12:00:00.000Z',
+  source: 'server',
+};
+
+let container: HTMLElement;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+});
+
+afterEach(() => {
+  render(null, container);
+  container.remove();
+  document.body.innerHTML = '';
+});
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+async function mount(node: ReturnType<typeof h>): Promise<void> {
+  await act(async () => {
+    render(node, container);
+  });
+  await flush();
+}
+
+function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function setSelect(select: HTMLSelectElement, value: string): void {
+  select.value = value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function buttonByText(pattern: RegExp): HTMLButtonElement {
+  const button = [...container.querySelectorAll('button')].find((candidate) =>
+    pattern.test(candidate.textContent ?? ''),
+  ) as HTMLButtonElement | undefined;
+  if (!button) throw new Error(`button matching ${pattern} not found`);
+  return button;
+}
+
+async function click(element: Element): Promise<void> {
+  await act(async () => {
+    (element as HTMLElement).click();
+  });
+  await flush();
+}
+
+describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
+  it('renders loading, empty, error, and populated states', async () => {
+    const baseProps = {
+      teams: [makeTeam()],
+      onOpen: vi.fn(),
+      onCreate: vi.fn(),
+      onDuplicate: vi.fn(),
+      onRename: vi.fn(),
+      onDelete: vi.fn(),
+      onStudy: vi.fn(),
+      onRefresh: vi.fn(),
+    };
+
+    await mount(h(TeamList, { ...baseProps, loading: true }));
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/loading/i);
+
+    await mount(h(TeamList, { ...baseProps, teams: [] }));
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+    expect(container.textContent).toMatch(/no saved teams/i);
+    await click(buttonByText(/create team/i));
+    expect(baseProps.onCreate).toHaveBeenCalledTimes(1);
+
+    await mount(h(TeamList, { ...baseProps, error: 'Could not read saved teams.' }));
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not read saved teams.',
+    );
+
+    await mount(h(TeamList, baseProps));
+    expect(container.textContent).toContain('Water Squad');
+    expect(container.textContent).toContain('Water');
+    expect(container.textContent).toContain('Not validated');
+    expect(container.textContent).not.toMatch(/server validated/i);
+  });
+
+  it('shows server vs preview labels and draft indicator as text, and supports open/study', async () => {
+    const onOpen = vi.fn();
+    const onStudy = vi.fn();
+    const preview = makeTeam({
+      id: 'preview',
+      name: 'Preview Team',
+      validation: {
+        verdict: 'accepted',
+        messages: [],
+        checkedAt: '2026-12-17T00:00:00.000Z',
+        source: 'local-preview',
+      },
+    });
+    const server = makeTeam({
+      id: 'server',
+      name: 'Server Team',
+      validation: SERVER_ACCEPTED,
+      draft: true,
+    });
+    await mount(
+      h(TeamList, {
+        teams: [preview, server],
+        onOpen,
+        onCreate: vi.fn(),
+        onDuplicate: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn(),
+        onStudy,
+      }),
+    );
+    expect(container.textContent).toContain('Preview (not final)');
+    expect(container.textContent).toContain('Server validated');
+    expect(container.textContent).toContain('Draft');
+
+    await click(buttonByText(/open/i));
+    expect(onOpen).toHaveBeenCalledWith('preview');
+    await click(buttonByText(/study/i));
+    expect(onStudy).toHaveBeenCalledWith('preview');
+  });
+
+  it('supports create/duplicate/rename/delete through keyboard-accessible controls', async () => {
+    const onCreate = vi.fn();
+    const onDuplicate = vi.fn();
+    const onRename = vi.fn();
+    const onDelete = vi.fn();
+    await mount(
+      h(TeamList, {
+        teams: [makeTeam()],
+        onCreate,
+        onDuplicate,
+        onRename,
+        onDelete,
+        onOpen: vi.fn(),
+        onStudy: vi.fn(),
+      }),
+    );
+    await click(buttonByText(/create team/i));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    await click(buttonByText(/^duplicate$/i));
+    expect(onDuplicate).toHaveBeenCalledWith('team-1');
+
+    await click(buttonByText(/^rename$/i));
+    const nameInput = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
+    expect(nameInput).not.toBeNull();
+    await act(async () => setInput(nameInput, 'New Name'));
+    await click(buttonByText(/save name/i));
+    expect(onRename).toHaveBeenCalledWith('team-1', 'New Name');
+
+    await click(buttonByText(/^delete$/i));
+    expect(onDelete).not.toHaveBeenCalled();
+    await click(buttonByText(/confirm delete/i));
+    expect(onDelete).toHaveBeenCalledWith('team-1');
+  });
+
+  it('disables edit actions while queued/in battle and explains why', async () => {
+    const onCreate = vi.fn();
+    const onDuplicate = vi.fn();
+    const onDelete = vi.fn();
+    const onOpen = vi.fn();
+    await mount(
+      h(TeamList, {
+        teams: [makeTeam()],
+        editLocked: true,
+        lockReason: 'You are queued for a battle.',
+        onCreate,
+        onDuplicate,
+        onRename: vi.fn(),
+        onDelete,
+        onOpen,
+        onStudy: vi.fn(),
+      }),
+    );
+    expect(container.textContent).toMatch(/editing is disabled/i);
+    expect(container.textContent).toContain('You are queued for a battle.');
+    expect(buttonByText(/create team/i).disabled).toBe(true);
+    expect(buttonByText(/^duplicate$/i).disabled).toBe(true);
+    expect(buttonByText(/^delete$/i).disabled).toBe(true);
+    expect(buttonByText(/^rename$/i).disabled).toBe(true);
+    expect(buttonByText(/open/i).disabled).toBe(false);
+    await click(buttonByText(/open/i));
+    expect(onOpen).toHaveBeenCalledWith('team-1');
+  });
+});
+
+describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
+  it('renders loading, empty, error, and populated states', async () => {
+    await mount(h(TeamEditor, { team: null, loading: true }));
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/loading/i);
+
+    await mount(h(TeamEditor, { team: null }));
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+    expect(container.textContent).toMatch(/no team selected|select a team/i);
+
+    await mount(h(TeamEditor, { team: null, error: 'Could not load team.' }));
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load team.',
+    );
+
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    expect(container.textContent).toContain('Water Squad');
+    expect(container.textContent).toContain('Squirtle');
+    expect(
+      (container.querySelector('select[aria-label="Shared type"]') as HTMLSelectElement).value,
+    ).toBe('Water');
+  });
+
+  it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
+    const draftChanges = vi.fn();
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        onDraftChange: draftChanges,
+        onCreate: vi.fn(),
+      }),
+    );
+    await click(buttonByText(/add pok/i));
+    // New set starts with an eligible Water species; pick species by search.
+    const speciesSearch = container.querySelector(
+      'input[aria-label="Species search"]',
+    ) as HTMLInputElement;
+    expect(speciesSearch).not.toBeNull();
+    await act(async () => setInput(speciesSearch, 'squirtle'));
+    const resultButtons = [...container.querySelectorAll('.species-picker button')];
+    expect(resultButtons.map((b) => b.textContent)).toContain('Squirtle');
+    await click(resultButtons.find((b) => b.textContent === 'Squirtle')!);
+
+    // Ineligible species are flagged, not offered.
+    await act(async () => setInput(speciesSearch, 'pikachu'));
+    expect(
+      [...container.querySelectorAll('.species-picker button')].map((b) => b.textContent),
+    ).not.toContain('Pikachu');
+    expect(container.textContent).toMatch(/not eligible for Water/i);
+
+    // Legal abilities only.
+    const abilitySelect = container.querySelector(
+      'select[aria-label="Ability"]',
+    ) as HTMLSelectElement;
+    const abilityOptions = [...abilitySelect.options].map((option) => option.value);
+    expect(abilityOptions).toContain('Torrent');
+    expect(abilityOptions).not.toContain('Static');
+
+    // Legal moves only, loaded from shared dex.
+    const moveSearch = container.querySelector(
+      'input[aria-label="Move search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(moveSearch, 'surf'));
+    await flush();
+    expect(container.textContent).toMatch(/Surf/);
+    const surfButton = [...container.querySelectorAll('.move-picker button')].find(
+      (b) => b.textContent === 'Surf',
+    );
+    expect(surfButton).toBeTruthy();
+    await click(surfButton!);
+    expect(draftChanges).toHaveBeenCalled();
+
+    // Item search.
+    const itemSearch = container.querySelector(
+      'input[aria-label="Item search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(itemSearch, 'left'));
+    const leftovers = [...container.querySelectorAll('.item-picker button')].find(
+      (b) => b.textContent === 'Leftovers',
+    );
+    expect(leftovers).toBeTruthy();
+    await click(leftovers!);
+  });
+
+  it('enforces EV 0-252 / total 510 and IV 0-31 with visible errors and updates derived stats', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const evAtk = container.querySelector('input[aria-label="EV Atk"]') as HTMLInputElement;
+    await act(async () => setInput(evAtk, '300'));
+    expect(evAtk.value).toBe('252');
+    expect(container.textContent).toMatch(/252/);
+    expect(container.textContent).toMatch(/EV/i);
+
+    const evSpe = container.querySelector('input[aria-label="EV Spe"]') as HTMLInputElement;
+    await act(async () => setInput(evSpe, '300'));
+    expect(evSpe.value).toBe('252');
+    const evDef = container.querySelector('input[aria-label="EV Def"]') as HTMLInputElement;
+    await act(async () => setInput(evDef, '10'));
+    // Clamped to remaining total 510 (252+252=504 -> 6 remaining).
+    expect(evDef.value).toBe('6');
+    expect(container.textContent).toMatch(/510/);
+
+    const ivAtk = container.querySelector('input[aria-label="IV Atk"]') as HTMLInputElement;
+    await act(async () => setInput(ivAtk, '40'));
+    expect(ivAtk.value).toBe('31');
+
+    const nature = container.querySelector('select[aria-label="Nature"]') as HTMLSelectElement;
+    expect(nature.options).toHaveLength(25);
+    await act(async () => setSelect(nature, 'Adamant'));
+    expect(container.querySelector('.derived-stats')?.textContent).toContain('Atk');
+  });
+
+  it('imports and exports Showdown text losslessly', async () => {
+    const draftChanges = vi.fn();
+    await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+    const importBox = container.querySelector(
+      'textarea[aria-label="Showdown import text"]',
+    ) as HTMLTextAreaElement;
+    expect(importBox).not.toBeNull();
+    const importText = [
+      'Pikachu @ Light Ball',
+      'Ability: Static',
+      'Tera Type: Electric',
+      'EVs: 252 SpA / 4 SpD / 252 Spe',
+      'Timid Nature',
+      '- Thunderbolt',
+      '- Quick Attack',
+      '',
+    ].join('\n');
+    await act(async () => setInput(importBox, importText));
+    await click(buttonByText(/import team text/i));
+    expect(container.textContent).toContain('Pikachu');
+    const exportBox = container.querySelector(
+      'textarea[aria-label="Showdown export text"]',
+    ) as HTMLTextAreaElement;
+    expect(exportBox.value).toContain('Pikachu @ Light Ball');
+    expect(exportBox.value).toContain('Ability: Static');
+    expect(exportBox.value).toContain('Timid Nature');
+    expect(exportBox.value).toContain('- Thunderbolt');
+    expect(draftChanges).toHaveBeenCalled();
+  });
+
+  it('separates Preview (not final) local validation from server validation', async () => {
+    const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);
+    await mount(h(TeamEditor, { team: makeTeam(), onValidateServer }));
+
+    await click(buttonByText(/preview/i));
+    expect(container.textContent).toContain('Preview (not final)');
+    expect(container.textContent).not.toContain('Server validated');
+    expect(container.textContent).toMatch(/cannot queue|not final/i);
+
+    await click(buttonByText(/validate with server/i));
+    expect(onValidateServer).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Server validated');
+
+    render(null, container);
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        onValidateServer: async () => SERVER_REJECTED,
+      }),
+    );
+    await click(buttonByText(/validate with server/i));
+    expect(container.textContent).toContain('Pikachu is banned on Monotype.');
+    expect(container.textContent).toMatch(/rejected/i);
+
+    render(null, container);
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        onValidateServer: async () => ({
+          verdict: 'error',
+          messages: ['Server validation unavailable: not signed in.'],
+          checkedAt: '2026-12-17T12:00:00.000Z',
+          source: 'server',
+        }),
+      }),
+    );
+    await click(buttonByText(/validate with server/i));
+    expect(container.textContent).toContain('Server validation unavailable');
+    expect(container.textContent).toMatch(/error/i);
+  });
+
+  it('is usable offline/signed out and disables validation server action with explanation', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    expect(container.textContent).toMatch(/sign in to validate with the server/i);
+    const serverButton = buttonByText(/validate with server/i);
+    expect(serverButton.disabled).toBe(true);
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    expect(nickname.disabled).toBe(false);
+    await click(buttonByText(/preview/i));
+    expect(container.textContent).toContain('Preview (not final)');
+  });
+
+  it('restores drafts, autosaves changes, and guards unsaved navigation', async () => {
+    const onBack = vi.fn();
+    const onDraftChange = vi.fn();
+    const restored = makeTeam({ draft: true });
+    restored.sets = [{ ...restored.sets[0]!, nickname: 'Recovered' }];
+    restored.showdownText = serializeShowdownTeam(restored.sets);
+    await mount(h(TeamEditor, { team: restored, onBack, onDraftChange }));
+    expect(container.textContent).toMatch(/draft restored/i);
+    expect(
+      (container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement).value,
+    ).toBe('Recovered');
+
+    await click(buttonByText(/back to teams/i));
+    expect(onBack).not.toHaveBeenCalled();
+    expect(container.textContent).toMatch(/unsaved changes/i);
+    expect(container.textContent).toMatch(/draft/i);
+    await click(buttonByText(/leave/i));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables editing while queued/in battle and shows the lock notice', async () => {
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        editLocked: true,
+        lockReason: 'You are in a battle.',
+      }),
+    );
+    expect(container.textContent).toMatch(/editing is disabled/i);
+    expect(container.textContent).toContain('You are in a battle.');
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    const speciesSearch = container.querySelector(
+      'input[aria-label="Species search"]',
+    ) as HTMLInputElement;
+    const importBox = container.querySelector(
+      'textarea[aria-label="Showdown import text"]',
+    ) as HTMLTextAreaElement;
+    expect(nickname.disabled).toBe(true);
+    expect(speciesSearch.disabled).toBe(true);
+    expect(importBox.disabled).toBe(true);
+    expect(buttonByText(/add pok/i).disabled).toBe(true);
+    expect(buttonByText(/save team/i).disabled).toBe(true);
+  });
+});
+
+describe('Tauri close-requested guard (T057, T068, FR-037)', () => {
+  it('vetoes close when Team.draft is true until confirmed and preserves drafts', async () => {
+    const preventDefault = vi.fn();
+    const confirm = vi.fn(() => false);
+    const destroy = vi.fn(async () => {});
+    const team = makeTeam({ draft: true });
+    const shouldVeto = shouldVetoClose([team]);
+    expect(shouldVeto).toBe(true);
+    await installCloseRequestedGuard({
+      handler: (callback) => {
+        callback({ preventDefault }, confirm, destroy);
+        return () => {};
+      },
+      getTeams: () => [team],
+      confirm: confirm as never,
+    });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(destroy).not.toHaveBeenCalled();
+
+    const preventDefault2 = vi.fn();
+    const confirmYes = vi.fn(() => true);
+    await installCloseRequestedGuard({
+      handler: (callback) => {
+        callback({ preventDefault: preventDefault2 }, confirmYes, destroy);
+        return () => {};
+      },
+      getTeams: () => [team],
+      confirm: confirmYes as never,
+    });
+    expect(preventDefault2).toHaveBeenCalled();
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows close without prompting when no draft exists', async () => {
+    const preventDefault = vi.fn();
+    const confirm = vi.fn(() => false);
+    expect(shouldVetoClose([makeTeam({ draft: false })])).toBe(false);
+    await installCloseRequestedGuard({
+      handler: (callback) => {
+        callback(
+          { preventDefault },
+          confirm,
+          vi.fn(async () => {}),
+        );
+        return () => {};
+      },
+      getTeams: () => [makeTeam({ draft: false })],
+    });
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});

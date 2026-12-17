@@ -1,0 +1,54 @@
+Exeggutor-Alola @ Black Sludge
+Ability: Frisk
+Tera Type: Dragon
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Absorb
+- Body Slam
+- Breaking Swipe
+- Brick Break
+
+Dratini @ Safety Goggles
+Ability: Marvel Scale
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Aqua Jet
+- Aqua Tail
+- Blizzard
+- Body Slam
+
+Dragonair @ Heavy-Duty Boots
+Ability: Shed Skin
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aqua Tail
+- Blizzard
+- Body Slam
+- Breaking Swipe
+
+Dragonite @ Choice Specs
+Ability: Multiscale
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Aqua Tail
+
+Kingdra @ Heavy-Duty Boots
+Ability: Sniper
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Blizzard
+- Body Slam
+- Breaking Swipe
+- Bubble Beam
+
+Vibrava @ Choice Specs
+Ability: Levitate
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Astonish

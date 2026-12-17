@@ -1,0 +1,56 @@
+Bulbasaur @ Choice Scarf
+Ability: Overgrow
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+Tera Type: Grass
+- Acid Spray
+- Body Slam
+- Bullet Seed
+- Double-Edge
+
+Ivysaur @ Assault Vest
+Ability: Chlorophyll
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+IVs: 0 Atk
+- Acid Spray
+- Body Slam
+- Bullet Seed
+- Double-Edge
+
+Venusaur @ Focus Sash
+Ability: Overgrow
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Acid Spray
+- Body Slam
+- Bulldoze
+- Bullet Seed
+
+Oddish @ Rocky Helmet
+Ability: Run Away
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Absorb
+- Acid
+- Acid Spray
+- Bullet Seed
+
+Gloom @ Sitrus Berry
+Ability: Chlorophyll
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Absorb
+- Acid
+- Acid Spray
+- Bullet Seed
+
+Vileplume @ Expert Belt
+Ability: Effect Spore
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Absorb
+- Acid
+- Acid Spray
+- Body Slam
+

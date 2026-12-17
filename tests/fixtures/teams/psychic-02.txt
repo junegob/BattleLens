@@ -1,0 +1,55 @@
+Ace24 (Raichu-Alola) @ Focus Sash
+Ability: Surge Surfer
+Tera Type: Psychic
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Alluring Voice
+- Body Slam
+- Brick Break
+- Charge Beam
+
+Slowpoke (F) @ Assault Vest
+Ability: Own Tempo
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Avalanche
+- Belch
+- Blizzard
+- Body Slam
+
+Slowbro @ Focus Sash
+Ability: Regenerator
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Shiny: Yes
+- Avalanche
+- Blizzard
+- Body Press
+- Body Slam
+
+Drowzee @ Expert Belt
+Ability: Insomnia
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Body Slam
+- Brick Break
+- Confusion
+- Dazzling Gleam
+
+Hypno @ Safety Goggles
+Ability: Forewarn
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Confusion
+
+Exeggcute @ Choice Band
+Ability: Harvest
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Absorb
+- Ancient Power
+- Bullet Seed
+- Confusion

@@ -1,0 +1,55 @@
+Mankey @ Black Sludge
+Ability: Vital Spirit
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+Tera Type: Fighting
+- Acrobatics
+- Assurance
+- Body Slam
+- Brick Break
+
+Primeape (F) @ Air Balloon
+Ability: Anger Point
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Acrobatics
+- Assurance
+- Body Slam
+- Brick Break
+
+Poliwrath @ Choice Scarf
+Ability: Swift Swim
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Blizzard
+- Body Slam
+- Brick Break
+- Bubble Beam
+
+Hitmonlee @ Rocky Helmet
+Ability: Limber
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aura Sphere
+- Axe Kick
+- Blaze Kick
+- Body Slam
+
+Hitmonchan @ Sitrus Berry
+Ability: Iron Fist
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Aura Sphere
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Tauros-Paldea-Combat @ Choice Specs
+Ability: Cud Chew
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Assurance
+- Body Press
+- Body Slam
+- Bulldoze
+

@@ -1,0 +1,55 @@
+Ace18 (Sandshrew) @ Choice Specs
+Ability: Sand Rush
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+Tera Type: Ground
+- Aerial Ace
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Sandslash (F) @ Choice Band
+Ability: Sand Rush
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Diglett @ Leftovers
+Ability: Arena Trap
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Ancient Power
+- Astonish
+- Body Slam
+- Bulldoze
+
+Dugtrio @ Life Orb
+Ability: Sand Force
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Astonish
+- Body Slam
+- Bulldoze
+- Dig
+
+Geodude @ Air Balloon
+Ability: Rock Head
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Body Slam
+- Brick Break
+- Bulldoze
+- Dig
+
+Graveler @ Leftovers
+Ability: Sturdy
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Bulldoze
+

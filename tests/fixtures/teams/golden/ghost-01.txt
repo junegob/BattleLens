@@ -1,0 +1,56 @@
+Ace15 (Gastly) @ Sitrus Berry
+Ability: Levitate
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+Tera Type: Ghost
+- Acid Spray
+- Astonish
+- Clear Smog
+- Dark Pulse
+
+Haunter @ Expert Belt
+Ability: Levitate
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Acid Spray
+- Dark Pulse
+- Dazzling Gleam
+- Dream Eater
+
+Gengar @ Safety Goggles
+Ability: Cursed Body
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Acid Spray
+- Body Slam
+- Brick Break
+- Dark Pulse
+
+Typhlosion-Hisui @ Rocky Helmet
+Ability: Frisk
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Aerial Ace
+- Blast Burn
+- Body Slam
+- Brick Break
+
+Misdreavus @ Sitrus Berry
+Ability: Levitate
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Astonish
+- Burning Jealousy
+- Charge Beam
+- Confusion
+
+Sableye @ Leftovers
+Ability: Prankster
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aerial Ace
+- Astonish
+- Body Slam
+- Brick Break
+

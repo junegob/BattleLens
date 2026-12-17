@@ -1,0 +1,56 @@
+Clefairy @ Heavy-Duty Boots
+Ability: Cute Charm
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+Tera Type: Fairy
+- Alluring Voice
+- Blizzard
+- Body Slam
+- Brick Break
+
+Clefable (F) @ Choice Specs
+Ability: Magic Guard
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Alluring Voice
+- Blizzard
+- Body Slam
+- Brick Break
+
+Ninetales-Alola @ Assault Vest
+Ability: Snow Warning
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Shiny: Yes
+- Aurora Beam
+- Avalanche
+- Blizzard
+- Body Slam
+
+Jigglypuff @ Focus Sash
+Ability: Cute Charm
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Alluring Voice
+- Blizzard
+- Body Press
+- Body Slam
+
+Wigglytuff @ Black Sludge
+Ability: Competitive
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Alluring Voice
+- Blizzard
+- Body Press
+- Body Slam
+
+Weezing-Galar @ Expert Belt
+Ability: Misty Surge
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acid Spray
+- Assurance
+- Belch
+- Body Slam
+

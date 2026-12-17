@@ -1,0 +1,55 @@
+Sandshrew-Alola @ Expert Belt
+Ability: Slush Rush
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+Tera Type: Steel
+- Aerial Ace
+- Avalanche
+- Blizzard
+- Body Slam
+
+Sandslash-Alola (F) @ Safety Goggles
+Ability: Slush Rush
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Avalanche
+- Blizzard
+- Body Slam
+
+Diglett-Alola @ Focus Sash
+Ability: Tangling Hair
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Ancient Power
+- Astonish
+- Body Slam
+- Bulldoze
+
+Dugtrio-Alola @ Black Sludge
+Ability: Sand Force
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Astonish
+- Body Slam
+- Bulldoze
+- Dig
+
+Meowth-Galar @ Air Balloon
+Ability: Tough Claws
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Aerial Ace
+- Body Slam
+- Brick Break
+- Covet
+
+Magnemite @ Leftovers
+Ability: Analytic
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Charge Beam
+- Discharge
+- Electroweb
+- Explosion
+

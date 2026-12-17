@@ -1,0 +1,55 @@
+Meowth-Alola @ Air Balloon
+Ability: Pickup
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Tera Type: Dark
+- Aerial Ace
+- Assurance
+- Bite
+- Body Slam
+
+Persian-Alola (F) @ Leftovers
+Ability: Technician
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aerial Ace
+- Assurance
+- Bite
+- Body Slam
+
+Grimer-Alola @ Focus Sash
+Ability: Power of Alchemy
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Acid Spray
+- Assurance
+- Belch
+- Bite
+
+Muk-Alola @ Black Sludge
+Ability: Poison Touch
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acid Spray
+- Belch
+- Bite
+- Body Slam
+
+Moltres-Galar @ Air Balloon
+Ability: Berserk
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Acrobatics
+- Aerial Ace
+- Air Slash
+- Ancient Power
+
+Umbreon @ Focus Sash
+Ability: Inner Focus
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Alluring Voice
+- Assurance
+- Bite
+- Body Slam
+

@@ -1,0 +1,18 @@
+Pikachu @ Light Ball
+Ability: Static
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Thunderbolt
+- Quick Attack
+- Protect
+- Thunder Wave
+
+Squirtle @ Leftovers
+Ability: Torrent
+Bold Nature
+Level: 50
+- Surf
+- Protect
+- 
+- 
+

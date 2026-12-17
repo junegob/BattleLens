@@ -1,0 +1,55 @@
+Charmander @ Heavy-Duty Boots
+Ability: Blaze
+Tera Type: Fire
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Ancient Power
+- Bite
+- Body Slam
+- Breaking Swipe
+
+Charmeleon @ Choice Specs
+Ability: Solar Power
+EVs: 252 SpA / 4 SpD / 252 Spe
+IVs: 0 Atk
+Timid Nature
+- Body Slam
+- Breaking Swipe
+- Brick Break
+- Crunch
+
+Charizard @ Choice Band
+Ability: Blaze
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Acrobatics
+- Aerial Ace
+- Air Cutter
+- Air Slash
+
+Vulpix @ Sitrus Berry
+Ability: Drought
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Body Slam
+- Burning Jealousy
+- Dark Pulse
+- Dig
+
+Ninetales @ Expert Belt
+Ability: Flash Fire
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Body Slam
+- Burning Jealousy
+- Dark Pulse
+- Dig
+
+Growlithe @ Choice Scarf
+Ability: Justified
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Bite
+- Body Slam
+- Close Combat
+- Covet

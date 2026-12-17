@@ -1,0 +1,55 @@
+Ace9 (Clefairy) @ Life Orb
+Ability: Cute Charm
+Tera Type: Fairy
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Alluring Voice
+- Blizzard
+- Body Slam
+- Brick Break
+
+Clefable @ Choice Scarf
+Ability: Magic Guard
+EVs: 252 HP / 4 Def / 252 SpD
+IVs: 0 Atk
+Timid Nature
+- Alluring Voice
+- Blizzard
+- Body Slam
+- Brick Break
+
+Ninetales-Alola @ Rocky Helmet
+Ability: Snow Warning
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aurora Beam
+- Avalanche
+- Blizzard
+- Body Slam
+
+Jigglypuff @ Sitrus Berry
+Ability: Cute Charm
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Alluring Voice
+- Blizzard
+- Body Press
+- Body Slam
+
+Wigglytuff @ Expert Belt
+Ability: Competitive
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Alluring Voice
+- Blizzard
+- Body Press
+- Body Slam
+
+Weezing-Galar @ Air Balloon
+Ability: Misty Surge
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Acid Spray
+- Assurance
+- Belch
+- Body Slam

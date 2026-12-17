@@ -1,0 +1,56 @@
+Squirtle @ Rocky Helmet
+Ability: Torrent
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+Tera Type: Water
+- Aqua Jet
+- Aqua Tail
+- Bite
+- Blizzard
+
+Wartortle (F) @ Sitrus Berry
+Ability: Rain Dish
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Aqua Tail
+- Bite
+- Blizzard
+- Body Slam
+
+Blastoise @ Expert Belt
+Ability: Torrent
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Shiny: Yes
+- Aqua Tail
+- Aura Sphere
+- Avalanche
+- Bite
+
+Psyduck @ Heavy-Duty Boots
+Ability: Damp
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aqua Tail
+- Blizzard
+- Body Slam
+- Brick Break
+
+Golduck @ Choice Specs
+Ability: Cloud Nine
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Aqua Jet
+- Aqua Tail
+- Blizzard
+- Body Slam
+
+Poliwag @ Sitrus Berry
+Ability: Swift Swim
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Blizzard
+- Body Slam
+- Bubble Beam
+- Bulldoze
+

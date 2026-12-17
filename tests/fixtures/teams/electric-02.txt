@@ -1,0 +1,55 @@
+Pikachu @ Choice Scarf
+Ability: Static
+Tera Type: Electric
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Alluring Voice
+- Body Slam
+- Brick Break
+- Charge Beam
+
+Raichu @ Assault Vest
+Ability: Lightning Rod
+EVs: 252 SpA / 4 SpD / 252 Spe
+IVs: 0 Atk
+Timid Nature
+- Alluring Voice
+- Body Slam
+- Brick Break
+- Charge Beam
+
+Geodude-Alola @ Safety Goggles
+Ability: Galvanize
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Body Slam
+- Brick Break
+- Bulldoze
+- Charge Beam
+
+Graveler-Alola @ Heavy-Duty Boots
+Ability: Magnet Pull
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Body Slam
+- Brick Break
+- Bulldoze
+- Charge Beam
+
+Golem-Alola @ Choice Specs
+Ability: Sturdy
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Magnemite @ Sitrus Berry
+Ability: Analytic
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Charge Beam
+- Discharge
+- Electroweb
+- Explosion

@@ -11,7 +11,7 @@ automated actions.
 
 ## Status
 
-Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2 foundation, Phase 3 (US1 retrospective coach engine, rule families, reference entries, coach feed UI), and Phase 4 (US2 account session, lobby queue, battle screen/store, history) complete:
+Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2 foundation, Phase 3 (US1 retrospective coach engine, rule families, reference entries, coach feed UI), Phase 4 (US2 account session, lobby queue, battle screen/store, history), and Phase 5 (US3 offline vendored team builder, golden import/export corpus, Monotype pickers/validation, drafts, TeamList/TeamEditor screens) complete:
 
 - Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
 - Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
@@ -36,7 +36,8 @@ Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2
 ShowdownEnhanced is licensed under the **GNU Affero General Public License v3.0**
 (see [`LICENSE`](LICENSE)). It vendors code from `smogon/pokemon-showdown-client`, which is
 also AGPL-3.0. Vendored files and their provenance are recorded in `teambuilder/vendor/VENDOR.md`
-once vendoring begins.
+(upstream commit `1926a241109d15260626dbdb1aa3dd6edc976a54`, unmodified copies plus additive
+shared-dex shims).
 
 ## Disclaimer
 

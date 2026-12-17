@@ -1,0 +1,55 @@
+Charizard @ Assault Vest
+Ability: Blaze
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Tera Type: Flying
+- Acrobatics
+- Aerial Ace
+- Air Cutter
+- Air Slash
+
+Doduo (F) @ Heavy-Duty Boots
+Ability: Early Bird
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Acrobatics
+- Aerial Ace
+- Assurance
+- Body Slam
+
+Dodrio @ Choice Specs
+Ability: Tangled Feet
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Acrobatics
+- Aerial Ace
+- Body Slam
+- Brave Bird
+
+Scyther @ Leftovers
+Ability: Swarm
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acrobatics
+- Aerial Ace
+- Air Cutter
+- Air Slash
+
+Gyarados @ Focus Sash
+Ability: Intimidate
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Aqua Tail
+- Avalanche
+- Bite
+- Blizzard
+
+Articuno @ Sitrus Berry
+Ability: Pressure
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Ancient Power
+

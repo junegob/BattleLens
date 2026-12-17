@@ -1,0 +1,55 @@
+Sandshrew-Alola @ Choice Band
+Ability: Slush Rush
+Tera Type: Ice
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aerial Ace
+- Avalanche
+- Blizzard
+- Body Slam
+
+Sandslash-Alola (F) @ Rocky Helmet
+Ability: Slush Rush
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aerial Ace
+- Avalanche
+- Blizzard
+- Body Slam
+
+Vulpix-Alola @ Choice Specs
+Ability: Snow Warning
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Shiny: Yes
+- Aurora Beam
+- Blizzard
+- Body Slam
+- Chilling Water
+
+Ninetales-Alola @ Choice Band
+Ability: Snow Warning
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aurora Beam
+- Avalanche
+- Blizzard
+- Body Slam
+
+Dewgong @ Safety Goggles
+Ability: Hydration
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Alluring Voice
+- Aqua Jet
+- Aqua Tail
+- Aurora Beam
+
+Cloyster @ Choice Scarf
+Ability: Overcoat
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aurora Beam
+- Avalanche
+- Blizzard
+- Body Slam

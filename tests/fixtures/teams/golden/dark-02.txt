@@ -1,0 +1,56 @@
+Ace3 (Meowth-Alola) @ Safety Goggles
+Ability: Pickup
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+Tera Type: Dark
+- Aerial Ace
+- Assurance
+- Bite
+- Body Slam
+
+Persian-Alola @ Heavy-Duty Boots
+Ability: Technician
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Aerial Ace
+- Assurance
+- Bite
+- Body Slam
+
+Grimer-Alola @ Sitrus Berry
+Ability: Power of Alchemy
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acid Spray
+- Assurance
+- Belch
+- Bite
+
+Muk-Alola @ Expert Belt
+Ability: Poison Touch
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Acid Spray
+- Belch
+- Bite
+- Body Slam
+
+Moltres-Galar @ Safety Goggles
+Ability: Berserk
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Acrobatics
+- Aerial Ace
+- Air Slash
+- Ancient Power
+
+Umbreon @ Sitrus Berry
+Ability: Inner Focus
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Alluring Voice
+- Assurance
+- Bite
+- Body Slam
+

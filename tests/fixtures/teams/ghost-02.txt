@@ -1,0 +1,55 @@
+Gastly @ Black Sludge
+Ability: Levitate
+Tera Type: Ghost
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Acid Spray
+- Astonish
+- Clear Smog
+- Dark Pulse
+
+Haunter (F) @ Air Balloon
+Ability: Levitate
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Acid Spray
+- Dark Pulse
+- Dazzling Gleam
+- Dream Eater
+
+Gengar @ Leftovers
+Ability: Cursed Body
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+Shiny: Yes
+- Acid Spray
+- Body Slam
+- Brick Break
+- Dark Pulse
+
+Typhlosion-Hisui @ Focus Sash
+Ability: Frisk
+EVs: 252 HP / 252 Def / 4 SpD
+Modest Nature
+- Aerial Ace
+- Blast Burn
+- Body Slam
+- Brick Break
+
+Misdreavus @ Black Sludge
+Ability: Levitate
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Astonish
+- Burning Jealousy
+- Charge Beam
+- Confusion
+
+Sableye @ Heavy-Duty Boots
+Ability: Prankster
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aerial Ace
+- Astonish
+- Body Slam
+- Brick Break

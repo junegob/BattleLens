@@ -1,0 +1,55 @@
+Growlithe-Hisui @ Safety Goggles
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+Tera Type: Rock
+- Bite
+- Body Slam
+- Close Combat
+- Covet
+
+Arcanine-Hisui @ Heavy-Duty Boots
+Ability: Flash Fire
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Aerial Ace
+- Bite
+- Body Slam
+- Bulldoze
+
+Geodude @ Choice Specs
+Ability: Rock Head
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Body Slam
+- Brick Break
+- Bulldoze
+- Dig
+
+Graveler @ Choice Band
+Ability: Sturdy
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Golem @ Rocky Helmet
+Ability: Rock Head
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Rhyhorn @ Heavy-Duty Boots
+Ability: Reckless
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Blizzard
+- Body Press
+- Body Slam
+- Bulldoze
+

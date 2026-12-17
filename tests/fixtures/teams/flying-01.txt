@@ -1,0 +1,54 @@
+Charizard @ Choice Band
+Ability: Blaze
+Tera Type: Flying
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Acrobatics
+- Aerial Ace
+- Air Cutter
+- Air Slash
+
+Doduo @ Leftovers
+Ability: Early Bird
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Acrobatics
+- Aerial Ace
+- Assurance
+- Body Slam
+
+Dodrio @ Life Orb
+Ability: Tangled Feet
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Acrobatics
+- Aerial Ace
+- Body Slam
+- Brave Bird
+
+Scyther @ Safety Goggles
+Ability: Swarm
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Acrobatics
+- Aerial Ace
+- Air Cutter
+- Air Slash
+
+Gyarados @ Rocky Helmet
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aqua Tail
+- Avalanche
+- Bite
+- Blizzard
+
+Articuno @ Focus Sash
+Ability: Pressure
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Ancient Power

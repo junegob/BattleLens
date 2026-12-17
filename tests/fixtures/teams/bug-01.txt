@@ -1,0 +1,55 @@
+Venonat @ Rocky Helmet
+Ability: Compound Eyes
+Tera Type: Bug
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Acid Spray
+- Bug Bite
+- Bug Buzz
+- Confusion
+
+Venomoth @ Sitrus Berry
+Ability: Tinted Lens
+EVs: 252 HP / 4 Def / 252 SpD
+IVs: 0 Atk
+Timid Nature
+- Acid Spray
+- Acrobatics
+- Air Cutter
+- Air Slash
+
+Scyther @ Leftovers
+Ability: Steadfast
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Acrobatics
+- Aerial Ace
+- Air Cutter
+- Air Slash
+
+Spinarak @ Choice Specs
+Ability: Swarm
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Absorb
+- Acid Spray
+- Bug Bite
+- Bug Buzz
+
+Ariados @ Choice Band
+Ability: Insomnia
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Absorb
+- Acid Spray
+- Bug Bite
+- Bug Buzz
+
+Yanma @ Choice Specs
+Ability: Frisk
+EVs: 252 HP / 4 Def / 252 SpD
+Timid Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Ancient Power

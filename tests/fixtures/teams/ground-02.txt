@@ -1,0 +1,54 @@
+Sandshrew @ Choice Scarf
+Ability: Sand Rush
+Tera Type: Ground
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Sandslash @ Assault Vest
+Ability: Sand Rush
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aerial Ace
+- Body Slam
+- Brick Break
+- Bulldoze
+
+Diglett @ Heavy-Duty Boots
+Ability: Arena Trap
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Ancient Power
+- Astonish
+- Body Slam
+- Bulldoze
+
+Dugtrio @ Choice Specs
+Ability: Sand Force
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Astonish
+- Body Slam
+- Bulldoze
+- Dig
+
+Geodude @ Safety Goggles
+Ability: Rock Head
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Body Slam
+- Brick Break
+- Bulldoze
+- Dig
+
+Graveler @ Heavy-Duty Boots
+Ability: Sturdy
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Body Press
+- Body Slam
+- Brick Break
+- Bulldoze

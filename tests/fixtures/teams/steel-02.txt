@@ -1,0 +1,54 @@
+Ace27 (Sandshrew-Alola) @ Air Balloon
+Ability: Slush Rush
+Tera Type: Steel
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Avalanche
+- Blizzard
+- Body Slam
+
+Sandslash-Alola @ Leftovers
+Ability: Slush Rush
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aerial Ace
+- Avalanche
+- Blizzard
+- Body Slam
+
+Diglett-Alola @ Sitrus Berry
+Ability: Tangling Hair
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Ancient Power
+- Astonish
+- Body Slam
+- Bulldoze
+
+Dugtrio-Alola @ Expert Belt
+Ability: Sand Force
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+- Astonish
+- Body Slam
+- Bulldoze
+- Dig
+
+Meowth-Galar @ Safety Goggles
+Ability: Tough Claws
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Body Slam
+- Brick Break
+- Covet
+
+Magnemite @ Heavy-Duty Boots
+Ability: Analytic
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Charge Beam
+- Discharge
+- Electroweb
+- Explosion

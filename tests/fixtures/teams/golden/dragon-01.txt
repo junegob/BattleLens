@@ -1,0 +1,56 @@
+Exeggutor-Alola @ Sitrus Berry
+Ability: Frisk
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+Tera Type: Dragon
+- Absorb
+- Body Slam
+- Breaking Swipe
+- Brick Break
+
+Dratini (F) @ Air Balloon
+Ability: Marvel Scale
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aqua Jet
+- Aqua Tail
+- Blizzard
+- Body Slam
+
+Dragonair @ Leftovers
+Ability: Shed Skin
+EVs: 252 HP / 4 Def / 252 SpD
+Jolly Nature
+Shiny: Yes
+- Aqua Tail
+- Blizzard
+- Body Slam
+- Breaking Swipe
+
+Dragonite @ Life Orb
+Ability: Multiscale
+EVs: 252 HP / 252 Def / 4 SpD
+Adamant Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Aqua Tail
+
+Kingdra @ Leftovers
+Ability: Sniper
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Blizzard
+- Body Slam
+- Breaking Swipe
+- Bubble Beam
+
+Vibrava @ Life Orb
+Ability: Levitate
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Aerial Ace
+- Air Cutter
+- Air Slash
+- Astonish
+
