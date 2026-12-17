@@ -1,0 +1,412 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
+import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
+
+import { CoachFeed } from '../../app/src/screens/CoachFeed';
+import { ReferenceCard } from '../../app/src/components/ReferenceCard';
+import { Tooltip } from '../../app/src/components/Tooltip';
+import { createSettingsStore } from '../../app/src/state/settings';
+import { explainBattle } from '../../coach/src/index';
+import { replayFixture, countRuleFirings } from '../../coach/src/replay';
+import { basicBattle } from '../coach/fixtures/logs';
+import { buildStressLog } from '../coach/fixtures/stress';
+
+const invokeMock = vi.fn();
+const listenMock = vi.fn();
+
+vi.mock('../../app/node_modules/@tauri-apps/api/core.js', () => ({
+  invoke: (...args: unknown[]) => invokeMock(...args),
+}));
+vi.mock('../../app/node_modules/@tauri-apps/api/event.js', () => ({
+  listen: (...args: unknown[]) => listenMock(...args),
+}));
+
+function memoryStorage() {
+  const files = new Map<string, string>();
+  return {
+    files,
+    async read(path: string) {
+      return files.get(path) ?? null;
+    },
+    async write(path: string, contents: string) {
+      files.set(path, contents);
+    },
+  };
+}
+
+const SAMPLE_LOG = basicBattle(
+  [
+    '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+    '|-damage|p1a: Pikachu|50/100',
+    '|-ability|p2a: Gyarados|Intimidate|boost',
+    '|-unboost|p1a: Pikachu|atk|1',
+    '|upkeep',
+    '|turn|2',
+    '|move|p2a: Gyarados|Dual Wingbeat|p1a: Pikachu',
+    '|-damage|p1a: Pikachu|35/100',
+    '|-damage|p1a: Pikachu|20/100',
+    '|-hitcount|p1a: Pikachu|2',
+    '|totallyunknown|raw-unknown-line',
+  ].join('\n'),
+);
+
+const sampleResult = () => explainBattle({ log: SAMPLE_LOG, format: 'gen9monotype' });
+
+let container: HTMLElement;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  invokeMock.mockReset();
+  listenMock.mockReset();
+});
+
+afterEach(() => {
+  render(null, container);
+  container.remove();
+  document.body.innerHTML = '';
+});
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+async function mount(node: ReturnType<typeof h>): Promise<void> {
+  await act(async () => {
+    render(node, container);
+  });
+  await flush();
+}
+
+describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () => {
+  it('renders turn-grouped cards, summary-first with expandable detail and text badges', async () => {
+    const result = sampleResult();
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+
+    const headings = [...container.querySelectorAll('.coach-turn-heading')].map(
+      (el) => el.textContent,
+    );
+    expect(headings).toEqual(['Start of battle', 'Turn 1', 'Turn 2']);
+    expect(container.querySelectorAll('.coach-turn-group')).toHaveLength(3);
+
+    const moveCard = result.cards.find((c) => c.category === 'move' && c.title === 'Waterfall')!;
+    const cardEl = container.querySelector(`[data-card-id="${moveCard.id}"]`) as HTMLElement;
+    expect(cardEl).not.toBeNull();
+    // Summary is the leading plain-language sentence.
+    const summaryEl = cardEl.querySelector('.coach-card-summary')!;
+    expect(summaryEl.textContent).toBe(moveCard.summary);
+    // Detail is secondary and collapsed by default.
+    const details = cardEl.querySelector('details') as HTMLDetailsElement;
+    expect(details).not.toBeNull();
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')!.textContent).toBe('Details');
+    const detailRows = [...details.querySelectorAll('.coach-detail-row')];
+    expect(detailRows.length).toBe(moveCard.detail.length);
+    expect(detailRows.some((row) => row.getAttribute('data-kind') === 'number')).toBe(true);
+    expect(detailRows.some((row) => row.getAttribute('data-kind') === 'text')).toBe(true);
+    expect(detailRows.some((row) => row.getAttribute('data-kind') === 'formula')).toBe(true);
+    // Non-colour-only meaning: visible text badges for side, category, grounding.
+    expect(cardEl.querySelector('.badge-side')!.textContent).toBe('Opponent');
+    expect(cardEl.querySelector('.badge-category')!.textContent).toBe('Move');
+    expect(cardEl.querySelector('.badge-grounding')!.textContent!.length).toBeGreaterThan(0);
+    expect(cardEl.textContent).toContain('Server');
+    expect(cardEl.textContent).toContain('Dex');
+    // Visible text values carry the meaning (effectiveness and stat labels), not colour alone.
+    expect(cardEl.textContent).toContain('Neutral (1×)');
+    expect(cardEl.textContent).toContain('Type effectiveness');
+  });
+
+  it('auto-appends new cards without interaction and shows a visible Inferred badge', async () => {
+    const result = sampleResult();
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    expect(container.textContent).not.toContain('Newly appended card');
+
+    const extra = {
+      ...result.cards[0]!,
+      id: 'card-extra-e999',
+      turn: 2,
+      title: 'Newly appended card',
+      summary: 'A newly appended explanation card appeared.',
+      inferred: true,
+      claims: [
+        {
+          text: 'An inferred test claim',
+          groundedIn: 'inferred' as const,
+          sourceEventIds: ['e999'],
+          detail: null,
+        },
+      ],
+    };
+    await mount(
+      h(CoachFeed, {
+        cards: [...result.cards, extra],
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    const extraEl = container.querySelector('[data-card-id="card-extra-e999"]')!;
+    expect(extraEl).not.toBeNull();
+    expect(extraEl.textContent).toContain('Newly appended card');
+    expect(extraEl.querySelector('.badge-inferred')!.textContent).toBe('Inferred');
+
+    // The real multi-hit card likewise shows the text badge.
+    const inferredCard = result.cards.find((c) => c.inferred)!;
+    const inferredEl = container.querySelector(`[data-card-id="${inferredCard.id}"]`)!;
+    expect(inferredEl.querySelector('.badge-inferred')!.textContent).toBe('Inferred');
+  });
+
+  it('renders a generic unknown card with the raw server message', async () => {
+    const result = sampleResult();
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    const generic = result.cards.find((c) => c.category === 'generic')!;
+    const el = container.querySelector(`[data-card-id="${generic.id}"]`)!;
+    expect(el).not.toBeNull();
+    expect(el.querySelector('.coach-card-raw')!.textContent).toBe(
+      '|totallyunknown|raw-unknown-line',
+    );
+    expect(el.querySelector('.badge-category')!.textContent).toBe('Unclassified');
+    expect(el.textContent).toContain('Unrecognised event');
+  });
+
+  it('opens reference tooltips on keyboard focus/hover and dismisses them with Escape/blur', async () => {
+    const result = sampleResult();
+    const moveCard =
+      result.cards.find((c) => c.category === 'move' && c.title === 'Thunderbolt') ??
+      result.cards.find((c) => c.category === 'move')!;
+    const entry = result.referenceEntries.find((e) => e.id === moveCard.references[0]!.entryId)!;
+    await mount(h(Tooltip, { label: entry.name, entry }));
+
+    const trigger = container.querySelector('.reference-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+
+    // Keyboard focus opens the reference card.
+    await act(async () => {
+      trigger.focus();
+    });
+    await flush();
+    const tip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger.getAttribute('aria-describedby')).toBe(tip.id);
+    expect(tip.textContent).toContain(entry.name);
+    expect(tip.textContent).toContain(entry.description);
+    expect(tip.querySelector('.badge-reference-kind')!.textContent).toBe('Move');
+    expect(tip.textContent).toContain('Data version');
+
+    // Escape dismisses while focus stays on the trigger.
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    // Hover opens; leaving closes.
+    const wrapper = container.querySelector('.reference-tooltip')!;
+    await act(async () => {
+      wrapper.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    await act(async () => {
+      wrapper.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+
+    // Tab-away blur also closes + click toggles.
+    await act(async () => {
+      trigger.blur();
+      trigger.focus();
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    await act(async () => {
+      trigger.blur();
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => {
+      trigger.click();
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+  });
+
+  it('renders reference cards standalone with kind, description, properties and data version', async () => {
+    const entry = sampleResult().referenceEntries.find((e) => e.id === 'move:waterfall')!;
+    await mount(h(ReferenceCard, { entry, id: 'standalone-tip' }));
+    const tip = container.querySelector('[role="tooltip"]')!;
+    expect(tip.id).toBe('standalone-tip');
+    expect(tip.textContent).toContain('Waterfall');
+    expect(tip.querySelector('.badge-reference-kind')!.textContent).toBe('Move');
+    expect(tip.textContent).toContain(entry.description);
+    expect(tip.textContent).toContain('Water');
+    expect(tip.textContent).toContain('80');
+  });
+
+  it('hides and reopens the feed with the choice persisted through Settings (FR-027)', async () => {
+    const result = sampleResult();
+    const storage = memoryStorage();
+    const store = createSettingsStore(storage);
+    await store.load();
+
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    let toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
+    expect(toggle.textContent).toBe('Hide coach feed');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelector('.coach-card')).not.toBeNull();
+
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
+    expect(toggle.textContent).toBe('Show coach feed');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('.coach-card')).toBeNull();
+    expect(container.textContent).toContain('coach feed is hidden');
+    expect(JSON.parse(storage.files.get('settings.json')!).coachFeedVisible).toBe(false);
+    expect(store.get().coachFeedVisible).toBe(false);
+
+    // Remounting restores the persisted hidden state.
+    render(null, container);
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
+    expect(toggle.textContent).toBe('Show coach feed');
+    expect(container.querySelector('.coach-card')).toBeNull();
+
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
+    expect(toggle.textContent).toBe('Hide coach feed');
+    expect(container.querySelector('.coach-card')).not.toBeNull();
+    expect(JSON.parse(storage.files.get('settings.json')!).coachFeedVisible).toBe(true);
+    expect(store.get().coachFeedVisible).toBe(true);
+  });
+
+  it('virtualizes a 300+ turn feed and reveals late cards when scrolled', async () => {
+    const log = buildStressLog();
+    const result = replayFixture(log);
+    expect(result.turns.length).toBeGreaterThan(300);
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+
+    const scroller = container.querySelector('.coach-feed-scroll') as HTMLElement;
+    expect(scroller).not.toBeNull();
+    expect(scroller.getAttribute('data-virtualized')).toBe('true');
+    const totalRows = Number(scroller.getAttribute('data-total-rows'));
+    expect(totalRows).toBeGreaterThan(result.cards.length);
+    const renderedCards = scroller.querySelectorAll('.coach-card');
+    expect(renderedCards.length).toBeLessThan(30);
+    expect(renderedCards.length).toBeLessThan(result.cards.length / 10);
+    expect(renderedCards.length).toBeGreaterThan(0);
+    // Early content is rendered at the top of the scroll window...
+    expect(scroller.textContent).toContain('Start of battle');
+    expect(scroller.textContent).toContain('Waterfall');
+    // ...while late content is not rendered until scrolled.
+    expect(scroller.textContent).not.toContain('Turn 320');
+    expect(renderedCards[0]!.querySelector('.badge-side')).not.toBeNull();
+
+    await act(async () => {
+      scroller.scrollTop = 999999;
+      scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
+    });
+    await flush();
+    const lateCards = scroller.querySelectorAll('.coach-card');
+    expect(lateCards.length).toBeLessThan(30);
+    expect(scroller.textContent).toContain('Victory');
+    expect(lateCards[lateCards.length - 1]!.textContent).toContain('You won the battle');
+    const visibleHeadings = [...scroller.querySelectorAll('.coach-turn-heading')].map(
+      (el) => el.textContent,
+    );
+    expect(visibleHeadings).toContain('Turn 320');
+
+    // Early cards are still present in the underlying card list (not lost).
+    const early = result.cards.find((c) => c.category === 'move' && c.title === 'Waterfall')!;
+    expect(early.turn).toBe(1);
+    expect(countRuleFirings(result.firings)['turn.start']).toBe(320);
+  });
+
+  it('shows loading, empty, and error states with retry', async () => {
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(h(CoachFeed, { cards: [], loading: true, settings: store }));
+    expect(container.textContent).toContain('Loading coach feed…');
+    expect(container.querySelector('[role="status"]')).not.toBeNull();
+
+    const retry = vi.fn();
+    await mount(
+      h(CoachFeed, {
+        cards: [],
+        error: 'Could not read the battle log.',
+        onRetry: retry,
+        settings: store,
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain(
+      'Could not read the battle log.',
+    );
+    (container.querySelector('.state-error button.button') as HTMLButtonElement).click();
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    await mount(h(CoachFeed, { cards: [], settings: store }));
+    expect(container.textContent).toContain('No coach cards yet');
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+  });
+});

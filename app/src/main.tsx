@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { render } from 'preact';
 import './styles/base.css';
+import { CoachFeed } from './screens/CoachFeed';
 import {
   SCREENS,
   SCREEN_IDS,
@@ -101,6 +102,15 @@ function useNavigationState(): NavigationState {
 
 function ScreenPlaceholder({ screen }: { screen: ScreenId }) {
   const meta = SCREENS[screen];
+  if (screen === 'coach-feed') {
+    return (
+      <article class="screen-panel" aria-labelledby={`screen-title-${screen}`}>
+        <h2 id={`screen-title-${screen}`}>{meta.label}</h2>
+        <p>{meta.description}</p>
+        <CoachFeed cards={[]} />
+      </article>
+    );
+  }
   return (
     <article class="screen-panel" aria-labelledby={`screen-title-${screen}`}>
       <h2 id={`screen-title-${screen}`}>{meta.label}</h2>

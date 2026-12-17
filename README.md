@@ -11,7 +11,7 @@ automated actions.
 
 ## Status
 
-Spec-driven development (SDD), in progress — Phase 1 workspace scaffold and Phase 2 foundation complete:
+Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2 foundation, and Phase 3 (US1 retrospective coach engine, rule families, reference entries, coach feed UI) complete:
 
 - Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
 - Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
