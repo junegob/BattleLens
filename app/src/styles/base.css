@@ -5211,11 +5211,60 @@ body {
   margin-top: 0.5rem;
 }
 
-/* Plain sign-in form */
+/* Signed-out auth page and plain sign-in form */
+
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.auth-topbar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.9rem;
+  z-index: 5;
+}
+
+.auth-main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 2.5rem 1rem;
+}
+
+.auth-main:focus {
+  outline: none;
+}
+
+.auth-app-name {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
 
 .sign-in-screen {
   align-items: center;
-  padding-top: 1.5rem;
+  padding-top: 0;
+}
+
+.sign-in-panel .state-empty {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.theme-toggle-icon-only {
+  padding: 0.28rem 0.42rem;
+  min-width: 2rem;
+  justify-content: center;
 }
 
 .sign-in-panel {
@@ -5353,4 +5402,80 @@ body {
 
 .history-turn-controls {
   border-radius: 0.55rem;
+}
+
+/* Top-bar account menu */
+
+.account-menu {
+  position: relative;
+}
+
+.account-menu-trigger {
+  cursor: pointer;
+}
+
+.account-caret {
+  margin-left: 0.05rem;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.account-menu-list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 60;
+  min-width: 11rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.account-menu-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  margin-bottom: 0.15rem;
+  padding: 0.35rem 0.5rem 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-menu-header strong {
+  font-size: 0.82rem;
+}
+
+.account-menu-header span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: none;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-item:hover,
+.account-menu-item:focus-visible {
+  background: var(--surface-muted);
+}
+
+.account-menu-item-icon {
+  color: var(--text-muted);
 }

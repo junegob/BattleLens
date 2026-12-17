@@ -13,6 +13,7 @@ vi.mock('../../app/node_modules/@tauri-apps/api/event.js', () => ({
   listen: (...args: unknown[]) => listenMock(...args),
 }));
 
+import { AccountMenu } from '../../app/src/components/AccountMenu';
 import { Lobby } from '../../app/src/screens/Lobby';
 import type { AccountSession } from '../../app/src/state/session';
 
@@ -57,7 +58,7 @@ afterEach(() => {
 });
 
 describe('application shell and workflow affordances', () => {
-  it('groups navigation by workflow, marks the active screen, and reveals study only in context', async () => {
+  it('shows only a plain sign-in form when signed out, with no sidebar or navigation', async () => {
     listenMock.mockResolvedValue(() => {});
     invokeMock.mockResolvedValue(null);
     const { AppShell } = await import('../../app/src/main.tsx');
@@ -66,28 +67,48 @@ describe('application shell and workflow affordances', () => {
     });
     await flush();
 
-    const groupLabels = [...container.querySelectorAll('.nav-group-label')].map(
-      (label) => label.textContent,
-    );
-    expect(groupLabels).toEqual(['Play', 'Teams', 'Review', 'Account']);
+    expect(container.querySelector('.auth-shell')).not.toBeNull();
+    expect(container.querySelector('.app-sidebar')).toBeNull();
+    expect(container.querySelector('nav')).toBeNull();
+    expect(container.querySelector('.sign-in-panel')).not.toBeNull();
+    expect(container.querySelector('input[name="username"]')).not.toBeNull();
+    expect(container.querySelector('input[name="password"]')).not.toBeNull();
+    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(submit?.textContent?.trim()).toBe('Sign in');
 
-    const navButtons = [...container.querySelectorAll('nav button')] as HTMLButtonElement[];
-    expect(navButtons.length).toBeGreaterThanOrEqual(8);
-    expect(navButtons.some((button) => button.textContent?.trim() === 'Team study')).toBe(false);
+    const themeToggle = container.querySelector<HTMLButtonElement>('.theme-toggle');
+    expect(themeToggle).not.toBeNull();
+    expect(themeToggle?.textContent?.trim()).toBe('');
+    expect(themeToggle?.getAttribute('aria-label')).toMatch(/color theme/i);
+  });
 
-    const teamsButton = navButtons.find((button) => /^Teams$/.test(button.textContent ?? ''))!;
+  it('puts Sign out in the top-bar account menu', async () => {
+    const onSignOut = vi.fn(async () => {});
     await act(async () => {
-      teamsButton.click();
+      render(h(AccountMenu, { username: 'Alice', onSignOut }), container);
     });
     await flush();
 
-    const activeButton = container.querySelector<HTMLButtonElement>('nav button.is-active');
-    expect(activeButton?.textContent?.trim()).toBe('Teams');
-    expect(activeButton?.getAttribute('aria-current')).toBe('page');
-    expect(container.textContent).toContain('Saved teams');
+    expect(container.querySelector('.nav-button')).toBeNull();
+    expect(container.querySelector('[role="menuitem"]')).toBeNull();
+    const trigger = container.querySelector<HTMLButtonElement>('.account-menu-trigger')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.textContent).toContain('Alice');
 
-    const status = container.querySelector('.topbar-status .status-pill');
-    expect(status?.getAttribute('data-connection-state')).toBe('disconnected');
+    await act(async () => {
+      trigger.click();
+    });
+    await flush();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const signOutItem = container.querySelector<HTMLButtonElement>('[role="menuitem"]');
+    expect(signOutItem?.textContent).toMatch(/sign out/i);
+
+    await act(async () => {
+      signOutItem!.click();
+    });
+    await flush();
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[role="menuitem"]')).toBeNull();
   });
 
   it('shows an explicit match-readiness checklist that explains the queue gate', async () => {

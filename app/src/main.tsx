@@ -16,6 +16,7 @@ import { HistoryViewer } from './screens/HistoryViewer';
 import { SettingsAbout, type SettingsSavePayload } from './screens/SettingsAbout';
 import { ErrorState } from './components/States';
 import { Icon, type IconName } from './components/Icon';
+import { AccountMenu } from './components/AccountMenu';
 import { SCREENS, navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
@@ -111,7 +112,7 @@ const NAV_GROUPS: ReadonlyArray<{ id: string; label: string; screens: readonly S
   { id: 'play', label: 'Play', screens: ['lobby', 'battle', 'coach-feed'] },
   { id: 'teams', label: 'Teams', screens: ['team-list', 'team-editor', 'team-study'] },
   { id: 'review', label: 'Review', screens: ['history-list', 'history-viewer'] },
-  { id: 'account', label: 'Account', screens: ['sign-in', 'settings-about'] },
+  { id: 'account', label: 'Account', screens: ['settings-about'] },
 ];
 
 const NAV_ICONS: Record<ScreenId, IconName> = {
@@ -781,6 +782,10 @@ export function AppShell() {
 
   const onSignIn = async (username: string, password: string): Promise<void> => {
     await sessionStore.signIn(username, password);
+    const current = sessionStore.get();
+    if (current.username && current.connectionState === 'connected') {
+      navigation.navigate('lobby');
+    }
   };
 
   const onSignOut = async (): Promise<void> => {
@@ -1078,6 +1083,43 @@ export function AppShell() {
     navigation.navigate(target);
   };
 
+  const signedIn = Boolean(session.username);
+  const displayScreen: ScreenId = signedIn && state.screen === 'sign-in' ? 'lobby' : state.screen;
+  const themeButton = (
+    <button
+      type="button"
+      class="theme-toggle theme-toggle-icon-only"
+      aria-label={`Color theme: ${THEME_LABEL[settings.theme]}. Switch theme`}
+      title={`Theme: ${THEME_LABEL[settings.theme]}`}
+      onClick={cycleTheme}
+    >
+      <Icon name={THEME_ICON[settings.theme]} class="theme-toggle-icon" />
+    </button>
+  );
+
+  if (!signedIn) {
+    return (
+      <div class="auth-shell">
+        <a class="skip-link" href="#main-content">
+          Skip to main content
+        </a>
+        <div class="auth-topbar">{themeButton}</div>
+        <main class="auth-main" id="main-content" tabIndex={-1}>
+          <p class="auth-app-name">ShowdownEnhanced</p>
+          <ErrorBoundary>
+            <SignIn
+              session={session}
+              loading={session.connectionState === 'reconnecting'}
+              onSignIn={onSignIn}
+              onSignOut={onSignOut}
+              onReconnect={onReconnect}
+            />
+          </ErrorBoundary>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div class="app-shell">
       <a class="skip-link" href="#main-content">
@@ -1100,7 +1142,7 @@ export function AppShell() {
               <ul class="nav-list">
                 {group.screens.map((screen) => {
                   const screenMeta = SCREENS[screen];
-                  const active = state.screen === screen;
+                  const active = displayScreen === screen;
                   const visible =
                     screen !== 'team-study' || active || state.params.teamId !== undefined;
                   if (!visible) return null;
@@ -1152,20 +1194,8 @@ export function AppShell() {
               <span class="status-dot" aria-hidden="true" />
               {CONNECTION_TEXT[session.connectionState]}
             </span>
-            <span class="account-chip" data-signed-in={session.username ? 'true' : 'false'}>
-              <Icon name="user" class="account-icon" />
-              {session.username || 'Not signed in'}
-            </span>
-            <button
-              type="button"
-              class="theme-toggle"
-              aria-label={`Color theme: ${THEME_LABEL[settings.theme]}. Switch theme`}
-              title="Switch between system, light, and dark theme"
-              onClick={cycleTheme}
-            >
-              <Icon name={THEME_ICON[settings.theme]} class="theme-toggle-icon" />
-              <span>{THEME_LABEL[settings.theme]}</span>
-            </button>
+            <AccountMenu username={session.username} onSignOut={onSignOut} />
+            {themeButton}
           </div>
         </header>
         <main class="app-main" id="main-content" tabIndex={-1}>
@@ -1196,7 +1226,7 @@ export function AppShell() {
               </section>
             )}
             {renderScreen({
-              screen: state.screen,
+              screen: displayScreen,
               studyTeamId: state.params.teamId ?? null,
               session,
               teams,

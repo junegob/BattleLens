@@ -223,7 +223,7 @@ describe('app performance (SC-004, SC-010, 300+ turn responsiveness)', () => {
     expect(early!.turn).toBe(1);
   });
 
-  it('renders the usable main window shell within 3 s (SC-010)', async () => {
+  it('renders the usable main window sign-in within 3 s (SC-010)', async () => {
     const root = document.createElement('div');
     root.id = 'app';
     document.body.appendChild(root);
@@ -235,12 +235,12 @@ describe('app performance (SC-004, SC-010, 300+ turn responsiveness)', () => {
       3000,
     );
     expect(root.textContent).toContain('ShowdownEnhanced');
-    expect(root.textContent).toContain('Settings & About');
-    const navButtons = [...root.querySelectorAll('nav button')] as HTMLButtonElement[];
-    expect(navButtons.length).toBeGreaterThanOrEqual(8);
-    const teamsButton = navButtons.find((button) => /Teams/.test(button.textContent ?? ''))!;
-    teamsButton.focus();
-    expect(document.activeElement).toBe(teamsButton);
+    expect(root.textContent).toContain('Sign in');
+    expect(root.querySelector('.app-sidebar')).toBeNull();
+    const username = root.querySelector('input[name="username"]') as HTMLInputElement;
+    expect(username).not.toBeNull();
+    username.focus();
+    expect(document.activeElement).toBe(username);
     root.remove();
   });
 });

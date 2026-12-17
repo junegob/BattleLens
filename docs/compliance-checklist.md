@@ -8,16 +8,18 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 346 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 116 tests,
+`pnpm format:check`, `pnpm test` 52 files / 347 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 117 tests,
 `pnpm test:compliance` 8 files / 38 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
 **UI review (2026-12-17):** the application uses a plain desktop layout: grouped sidebar
 navigation, a compact status bar, flat surfaces, small radii and no marketing hero or landing-page
-copy. Sign-in is a plain username/password form inside a small centered panel (plus the saved
-account/session states). The battle screen uses a Pokémon-style arena with opponent/player HUDs,
+copy. Signed-out users see only a plain username/password form inside a small centered panel (no
+sidebar or app navigation; just an icon-only theme toggle in the corner). Signed-in users get the
+sidebar and status bar, with Sign out in an account menu under the username at the top right
+instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms, type-coloured move/switch command cards and a collapsible raw log; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Theme preference is
