@@ -1,0 +1,443 @@
+// Revealed-only battle state projection over @pkmn/client.
+
+import { Battle as ClientBattle } from '@pkmn/client';
+import { Generations } from '@pkmn/data';
+import { Dex as PkmnDex, toID } from '@pkmn/dex';
+import { Protocol } from '@pkmn/protocol';
+import type { PokemonSet } from '@pkmn/sim';
+
+import { getDex } from '../dex';
+import type {
+  ActivePokemon,
+  BattleProjection,
+  BattleResult,
+  SideRef,
+  Stat,
+  TimerState,
+} from './types';
+
+type SideId = 'p1' | 'p2';
+
+interface BattleTrackerOptions {
+  /** Which side of the battle stream is the player; defaults to p1, refined from |request|. */
+  player?: SideId;
+  /** Optional own team sets, so the player's own side is complete from the start. */
+  ownTeam?: PokemonSet[];
+}
+
+const REFERENCE_STATS: Stat[] = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+const HAZARD_IDS = new Set([
+  'stealthrock',
+  'spikes',
+  'toxicspikes',
+  'stickyweb',
+  'gmaxsteelsurge',
+  'gmaxcannonade',
+  'gmaxvinelash',
+  'gmaxwildfire',
+]);
+const SCREEN_IDS = new Set(['reflect', 'lightscreen', 'auroraveil']);
+
+function emptyBoosts(): Record<Stat, number> {
+  return { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+}
+
+function speciesFromDetails(details: string): string {
+  return details.split(',')[0]!.trim();
+}
+
+function statusFromPokemon(pokemon: { status?: string; fainted?: boolean }): string | null {
+  if (pokemon.fainted) return null;
+  return pokemon.status ?? null;
+}
+
+export class BattleTracker {
+  private readonly battle: ClientBattle;
+  private readonly dex = getDex();
+  private playerSideId: SideId;
+  private readonly ownTeam?: PokemonSet[];
+
+  private timer: TimerState | null = null;
+  private result: BattleResult = null;
+
+  private readonly revealed = {
+    species: { p1: new Set<string>(), p2: new Set<string>() },
+    ability: { p1: new Map<string, string>(), p2: new Map<string, string>() },
+    item: { p1: new Map<string, string>(), p2: new Map<string, string>() },
+    level: { p1: new Set<string>(), p2: new Set<string>() },
+    tera: { p1: new Map<string, string>(), p2: new Map<string, string>() },
+  };
+
+  constructor(options: BattleTrackerOptions = {}) {
+    this.playerSideId = options.player ?? 'p1';
+    this.ownTeam = options.ownTeam;
+    const gens = new Generations(PkmnDex as never);
+    // @pkmn/client applies a flat set array to p1. A nested array can target p2 explicitly.
+    const sets =
+      options.ownTeam && this.playerSideId === 'p2'
+        ? ([undefined, options.ownTeam] as unknown as PokemonSet[][])
+        : options.ownTeam;
+    this.battle = new ClientBattle(gens, toID(this.playerSideId), sets);
+  }
+
+  /** Feed a raw battle message line, a multi-line batch, or a room stream. */
+  add(raw: string): void {
+    for (const rawLine of raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')) {
+      const line = rawLine.trimEnd();
+      if (!line || line.startsWith('>')) continue;
+      if (!line.startsWith('|')) continue;
+      this.trackLine(line);
+      try {
+        this.battle.add(line);
+      } catch {
+        // Unrecognised or malformed lines must never crash the visible state.
+      }
+    }
+  }
+
+  getProjection(): BattleProjection {
+    const selfSideId = this.playerSideId;
+    const opponentSideId: SideId = selfSideId === 'p1' ? 'p2' : 'p1';
+
+    return {
+      actives: {
+        self: this.activeProjection(selfSideId, true),
+        opponent: this.activeProjection(opponentSideId, false),
+      },
+      field: {
+        weather: this.battle.field.weather ?? null,
+        terrain: this.battle.field.terrain ?? null,
+        pseudoWeather: Object.keys(this.battle.field.pseudoWeather).map(
+          (id) => this.dex.conditions.get(id).name || id,
+        ),
+        hazards: {
+          self: this.sideConditions(selfSideId, 'hazard'),
+          opponent: this.sideConditions(opponentSideId, 'hazard'),
+        },
+        screens: {
+          self: this.sideConditions(selfSideId, 'screen'),
+          opponent: this.sideConditions(opponentSideId, 'screen'),
+        },
+        tailwind: {
+          self: this.hasTailwind(selfSideId),
+          opponent: this.hasTailwind(opponentSideId),
+        },
+      },
+      remaining: {
+        self: this.remainingSpecies(selfSideId, true),
+        opponent: this.remainingSpecies(opponentSideId, false),
+      },
+      turn: typeof this.battle.turn === 'number' ? this.battle.turn : 0,
+      timer: this.timer ? { ...this.timer } : null,
+      result: this.result,
+    };
+  }
+
+  private side(sideId: SideId) {
+    return sideId === 'p1' ? this.battle.p1 : this.battle.p2;
+  }
+
+  private key(sideId: SideId, species: string): string {
+    return `${sideId}:${species.trim().toLowerCase()}`;
+  }
+
+  private sideIdFromIdent(ident: string): SideId | null {
+    const prefix = ident.slice(0, 2);
+    return prefix === 'p1' || prefix === 'p2' ? prefix : null;
+  }
+
+  private speciesForIdent(ident: string): string {
+    try {
+      const pokemon = this.battle.getPokemon(ident as never);
+      if (pokemon?.speciesForme) return pokemon.speciesForme;
+    } catch {
+      // Fall through to the name embedded in the ident.
+    }
+    const colon = ident.indexOf(':');
+    return colon >= 0 ? ident.slice(colon + 1).trim() : ident.trim();
+  }
+
+  private trackLine(line: string): void {
+    const { args, kwArgs } = Protocol.parseBattleLine(line);
+    const cmd = args[0];
+    if (!cmd) return;
+
+    if (cmd === 'request') {
+      try {
+        const request = JSON.parse(String(args[1] ?? ''));
+        const sideId = request?.side?.id;
+        if (sideId === 'p1' || sideId === 'p2') this.playerSideId = sideId;
+      } catch {
+        // Ignore malformed request JSON.
+      }
+    }
+
+    if (cmd === 'poke') {
+      const sideId = this.sideIdFromIdent(String(args[1] ?? ''));
+      if (!sideId) return;
+      const details = String(args[2] ?? '');
+      const species = speciesFromDetails(details);
+      if (!species) return;
+      const key = this.key(sideId, species);
+      this.revealed.species[sideId].add(key);
+      if (/, L\d+/.test(details)) this.revealed.level[sideId].add(key);
+      const tera = /tera:([a-z]+)/i.exec(details)?.[1];
+      if (tera) this.revealed.tera[sideId].set(key, tera);
+      return;
+    }
+
+    if (
+      cmd === 'switch' ||
+      cmd === 'drag' ||
+      cmd === 'replace' ||
+      cmd === 'detailschange' ||
+      cmd === 'updatepoke'
+    ) {
+      const ident = String(args[1] ?? '');
+      const details = String(args[2] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      if (!sideId) return;
+      const species = speciesFromDetails(details) || this.speciesForIdent(ident);
+      if (!species) return;
+      const key = this.key(sideId, species);
+      this.revealed.species[sideId].add(key);
+      // Switch/details lines disclose the level (absence of ", L##" means level 100).
+      this.revealed.level[sideId].add(key);
+      const tera = /tera:([a-z]+)/i.exec(details)?.[1];
+      if (tera) this.revealed.tera[sideId].set(key, tera);
+      return;
+    }
+
+    if (cmd === '-ability' || cmd === '-endability') {
+      const ident = String(args[1] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      const ability = String(args[2] ?? '');
+      if (!sideId || !ability || ability === 'none') return;
+      const species = this.speciesForIdent(ident);
+      if (!species) return;
+      const key = this.key(sideId, species);
+      this.revealed.ability[sideId].set(key, ability);
+      return;
+    }
+
+    if (cmd === '-item' || cmd === '-enditem') {
+      const ident = String(args[1] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      const item = String(args[2] ?? '');
+      if (!sideId || !item) return;
+      const species = this.speciesForIdent(ident);
+      if (!species) return;
+      const key = this.key(sideId, species);
+      this.revealed.item[sideId].set(key, item);
+      return;
+    }
+
+    if (cmd === '-activate') {
+      const effect = String(args[2] ?? '');
+      if (effect.startsWith('item: ')) {
+        const ident = String(args[1] ?? '');
+        const sideId = this.sideIdFromIdent(ident);
+        const species = this.speciesForIdent(ident);
+        if (sideId && species) {
+          this.revealed.item[sideId].set(this.key(sideId, species), effect.slice(6).trim());
+        }
+      }
+      return;
+    }
+
+    if (cmd === '-terastallize') {
+      const ident = String(args[1] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      const teraType = String(args[2] ?? '');
+      if (!sideId || !teraType) return;
+      const species = this.speciesForIdent(ident);
+      if (!species) return;
+      this.revealed.tera[sideId].set(this.key(sideId, species), teraType);
+      return;
+    }
+
+    if (cmd === 'win' || cmd === 'tie') {
+      if (cmd === 'tie') {
+        this.result = 'tie';
+        return;
+      }
+      const winner = toID(String(args[1] ?? ''));
+      const selfSide = this.side(this.playerSideId);
+      const selfName = toID(selfSide.name || '');
+      this.result = selfName && winner === selfName ? 'win' : 'loss';
+      return;
+    }
+
+    if (cmd === 'inactive') {
+      this.trackTimer(String(args[1] ?? ''));
+      return;
+    }
+
+    if (cmd === 'inactiveoff') {
+      this.timer = null;
+      return;
+    }
+
+    void kwArgs;
+  }
+
+  private trackTimer(message: string): void {
+    const previous = this.timer;
+    let turnSecondsLeft = previous?.turnSecondsLeft ?? null;
+    let totalSecondsLeft = previous?.totalSecondsLeft ?? null;
+    let inGrace = previous?.inGrace ?? false;
+
+    if (message.startsWith('Time left: ')) {
+      const [timePart, totalPart, gracePart] = message.split(' | ');
+      const turn = Number.parseInt((timePart ?? '').slice('Time left: '.length), 10);
+      const total = Number.parseInt(totalPart ?? '', 10);
+      const grace = Number.parseInt(gracePart ?? '', 10);
+      turnSecondsLeft = Number.isFinite(turn) ? turn : null;
+      totalSecondsLeft = Number.isFinite(total) && total !== turn ? total : null;
+      inGrace = Number.isFinite(grace) && grace > 0;
+    } else if (message.startsWith('You have ')) {
+      const turn = Number.parseInt(message.slice('You have '.length), 10);
+      if (Number.isFinite(turn)) turnSecondsLeft = turn;
+    } else if (message.endsWith(' seconds left.') && message.includes(' has ')) {
+      const name = message.slice(0, message.indexOf(' has '));
+      const selfName = this.side(this.playerSideId).name || '';
+      if (selfName && toID(name) === toID(selfName)) {
+        const turn = Number.parseInt(message.slice(message.indexOf(' has ') + 5), 10);
+        if (Number.isFinite(turn)) turnSecondsLeft = turn;
+      }
+    }
+
+    if (
+      previous ||
+      message.startsWith('Time left: ') ||
+      message.startsWith('You have ') ||
+      message.includes(' seconds left.')
+    ) {
+      this.timer = { turnSecondsLeft, totalSecondsLeft, inGrace };
+    }
+  }
+
+  private activeProjection(sideId: SideId, isSelf: boolean): ActivePokemon | null {
+    const side = this.side(sideId);
+    const pokemon = side.active[0] ?? null;
+    if (!pokemon) return null;
+
+    const species = pokemon.speciesForme;
+    const key = this.key(sideId, species);
+    const hpMax = pokemon.maxhp > 0 ? pokemon.maxhp : 0;
+    const hp = Math.max(0, pokemon.hp);
+    const hpPercent = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100))) : 0;
+
+    const abilityId = pokemon.ability || '';
+    const itemId = pokemon.item || '';
+    const revealedAbility = this.revealed.ability[sideId].get(key);
+    const revealedItem = this.revealed.item[sideId].get(key);
+
+    let ability: string | null = null;
+    if (revealedAbility) {
+      ability = revealedAbility;
+    } else if (isSelf && abilityId) {
+      ability = this.dex.abilities.get(abilityId).name || abilityId;
+    }
+
+    let item: string | null = null;
+    if (revealedItem) {
+      item = revealedItem;
+    } else if (isSelf && itemId) {
+      item = this.dex.items.get(itemId).name || itemId;
+    }
+
+    let level: number | null = null;
+    if (isSelf) {
+      level = typeof pokemon.level === 'number' ? pokemon.level : null;
+    } else if (this.revealed.level[sideId].has(key)) {
+      level = typeof pokemon.level === 'number' ? pokemon.level : 100;
+    }
+
+    const revealedTera = this.revealed.tera[sideId].get(key);
+    const pokemonTera =
+      typeof (pokemon as unknown as { teraType?: string }).teraType === 'string'
+        ? (pokemon as unknown as { teraType?: string }).teraType
+        : undefined;
+    let teraType: string | null = null;
+    if (revealedTera) {
+      teraType = revealedTera;
+    } else if (isSelf && pokemonTera) {
+      teraType = pokemonTera;
+    }
+    const terastallized = Boolean((pokemon as unknown as { terastallized?: string }).terastallized);
+
+    const boosts = emptyBoosts();
+    for (const stat of REFERENCE_STATS) {
+      if (stat === 'hp') continue;
+      const value = (pokemon.boosts as Record<string, number | undefined>)[stat];
+      boosts[stat] = typeof value === 'number' ? value : 0;
+    }
+
+    return {
+      species,
+      level,
+      hp,
+      hpMax,
+      hpPercent,
+      status: statusFromPokemon(pokemon as unknown as { status?: string; fainted?: boolean }),
+      boosts,
+      ability,
+      item,
+      teraType,
+      terastallized,
+      fainted: Boolean(pokemon.fainted) || hp <= 0,
+    };
+  }
+
+  private sideConditions(sideId: SideId, kind: 'hazard' | 'screen'): string[] {
+    const side = this.side(sideId);
+    const out: string[] = [];
+    for (const [id, condition] of Object.entries(side.sideConditions)) {
+      const isHazard = HAZARD_IDS.has(id);
+      const isScreen = SCREEN_IDS.has(id);
+      if ((kind === 'hazard' && isHazard) || (kind === 'screen' && isScreen)) {
+        out.push(condition.name || id);
+      }
+    }
+    return out;
+  }
+
+  private hasTailwind(sideId: SideId): boolean {
+    return Object.prototype.hasOwnProperty.call(this.side(sideId).sideConditions, 'tailwind');
+  }
+
+  private remainingSpecies(sideId: SideId, isSelf: boolean): string[] {
+    const side = this.side(sideId);
+    const out: string[] = [];
+    const seen = new Set<string>();
+
+    const add = (species: string) => {
+      const id = toID(species);
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      out.push(species);
+    };
+
+    for (const pokemon of side.team) {
+      if (pokemon.fainted) continue;
+      const species = pokemon.speciesForme;
+      if (!isSelf) {
+        const key = this.key(sideId, species);
+        if (!this.revealed.species[sideId].has(key)) continue;
+      }
+      add(species);
+    }
+
+    if (isSelf && this.ownTeam) {
+      for (const set of this.ownTeam) {
+        const species = set.species || set.name;
+        if (species) add(species);
+      }
+    }
+
+    return out;
+  }
+}
+
+export type { SideRef };

@@ -2,8 +2,22 @@
 
 mod commands;
 
+use commands::{links, storage, ws};
+
 fn main() {
     tauri::Builder::default()
+        .manage(ws::WsState::default())
+        .invoke_handler(tauri::generate_handler![
+            storage::storage_read,
+            storage::storage_write,
+            storage::storage_list,
+            storage::storage_delete,
+            storage::storage_app_data_dir,
+            ws::ws_connect,
+            ws::ws_send,
+            ws::ws_disconnect,
+            links::open_external,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running ShowdownEnhanced");
 }

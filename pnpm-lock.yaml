@@ -57,6 +57,9 @@ importers:
       '@pkmn/client':
         specifier: 0.7.5
         version: 0.7.5
+      '@pkmn/data':
+        specifier: 0.11.3
+        version: 0.11.3
       '@pkmn/dex':
         specifier: 0.11.3
         version: 0.11.3

@@ -41,8 +41,9 @@ login(input: {
 ```
 - POSTs form fields `name`, `pass`, `challstr` to `https://play.pokemonshowdown.com/api/login`
   (documented in PROTOCOL.md; verified live 2026-12-17) or the configured local endpoint, with
-  `User-Agent: ShowdownEnhanced/<version>`. The exact response shape (assertion extraction) is
-  confirmed in M0 against the upstream client's login code.
+  `User-Agent: ShowdownEnhanced/<version>`. Response starts with `]` followed by JSON; assertion
+  is `data.assertion` on `status: 'signed-in' | 'guest'`, errors are `data.actionerror` / status
+  mapping (verified in M0 against upstream login form and recorded in `docs/protocol-notes.md`).
 - Password is held only for the request; never logged, written, or returned. Error mapping must never
   echo the password (FR-002, FR-044).
 - Invoked only on explicit user sign-in, an explicit reconnect action, or the single launch-restore
@@ -106,10 +107,10 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 |---|---|
 | `|/trn <name>,0,<assertion>` | Explicit sign-in/reconnect (login upkeep) |
 | Battle room join as instructed by server/lobby protocol | Explicit "Join ladder queue" / accept battle? (queue command only) |
-| `|/search gen9monotype` | Explicit join queue click |
+| `|/utm <packedTeam>` then `|/search gen9monotype` | Explicit join queue click |
 | `|/cancelsearch` | Explicit cancel queue click |
 | Team choice / preview order / move / switch / forfeit confirmation | Explicit user control action |
-| Team validation request message (per protocol/upstream client) | Explicit "Validate team" action or pre-queue explicit action |
+| `|/utm <packedTeam>` then `|/vtm gen9monotype` | Explicit "Validate team" action or pre-queue explicit action |
 | `/leave` / room leave on battle end | Connection upkeep per documented protocol (visual only, no gameplay effect) |
 
 No other messages are sent. The inventory is mirrored in `docs/compliance-checklist.md` and tested.
