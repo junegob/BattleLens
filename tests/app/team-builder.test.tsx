@@ -422,6 +422,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(nickname.value).toBe('Bubbles');
     expect(container.querySelector('.set-species-name')?.textContent).toBe('Squirtle');
     expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
+    const rosterTab = container.querySelector('.set-tab') as HTMLButtonElement;
+    expect(rosterTab.querySelector('.set-tab-name')?.textContent).toBe('Bubbles');
+    expect(rosterTab.querySelector('.set-tab-sub')?.textContent).toBe('Water');
+    expect(rosterTab.textContent).not.toContain('Lv.');
+    expect(rosterTab.getAttribute('aria-label')).toBe('1. Bubbles — Water');
+    expect(rosterTab.getAttribute('title')).toBe('Bubbles (Squirtle)');
   });
 
   it('uses app-styled icon controls in the Pokémon ID card including gender and a type-icon tera dropdown', async () => {
@@ -877,6 +883,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const names = () =>
       [...container.querySelectorAll('.set-tab-name')].map((node) => node.textContent);
     expect(names()).toEqual(['Squirtle', 'Pelipper', 'Toxapex']);
+    expect(container.querySelector('.set-tabs')?.textContent).not.toContain('Lv.');
+    expect(container.querySelector('.set-tab-sub')?.textContent).toBe('Water');
     const firstTab = container.querySelector('.set-tab') as HTMLButtonElement;
     await act(async () => {
       firstTab.dispatchEvent(

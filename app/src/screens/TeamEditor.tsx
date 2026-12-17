@@ -1249,6 +1249,9 @@ export function TeamEditor({
                   !set.species ||
                   isSpeciesEligibleForType(set.species, draft.sharedType);
                 const types = typesForSpecies(set.species);
+                const nickname = set.nickname?.trim() ?? '';
+                const displayName = nickname || set.species || 'Choose Pokémon';
+                const typeLabel = types.length > 0 ? types.join(' / ') : '';
                 return (
                   <div
                     key={`${index}-${set.species}`}
@@ -1264,6 +1267,10 @@ export function TeamEditor({
                       type="button"
                       aria-pressed={index === selectedSetIndex}
                       aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                      aria-label={`${index + 1}. ${displayName}${
+                        typeLabel ? ` — ${typeLabel}` : ''
+                      }`}
+                      title={nickname && set.species ? `${nickname} (${set.species})` : displayName}
                       class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
                       data-type={types[0] ?? (draft.sharedType || 'Normal')}
                       data-type2={types[1] ?? undefined}
@@ -1305,11 +1312,8 @@ export function TeamEditor({
                         )}
                       </span>
                       <span class="set-tab-body">
-                        <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
-                        <span class="set-tab-sub">
-                          Lv. {set.level}
-                          {types.length > 0 ? ` · ${types.join(' / ')}` : ''}
-                        </span>
+                        <span class="set-tab-name">{displayName}</span>
+                        {typeLabel && <span class="set-tab-sub">{typeLabel}</span>}
                         {!eligible && (
                           <span class="set-tab-warning">(ineligible for {draft.sharedType})</span>
                         )}

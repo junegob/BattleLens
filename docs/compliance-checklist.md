@@ -90,13 +90,17 @@ a tooltip card. Escape or clicking outside closes them, and Gender, Tera Type an
 carry no redundant native title hover text.
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
-roster grid alongside the tiles.
+roster grid alongside the tiles. On the two larger roster layouts, tiles show the Pokémon's
+nickname where present (falling back to species) and its types; level is not shown in the roster.
+At full-screen widths the roster fits six tiles on one line, smaller windows arrange tiles in two
+rows of three, and the smallest window collapses to a single row of sprite-only tiles with the
+number badge and text hidden.
 Clicking the add tile opens a modal add-Pokémon popup with species search; choosing a species
 adds the new tile and closes the popup.
 Roster tiles can be reordered by pointer drag-and-drop (or Alt+Arrow keys on a focused tile); the
 order sets the team order and lead. The roster has no "Team roster" heading or "Drag to reorder"
-hint label above the tiles. The roster grid auto-fits its columns so names and subtitles wrap
-instead of clipping; roster and portrait sprites are constrained inside fixed square frames with
+hint label above the tiles. Names and subtitles wrap instead of clipping in the larger layouts;
+roster and portrait sprites are constrained inside fixed square frames with
 contain scaling so tall species sprites stay inside their boxes. Picker rows use plain names and
 plain inline stat text without nested inner boxes or chips, Stats & Nature rows are separated by
 lines rather than individually boxed, and Analyze member lists resolve nicknames to their species
