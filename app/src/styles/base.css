@@ -10930,12 +10930,23 @@ input.set-nickname-input:focus-visible {
 
 .battle-team-strip {
   position: relative;
-  z-index: 1;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
+}
+
+.battle-team-strip:hover,
+.battle-team-strip:focus-within {
+  z-index: 9;
+}
+
+/* Keep an open ability/item hover card above the neighbouring panel. */
+.mon-panel.game-combatant:hover,
+.mon-panel.game-combatant:focus-within {
+  z-index: 8;
 }
 
 .battle-team-slot {
