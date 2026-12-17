@@ -90,6 +90,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
       data-species={pokemon.species}
       data-hp-tone={tone}
       data-type={primaryType}
+      data-type2={types[1] ?? undefined}
     >
       <div class="mon-info">
         <header class="mon-panel-header">
@@ -167,7 +168,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
         </dl>
       </div>
 
-      <div class="mon-sprite-wrap" data-type={primaryType}>
+      <div class="mon-sprite-wrap" data-type={primaryType} data-type2={types[1] ?? undefined}>
         {spriteSrc ? (
           <img
             class="mon-sprite"

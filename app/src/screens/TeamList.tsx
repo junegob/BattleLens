@@ -277,6 +277,7 @@ export function TeamList({
                             class="roster-chip"
                             key={`${team.id}-${index}-${set.species}`}
                             data-type={types[0] ?? team.sharedType}
+                            data-type2={types[1] ?? undefined}
                           >
                             <SpeciesSprite species={set.species} class="roster-sprite" />
                             <span class="roster-chip-name">{set.species}</span>

@@ -201,6 +201,7 @@ export function Battle({
                     key={`${species}-${position}`}
                     class="team-preview-item"
                     data-type={safeTypes(species)[0] ?? 'Normal'}
+                    data-type2={safeTypes(species)[1] ?? undefined}
                   >
                     <span class="preview-slot">{position + 1}</span>
                     <SpeciesSprite species={species} class="preview-sprite" />
@@ -242,6 +243,7 @@ export function Battle({
                     key={`${species}-${index}`}
                     class="team-preview-item"
                     data-type={safeTypes(species)[0] ?? 'Normal'}
+                    data-type2={safeTypes(species)[1] ?? undefined}
                   >
                     <span class="preview-slot">{index + 1}</span>
                     <SpeciesSprite species={species} class="preview-sprite" />
@@ -342,6 +344,7 @@ export function Battle({
                               class="button battle-switch-button switch-card"
                               key={`${option.slot}-${option.species}`}
                               data-type={types[0] ?? 'Normal'}
+                              data-type2={types[1] ?? undefined}
                               disabled={blockedByModeration}
                               onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
                             >

@@ -932,6 +932,7 @@ export function TeamEditor({
                     aria-pressed={index === selectedSetIndex}
                     class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
                     data-type={types[0] ?? (draft.sharedType || 'Normal')}
+                    data-type2={types[1] ?? undefined}
                     onClick={() => {
                       setSelectedSetIndex(index);
                       setSpeciesQuery('');
@@ -988,7 +989,11 @@ export function TeamEditor({
                     const types = typesForSpecies(selectedSet.species);
                     const primaryType = types[0] ?? (draft.sharedType || 'Normal');
                     return (
-                      <div class="set-editor-title set-editor-card" data-type={primaryType}>
+                      <div
+                        class="set-editor-title set-editor-card"
+                        data-type={primaryType}
+                        data-type2={types[1] ?? undefined}
+                      >
                         <div class="set-editor-identity">
                           <div class="set-editor-portrait" aria-hidden="true">
                             {selectedSet.species ? (

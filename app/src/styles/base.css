@@ -4337,8 +4337,8 @@ input[type='checkbox'] {
   border-color: var(--type-color, var(--accent));
   background: linear-gradient(
     100deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 20%, var(--surface)),
-    var(--accent-soft)
+    color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface)),
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 11%, var(--surface))
   );
   box-shadow: inset 0 0 0 1px var(--type-color, var(--accent));
 }
@@ -4532,8 +4532,9 @@ input[type='checkbox'] {
   grid-template-areas: 'sprite info';
   background: linear-gradient(
     105deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface)) 0%,
-    color-mix(in srgb, var(--surface) 93%, transparent) 54%
+    color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 14%, var(--surface))
+      78%
   );
 }
 
@@ -4542,8 +4543,9 @@ input[type='checkbox'] {
   grid-template-areas: 'info sprite';
   background: linear-gradient(
     255deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface)) 0%,
-    color-mix(in srgb, var(--surface) 93%, transparent) 54%
+    color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 14%, var(--surface))
+      78%
   );
 }
 
@@ -5328,7 +5330,11 @@ body {
 /* Flatten type tinting outside the battle arena */
 
 .team-option[data-type].is-selected {
-  background: color-mix(in srgb, var(--type-color, var(--accent)) 12%, var(--surface));
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--type-color, var(--accent)) 20%, var(--surface)),
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 11%, var(--surface))
+  );
 }
 
 .set-tab[data-type].is-selected {
@@ -5507,8 +5513,9 @@ body {
   border-radius: 0.6rem;
   background: linear-gradient(
     110deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 16%, var(--surface)) 0%,
-    var(--surface) 68%
+    color-mix(in srgb, var(--type-color, var(--accent)) 18%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 11%, var(--surface))
+      100%
   );
   overflow: hidden;
   transition:
@@ -5525,8 +5532,9 @@ body {
   border-color: var(--type-color, var(--accent));
   background: linear-gradient(
     110deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 28%, var(--surface)) 0%,
-    color-mix(in srgb, var(--type-color, var(--accent)) 8%, var(--surface)) 72%
+    color-mix(in srgb, var(--type-color, var(--accent)) 30%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 19%, var(--surface))
+      100%
   );
   box-shadow:
     inset 0 0 0 1px var(--type-color, var(--accent)),
@@ -5652,8 +5660,9 @@ body {
   border-radius: 0.6rem;
   background: linear-gradient(
     110deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface)) 0%,
-    var(--surface) 72%
+    color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 17%, var(--surface))
+      100%
   );
 }
 
@@ -5883,8 +5892,13 @@ body {
   border-radius: 0.45rem;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--type-color, var(--accent)) 12%, var(--surface-muted)),
-    var(--surface-muted) 72%
+    color-mix(in srgb, var(--type-color, var(--accent)) 17%, var(--surface-muted)),
+    color-mix(
+        in srgb,
+        var(--type-color-2, var(--type-color, var(--accent))) 11%,
+        var(--surface-muted)
+      )
+      100%
   );
   color: var(--text);
   font-size: 0.61rem;
@@ -7059,4 +7073,82 @@ input.team-name-input:focus {
 .type-select-option.is-selected {
   outline: 2px solid var(--type-color, var(--accent));
   outline-offset: 1px;
+}
+
+/* Secondary type palette for dual-type gradients */
+[data-type] {
+  --type-color-2: var(--type-color);
+  --type-soft-2: var(--type-soft);
+}
+[data-type2='Normal'] {
+  --type-color-2: #8f98a3;
+  --type-soft-2: rgba(143, 152, 163, 0.16);
+}
+[data-type2='Fire'] {
+  --type-color-2: #ef6c3f;
+  --type-soft-2: rgba(239, 108, 63, 0.16);
+}
+[data-type2='Water'] {
+  --type-color-2: #3f8fe6;
+  --type-soft-2: rgba(63, 143, 230, 0.16);
+}
+[data-type2='Electric'] {
+  --type-color-2: #e5b53a;
+  --type-soft-2: rgba(229, 181, 58, 0.18);
+}
+[data-type2='Grass'] {
+  --type-color-2: #58b35b;
+  --type-soft-2: rgba(88, 179, 91, 0.16);
+}
+[data-type2='Ice'] {
+  --type-color-2: #56c3d6;
+  --type-soft-2: rgba(86, 195, 214, 0.16);
+}
+[data-type2='Fighting'] {
+  --type-color-2: #c94a4a;
+  --type-soft-2: rgba(201, 74, 74, 0.16);
+}
+[data-type2='Poison'] {
+  --type-color-2: #a45bbf;
+  --type-soft-2: rgba(164, 91, 191, 0.16);
+}
+[data-type2='Ground'] {
+  --type-color-2: #c9a24a;
+  --type-soft-2: rgba(201, 162, 74, 0.16);
+}
+[data-type2='Flying'] {
+  --type-color-2: #7d9be8;
+  --type-soft-2: rgba(125, 155, 232, 0.16);
+}
+[data-type2='Psychic'] {
+  --type-color-2: #e45f8f;
+  --type-soft-2: rgba(228, 95, 143, 0.16);
+}
+[data-type2='Bug'] {
+  --type-color-2: #8ea832;
+  --type-soft-2: rgba(142, 168, 50, 0.16);
+}
+[data-type2='Rock'] {
+  --type-color-2: #b09a4b;
+  --type-soft-2: rgba(176, 154, 75, 0.16);
+}
+[data-type2='Ghost'] {
+  --type-color-2: #6b5bb5;
+  --type-soft-2: rgba(107, 91, 181, 0.18);
+}
+[data-type2='Dragon'] {
+  --type-color-2: #5468d4;
+  --type-soft-2: rgba(84, 104, 212, 0.18);
+}
+[data-type2='Dark'] {
+  --type-color-2: #5a5168;
+  --type-soft-2: rgba(90, 81, 104, 0.2);
+}
+[data-type2='Steel'] {
+  --type-color-2: #7e93a8;
+  --type-soft-2: rgba(126, 147, 168, 0.18);
+}
+[data-type2='Fairy'] {
+  --type-color-2: #dc7fd0;
+  --type-soft-2: rgba(220, 127, 208, 0.16);
 }

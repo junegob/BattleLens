@@ -143,6 +143,7 @@ export function TeamStudy({
                     class="study-party-slot"
                     key={`${set.species}-${index}`}
                     data-type={getSpeciesTypes(set.species)[0] ?? team.sharedType}
+                    data-type2={getSpeciesTypes(set.species)[1] ?? undefined}
                   >
                     <SpeciesSprite species={set.species} class="study-party-sprite" />
                   </span>

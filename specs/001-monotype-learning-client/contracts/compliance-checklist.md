@@ -22,7 +22,10 @@ sidebar and status bar, with Sign out in an account menu under the username at t
 instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms, type-coloured move/switch command cards and a collapsible raw log; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
-are colour-coded by Pokémon type, and weather/terrain tiles by field effect. The team builder uses
+are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Type-coloured
+gradients on Pokémon cards, roster chips, set tabs, battle panels and lobby teams blend the
+Pokémon's primary and secondary type colours (single-type Pokémon use two tints of their
+type) instead of fading to the neutral white/black surface. The team builder uses
 the same game-style language: a party roster with sprite slots, type-framed party cards, a
 summary-style Pokémon configuration window with portrait, type chips and level/ability/nature,
 type-coloured move slots, and info-rich game-menu-style species/item/move lists where every result

@@ -66,7 +66,11 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
     : 0;
 
   return (
-    <div class="picker-card species-card" data-type={primaryType}>
+    <div
+      class="picker-card species-card"
+      data-type={primaryType}
+      data-type2={types[1] ?? undefined}
+    >
       <div class="picker-card-head">
         <span class="picker-card-sprite" aria-hidden="true">
           <SpeciesSprite species={name} class="picker-sprite" />
