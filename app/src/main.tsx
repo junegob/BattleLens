@@ -17,7 +17,8 @@ import { SettingsAbout, type SettingsSavePayload } from './screens/SettingsAbout
 import { ErrorState } from './components/States';
 import { Icon, type IconName } from './components/Icon';
 import { AccountMenu } from './components/AccountMenu';
-import { SCREENS, navigation, type NavigationState, type ScreenId } from './state/navigation';
+import { SidebarNav } from './components/SidebarNav';
+import { navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
@@ -109,26 +110,6 @@ interface TeamActions {
   dirtyChange: (dirty: boolean) => void;
 }
 
-const NAV_GROUPS: ReadonlyArray<{ id: string; label: string; screens: readonly ScreenId[] }> = [
-  { id: 'play', label: 'Play', screens: ['lobby', 'battle', 'coach-feed'] },
-  { id: 'teams', label: 'Teams', screens: ['team-list', 'team-editor', 'team-study'] },
-  { id: 'review', label: 'Review', screens: ['history-list', 'history-viewer'] },
-  { id: 'account', label: 'Account', screens: ['settings-about'] },
-];
-
-const NAV_ICONS: Record<ScreenId, IconName> = {
-  'sign-in': 'sign-in',
-  lobby: 'lobby',
-  battle: 'battle',
-  'coach-feed': 'coach',
-  'team-list': 'teams',
-  'team-editor': 'editor',
-  'team-study': 'study',
-  'history-list': 'history',
-  'history-viewer': 'viewer',
-  'settings-about': 'settings',
-};
-
 const CONNECTION_TEXT: Record<AccountSession['connectionState'], string> = {
   connected: 'Connected',
   reconnecting: 'Reconnecting…',
@@ -157,6 +138,8 @@ interface ScreenContentProps {
   teamRecords: Team[];
   teamStoreLoading: boolean;
   teamStoreError: string | null;
+  teamListFormat: string | null;
+  onClearTeamFilter: () => void;
   editorTeamId: string | null;
   editorKey: number;
   editLocked: boolean;
@@ -222,6 +205,8 @@ function renderScreen(props: ScreenContentProps) {
     teamRecords,
     teamStoreLoading,
     teamStoreError,
+    teamListFormat,
+    onClearTeamFilter,
     editorTeamId,
     editorKey,
     editLocked,
@@ -313,6 +298,8 @@ function renderScreen(props: ScreenContentProps) {
         teams={teamRecords}
         loading={teamStoreLoading && teamRecords.length === 0}
         error={teamStoreError}
+        formatFilter={teamListFormat}
+        onClearFormatFilter={onClearTeamFilter}
         editLocked={editLocked}
         lockReason={lockReason}
         onOpen={teamActions.open}
@@ -1162,16 +1149,28 @@ export function AppShell() {
       ? 'You are in a battle.'
       : null;
 
-  const navigateWithGuard = (target: ScreenId): void => {
+  const navigateWithGuard = (target: ScreenId, params: Record<string, string> = {}): void => {
     if (state.screen === 'team-editor' && target !== 'team-editor' && editorDirty) {
-      setPendingNavigation({ screen: target, params: {} });
+      setPendingNavigation({ screen: target, params });
       return;
     }
-    navigation.navigate(target);
+    navigation.navigate(target, params);
   };
 
   const signedIn = Boolean(session.username);
   const displayScreen: ScreenId = signedIn && state.screen === 'sign-in' ? 'lobby' : state.screen;
+  const teamListFormat =
+    displayScreen === 'team-list' &&
+    state.params.format &&
+    getGameFormat(state.params.format)?.teamMode === 'team'
+      ? state.params.format
+      : null;
+  const activeTeamId =
+    displayScreen === 'team-editor'
+      ? editorTeamId
+      : displayScreen === 'team-study'
+        ? (state.params.teamId ?? null)
+        : null;
   const themeButton = (
     <button
       type="button"
@@ -1222,44 +1221,15 @@ export function AppShell() {
             <p class="brand-tagline">Monotype learning client</p>
           </div>
         </div>
-        <nav class="app-nav" aria-label="Screens">
-          {NAV_GROUPS.map((group) => (
-            <div class="nav-group" key={group.id}>
-              <p class="nav-group-label">{group.label}</p>
-              <ul class="nav-list">
-                {group.screens.map((screen) => {
-                  const screenMeta = SCREENS[screen];
-                  const active = displayScreen === screen;
-                  const visible =
-                    screen !== 'team-study' || active || state.params.teamId !== undefined;
-                  if (!visible) return null;
-                  const live = screen === 'battle' && inBattle;
-                  const searching = screen === 'lobby' && queued;
-                  return (
-                    <li key={screen}>
-                      <button
-                        type="button"
-                        class={`nav-button${active ? ' is-active' : ''}`}
-                        aria-current={active ? 'page' : undefined}
-                        onClick={() => navigateWithGuard(screen)}
-                      >
-                        <Icon name={NAV_ICONS[screen]} class="nav-icon" />
-                        <span class="nav-label">{screenMeta.label}</span>
-                        {(live || searching) && (
-                          <span
-                            class="nav-live-dot"
-                            data-live={live ? 'battle' : 'queue'}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+        <SidebarNav
+          displayScreen={displayScreen}
+          teams={teamRecords}
+          activeTeamId={activeTeamId}
+          inBattle={inBattle}
+          queued={queued}
+          onNavigate={navigateWithGuard}
+          onOpenTeam={teamActions.open}
+        />
         <div class="sidebar-footer">
           <span class="sidebar-server" data-server-mode={settings.serverMode}>
             <span class="sidebar-server-dot" aria-hidden="true" />
@@ -1322,6 +1292,8 @@ export function AppShell() {
               teamRecords,
               teamStoreLoading,
               teamStoreError,
+              teamListFormat,
+              onClearTeamFilter: () => navigation.navigate('team-list'),
               editorTeamId,
               editorKey,
               editLocked,

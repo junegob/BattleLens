@@ -23,6 +23,8 @@ export interface TeamListProps {
   teams: Team[];
   loading?: boolean;
   error?: string | null;
+  formatFilter?: string | null;
+  onClearFormatFilter?: () => void;
   editLocked?: boolean;
   lockReason?: string | null;
   onOpen: (teamId: string) => void;
@@ -50,6 +52,8 @@ export function TeamList({
   teams,
   loading = false,
   error = null,
+  formatFilter = null,
+  onClearFormatFilter,
   editLocked = false,
   lockReason = null,
   onOpen,
@@ -63,7 +67,16 @@ export function TeamList({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [newTeamFormat, setNewTeamFormat] = useState('gen9monotype');
+  const activeFormat = formatFilter
+    ? (TEAM_FORMATS.find((format) => format.id === formatFilter) ?? null)
+    : null;
+  const [newTeamFormat, setNewTeamFormat] = useState(activeFormat?.id ?? 'gen9monotype');
+
+  useEffect(() => {
+    if (activeFormat && activeFormat.id !== newTeamFormat) {
+      setNewTeamFormat(activeFormat.id);
+    }
+  }, [activeFormat?.id]);
 
   useEffect(() => {
     if (renamingId && !teams.some((team) => team.id === renamingId)) {
@@ -87,12 +100,16 @@ export function TeamList({
     );
   }
 
+  const visibleTeams = activeFormat
+    ? teams.filter((team) => (team.format || 'gen9monotype') === activeFormat.id)
+    : teams;
+
   return (
     <section class="screen-section team-list-screen" aria-labelledby="team-list-heading">
       <header class="page-heading-row">
         <div>
           <h3 id="team-list-heading" class="section-heading">
-            Saved teams
+            {activeFormat ? `${activeFormat.label} Teams` : 'Saved teams'}
           </h3>
         </div>
         <div class="page-actions team-create-actions">
@@ -130,11 +147,31 @@ export function TeamList({
         </section>
       )}
 
-      {teams.length === 0 ? (
-        <EmptyState title="No saved teams" description="Create a team to start building offline." />
+      {activeFormat && (
+        <section class="state-panel format-filter-notice" role="status">
+          <p>
+            Showing <strong>{activeFormat.label}</strong> teams only.
+          </p>
+          {onClearFormatFilter && (
+            <button type="button" class="button button-small" onClick={onClearFormatFilter}>
+              Show all teams
+            </button>
+          )}
+        </section>
+      )}
+
+      {visibleTeams.length === 0 ? (
+        <EmptyState
+          title={activeFormat ? `No ${activeFormat.label} teams` : 'No saved teams'}
+          description={
+            activeFormat
+              ? `Create a ${activeFormat.label} team to start building offline.`
+              : 'Create a team to start building offline.'
+          }
+        />
       ) : (
         <ul class="team-card-list">
-          {teams.map((team) => {
+          {visibleTeams.map((team) => {
             const label = validationLabel(team.validation);
             const isPreview = team.validation.source === 'local-preview';
             const isRenaming = renamingId === team.id;

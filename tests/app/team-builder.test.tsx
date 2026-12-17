@@ -190,6 +190,59 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     expect(onStudy).toHaveBeenCalledWith('preview');
   });
 
+  it('filters the teams library to a game mode and offers a general view again', async () => {
+    const onCreate = vi.fn();
+    const onClearFormatFilter = vi.fn();
+    const mono = makeTeam({ id: 't-mono', name: 'Mono Squad', format: 'gen9monotype' });
+    const ou = makeTeam({
+      id: 't-ou',
+      name: 'OU Squad',
+      format: 'gen9ou',
+      sharedType: '',
+      sets: makeTeam().sets,
+    });
+    await mount(
+      h(TeamList, {
+        teams: [mono, ou],
+        formatFilter: 'gen9ou',
+        onClearFormatFilter,
+        onCreate,
+        onDuplicate: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn(),
+        onOpen: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('#team-list-heading')?.textContent).toBe('OU Teams');
+    expect(container.textContent).toContain('Showing OU teams only.');
+    const names = [...container.querySelectorAll('.team-card-name')].map(
+      (node) => node.textContent,
+    );
+    expect(names).toEqual(['OU Squad']);
+    const formatSelect = container.querySelector(
+      'select[aria-label="New team format"]',
+    ) as HTMLSelectElement;
+    expect(formatSelect.value).toBe('gen9ou');
+    await click(buttonByText(/create team/i));
+    expect(onCreate).toHaveBeenCalledWith('gen9ou');
+    await click(buttonByText(/show all teams/i));
+    expect(onClearFormatFilter).toHaveBeenCalledTimes(1);
+
+    await mount(
+      h(TeamList, {
+        teams: [mono],
+        formatFilter: 'gen9ou',
+        onClearFormatFilter,
+        onCreate: vi.fn(),
+        onDuplicate: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn(),
+        onOpen: vi.fn(),
+      }),
+    );
+    expect(container.textContent).toMatch(/no OU teams/i);
+  });
+
   it('supports create/duplicate/rename/delete through keyboard-accessible controls', async () => {
     const onCreate = vi.fn();
     const onDuplicate = vi.fn();

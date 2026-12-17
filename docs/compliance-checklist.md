@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 361 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 15 files / 125 tests,
+`pnpm format:check`, `pnpm test` 53 files / 365 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 16 files / 129 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -49,7 +49,11 @@ its shared-type constraint and eligibility filtering; other formats allow every 
 preview and server validation use the team's format, the Lobby lets the player pick any supported
 format the server advertises (random formats queue without a team and unsupported formats stay
 unavailable), and battle rooms use their room-id format with the format-generic retrospective
-coach. All 48 UI state screenshots under `docs/screenshots/` were regenerated from these screens.
+coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch
+shows Teams (general) with an expandable mode tier containing only modes that have saved teams,
+clicking a mode expands its saved-team list with the team's own name (opening it in the editor),
+and there is no standalone Team editor item or separate Teams leaf button. All 48 UI state
+screenshots under `docs/screenshots/` were regenerated from these screens.
 
 ## A. Protocol & identity
 

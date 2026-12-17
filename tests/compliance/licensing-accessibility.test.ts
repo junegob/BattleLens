@@ -177,7 +177,8 @@ describe('compliance: accessibility audit evidence and screenshots (T083, FR-045
 
     const main = readText(resolve('app/src/main.tsx'));
     expect(main).toContain('Skip to main content');
-    expect(main).toContain('aria-label="Screens"');
+    const sidebar = readText(resolve('app/src/components/SidebarNav.tsx'));
+    expect(sidebar).toContain('aria-label="Screens"');
 
     const tooltip = readText(resolve('app/src/components/Tooltip.tsx'));
     expect(tooltip).toContain('onFocus');

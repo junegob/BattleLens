@@ -20,7 +20,8 @@ export type IconName =
   | 'dot'
   | 'sun'
   | 'moon'
-  | 'monitor';
+  | 'monitor'
+  | 'chevron';
 
 export interface IconProps {
   name: IconName;
@@ -123,6 +124,7 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M8 21h8M12 17v4" />
     </>
   ),
+  chevron: <path d="M9 6l6 6-6 6" />,
 };
 
 /** Small inline SVG icon set so the UI has no external icon fonts or assets. */
