@@ -19,6 +19,7 @@ import { createSettingsStore } from '../../app/src/state/settings';
 import { historyLogPath, type BattleHistoryEntry } from '../../app/src/state/history';
 import { explainBattle } from '../../coach/src/index';
 import { basicBattle } from '../coach/fixtures/logs';
+import { buildStressLog } from '../coach/fixtures/stress';
 
 const SAMPLE_LOG = basicBattle(
   [
@@ -409,6 +410,28 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     await click(buttonByText(/export log/i));
     expect(onExport).toHaveBeenCalledTimes(1);
     expect(onExport).toHaveBeenCalledWith(entry, SAMPLE_LOG);
+  });
+
+  it('scrolls the virtualized feed to the stepped turn in long saved battles', async () => {
+    const entry = makeEntry('battle-gen9monotype-9301');
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    const longLog = buildStressLog(80);
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: longLog,
+        settings,
+      }),
+    );
+    const scroller = container.querySelector('.coach-feed-scroll') as HTMLElement;
+    expect(scroller).not.toBeNull();
+    expect(scroller.getAttribute('data-virtualized')).toBe('true');
+    expect(scroller.scrollTop).toBe(0);
+    const next = buttonByText(/next turn/i);
+    await click(next);
+    expect(container.textContent).toMatch(/Viewing turn 1/);
+    expect(scroller.scrollTop).toBeGreaterThan(0);
   });
 
   it('steps through turns, scrolls to turn groups, and is keyboard accessible', async () => {

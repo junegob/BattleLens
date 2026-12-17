@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type {
   CardCategory,
@@ -18,6 +18,8 @@ export interface CoachFeedProps {
   onRetry?: () => void;
   /** Injectable settings store (defaults to the shared app settings store). */
   settings?: SettingsStore;
+  /** Optional turn to scroll to (works for both plain and virtualized feeds). */
+  scrollToTurn?: number | null;
 }
 
 const SIDE_LABEL: Record<CoachCard['side'], string> = {
@@ -163,11 +165,13 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
 interface FeedRowsViewProps {
   rows: FeedRow[];
   entriesById: Map<string, ReferenceEntry>;
+  scrollToTurn?: number | null;
 }
 
-function FeedRowsView({ rows, entriesById }: FeedRowsViewProps) {
+function FeedRowsView({ rows, entriesById, scrollToTurn = null }: FeedRowsViewProps) {
   const virtualize = rows.length > VIRTUAL_THRESHOLD_ROWS;
   const [scrollTop, setScrollTop] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const { offsets, totalHeight } = useMemo(() => {
     const nextOffsets: number[] = [];
@@ -179,6 +183,23 @@ function FeedRowsView({ rows, entriesById }: FeedRowsViewProps) {
     return { offsets: nextOffsets, totalHeight: running };
   }, [rows]);
 
+  useEffect(() => {
+    if (scrollToTurn === null || scrollToTurn === undefined) return;
+    if (virtualize) {
+      const rowIndex = rows.findIndex((row) => row.kind === 'turn' && row.turn === scrollToTurn);
+      if (rowIndex < 0) return;
+      const maxScroll = Math.max(0, totalHeight - VIEWPORT_HEIGHT);
+      const targetTop = Math.min(offsets[rowIndex] ?? 0, maxScroll);
+      setScrollTop(targetTop);
+      if (scrollRef.current) scrollRef.current.scrollTop = targetTop;
+      return;
+    }
+    const target = scrollRef.current?.querySelector(`[data-turn="${scrollToTurn}"]`);
+    if (target && typeof (target as HTMLElement).scrollIntoView === 'function') {
+      (target as HTMLElement).scrollIntoView({ block: 'start' });
+    }
+  }, [scrollToTurn, virtualize, rows, offsets, totalHeight]);
+
   if (!virtualize) {
     const groups: Array<{ turn: number; cards: CoachCard[] }> = [];
     for (const row of rows) {
@@ -189,7 +210,7 @@ function FeedRowsView({ rows, entriesById }: FeedRowsViewProps) {
       }
     }
     return (
-      <div class="coach-feed-list" data-virtualized="false">
+      <div class="coach-feed-list" data-virtualized="false" ref={scrollRef}>
         {groups.map((group) => (
           <section
             class="coach-turn-group"
@@ -236,6 +257,7 @@ function FeedRowsView({ rows, entriesById }: FeedRowsViewProps) {
       data-total-rows={rows.length}
       role="region"
       aria-label="Coach feed cards"
+      ref={scrollRef}
       tabIndex={0}
       style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto', position: 'relative' }}
       onScroll={(event) => {
@@ -286,6 +308,7 @@ export function CoachFeed({
   error = null,
   onRetry,
   settings = settingsStore,
+  scrollToTurn = null,
 }: CoachFeedProps) {
   const [visible, setVisible] = useState<boolean>(() => settings.get().coachFeedVisible);
 
@@ -355,7 +378,7 @@ export function CoachFeed({
               <p>Explanations will appear here automatically as the battle progresses.</p>
             </section>
           ) : (
-            <FeedRowsView rows={rows} entriesById={entriesById} />
+            <FeedRowsView rows={rows} entriesById={entriesById} scrollToTurn={scrollToTurn} />
           )}
         </div>
       )}

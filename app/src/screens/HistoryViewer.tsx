@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { explainBattle } from '../../../coach/src/index';
@@ -45,7 +45,6 @@ export function HistoryViewer({
   onExport,
   settings,
 }: HistoryViewerProps) {
-  const feedRef = useRef<HTMLDivElement>(null);
   const [turnIndex, setTurnIndex] = useState(0);
 
   const replay = useMemo(() => {
@@ -122,13 +121,6 @@ export function HistoryViewer({
   const goToTurn = (nextIndex: number): void => {
     if (nextIndex < 0 || nextIndex >= turnNumbers.length) return;
     setTurnIndex(nextIndex);
-    const turn = turnNumbers[nextIndex];
-    const root = feedRef.current;
-    const target =
-      turn === undefined
-        ? null
-        : (root?.querySelector(`[data-turn="${turn}"]`) as HTMLElement | null);
-    target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
   const handleExport = (): void => {
@@ -205,11 +197,12 @@ export function HistoryViewer({
         </button>
       </section>
 
-      <div ref={feedRef} id="history-viewer-feed" class="history-viewer-feed">
+      <div id="history-viewer-feed" class="history-viewer-feed">
         <CoachFeed
           cards={result.cards}
           referenceEntries={result.referenceEntries}
           settings={settings}
+          scrollToTurn={currentTurn}
         />
       </div>
 
