@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 375 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 139 tests,
+`pnpm format:check`, `pnpm test` 54 files / 376 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 140 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -58,6 +58,8 @@ top, with compact borderless level, gender, Tera, ability, nature and shiny cont
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
 roster grid alongside the tiles.
+Clicking the add tile opens a modal add-Pokémon popup with species search; choosing a species
+adds the new tile and closes the popup.
 Team-level tabs above the roster and editor switch between Team editor, Import & export, and
 Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
 team rather than the selected Pokémon. Saving a team automatically runs server validation when signed in (the separate Validate button

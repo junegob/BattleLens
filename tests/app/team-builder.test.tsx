@@ -539,6 +539,20 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
   });
 
+  it('closes the add Pokémon popup with Escape without changing the team', async () => {
+    const draftChanges = vi.fn();
+    await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+    await click(buttonByLabel(/^add pok/i));
+    expect(container.querySelector('.add-pokemon-popup')).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
+    expect(container.querySelector('.set-tab-add')).not.toBeNull();
+    expect(draftChanges).not.toHaveBeenCalled();
+  });
+
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
     const draftChanges = vi.fn();
     await mount(
@@ -549,6 +563,27 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       }),
     );
     await click(buttonByLabel(/^add pok/i));
+    const addPopup = container.querySelector('.add-pokemon-popup') as HTMLElement;
+    expect(addPopup).not.toBeNull();
+    expect(addPopup.getAttribute('role')).toBe('dialog');
+    expect(addPopup.getAttribute('aria-modal')).toBe('true');
+    const addSearch = addPopup.querySelector(
+      'input[aria-label="Pokémon search"]',
+    ) as HTMLInputElement;
+    expect(addSearch).not.toBeNull();
+    expect(document.activeElement).toBe(addSearch);
+    expect(addPopup.querySelector('.species-picker')).not.toBeNull();
+    await act(async () => setInput(addSearch, 'pelipper'));
+    await flush();
+    const addOptions = [...addPopup.querySelectorAll('.species-picker button')];
+    const pelipper = addOptions.find((button) => button.textContent === 'Pelipper') as
+      HTMLButtonElement | undefined;
+    expect(pelipper).toBeTruthy();
+    await click(pelipper!);
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
+    expect(draftChanges).toHaveBeenCalled();
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets).toHaveLength(2);
+
     // New set starts with an eligible Water species; pick species by search.
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',

@@ -7785,3 +7785,21 @@ select.set-id-select:focus {
 .set-editor-card-top {
   padding-right: 0;
 }
+
+/* Add Pokémon popup */
+
+.add-pokemon-popup {
+  width: min(44rem, 94vw);
+  max-height: min(78vh, 42rem);
+}
+
+.add-pokemon-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.add-pokemon-search .species-picker {
+  max-height: 26rem;
+}

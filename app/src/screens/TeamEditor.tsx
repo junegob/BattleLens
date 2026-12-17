@@ -131,6 +131,10 @@ export function TeamEditor({
   const [moveFocused, setMoveFocused] = useState(false);
   const [moveSearchOpen, setMoveSearchOpen] = useState(false);
   const moveSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const [addPokemonOpen, setAddPokemonOpen] = useState(false);
+  const [addSpeciesQuery, setAddSpeciesQuery] = useState('');
+  const [addSpeciesFocused, setAddSpeciesFocused] = useState(false);
+  const addPokemonInputRef = useRef<HTMLInputElement | null>(null);
   const [importText, setImportText] = useState('');
   const [transferStatus, setTransferStatus] = useState<{
     kind: 'ok' | 'error';
@@ -165,6 +169,10 @@ export function TeamEditor({
   }, [moveSearchOpen, editLocked]);
 
   useEffect(() => {
+    if (addPokemonOpen && !editLocked) addPokemonInputRef.current?.focus();
+  }, [addPokemonOpen, editLocked]);
+
+  useEffect(() => {
     if (!moveSearchOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -176,6 +184,19 @@ export function TeamEditor({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [moveSearchOpen]);
+
+  useEffect(() => {
+    if (!addPokemonOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAddPokemonOpen(false);
+        setAddSpeciesQuery('');
+        setAddSpeciesFocused(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [addPokemonOpen]);
 
   useEffect(() => {
     const nextId = team?.id ?? null;
@@ -198,6 +219,9 @@ export function TeamEditor({
     setMoveQuery('');
     setMoveFocused(false);
     setMoveSearchOpen(false);
+    setAddPokemonOpen(false);
+    setAddSpeciesQuery('');
+    setAddSpeciesFocused(false);
     setImportText('');
     setTransferStatus(null);
     setFieldError(null);
@@ -254,6 +278,24 @@ export function TeamEditor({
     if (isSpeciesEligibleForType(species.name, draft.sharedType)) return null;
     return species;
   }, [draft?.sharedType, draft?.format, monotypeFormat, speciesQuery]);
+
+  const addSpeciesResults = useMemo(() => {
+    if (!draft) return [];
+    return searchSpecies(
+      addSpeciesQuery,
+      monotypeFormat ? { type: draft.sharedType, limit: 20 } : { limit: 20 },
+    );
+  }, [addSpeciesQuery, draft?.sharedType, draft?.format, monotypeFormat]);
+
+  const addIneligibleSpecies = useMemo(() => {
+    if (!draft || !monotypeFormat) return null;
+    const query = addSpeciesQuery.trim();
+    if (!query) return null;
+    const species = getSpecies(query);
+    if (!species.exists) return null;
+    if (isSpeciesEligibleForType(species.name, draft.sharedType)) return null;
+    return species;
+  }, [addSpeciesQuery, draft?.sharedType, draft?.format, monotypeFormat]);
 
   const itemResults = useMemo(
     () => (itemQuery.trim() ? searchItems(itemQuery, 20) : searchItems('', 20)),
@@ -344,20 +386,34 @@ export function TeamEditor({
     }
   };
 
-  const handleAddPokemon = () => {
+  const openAddPokemon = () => {
     if (editLocked || !draft) return;
     if (draft.sets.length >= 6) {
       setFieldError('A team can have at most 6 Pokémon.');
       return;
     }
-    const match = searchSpecies(
-      '',
-      monotypeFormat ? { type: draft.sharedType, limit: 1 } : { limit: 1 },
-    )[0];
-    const newSet = createSetForSpecies(
-      match?.name ?? 'Pikachu',
-      monotypeFormat ? draft.sharedType : undefined,
-    );
+    setFieldError(null);
+    setAddSpeciesQuery('');
+    setAddSpeciesFocused(true);
+    setAddPokemonOpen(true);
+  };
+
+  const closeAddPokemon = () => {
+    setAddPokemonOpen(false);
+    setAddSpeciesQuery('');
+    setAddSpeciesFocused(false);
+  };
+
+  const handleAddSpeciesSelect = (speciesName: string) => {
+    if (editLocked || !draft) return;
+    if (draft.sets.length >= 6) {
+      setFieldError('A team can have at most 6 Pokémon.');
+      closeAddPokemon();
+      return;
+    }
+    const species = getSpecies(speciesName);
+    if (!species.exists) return;
+    const newSet = createSetForSpecies(species.name, monotypeFormat ? draft.sharedType : undefined);
     const sets = [...draft.sets, newSet];
     setSelectedSetIndex(sets.length - 1);
     setSpeciesQuery('');
@@ -368,6 +424,7 @@ export function TeamEditor({
     setMoveFocused(false);
     setMoveSearchOpen(false);
     setFieldError(null);
+    closeAddPokemon();
     publish({ ...draft, sets });
   };
 
@@ -991,7 +1048,7 @@ export function TeamEditor({
                   aria-label="Add Pokémon"
                   title="Add Pokémon"
                   disabled={editLocked}
-                  onClick={handleAddPokemon}
+                  onClick={openAddPokemon}
                 >
                   <Icon name="plus" class="button-icon" />
                 </button>
@@ -1492,6 +1549,96 @@ export function TeamEditor({
                       ))}
                     </div>
                   </div>
+
+                  {addPokemonOpen && (
+                    <div class="move-search-overlay add-pokemon-overlay">
+                      <button
+                        type="button"
+                        class="move-search-backdrop"
+                        aria-label="Close add Pokémon"
+                        tabIndex={-1}
+                        onClick={closeAddPokemon}
+                      />
+                      <section
+                        class="move-search-popup add-pokemon-popup state-panel"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Add a Pokémon"
+                      >
+                        <div class="move-search-popup-head">
+                          <h5>Add a Pokémon</h5>
+                          <button
+                            type="button"
+                            class="button button-small button-icon-only"
+                            aria-label="Close add Pokémon"
+                            title="Close add Pokémon"
+                            onClick={closeAddPokemon}
+                          >
+                            <Icon name="close" class="button-icon" />
+                          </button>
+                        </div>
+                        <div class="add-pokemon-search">
+                          <input
+                            ref={addPokemonInputRef}
+                            id="add-pokemon-search"
+                            aria-label="Pokémon search"
+                            type="search"
+                            value={addSpeciesQuery}
+                            disabled={editLocked}
+                            placeholder={
+                              monotypeFormat
+                                ? `Search or browse species eligible for ${draft.sharedType}`
+                                : 'Search species'
+                            }
+                            onFocus={() => setAddSpeciesFocused(true)}
+                            onBlur={(event) => {
+                              const next = event.relatedTarget as Node | null;
+                              if (
+                                next &&
+                                event.currentTarget.closest('.add-pokemon-search')?.contains(next)
+                              ) {
+                                return;
+                              }
+                              setAddSpeciesFocused(false);
+                            }}
+                            onInput={(event) => setAddSpeciesQuery(event.currentTarget.value)}
+                          />
+                          {addSpeciesFocused && (
+                            <>
+                              {addIneligibleSpecies && (
+                                <p class="picker-note" role="status">
+                                  {addIneligibleSpecies.name} is not eligible for {draft.sharedType}{' '}
+                                  teams (types:{' '}
+                                  {getSpeciesTypes(addIneligibleSpecies.name).join(', ')}).
+                                </p>
+                              )}
+                              <div
+                                class="species-picker"
+                                role="group"
+                                aria-label="Add Pokémon results"
+                              >
+                                {addSpeciesResults.map((species) => (
+                                  <SpeciesPickerCard
+                                    key={species.id}
+                                    name={species.name}
+                                    disabled={editLocked}
+                                    onSelect={handleAddSpeciesSelect}
+                                  />
+                                ))}
+                              </div>
+                              {addSpeciesResults.length === 0 && !addIneligibleSpecies && (
+                                <p class="picker-note">
+                                  {monotypeFormat
+                                    ? 'No eligible species match that search.'
+                                    : 'No species match that search.'}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </section>
+                    </div>
+                  )}
                 </>
               </div>
             )}
