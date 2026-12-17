@@ -94,6 +94,7 @@ export function TeamEditor({
   );
   const [serverBusy, setServerBusy] = useState(false);
   const [leavePrompt, setLeavePrompt] = useState(false);
+  const [pendingStudy, setPendingStudy] = useState(false);
   const [editorMode, setEditorMode] = useState<'enhanced' | 'showdown'>('enhanced');
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
 
@@ -125,6 +126,7 @@ export function TeamEditor({
         : null,
     );
     setLeavePrompt(false);
+    setPendingStudy(false);
     setEditorMode('enhanced');
   }, [team?.id]);
 
@@ -334,10 +336,21 @@ export function TeamEditor({
 
   const handleBack = () => {
     if (dirty && !editLocked) {
+      setPendingStudy(false);
       setLeavePrompt(true);
       return;
     }
     onBack?.();
+  };
+
+  const handleStudy = () => {
+    if (!onStudy) return;
+    if (dirty && !editLocked) {
+      setPendingStudy(true);
+      setLeavePrompt(true);
+      return;
+    }
+    onStudy(team.id);
   };
 
   const limitErrors = selectedSet ? validateSetLimits(selectedSet).errors : [];
@@ -359,12 +372,7 @@ export function TeamEditor({
             Back to teams
           </button>
           {onStudy && (
-            <button
-              type="button"
-              class="button"
-              disabled={editLocked}
-              onClick={() => onStudy(team.id)}
-            >
+            <button type="button" class="button" disabled={editLocked} onClick={handleStudy}>
               Study
             </button>
           )}
@@ -423,15 +431,25 @@ export function TeamEditor({
           <h4>Unsaved changes</h4>
           <p>Your draft is saved locally and will be restored next time you open this team.</p>
           <div class="inline-actions">
-            <button type="button" class="button" onClick={() => setLeavePrompt(false)}>
+            <button
+              type="button"
+              class="button"
+              onClick={() => {
+                setLeavePrompt(false);
+                setPendingStudy(false);
+              }}
+            >
               Stay in editor
             </button>
             <button
               type="button"
               class="button"
               onClick={() => {
+                const goToStudy = pendingStudy;
                 setLeavePrompt(false);
-                onBack?.();
+                setPendingStudy(false);
+                if (goToStudy) onStudy?.(team.id);
+                else onBack?.();
               }}
             >
               Leave (draft kept)

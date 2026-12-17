@@ -164,6 +164,16 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     expect(onStudy).toHaveBeenCalledWith('team-1');
   });
 
+  it('guards unsaved draft edits before leaving the editor for Study', async () => {
+    const onStudy = vi.fn();
+    await mount(h(TeamEditor, { team: makeTeam({ draft: true }), onStudy }));
+    await click(buttonByText(/study/i));
+    expect(onStudy).not.toHaveBeenCalled();
+    expect(container.textContent).toMatch(/unsaved changes/i);
+    await click(buttonByText(/leave/i));
+    expect(onStudy).toHaveBeenCalledWith('team-1');
+  });
+
   it('disables the TeamEditor Study action while editing is locked', async () => {
     const onStudy = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), editLocked: true, onStudy }));
