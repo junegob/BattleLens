@@ -28,7 +28,7 @@ function packForServer(team: Team): string {
  * Wrapper around the vendored, unmodified official Showdown `TeamEditor` component
  * (smogon/pokemon-showdown-client commit 1926a241...). Converts between the app's Team/
  * PokemonSet model and the upstream packed-team model, and keeps edits in two-way sync with the
- * surrounding ShowdownEnhanced team editor (Monotype shared type, pickers, validation, drafts).
+ * surrounding Battle Lens team editor (Monotype shared type, pickers, validation, drafts).
  */
 export function VendoredTeamEditor({ team, readOnly = false, onChange }: VendoredTeamEditorProps) {
   const editorRef = useRef<VendoredTeamEditorHandle | null>(null);

@@ -1,10 +1,10 @@
-# ShowdownEnhanced Constitution
+# Battle Lens Constitution
 
 ## Core Principles
 
 ### I. Explain Only What Happened; Never Advise or Play (NON-NEGOTIABLE)
 
-ShowdownEnhanced is a learning client for Monotype. It observes the battle and explains what
+Battle Lens is a learning client for Monotype. It observes the battle and explains what
 has already happened or is currently in effect. It gives the player no competitive advantage:
 no advice, no predictions, no decision support, and no action taken on the player's behalf.
 
@@ -39,7 +39,7 @@ advantage over the opponent. Explaining the past teaches; forecasting the future
 ### II. Upstream Truth, Vendored Fidelity (NON-NEGOTIABLE)
 
 Mechanics, game data, protocol handling, and legal-team rules come from Pokémon Showdown and
-its ecosystem, never re-typed from memory. ShowdownEnhanced itself is licensed AGPL-3.0,
+its ecosystem, never re-typed from memory. Battle Lens itself is licensed AGPL-3.0,
 compatible with the AGPL-3.0 official client code it vendors.
 
 - Licences are tracked accurately. The official client `smogon/pokemon-showdown-client` is
@@ -73,7 +73,7 @@ the very compliance this project is built on.
 
 ### III. Desktop, Local, Private by Default
 
-ShowdownEnhanced is a standalone Windows desktop application, not a website and not a
+Battle Lens is a standalone Windows desktop application, not a website and not a
 service.
 
 - The app MUST be delivered as a Windows desktop application (Tauri shell hosting the UI in
@@ -158,7 +158,7 @@ living protocol and a moving upstream client.
 
 ### VII. Showdown Compliance (NON-NEGOTIABLE)
 
-ShowdownEnhanced MUST be fully compliant with Pokémon Showdown's published rules
+Battle Lens MUST be fully compliant with Pokémon Showdown's published rules
 (https://pokemonshowdown.com/rules) and protocol documentation, and MUST behave as an
 ordinary, human-operated third-party client with no privileged or hidden access.
 

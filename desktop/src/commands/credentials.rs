@@ -1,9 +1,9 @@
 // Windows Credential Manager credential commands (FR-003, FR-044, contracts/desktop-ipc.md).
 //
-// Service key format: ShowdownEnhanced:<server>:<username>. Secrets are never returned in errors
+// Service key format: Battle Lens:<server>:<username>. Secrets are never returned in errors
 // or logged; errors are plain-language codes only.
 
-const CREDENTIAL_PREFIX: &str = "ShowdownEnhanced";
+const CREDENTIAL_PREFIX: &str = "Battle Lens";
 
 fn validate_identifier(label: &str, value: &str) -> Result<(), String> {
     if value.is_empty()
@@ -26,7 +26,7 @@ pub(crate) fn credential_service_key(server: &str, username: &str) -> Result<Str
 fn entry_for(server: &str, username: &str) -> Result<keyring::Entry, String> {
     let key = credential_service_key(server, username)?;
     // Use the service key directly as the Windows Credential Manager target name so the stored
-    // entry is exactly `ShowdownEnhanced:<server>:<username>` (no extra username prefix).
+    // entry is exactly `Battle Lens:<server>:<username>` (no extra username prefix).
     keyring::Entry::new_with_target(&key, &key, username)
         .map_err(|_| "credential_unavailable".to_string())
 }
@@ -84,11 +84,11 @@ mod tests {
     fn builds_exact_service_key_format() {
         assert_eq!(
             credential_service_key("sim3.psim.us", "Alice").unwrap(),
-            "ShowdownEnhanced:sim3.psim.us:Alice"
+            "Battle Lens:sim3.psim.us:Alice"
         );
         assert_eq!(
             credential_service_key("localhost:8000", "TestUser").unwrap(),
-            "ShowdownEnhanced:localhost:8000:TestUser"
+            "Battle Lens:localhost:8000:TestUser"
         );
     }
 

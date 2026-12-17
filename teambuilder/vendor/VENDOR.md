@@ -1,7 +1,7 @@
 # Vendored Showdown client modules
 
 These files are unmodified copies of team-builder modules from the official Pokémon Showdown
-client, vendored so ShowdownEnhanced can use the upstream Showdown team text format, picker data,
+client, vendored so Battle Lens can use the upstream Showdown team text format, picker data,
 stat calculations, and editor UI model offline without any remote runtime code or CDN.
 
 ## Source
@@ -16,7 +16,7 @@ stat calculations, and editor UI model offline without any remote runtime code o
 - Copyright: © Pokémon Showdown contributors, including Guangcong Luo
   <guangcongluo@gmail.com> (author of the upstream client modules). Files whose upstream header
   notes MIT (`battle-dex.ts`, `battle-dex-data.ts`, `battle-dex-search.ts`) remain covered by the
-  upstream project's AGPL-3.0 distribution licence in this combined work. ShowdownEnhanced itself
+  upstream project's AGPL-3.0 distribution licence in this combined work. Battle Lens itself
   is distributed under AGPL-3.0-only (see the repository root `LICENSE`).
 
 ## Vendored upstream files (unmodified)
@@ -48,7 +48,7 @@ upstream files and are listed here for provenance:
 | --- | --- | --- |
 | `teambuilder/vendor/battle-dex.ts` | Additive shim | Redirects the vendored relative `./battle-dex.ts` import to the shared-dex shim |
 | `teambuilder/vendor/battle-dex-data.ts` | Additive shim | Redirects the vendored relative `./battle-dex-data.ts` import to the shared-dex shim |
-| `teambuilder/src/vendor-shims/battle-dex.ts` | Additive shim | Exposes the upstream-style `Dex`/`toID`/`TL`/`PSUtils` API backed by `@showdown-enhanced/coach/dex` and the pinned `@pkmn/sim` format definitions |
+| `teambuilder/src/vendor-shims/battle-dex.ts` | Additive shim | Exposes the upstream-style `Dex`/`toID`/`TL`/`PSUtils` API backed by `@battle-lens/coach/dex` and the pinned `@pkmn/sim` format definitions |
 | `teambuilder/src/vendor-shims/battle-dex-data.ts` | Additive shim | Exposes natures/stat tables derived from the shared dex, no hand-typed data |
 | `teambuilder/vendor/client-main.ts` → `teambuilder/src/vendor-shims/client-main.js` | Additive shim | Minimal offline `PS`/`Config` host object for the upstream editor |
 | `teambuilder/vendor/client-core.ts` → `teambuilder/src/vendor-shims/client-core.js` | Additive shim | `PSModel` subscription base class |
@@ -67,12 +67,12 @@ No remote runtime code, CDN, external stylesheet, or external script is loaded b
 The vendored `battle-team-editor.tsx` component is imported at runtime by
 `app/src/components/VendoredTeamEditor.tsx` (selectable as “Official Showdown editor” in the
 TeamEditor screen) and resolves entirely locally through the shims and the pinned shared dex.
-Its built-in search index is supplied empty offline; ShowdownEnhanced's own shared-dex
+Its built-in search index is supplied empty offline; Battle Lens's own shared-dex
 species/move/ability/item pickers remain available in the Enhanced editor mode. Requested sprite
 URLs in the upstream editor point only at the allowlisted official Showdown image host.
 
 ## Source availability
 
-ShowdownEnhanced is licensed AGPL-3.0-only. Complete corresponding source is this repository,
+Battle Lens is licensed AGPL-3.0-only. Complete corresponding source is this repository,
 including this `vendor/` directory, the shim files, and the pinned `@pkmn/*` dependencies recorded
 in `pnpm-lock.yaml`.

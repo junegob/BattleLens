@@ -104,7 +104,7 @@ pub async fn ws_connect(
     };
 
     let client_name = if opts.client_name.trim().is_empty() {
-        "ShowdownEnhanced".to_string()
+        "Battle Lens".to_string()
     } else {
         opts.client_name.trim().to_string()
     };

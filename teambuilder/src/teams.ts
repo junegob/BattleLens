@@ -1,7 +1,7 @@
 // Lossless Showdown team text import/export (T060, FR-035, contracts/team-format.md).
 // Parsing and serialization are delegated to the unmodified vendored upstream client module.
 
-import { getSpecies } from '@showdown-enhanced/coach/dex';
+import { getSpecies } from '@battle-lens/coach/dex';
 import { Teams as UpstreamTeams } from '../vendor/battle-teams.ts';
 import {
   STAT_ORDER,

@@ -40,7 +40,7 @@ describe('compliance: licence, attribution, and vendored file provenance (FR-053
     expect(readme).toMatch(/complete corresponding source/i);
     expect(readme).toMatch(/make the\s+complete corresponding source available/i);
     expect(readme).toContain(
-      'ShowdownEnhanced is an unofficial, fan-made client. It is not affiliated with, endorsed by, or\nsponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or The Pokémon\nCompany.',
+      'Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by, or\nsponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or The Pokémon\nCompany.',
     );
   });
 

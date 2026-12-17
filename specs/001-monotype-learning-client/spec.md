@@ -1,4 +1,4 @@
-# Feature Specification: ShowdownEnhanced — Monotype Learning Client
+# Feature Specification: Battle Lens — Monotype Learning Client
 
 **Feature Branch**: `001-monotype-learning-client`
 
@@ -16,7 +16,7 @@
 
 ## User Scenarios & Testing *(mandatory)*
 
-ShowdownEnhanced is a standalone Windows desktop client for Pokémon Showdown focused on learning Monotype. It lets a player build a legal Monotype team, play real Monotype ladder battles on the official server, and — after every opponent action — read a grounded, plain-language explanation of what happened and why. The journeys below are ordered by importance. Each is independently testable: the coach can be exercised against recorded battle logs without a live server, and the team builder can be exercised without playing a battle.
+Battle Lens is a standalone Windows desktop client for Pokémon Showdown focused on learning Monotype. It lets a player build a legal Monotype team, play real Monotype ladder battles on the official server, and — after every opponent action — read a grounded, plain-language explanation of what happened and why. The journeys below are ordered by importance. Each is independently testable: the coach can be exercised against recorded battle logs without a live server, and the team builder can be exercised without playing a battle.
 
 ### User Story 1 - Understand what the opponent just did (Priority: P1)
 
@@ -137,7 +137,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 
 **Account and connection**
 
-- **FR-001**: Users MUST be able to sign in with an existing Pokémon Showdown username and password; the app MUST NOT require a separate ShowdownEnhanced account.
+- **FR-001**: Users MUST be able to sign in with an existing Pokémon Showdown username and password; the app MUST NOT require a separate Battle Lens account.
 - **FR-002**: Sign-in failures MUST be reported in plain language (for example wrong password, unregistered name, server unreachable) without ever echoing the password.
 - **FR-003**: A signed-in session MUST persist across app restarts until the user signs out: on launch the app restores the session with exactly one sign-in attempt using stored credentials, with no retry on failure (the player then reconnects explicitly). Signing out MUST remove stored credentials from the machine.
 - **FR-004**: The app MUST display a connection state that distinguishes connected, reconnecting, and disconnected, and a lost connection MUST present a recovery action without tight automatic retries.

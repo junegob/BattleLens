@@ -41,7 +41,7 @@ login(input: {
 ```
 - POSTs form fields `name`, `pass`, `challstr` to `https://play.pokemonshowdown.com/api/login`
   (documented in PROTOCOL.md; verified live 2026-12-17) or the configured local endpoint, with
-  `User-Agent: ShowdownEnhanced/<version>`. Response starts with `]` followed by JSON; assertion
+  `User-Agent: Battle Lens/<version>`. Response starts with `]` followed by JSON; assertion
   is `data.assertion` on `status: 'signed-in' | 'guest'`, errors are `data.actionerror` / status
   mapping (verified in M0 against upstream login form and recorded in `docs/protocol-notes.md`).
 - Password is held only for the request; never logged, written, or returned. Error mapping must never
@@ -68,7 +68,7 @@ Rules:
   restore the saved session (FR-003). After any failure, disconnect, kick, or conflict, reconnect
   and login happen only on explicit user action (`wsDisconnect` then `wsConnect`), with optional
   user-initiated backoff guidance.
-- Sets honest client identity: `User-Agent`/handshake identifier `ShowdownEnhanced/<version>` where
+- Sets honest client identity: `User-Agent`/handshake identifier `Battle Lens/<version>` where
   protocol allows (FR-048).
 - Allowed host check: only official Showdown host(s) or the explicitly configured local server URL;
   reject others (FR-043).

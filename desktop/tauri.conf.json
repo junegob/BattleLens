@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ShowdownEnhanced",
+  "productName": "Battle Lens",
   "version": "0.1.0",
-  "identifier": "com.showdownenhanced.client",
+  "identifier": "com.battlelens.client",
   "build": {
     "beforeDevCommand": {
       "script": "pnpm build",
@@ -18,7 +18,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "ShowdownEnhanced",
+        "title": "Battle Lens",
         "width": 1280,
         "height": 800,
         "minWidth": 960,

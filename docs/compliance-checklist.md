@@ -1,4 +1,4 @@
-# ShowdownEnhanced Compliance Checklist (FR-052, Principle VII)
+# Battle Lens Compliance Checklist (FR-052, Principle VII)
 
 Completed for every release; the contract source is
 `specs/001-monotype-learning-client/contracts/compliance-checklist.md`, mirrored at
@@ -174,15 +174,15 @@ screenshots under `docs/screenshots/` were regenerated from these screens.
   `teambuilder/src/validation.ts`; its timeout callback only resolves an error result and contains
   no send.
 
-- [x] App identifies itself honestly (`ShowdownEnhanced/<version>` User-Agent / client identifier
+- [x] App identifies itself honestly (`Battle Lens/<version>` User-Agent / client identifier
       where protocol allows); does not impersonate staff or the official client.
 
-  **Evidence:** `desktop/src/commands/login.rs` sends `User-Agent: ShowdownEnhanced/<version>`;
+  **Evidence:** `desktop/src/commands/login.rs` sends `User-Agent: Battle Lens/<version>`;
   `desktop/src/commands/ws.rs` sets the WebSocket upgrade `User-Agent` from `clientName` and
-  `clientVersion`; `app/src/net/showdown-client.ts` exports `CLIENT_NAME` (`ShowdownEnhanced`) and
+  `clientVersion`; `app/src/net/showdown-client.ts` exports `CLIENT_NAME` (`Battle Lens`) and
   `CLIENT_VERSION` (`0.1.0`); `app/src/state/session.ts` passes them to `wsConnect`.
   `tests/app/session.test.ts` asserts connect options and login form fields;
-  `tests/app/local-server-scenario.test.ts` asserts `userAgent: 'ShowdownEnhanced/0.1.0'` on the
+  `tests/app/local-server-scenario.test.ts` asserts `userAgent: 'Battle Lens/0.1.0'` on the
   local loopback mock login request; `docs/protocol-notes.md` records the honest-identity decision
   (no query-string client identifier exists in the protocol).
 
@@ -411,7 +411,7 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   **Evidence:** `tests/compliance/licensing-accessibility.test.ts` asserts the exact README
   disclaimer sentence; `app/src/screens/SettingsAbout.tsx` shows the non-affiliation disclaimer
   and attribution; `tests/app/settings-about.test.tsx` asserts "not affiliated with, endorsed by, or
-  sponsored by"; README disclaimer names ShowdownEnhanced as unofficial/fan-made and lists Pokémon
+  sponsored by"; README disclaimer names Battle Lens as unofficial/fan-made and lists Pokémon
   Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., and The Pokémon Company.
 
 - [x] WebView loads no remote scripts, styles, or frames; remote content is limited to official
@@ -495,7 +495,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (12 Rust tests passed). **Launch
   smoke PASS (2026-12-17):** with Cargo on PATH, `pnpm tauri dev` from the repository root built the
   frontend via the `beforeDevCommand` (`pnpm build`, `cwd: ../app`), compiled the desktop crate and
-  launched `showdown-enhanced-desktop.exe` successfully. **Pending manual checks:** interactive GUI
+  launched `battle-lens-desktop.exe` successfully. **Pending manual checks:** interactive GUI
   walkthrough, Windows system text-size scaling/screen-reader check, and official-server flows.
 
 - [x] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning,

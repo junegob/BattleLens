@@ -14,9 +14,9 @@
   parameter in `PROTOCOL.md` or the pinned client source. There is no documented query-string client
   identifier handshake.
 - Honest identity is therefore carried by:
-  - `User-Agent: ShowdownEnhanced/<version>` on the Rust login POST and on the Rust WebSocket
+  - `User-Agent: Battle Lens/<version>` on the Rust login POST and on the Rust WebSocket
     upgrade request (`ws_connect` sends the client name/version as `User-Agent`).
-  - `ShowdownEnhanced` client name/version shown in Settings/About.
+  - `Battle Lens` client name/version shown in Settings/About.
 - Server-to-client framing: `>ROOMID\n|TYPE|DATA...`; the `>ROOMID` marker and its newline may be
   omitted for lobby/global messages. Empty lines are ignored. A message line not starting with `|`
   is raw room text and must be preserved as-is.

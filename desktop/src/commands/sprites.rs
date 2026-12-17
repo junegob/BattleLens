@@ -134,7 +134,7 @@ pub async fn sprite_cache_fetch(
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(concat!("ShowdownEnhanced/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Battle Lens/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|_| "sprite_fetch_failed".to_string())?;
     let response = client

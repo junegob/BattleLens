@@ -268,7 +268,7 @@ pub async fn login(input: LoginInput) -> LoginResult {
         Err(_) => return failure("server_error", None),
     };
 
-    let user_agent = format!("ShowdownEnhanced/{}", env!("CARGO_PKG_VERSION"));
+    let user_agent = format!("Battle Lens/{}", env!("CARGO_PKG_VERSION"));
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .user_agent(user_agent)

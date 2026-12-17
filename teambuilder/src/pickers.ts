@@ -1,6 +1,6 @@
 // Search/browse picker data access backed by the shared coach dex (T063, FR-031, FR-036).
 
-import { getDex, getMove, getSpecies } from '@showdown-enhanced/coach/dex';
+import { getDex, getMove, getSpecies } from '@battle-lens/coach/dex';
 import { isSpeciesEligibleForType } from './monotype';
 import { getLegalAbilitiesForSpecies } from './set-editor';
 

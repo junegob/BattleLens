@@ -1,7 +1,7 @@
 // Monotype shared-type helper (T062, FR-033). Type data comes from the shared coach dex;
 // format bans/exceptions are deliberately left to validation.
 
-import { getDex, getSpecies } from '@showdown-enhanced/coach/dex';
+import { getDex, getSpecies } from '@battle-lens/coach/dex';
 
 const EXCLUDED_TYPES = new Set(['Stellar', '???', 'Shadow']);
 

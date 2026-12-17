@@ -2,7 +2,7 @@
 // Local preview is advisory and explicitly labelled "Preview (not final)". Only a server-sourced
 // acceptance can satisfy the queue gate (`verdict === 'accepted' && source === 'server'`).
 
-import { getGameFormat, packTeamText, previewValidateTeam } from '@showdown-enhanced/coach/dex';
+import { getGameFormat, packTeamText, previewValidateTeam } from '@battle-lens/coach/dex';
 import type { ValidationResult } from './types';
 
 export type { ValidationResult } from './types';

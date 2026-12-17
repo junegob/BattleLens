@@ -24,5 +24,5 @@ fn main() {
             login::login,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running ShowdownEnhanced");
+        .expect("error while running Battle Lens");
 }

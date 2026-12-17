@@ -1,4 +1,4 @@
-# Phase 1 Data Model — ShowdownEnhanced Monotype Learning Client
+# Phase 1 Data Model — Battle Lens Monotype Learning Client
 
 **Feature**: `001-monotype-learning-client` | **Date**: 2026-12-17
 
@@ -80,7 +80,7 @@ Represents the signed-in Showdown identity and connection state. Never tied to t
 | Field | Type | Notes |
 |---|---|---|
 | username | string | Showdown username |
-| credentialKey | string | Reference to Windows Credential Manager entry (`ShowdownEnhanced:<server>:<username>`); password never held in app state beyond login request |
+| credentialKey | string | Reference to Windows Credential Manager entry (`Battle Lens:<server>:<username>`); password never held in app state beyond login request |
 | serverUrl | string | Official default (`wss://sim3.psim.us/showdown/websocket` + login endpoint) or configured local server |
 | connectionState | `'connected' \| 'reconnecting' \| 'disconnected'` | `reconnecting` only while an explicit user reconnect attempt or the single launch-restore sign-in attempt is in flight; no auto-retry loop |
 | sessionId | string \| null | Current server session token/id for battle stream correlation |

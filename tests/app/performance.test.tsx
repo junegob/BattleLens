@@ -234,7 +234,7 @@ describe('app performance (SC-004, SC-010, 300+ turn responsiveness)', () => {
     expect(elapsed, `main window module + first render ${elapsed.toFixed(0)} ms`).toBeLessThan(
       3000,
     );
-    expect(root.textContent).toContain('ShowdownEnhanced');
+    expect(root.textContent).toContain('Battle Lens');
     expect(root.textContent).toContain('Sign in');
     expect(root.querySelector('.app-sidebar')).toBeNull();
     const username = root.querySelector('input[name="username"]') as HTMLInputElement;

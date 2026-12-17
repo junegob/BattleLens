@@ -1,4 +1,4 @@
-# ShowdownEnhanced
+# Battle Lens
 
 A standalone Windows desktop client for Pokémon Showdown focused on **learning Monotype**.
 It lets you build a legal Monotype team offline and play real Gen 9 Monotype ladder battles on the
@@ -94,7 +94,7 @@ clean checkout.
 
 ## Licence and source availability (AGPL-3.0)
 
-ShowdownEnhanced is licensed under the **GNU Affero General Public License v3.0**
+Battle Lens is licensed under the **GNU Affero General Public License v3.0**
 (`AGPL-3.0-only`; see [`LICENSE`](LICENSE)). The complete corresponding source of this project —
 including all `coach/`, `teambuilder/`, `app/`, and `desktop/` sources, the vendored upstream files
 and additive shims under `teambuilder/vendor/` and `teambuilder/src/vendor-shims/`, and the pinned
@@ -102,7 +102,7 @@ dependency lockfile `pnpm-lock.yaml` — is this repository.
 
 Under AGPL-3.0, anyone who distributes a built application or modified version MUST make the
 complete corresponding source available to recipients under the same licence. Distributors of
-ShowdownEnhanced binaries must publish or offer that corresponding source alongside the binary.
+Battle Lens binaries must publish or offer that corresponding source alongside the binary.
 
 Vendored files from `smogon/pokemon-showdown-client` (commit
 `1926a241109d15260626dbdb1aa3dd6edc976a54`, AGPL-3.0) are recorded in
@@ -111,7 +111,7 @@ their upstream licence notices remain intact in their installed packages.
 
 ## Sprites and third-party artwork
 
-ShowdownEnhanced does not bundle or redistribute Pokémon sprite images or type icons. The MIT-licensed
+Battle Lens does not bundle or redistribute Pokémon sprite images or type icons. The MIT-licensed
 `@pkmn/img` package is used only to resolve image URLs from species/type metadata (including the official type icons such as `/sprites/types/Water.png`); the desktop
 shell validates each URL against Pokémon Showdown's public image host
 (`https://play.pokemonshowdown.com/sprites/...`, allowlisted in the desktop CSP), loads the image on
@@ -129,6 +129,6 @@ advice; review the applicable terms and seek legal advice for release or commerc
 
 ## Disclaimer
 
-ShowdownEnhanced is an unofficial, fan-made client. It is not affiliated with, endorsed by, or
+Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by, or
 sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or The Pokémon
 Company. Pokémon and Pokémon character names are trademarks of their respective owners.

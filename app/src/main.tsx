@@ -1196,7 +1196,7 @@ export function AppShell() {
         </a>
         <div class="auth-topbar">{themeButton}</div>
         <main class="auth-main" id="main-content" tabIndex={-1}>
-          <p class="auth-app-name">ShowdownEnhanced</p>
+          <p class="auth-app-name">Battle Lens</p>
           <ErrorBoundary>
             <SignIn
               session={session}
@@ -1222,7 +1222,7 @@ export function AppShell() {
             <Icon name="battle" />
           </span>
           <div class="brand-text">
-            <h1>ShowdownEnhanced</h1>
+            <h1>Battle Lens</h1>
             <p class="brand-tagline">Monotype learning client</p>
           </div>
         </div>

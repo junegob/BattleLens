@@ -94,7 +94,7 @@ export interface SessionOptions {
 }
 
 export function credentialKey(server: string, username: string): string {
-  return `ShowdownEnhanced:${server}:${username}`;
+  return `Battle Lens:${server}:${username}`;
 }
 
 function deriveLocalLoginUrl(wsUrl: string): string {

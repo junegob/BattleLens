@@ -1,8 +1,8 @@
 {
-  "name": "showdown-enhanced",
+  "name": "battle-lens",
   "version": "0.1.0",
   "private": true,
-  "description": "ShowdownEnhanced — Monotype learning client",
+  "description": "Battle Lens — Monotype learning client",
   "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@10.34.9",

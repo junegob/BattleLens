@@ -83,7 +83,7 @@ describe('compliance: secret material scan across app data, logs, and exports (F
     await session.handleServerMessage('|challstr|1001|fixturechall');
     await pending;
     expect(session.get().connectionState).toBe('connected');
-    expect(session.get().credentialKey).toBe('ShowdownEnhanced:sim3.psim.us:Alice');
+    expect(session.get().credentialKey).toBe('Battle Lens:sim3.psim.us:Alice');
 
     // Persist settings and a user team into the same app-data storage root.
     const settings = createSettingsStore(storage);

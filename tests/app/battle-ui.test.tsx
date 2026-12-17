@@ -128,7 +128,7 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
       username: 'Alice',
       connectionState: 'connected',
       sessionId: 'session-1',
-      credentialKey: 'ShowdownEnhanced:sim3.psim.us:Alice',
+      credentialKey: 'Battle Lens:sim3.psim.us:Alice',
       credentialStored: true,
     });
     const onSignOut = vi.fn(async () => {});

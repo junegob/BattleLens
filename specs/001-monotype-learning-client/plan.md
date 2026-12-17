@@ -1,4 +1,4 @@
-# Implementation Plan: ShowdownEnhanced — Monotype Learning Client
+# Implementation Plan: Battle Lens — Monotype Learning Client
 
 **Branch**: `001-monotype-learning-client` | **Date**: 2026-12-17 | **Spec**: [spec.md](./spec.md)
 
@@ -8,7 +8,7 @@
 
 ## Summary
 
-ShowdownEnhanced is a standalone Windows desktop client (Tauri v2 + WebView2, TypeScript/Preact UI)
+Battle Lens is a standalone Windows desktop client (Tauri v2 + WebView2, TypeScript/Preact UI)
 that connects directly to the official Pokémon Showdown server to play the current Gen 9 Monotype
 singles ladder. Its distinguishing feature is a deterministic, retrospective **coach**: every logged
 battle event is turned into plain-language explanation cards (summary first, expandable detail,
@@ -143,7 +143,7 @@ specs/001-monotype-learning-client/
 
 ```text
 coach/
-├── package.json                     # @showdown-enhanced/coach, exports core + ./dex
+├── package.json                     # @battle-lens/coach, exports core + ./dex
 ├── src/
 │   ├── dex/                         # single shared data access (@pkmn/dex game data; @pkmn/sim formats + validator)
 │   ├── protocol/
@@ -166,7 +166,7 @@ coach/
 └── tests/                           # or root tests/ (see below)
 
 teambuilder/
-├── package.json                     # @showdown-enhanced/teambuilder
+├── package.json                     # @battle-lens/teambuilder
 ├── vendor/                          # unmodified vendored official client modules (AGPL-3.0)
 │   ├── VENDOR.md                    # repo, commit, AGPL-3.0 licence, file list, local modifications
 │   ├── LICENSE
@@ -185,7 +185,7 @@ teambuilder/
 └── tests/
 
 app/
-├── package.json                     # @showdown-enhanced/app (Preact UI, built with esbuild)
+├── package.json                     # @battle-lens/app (Preact UI, built with esbuild)
 ├── index.html
 ├── src/
 │   ├── main.tsx

@@ -1,7 +1,7 @@
 // Additive shim wiring vendored Showdown client `battle-dex` imports to the shared coach dex.
 // No vendored upstream file is modified; see teambuilder/vendor/VENDOR.md.
 
-import { getDex, getSimFormat, normalizeDexId } from '@showdown-enhanced/coach/dex';
+import { getDex, getSimFormat, normalizeDexId } from '@battle-lens/coach/dex';
 import type { Stat } from '../types';
 
 type CoachDex = ReturnType<typeof getDex>;

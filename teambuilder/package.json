@@ -1,8 +1,8 @@
 {
-  "name": "@showdown-enhanced/teambuilder",
+  "name": "@battle-lens/teambuilder",
   "version": "0.1.0",
   "private": true,
-  "description": "ShowdownEnhanced vendored Showdown team builder with Monotype support",
+  "description": "Battle Lens vendored Showdown team builder with Monotype support",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
@@ -17,7 +17,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@showdown-enhanced/coach": "workspace:*",
+    "@battle-lens/coach": "workspace:*",
     "preact": "10.29.8"
   }
 }

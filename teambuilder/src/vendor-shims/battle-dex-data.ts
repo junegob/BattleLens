@@ -1,7 +1,7 @@
 // Additive shim wiring vendored Showdown client `battle-dex-data` imports to the shared coach dex.
 // No hand-typed game data is introduced: natures and stat labels come from the shared dex.
 
-import { getDex } from '@showdown-enhanced/coach/dex';
+import { getDex } from '@battle-lens/coach/dex';
 import type { Stat } from '../types';
 
 export type ID = string;

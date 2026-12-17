@@ -1,4 +1,4 @@
-# Quickstart Validation Guide — ShowdownEnhanced Monotype Learning Client
+# Quickstart Validation Guide — Battle Lens Monotype Learning Client
 
 **Feature**: `001-monotype-learning-client` | **Date**: 2026-12-17
 
@@ -24,8 +24,8 @@ References: [plan.md](./plan.md), [data-model.md](./data-model.md), [contracts/]
 
 ```powershell
 pnpm install
-pnpm --filter @showdown-enhanced/coach build
-pnpm --filter @showdown-enhanced/teambuilder test
+pnpm --filter @battle-lens/coach build
+pnpm --filter @battle-lens/teambuilder test
 pnpm typecheck
 pnpm lint
 pnpm test

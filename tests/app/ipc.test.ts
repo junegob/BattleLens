@@ -70,7 +70,7 @@ describe('typed frontend IPC wrappers', () => {
 
     const wsOpts = {
       url: 'wss://sim3.psim.us/showdown/websocket',
-      clientName: 'ShowdownEnhanced',
+      clientName: 'Battle Lens',
       clientVersion: '0.1.0',
     };
     await wsConnect(wsOpts);
@@ -103,9 +103,9 @@ describe('typed frontend IPC wrappers', () => {
       relPath: 'teams/abc.txt',
     });
 
-    invokeMock.mockResolvedValueOnce('C:\\Users\\test\\AppData\\Roaming\\ShowdownEnhanced');
+    invokeMock.mockResolvedValueOnce('C:\\Users\\test\\AppData\\Roaming\\Battle Lens');
     await expect(storageAppDataDir()).resolves.toBe(
-      'C:\\Users\\test\\AppData\\Roaming\\ShowdownEnhanced',
+      'C:\\Users\\test\\AppData\\Roaming\\Battle Lens',
     );
     expect(invokeMock).toHaveBeenLastCalledWith('storage_app_data_dir');
 

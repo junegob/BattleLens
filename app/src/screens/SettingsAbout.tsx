@@ -448,7 +448,7 @@ export function SettingsAbout({
         <h4 id="about-licence-heading">Licence and attribution</h4>
         <ul class="about-list">
           <li>
-            ShowdownEnhanced is licensed under the GNU Affero General Public License v3.0
+            Battle Lens is licensed under the GNU Affero General Public License v3.0
             (AGPL-3.0-only). Complete corresponding source is offered with every distributed build.
           </li>
           <li>
@@ -469,9 +469,9 @@ export function SettingsAbout({
             Pokémon artwork remains the property of its respective rights holders.
           </li>
           <li>
-            ShowdownEnhanced is an unofficial, fan-made client. It is not affiliated with, endorsed
-            by, or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc.,
-            or The Pokémon Company.
+            Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
+            or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or
+            The Pokémon Company.
           </li>
         </ul>
       </section>

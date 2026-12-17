@@ -1,4 +1,4 @@
-// Screen navigation state for the ShowdownEnhanced app shell.
+// Screen navigation state for the Battle Lens app shell.
 
 export const SCREEN_IDS = [
   'sign-in',

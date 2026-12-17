@@ -1,8 +1,8 @@
 {
-  "name": "@showdown-enhanced/app",
+  "name": "@battle-lens/app",
   "version": "0.1.0",
   "private": true,
-  "description": "ShowdownEnhanced Preact frontend",
+  "description": "Battle Lens Preact frontend",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

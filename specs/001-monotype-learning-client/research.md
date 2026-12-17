@@ -1,4 +1,4 @@
-# Phase 0 Research — ShowdownEnhanced Monotype Learning Client
+# Phase 0 Research — Battle Lens Monotype Learning Client
 
 **Feature**: `001-monotype-learning-client` | **Date**: 2026-12-17
 
@@ -53,7 +53,7 @@ package/protocol references. Decisions are recorded below.
 
 - **Decision**: `coach/src/dex/` exports a small wrapper over `@pkmn/dex` (Gen 9 data, lookup
   functions, type chart access, data-version string) via package export
-  `@showdown-enhanced/coach/dex`; format lookups (`getFormat('gen9monotype')`) and local preview
+  `@battle-lens/coach/dex`; format lookups (`getFormat('gen9monotype')`) and local preview
   validation delegate to `@pkmn/sim` (the only MIT package that carries format definitions and
   the `TeamValidator`). Both coach and teambuilder import this wrapper. The vendored `BattleDex`
   from upstream is adapted with a thin shim pointing at this module rather than keeping a second
@@ -69,7 +69,7 @@ package/protocol references. Decisions are recorded below.
     reachable 2026-12-17 and returns `|updateuser| Guest …` followed by `|challstr|`). Single
     connection owned by `desktop/src/commands/ws.rs`; frontend receives parsed room streams over Tauri
     events and sends only explicit user-triggered commands through `ws_send`.
-  - Identify honestly: set `User-Agent: ShowdownEnhanced/<version>` on the HTTP login request, and
+  - Identify honestly: set `User-Agent: Battle Lens/<version>` on the HTTP login request, and
     append a client identifier to the WebSocket URL in the documented handshake form if supported by
     the server (verify against current protocol docs at implementation; conservative fallback is a
     `|/trn` name that includes no impersonation and the About page showing client name/version).
@@ -159,7 +159,7 @@ package/protocol references. Decisions are recorded below.
 
 ## R8. Local storage and data model persistence
 
-- **Decision**: App-data root resolved by Tauri path API (`%APPDATA%/ShowdownEnhanced` or equivalent):
+- **Decision**: App-data root resolved by Tauri path API (`%APPDATA%/Battle Lens` or equivalent):
   - `teams/index.json` (list metadata, Monotype type, validation status, draft ref) and
     `teams/<id>.txt` (Showdown export text) — open, human-readable.
   - `history/index.json` (Battle summary: id, dateISO, format, opponent, result, reason, team id/name,
@@ -168,7 +168,7 @@ package/protocol references. Decisions are recorded below.
   - Atomic writes (write temp + rename) to avoid corruption (SC-007); no history entry duplication on
     disconnect (battle-end handler idempotent keyed by battle id).
   - Credentials only in Windows Credential Manager under a service key like
-    `ShowdownEnhanced:<server>:<username>`; sign-out deletes entry. Account switch clears session
+    `Battle Lens:<server>:<username>`; sign-out deletes entry. Account switch clears session
     data in memory and does not expose prior account's session.
 - **Rationale**: Meets Principle III and FR-039/041/044; no DB server needed.
 - **Alternatives considered**: SQLite (unneeded complexity for small files); storing in WebView

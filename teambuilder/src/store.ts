@@ -8,7 +8,7 @@ import {
   getGameFormat,
   isMonotypeFormat,
   packTeamText,
-} from '@showdown-enhanced/coach/dex';
+} from '@battle-lens/coach/dex';
 import { searchSpecies } from './pickers';
 import { createSetForSpecies } from './set-editor';
 import { parseShowdownTeam, serializeShowdownTeam } from './teams';

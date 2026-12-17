@@ -72,7 +72,7 @@ importers:
 
   teambuilder:
     dependencies:
-      '@showdown-enhanced/coach':
+      '@battle-lens/coach':
         specifier: workspace:*
         version: link:../coach
       preact:

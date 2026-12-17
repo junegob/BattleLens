@@ -21,7 +21,7 @@ Target totals: 5/5 participants build a legal team in < 5:00 unaided; at least 1
 ## Participant criteria and recruitment
 
 - First-time Monotype players: have played Pokémon Showdown or Pokémon games before, but have never
-  built a Monotype team and have not used ShowdownEnhanced before.
+  built a Monotype team and have not used Battle Lens before.
 - Five participants (P1–P5); record only a participant code and relevant experience notes — no real
   names, account names, or other personal data.
 - Minimum familiarity with Pokémon types/moves as assumed by the specification; participants do not
@@ -31,7 +31,7 @@ Target totals: 5/5 participants build a legal team in < 5:00 unaided; at least 1
 
 Prepare a clean machine with:
 
-- A production-like Windows build of ShowdownEnhanced with WebView2 available.
+- A production-like Windows build of Battle Lens with WebView2 available.
 - App signed out and offline (no network) for the team-building task.
 - A locally run Pokémon Showdown server at a loopback URL (for example
   `ws://localhost:8000/showdown/websocket`) optional for server validation parity, or use the app's

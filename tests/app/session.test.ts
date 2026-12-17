@@ -130,7 +130,7 @@ describe('Account Session sign-in and error mapping (FR-001, FR-002, FR-044)', (
 
     expect(transport.connect).toHaveBeenCalledWith({
       url: OFFICIAL_WS_URL,
-      clientName: 'ShowdownEnhanced',
+      clientName: 'Battle Lens',
       clientVersion: '0.1.0',
     });
     expect(login).toHaveBeenCalledWith({
@@ -148,7 +148,7 @@ describe('Account Session sign-in and error mapping (FR-001, FR-002, FR-044)', (
     expect(state.username).toBe('Alice');
     expect(state.connectionState).toBe('connected');
     expect(state.sessionId).toBeTruthy();
-    expect(state.credentialKey).toBe('ShowdownEnhanced:sim3.psim.us:Alice');
+    expect(state.credentialKey).toBe('Battle Lens:sim3.psim.us:Alice');
     expect(state.credentialKey).toBe(credentialKey(SERVER_KEY, 'Alice'));
     expect(state.sessionId).not.toContain('super-secret-pw');
     expect(JSON.stringify(state)).not.toContain('super-secret-pw');
@@ -268,7 +268,7 @@ describe('credential storage, sign-out cleanup, and account-switch isolation (FR
     expect(transport.send).toHaveBeenLastCalledWith('|/trn Bob,0,assert-1');
     const state = session.get();
     expect(state.username).toBe('Bob');
-    expect(state.credentialKey).toBe('ShowdownEnhanced:sim3.psim.us:Bob');
+    expect(state.credentialKey).toBe('Battle Lens:sim3.psim.us:Bob');
     expect(state.conflictNotice).toBeNull();
     expect(state.moderationNotice).toBeNull();
     expect(state.lastError).toBeNull();

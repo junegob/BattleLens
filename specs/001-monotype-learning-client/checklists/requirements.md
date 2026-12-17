@@ -1,4 +1,4 @@
-# Specification Quality Checklist: ShowdownEnhanced — Monotype Learning Client
+# Specification Quality Checklist: Battle Lens — Monotype Learning Client
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-17

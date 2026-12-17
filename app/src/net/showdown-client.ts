@@ -5,7 +5,7 @@
 // exist: each method is only called from an explicit user action (or the login upkeep /trn).
 // No timers or background loops trigger any message.
 
-export const CLIENT_NAME = 'ShowdownEnhanced';
+export const CLIENT_NAME = 'Battle Lens';
 export const CLIENT_VERSION = '0.1.0';
 export const SUPPORTED_FORMAT = 'gen9monotype' as const;
 

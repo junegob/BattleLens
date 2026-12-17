@@ -1,4 +1,4 @@
-import type { TeamStudyView, ValidationResult } from '@showdown-enhanced/coach/dex';
+import type { TeamStudyView, ValidationResult } from '@battle-lens/coach/dex';
 
 export type { TeamStudyView, ValidationResult };
 

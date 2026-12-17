@@ -1,8 +1,8 @@
 {
-  "name": "@showdown-enhanced/coach",
+  "name": "@battle-lens/coach",
   "version": "0.1.0",
   "private": true,
-  "description": "ShowdownEnhanced shared dex, protocol tracking, and retrospective coach engine",
+  "description": "Battle Lens shared dex, protocol tracking, and retrospective coach engine",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {

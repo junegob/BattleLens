@@ -1,12 +1,12 @@
 # Contract: Coach Engine API (`coach/`)
 
-Pure TypeScript package `@showdown-enhanced/coach`, no DOM/UI dependencies. Consumed by `app/` (live
+Pure TypeScript package `@battle-lens/coach`, no DOM/UI dependencies. Consumed by `app/` (live
 and history replay) and `teambuilder/` (shared dex and study view).
 
 ## Exports
 
 ```ts
-// @showdown-enhanced/coach
+// @battle-lens/coach
 export interface CoachInput {
   /** Full or incremental raw battle log text as sent by the server for this player's session. */
   log: string;
@@ -58,9 +58,9 @@ export function createCoachSession(format: 'gen9monotype'): {
 - `CoachCard { id, eventIds, turn, title, summary, detail, claims, inferred, references, category, rawMessage?, side }`
 - `BattleProjection` = revealed-only state of both actives, field conditions, remaining members, turn,
   timer, result.
-- `ReferenceEntry` from shared dex (`@showdown-enhanced/coach/dex`).
+- `ReferenceEntry` from shared dex (`@battle-lens/coach/dex`).
 
-## Shared Dex Subpath (`@showdown-enhanced/coach/dex`)
+## Shared Dex Subpath (`@battle-lens/coach/dex`)
 
 ```ts
 export function getDex(): Dex;                        // pinned @pkmn/dex Gen 9 (game data only)

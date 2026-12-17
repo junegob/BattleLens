@@ -1,7 +1,7 @@
 // Set editor model and stat calculations (FR-030-FR-032).
 // All game data (base stats, natures, legal abilities) comes from the shared coach dex.
 
-import { getDex, getSpecies } from '@showdown-enhanced/coach/dex';
+import { getDex, getSpecies } from '@battle-lens/coach/dex';
 import type { PokemonSet, Stat } from './types';
 
 export type { PokemonSet, Stat } from './types';
