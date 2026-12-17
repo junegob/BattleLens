@@ -1315,6 +1315,16 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       'button[aria-label="Switch to Charizard"]',
     ) as HTMLButtonElement;
     expect(charizard).not.toBeNull();
+    const charizardHp = charizard.querySelector('.battle-team-hp-fill') as HTMLElement;
+    expect(charizardHp).not.toBeNull();
+    expect(charizardHp.style.width).toBe('75%');
+    expect(charizardHp.getAttribute('data-tone')).toBe('high');
+    expect(charizard.querySelector('.battle-team-status')?.textContent).toBe('PAR');
+    const activeIcon = selfStrip.querySelector('.battle-team-icon.is-active') as HTMLElement;
+    expect(activeIcon.querySelector('.battle-team-hp-fill')?.getAttribute('style')).toContain(
+      'width: 100%',
+    );
+    expect(activeIcon.querySelector('.battle-team-status')).toBeNull();
     const charizardArt = charizard.querySelector('.battle-team-icon-art') as HTMLElement;
     expect(charizardArt).not.toBeNull();
     expect(charizardArt.style.backgroundImage).toContain('pokemonicons-sheet.png');
@@ -1339,6 +1349,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       (icon.getAttribute('aria-label') ?? '').includes('Vaporeon'),
     ) as HTMLElement;
     expect(vaporeon).not.toBeNull();
+    expect(vaporeon.querySelector('.battle-team-hp.is-unknown')).not.toBeNull();
+    expect(vaporeon.querySelector('.battle-team-hp-fill')).toBeNull();
+    expect(vaporeon.querySelector('.battle-team-status')).toBeNull();
     await act(async () => {
       vaporeon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
@@ -1363,6 +1376,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       '.battle-team-strip-self .battle-team-icon.is-fainted',
     ) as HTMLElement | null;
     expect(faintedSelf).not.toBeNull();
+    expect(faintedSelf?.querySelector('.battle-team-status')?.textContent).toBe('FNT');
     expect(faintedSelf?.querySelector('.battle-team-icon-art')?.getAttribute('style')).toContain(
       'pokemonicons-sheet.png',
     );

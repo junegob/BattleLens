@@ -12,6 +12,8 @@ export interface TeamStripMember {
   fainted?: boolean;
   /** Short HP text when the player is allowed to know it (own team or a revealed opponent). */
   hpLabel?: string | null;
+  /** Remaining HP percentage for the at-a-glance bar, or null when unknown/fainted. */
+  hpPercent?: number | null;
   status?: string | null;
   /** True when HP/status are actually revealed (own team or an opponent that has been active). */
   healthKnown?: boolean;
@@ -34,6 +36,21 @@ const STATUS_LABEL: Record<string, string> = {
   slp: 'Sleep',
   frz: 'Frozen',
 };
+
+const STATUS_SHORT: Record<string, string> = {
+  brn: 'BRN',
+  par: 'PAR',
+  psn: 'PSN',
+  tox: 'TOX',
+  slp: 'SLP',
+  frz: 'FRZ',
+};
+
+function hpTone(percent: number): 'high' | 'mid' | 'low' {
+  if (percent > 50) return 'high';
+  if (percent > 20) return 'mid';
+  return 'low';
+}
 
 function safeTypes(species: string): string[] {
   try {
@@ -133,10 +150,20 @@ export function BattleTeamStrip({
             : clickable
               ? 'Ready'
               : 'On bench';
-        const statusText = member.status
-          ? (STATUS_LABEL[member.status.toLowerCase()] ?? member.status)
-          : null;
+        const statusKey = member.status ? member.status.toLowerCase() : null;
+        const statusText = member.status ? (STATUS_LABEL[statusKey ?? ''] ?? member.status) : null;
         const showMeta = Boolean(member.hpLabel) || member.healthKnown === true;
+        const barKnown =
+          member.healthKnown === true &&
+          typeof member.hpPercent === 'number' &&
+          Number.isFinite(member.hpPercent);
+        const barPercent = barKnown ? Math.max(0, Math.min(100, member.hpPercent as number)) : 0;
+        const tone = barKnown ? hpTone(barPercent) : 'low';
+        const statusBadge = member.fainted
+          ? { key: 'fnt', label: 'FNT' }
+          : statusKey
+            ? { key: statusKey, label: STATUS_SHORT[statusKey] ?? statusKey.toUpperCase() }
+            : null;
         const classes = [
           'battle-team-icon',
           member.active ? 'is-active' : '',
@@ -207,6 +234,20 @@ export function BattleTeamStrip({
                 onClick={() => onChooseSwitch?.(member.switchSlot as number)}
               >
                 <TeamIconArt side={side} member={member} />
+                <span class={`battle-team-hp${barKnown ? '' : ' is-unknown'}`} aria-hidden="true">
+                  {barKnown && (
+                    <span
+                      class="battle-team-hp-fill"
+                      data-tone={tone}
+                      style={{ width: `${barPercent}%` }}
+                    />
+                  )}
+                </span>
+                {statusBadge && (
+                  <span class="battle-team-status" data-status={statusBadge.key}>
+                    {statusBadge.label}
+                  </span>
+                )}
               </button>
             ) : (
               <span
@@ -217,6 +258,20 @@ export function BattleTeamStrip({
                 {...handlers}
               >
                 <TeamIconArt side={side} member={member} />
+                <span class={`battle-team-hp${barKnown ? '' : ' is-unknown'}`} aria-hidden="true">
+                  {barKnown && (
+                    <span
+                      class="battle-team-hp-fill"
+                      data-tone={tone}
+                      style={{ width: `${barPercent}%` }}
+                    />
+                  )}
+                </span>
+                {statusBadge && (
+                  <span class="battle-team-status" data-status={statusBadge.key}>
+                    {statusBadge.label}
+                  </span>
+                )}
               </span>
             )}
             {tooltip}

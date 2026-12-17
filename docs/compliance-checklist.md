@@ -29,10 +29,11 @@ screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections abov
 explanations, with no remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; tiny team-icon
 strips mirror each other above the opponent's box and below the player's box with species-specific
-menu sprites, show quick info on hover/focus including remaining HP and status for the full own
-party and for opponent members whose condition has been revealed (unrevealed opponent bench shows
-HP not revealed), keep fainted members visible in greyscale, and clicking an available own bench
-icon performs the same explicit switch action as the switch cards; the battle
+menu sprites, show an at-a-glance HP bar and status badge on every icon for the full own party and
+for opponent members whose condition has been revealed (unrevealed opponent bench shows an unknown
+HP bar and no status badge), keep fuller quick info on hover/focus, keep fainted members visible
+in greyscale with an FNT badge, and clicking an available own bench icon performs the same
+explicit switch action as the switch cards; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Type-coloured
 gradients on Pokémon cards, roster chips, set tabs, battle panels and lobby teams blend the

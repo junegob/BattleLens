@@ -11574,3 +11574,108 @@ button.battle-team-icon.is-clickable:focus-visible {
   align-self: center;
   position: relative;
 }
+
+/* At-a-glance bench icon HP bars and status badges */
+.battle-team-icon {
+  width: 3.05rem;
+  height: 2.95rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16rem;
+  padding: 0.12rem 0.2rem 0.22rem;
+  overflow: visible;
+}
+
+.battle-team-hp {
+  width: 2.25rem;
+  max-width: 100%;
+  height: 0.26rem;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 999px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.battle-team-hp-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--success);
+  transition: width 160ms ease;
+}
+
+.battle-team-hp-fill[data-tone='mid'] {
+  background: var(--warning);
+}
+
+.battle-team-hp-fill[data-tone='low'] {
+  background: var(--danger);
+}
+
+.battle-team-hp.is-unknown {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-inset),
+    var(--surface-inset) 2px,
+    var(--surface-muted) 2px,
+    var(--surface-muted) 4px
+  );
+  opacity: 0.75;
+}
+
+.battle-team-status {
+  --status-bg: #475569;
+  position: absolute;
+  top: 0.02rem;
+  right: -0.04rem;
+  z-index: 1;
+  padding: 0 0.18rem;
+  border: 1px solid color-mix(in srgb, #ffffff 32%, transparent);
+  border-radius: 0.22rem;
+  background: var(--status-bg);
+  color: #ffffff;
+  font-size: 0.48rem;
+  font-weight: 850;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.battle-team-status[data-status='brn'] {
+  --status-bg: #b45309;
+}
+
+.battle-team-status[data-status='par'] {
+  --status-bg: #a16207;
+}
+
+.battle-team-status[data-status='psn'],
+.battle-team-status[data-status='tox'] {
+  --status-bg: #7e22ce;
+}
+
+.battle-team-status[data-status='slp'] {
+  --status-bg: #475569;
+}
+
+.battle-team-status[data-status='frz'] {
+  --status-bg: #0e7490;
+}
+
+.battle-team-status[data-status='fnt'] {
+  --status-bg: #6b7280;
+}
+
+.battle-team-icon.is-fainted {
+  opacity: 1;
+  filter: none;
+}
+
+.battle-team-icon.is-fainted .battle-team-icon-art {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
