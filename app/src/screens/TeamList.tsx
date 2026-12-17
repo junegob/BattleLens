@@ -212,7 +212,22 @@ export function TeamList({
                           aria-label="Team name"
                           type="text"
                           value={renameValue}
+                          ref={(element) => {
+                            if (element && document.activeElement !== element) element.focus();
+                          }}
                           onInput={(event) => setRenameValue(event.currentTarget.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault();
+                              const next = renameValue.trim();
+                              if (!next || editLocked) return;
+                              setRenamingId(null);
+                              run(() => onRename(team.id, next));
+                            } else if (event.key === 'Escape') {
+                              event.preventDefault();
+                              setRenamingId(null);
+                            }
+                          }}
                         />
                         <button
                           type="button"

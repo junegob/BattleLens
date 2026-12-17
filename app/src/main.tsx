@@ -987,11 +987,13 @@ export function AppShell() {
       const current = appTeamStore.getTeam(team.id);
       if (!current) throw new Error('Team not found.');
       if (
+        current.name !== team.name ||
         current.showdownText !== team.showdownText ||
         current.sharedType !== team.sharedType ||
         current.format !== team.format
       ) {
         await appTeamStore.updateTeam(team.id, {
+          name: team.name,
           sets: team.sets,
           format: team.format,
           sharedType: team.sharedType,
@@ -1002,6 +1004,7 @@ export function AppShell() {
     draftChange: async (team) => {
       try {
         await appTeamStore.updateTeam(team.id, {
+          name: team.name,
           sets: team.sets,
           format: team.format,
           sharedType: team.sharedType,
@@ -1041,11 +1044,13 @@ export function AppShell() {
         };
       }
       if (
+        current.name !== team.name ||
         current.showdownText !== team.showdownText ||
         current.sharedType !== team.sharedType ||
         current.format !== team.format
       ) {
         await appTeamStore.updateTeam(team.id, {
+          name: team.name,
           sets: team.sets,
           format: team.format,
           sharedType: team.sharedType,

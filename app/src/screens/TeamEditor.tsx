@@ -138,7 +138,14 @@ export function TeamEditor({
   const [leavePrompt, setLeavePrompt] = useState(false);
   const [pendingStudy, setPendingStudy] = useState(false);
   const [editorMode, setEditorMode] = useState<'enhanced' | 'showdown'>('enhanced');
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
+
+  useEffect(() => {
+    if (renaming) renameInputRef.current?.focus();
+  }, [renaming]);
 
   useEffect(() => {
     const nextId = team?.id ?? null;
@@ -171,6 +178,8 @@ export function TeamEditor({
     setLeavePrompt(false);
     setPendingStudy(false);
     setEditorMode('enhanced');
+    setRenaming(false);
+    setNameDraft('');
   }, [team?.id]);
 
   const selectedSet: PokemonSet | null = draft
@@ -266,6 +275,33 @@ export function TeamEditor({
     setFieldError(errorMessage);
     const sets = draft.sets.map((set, index) => (index === selectedSetIndex ? updater(set) : set));
     publish({ ...draft, sets });
+  };
+
+  const handleStartRename = () => {
+    if (editLocked || !draft) return;
+    setNameDraft(draft.name);
+    setFieldError(null);
+    setRenaming(true);
+  };
+
+  const handleCancelRename = () => {
+    setRenaming(false);
+    setNameDraft('');
+  };
+
+  const handleCommitRename = () => {
+    if (editLocked || !draft) return;
+    const trimmed = nameDraft.trim();
+    if (!trimmed) {
+      setFieldError('Team name is required.');
+      return;
+    }
+    setRenaming(false);
+    setNameDraft('');
+    if (trimmed !== draft.name) {
+      setFieldError(null);
+      publish({ ...draft, name: trimmed });
+    }
   };
 
   const handleAddPokemon = () => {
@@ -514,6 +550,40 @@ export function TeamEditor({
             <h3 id="team-editor-heading" class="section-heading">
               {draft.name}
             </h3>
+            {renaming && (
+              <div class="inline-form rename-form team-editor-rename">
+                <label for="team-editor-rename-input">Team name</label>
+                <input
+                  id="team-editor-rename-input"
+                  ref={renameInputRef}
+                  aria-label="Team name"
+                  type="text"
+                  value={nameDraft}
+                  disabled={editLocked}
+                  onInput={(event) => setNameDraft(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleCommitRename();
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault();
+                      handleCancelRename();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  class="button button-primary button-small"
+                  disabled={editLocked || nameDraft.trim() === ''}
+                  onClick={handleCommitRename}
+                >
+                  Save name
+                </button>
+                <button type="button" class="button button-small" onClick={handleCancelRename}>
+                  Cancel rename
+                </button>
+              </div>
+            )}
             <p class="team-editor-meta">
               <span class="badge team-format-badge">{formatLabel(draft.format)}</span>
               {monotypeFormat && draft.sharedType && (
@@ -528,6 +598,11 @@ export function TeamEditor({
           </div>
         </div>
         <div class="team-editor-actions">
+          {!renaming && (
+            <button type="button" class="button" disabled={editLocked} onClick={handleStartRename}>
+              Rename
+            </button>
+          )}
           <button type="button" class="button" onClick={handleBack}>
             Back to teams
           </button>

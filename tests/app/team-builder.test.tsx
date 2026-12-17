@@ -434,6 +434,50 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).toHaveBeenCalled();
   });
 
+  it('renames a team from the editor and keeps the new name in drafts and saves', async () => {
+    const draftChanges = vi.fn();
+    const onSave = vi.fn(async () => {});
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam(),
+        onDraftChange: draftChanges,
+        onSave,
+      }),
+    );
+    expect(container.querySelector('#team-editor-heading')?.textContent).toBe('Water Squad');
+    await click(buttonByText(/^rename$/i));
+    const input = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    await act(async () => setInput(input, '  New Squad  '));
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('#team-editor-heading')?.textContent).toBe('New Squad');
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).name).toBe('New Squad');
+    expect(container.querySelector('input[aria-label="Team name"]')).toBeNull();
+
+    await click(buttonByText(/^save team$/i));
+    expect((onSave.mock.calls.at(-1)![0] as Team).name).toBe('New Squad');
+
+    // Escape cancels an in-progress rename without publishing.
+    await click(buttonByText(/^rename$/i));
+    const second = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
+    await act(async () => setInput(second, 'Ignored'));
+    await act(async () => {
+      second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('#team-editor-heading')?.textContent).toBe('New Squad');
+    expect(container.querySelector('input[aria-label="Team name"]')).toBeNull();
+
+    // An empty name is rejected.
+    await click(buttonByText(/^rename$/i));
+    const third = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
+    await act(async () => setInput(third, '   '));
+    expect(buttonByText(/^save name$/i).disabled).toBe(true);
+  });
+
   it('supports paste/import and copy/export of full Showdown text with shared-type detection', async () => {
     const clipboardText = [
       'Charizard @ Heavy-Duty Boots',
