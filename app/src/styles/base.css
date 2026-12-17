@@ -7421,3 +7421,78 @@ select.set-id-select:focus {
   align-items: center;
   gap: 0.25rem;
 }
+
+/* Remove control inside the Pokémon card and dotted add slot */
+
+.set-editor-card {
+  position: relative;
+}
+
+.set-card-remove {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.set-card-remove:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.set-card-remove:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.set-card-remove .button-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.set-editor-card-top {
+  padding-right: 2rem;
+}
+
+.add-pokemon-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 4.6rem;
+  padding: 0.6rem;
+  border: 2px dashed var(--border-strong);
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.add-pokemon-slot .button-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.add-pokemon-slot:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.add-pokemon-slot:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

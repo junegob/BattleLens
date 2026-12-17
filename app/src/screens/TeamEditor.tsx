@@ -884,30 +884,6 @@ export function TeamEditor({
               <div class="panel-heading">
                 <h4>Team roster</h4>
               </div>
-              <div class="roster-actions">
-                <button
-                  type="button"
-                  class="button button-small button-icon-only"
-                  aria-label="Add Pokémon"
-                  title="Add Pokémon"
-                  disabled={editLocked || draft.sets.length >= 6}
-                  onClick={handleAddPokemon}
-                >
-                  <Icon name="plus" class="button-icon" />
-                </button>
-                {selectedSet && (
-                  <button
-                    type="button"
-                    class="button button-small button-icon-only"
-                    aria-label="Remove selected set"
-                    title="Remove selected set"
-                    disabled={editLocked}
-                    onClick={() => handleRemoveSet(selectedSetIndex)}
-                  >
-                    <Icon name="minus" class="button-icon" />
-                  </button>
-                )}
-              </div>
             </div>
 
             <div class="set-tabs" role="group" aria-label="Team sets">
@@ -995,6 +971,16 @@ export function TeamEditor({
                         data-type={primaryType}
                         data-type2={types[1] ?? undefined}
                       >
+                        <button
+                          type="button"
+                          class="set-card-remove"
+                          aria-label="Remove selected set"
+                          title="Remove Pokémon"
+                          disabled={editLocked}
+                          onClick={() => handleRemoveSet(selectedSetIndex)}
+                        >
+                          <Icon name="close" class="button-icon" />
+                        </button>
                         <div class="set-editor-card-top">
                           <div class="set-editor-portrait" aria-hidden="true">
                             {selectedSet.species ? (
@@ -1165,6 +1151,18 @@ export function TeamEditor({
                       </div>
                     );
                   })()}
+                  {draft.sets.length < 6 && (
+                    <button
+                      type="button"
+                      class="add-pokemon-slot"
+                      aria-label="Add Pokémon"
+                      title="Add Pokémon"
+                      disabled={editLocked}
+                      onClick={handleAddPokemon}
+                    >
+                      <Icon name="plus" class="button-icon" />
+                    </button>
+                  )}
                   <div class="species-picker-section picker-block">
                     <label for="species-search">Species search</label>
                     <input

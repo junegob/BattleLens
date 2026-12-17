@@ -389,12 +389,25 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
     expect(card.querySelector('.set-editor-card-top')?.textContent).not.toMatch(/Editing set/i);
     expect(card.querySelector('.set-id-fields')).not.toBeNull();
+    expect(card.querySelector('button[aria-label="Remove selected set"]')).not.toBeNull();
+    const addSlot = buttonByLabel(/^add pok/i);
+    expect(addSlot.className).toContain('add-pokemon-slot');
+    expect(addSlot.querySelector('.icon')).not.toBeNull();
 
     await act(async () => setInput(nickname, 'Bubbles'));
     await flush();
     expect(nickname.value).toBe('Bubbles');
     expect(container.querySelector('.set-species-name')?.textContent).toBe('Squirtle');
     expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
+  });
+
+  it('hides the dotted add Pokémon slot when the team already has six Pokémon', async () => {
+    const sixSets = Array.from({ length: 6 }, () => createSetForSpecies('Squirtle', 'Water'));
+    await mount(h(TeamEditor, { team: makeTeam({ sets: sixSets }) }));
+    expect(container.querySelector('.add-pokemon-slot')).toBeNull();
+    expect(
+      container.querySelector('.set-editor-card button[aria-label="Remove selected set"]'),
+    ).not.toBeNull();
   });
 
   it('offers search/browse species, legal moves/abilities, items, and Monotype eligibility', async () => {
