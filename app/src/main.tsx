@@ -240,7 +240,11 @@ function renderScreen(props: ScreenContentProps) {
         onDraftChange={teamActions.draftChange}
         onDiscardDraft={teamActions.discardDraft}
         onBack={teamActions.back}
-        onValidateServer={teamActions.validateServer}
+        onValidateServer={
+          session.connectionState === 'connected' && Boolean(session.username)
+            ? teamActions.validateServer
+            : undefined
+        }
         onDirtyChange={teamActions.dirtyChange}
       />
     );
@@ -593,6 +597,19 @@ export function AppShell() {
       try {
         const list = await appTeamStore.load();
         setTeamRecords(list);
+        const lobbyList: LobbyTeam[] = list.map((team) => ({
+          id: team.id,
+          name: team.name,
+          validation: team.validation,
+          showdownText: team.showdownText,
+        }));
+        teamsRef.current = lobbyList;
+        setTeams(lobbyList);
+        if (selectedRef.current && !lobbyList.some((team) => team.id === selectedRef.current)) {
+          selectedRef.current = null;
+          setSelectedTeamId(null);
+          lobbyRef.current?.selectTeam(null);
+        }
         setTeamStoreError(null);
       } catch {
         setTeamStoreError('Could not read saved teams.');
@@ -645,7 +662,34 @@ export function AppShell() {
           source: 'server',
         };
       }
+      // Ensure the persisted draft matches exactly the text that will be validated and queued.
+      const current = appTeamStore.getTeam(team.id);
+      if (!current) {
+        return {
+          verdict: 'error',
+          messages: ['Server validation unavailable: team not found.'],
+          checkedAt: new Date().toISOString(),
+          source: 'server',
+        };
+      }
+      if (current.showdownText !== team.showdownText || current.sharedType !== team.sharedType) {
+        await appTeamStore.updateTeam(team.id, {
+          sets: team.sets,
+          sharedType: team.sharedType,
+        });
+      }
       const result = await validator.validateTeam(team.showdownText);
+      const latest = appTeamStore.getTeam(team.id);
+      if (!latest || latest.showdownText !== team.showdownText) {
+        return {
+          verdict: 'error',
+          messages: [
+            'Server validation result was discarded because the team changed during validation. Validate again.',
+          ],
+          checkedAt: new Date().toISOString(),
+          source: 'server',
+        };
+      }
       await appTeamStore.setValidation(team.id, result);
       return result;
     },

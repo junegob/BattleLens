@@ -269,6 +269,27 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
     expect(edited.sets[0]!.species).toBe('Pikachu');
   });
 
+  it('enforces 1-6 sets for updates from sets arrays and Showdown text', async () => {
+    const storage = makeStorage();
+    const store = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });
+    const team = await store.createTeam({
+      name: 'Water Squad',
+      sharedType: 'Water',
+      sets: [squirtleSet()],
+    });
+
+    await expect(store.updateTeam(team.id, { sets: [] })).rejects.toThrow(/at least 1/i);
+    await expect(store.updateTeam(team.id, { showdownText: '' })).rejects.toThrow(/at least 1/i);
+
+    const tooManyText = Array.from({ length: 7 }, () =>
+      serializeShowdownTeam([squirtleSet()]),
+    ).join('\n');
+    await expect(store.updateTeam(team.id, { showdownText: tooManyText })).rejects.toThrow(
+      /at most 6/i,
+    );
+    expect(store.getTeam(team.id)?.sets).toHaveLength(1);
+  });
+
   it('persists validation metadata and remains compatible with the lobby loader', async () => {
     const storage = makeStorage();
     const store = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });

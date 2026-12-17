@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
@@ -454,6 +456,24 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('prevents removing the last team set and shows persisted server validation on reopen', async () => {
+    const draftChanges = vi.fn();
+    await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+    await click(buttonByText(/remove selected set/i));
+    expect(draftChanges).not.toHaveBeenCalled();
+    expect(container.textContent).toMatch(/at least 1/i);
+    expect(container.textContent).toContain('Squirtle');
+
+    render(null, container);
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam({ validation: SERVER_ACCEPTED }),
+      }),
+    );
+    expect(container.textContent).toContain('Server validated');
+    expect(container.textContent).toMatch(/can be used to join the queue/i);
+  });
+
   it('disables editing while queued/in battle and shows the lock notice', async () => {
     await mount(
       h(TeamEditor, {
@@ -511,6 +531,15 @@ describe('Tauri close-requested guard (T057, T068, FR-037)', () => {
     });
     expect(preventDefault2).toHaveBeenCalled();
     expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Tauri capability allowed to destroy the window after a confirmed close', () => {
+    const capability = JSON.parse(
+      readFileSync(resolve(__dirname, '../../desktop/capabilities/default.json'), 'utf8'),
+    ) as { permissions: string[] };
+    expect(capability.permissions).toContain('core:event:allow-listen');
+    expect(capability.permissions).toContain('core:event:allow-unlisten');
+    expect(capability.permissions).toContain('core:window:allow-destroy');
   });
 
   it('allows close without prompting when no draft exists', async () => {

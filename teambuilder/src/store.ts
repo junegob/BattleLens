@@ -237,6 +237,7 @@ export class TeamStore {
     } else {
       sets = [defaultSetForType(sharedType)];
     }
+    if (sets.length < 1) throw new Error('A team must have at least 1 Pokémon set.');
     if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
     const showdownText = serializeShowdownTeam(sets);
     const canonicalSets = parseShowdownTeam(showdownText);
@@ -267,13 +268,14 @@ export class TeamStore {
     let sets = current.sets;
     let showdownText = current.showdownText;
     if (Array.isArray(changes.sets)) {
-      if (changes.sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
       showdownText = serializeShowdownTeam(changes.sets);
       sets = parseShowdownTeam(showdownText);
     } else if (typeof changes.showdownText === 'string') {
       sets = parseShowdownTeam(changes.showdownText);
       showdownText = serializeShowdownTeam(sets);
     }
+    if (sets.length < 1) throw new Error('A team must have at least 1 Pokémon set.');
+    if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
 
     const next: Team = {
       ...current,

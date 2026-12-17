@@ -66,9 +66,10 @@
 - Explicit validation (official client teambuilder `TeamRoom.clientCommands['validate']`):
   1. Send `|/utm <PACKED_TEAM>`
   2. Send `|/vtm <FORMAT_ID>` (for v1: `/vtm gen9monotype`)
-  - Server validation failures are returned as `|popup|` messages (plain-text lines separated by
-    `||` newlines); valid teams do not trigger a popup. The server verdict is authoritative and
-    gates queueing.
+  - The server returns validation results as `|popup|` messages (plain-text lines separated by
+    `||` newlines): a valid team yields `Your team is valid for <format>.`; an invalid team yields
+    `Your team was rejected for the following reasons:` followed by `- <reason>` lines. The server
+    verdict is authoritative and gates queueing.
 - Cancel search: `|/cancelsearch`.
 - Challenge flow (not used for ladder queueing, documented for completeness):
   `|/utm <PACKED_TEAM>` then `|/challenge USERNAME, FORMAT`; `|/accept USERNAME` also needs a

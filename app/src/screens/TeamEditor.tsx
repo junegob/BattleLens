@@ -84,7 +84,11 @@ export function TeamEditor({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [learnableMoves, setLearnableMoves] = useState<string[]>([]);
   const [previewResult, setPreviewResult] = useState<ValidationResult | null>(null);
-  const [serverResult, setServerResult] = useState<ValidationResult | null>(null);
+  const [serverResult, setServerResult] = useState<ValidationResult | null>(() =>
+    team && team.validation.source === 'server' && team.validation.verdict !== 'unvalidated'
+      ? team.validation
+      : null,
+  );
   const [serverBusy, setServerBusy] = useState(false);
   const [leavePrompt, setLeavePrompt] = useState(false);
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
@@ -111,7 +115,11 @@ export function TeamEditor({
     setImportText('');
     setFieldError(null);
     setPreviewResult(null);
-    setServerResult(null);
+    setServerResult(
+      team.validation.source === 'server' && team.validation.verdict !== 'unvalidated'
+        ? team.validation
+        : null,
+    );
     setLeavePrompt(false);
   }, [team?.id]);
 
@@ -128,6 +136,7 @@ export function TeamEditor({
         cancelled = true;
       };
     }
+    setLearnableMoves([]);
     void getLearnableMoves(selectedSpeciesName).then((moves) => {
       if (!cancelled) setLearnableMoves(moves);
     });
@@ -223,6 +232,10 @@ export function TeamEditor({
 
   const handleRemoveSet = (index: number) => {
     if (editLocked || !draft) return;
+    if (draft.sets.length <= 1) {
+      setFieldError('A team must have at least 1 Pokémon set.');
+      return;
+    }
     const sets = draft.sets.filter((_, candidate) => candidate !== index);
     const nextIndex = Math.max(0, Math.min(index, sets.length - 1));
     setSelectedSetIndex(nextIndex);
