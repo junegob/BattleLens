@@ -48,6 +48,8 @@ export interface MoveActionInfo {
   actorIdent: string;
   moveName: string;
   moveId: string;
+  /** Actual move type resolved at use time (accounts for weather/forme/anim/type changes). */
+  moveType: string;
   targetIdent: string | null;
 }
 
@@ -112,6 +114,8 @@ export interface RuleContext {
 
   sideOf(ident: string): SideRef | null;
   sideIdOf(ident: string): SideId | null;
+  /** Current defending types for an active slot, tracking Protean/type changes and Roost. */
+  typesOf(ident: string): string[];
   displayName(ident: string): string;
   subject(ident: string): string;
   subjectRef(ref: SideRef): string;

@@ -204,6 +204,176 @@ describe('move rule family', () => {
     );
   });
 
+  it('uses the move current type and target typing for accuracy (Weather Ball, Ivy Cudgel, Protean)', () => {
+    const weatherBall = replayFixture(
+      basicBattle(
+        [
+          '|-weather|SunnyDay',
+          '|move|p1a: Pikachu|Weather Ball|p2a: Gyarados',
+          '|-resisted|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|70/100',
+        ].join('\n'),
+      ),
+    );
+    const weatherCard = weatherBall.cards.find((c) => c.category === 'move')!;
+    const weatherDetail = Object.fromEntries(weatherCard.detail.map((d) => [d.label, d.value]));
+    expect(weatherDetail.Type).toBe('Fire');
+    expect(weatherDetail['Type effectiveness']).toBe('Not very effective (0.5×)');
+    expect(weatherCard.summary).toContain('it was not very effective');
+    expect(
+      weatherCard.claims.some(
+        (c) => c.groundedIn === 'dex' && /Fire-type Special move/.test(c.text),
+      ),
+    ).toBe(true);
+    expect(
+      weatherCard.claims.some(
+        (c) =>
+          c.groundedIn === 'dex' &&
+          /not very effective against the opposing Gyarados's Water\/Flying typing/.test(c.text),
+      ),
+    ).toBe(true);
+
+    const ivy = replayFixture(
+      withLeads(
+        [
+          '|switch|p1a: Ogerpon|Ogerpon-Hearthflame, F|100/100',
+          '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        ],
+        [
+          '|move|p1a: Ogerpon|Ivy Cudgel|p2a: Gyarados|[anim] Ivy Cudgel Fire',
+          '|-resisted|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|80/100',
+        ].join('\n'),
+      ),
+    );
+    const ivyCard = ivy.cards.find((c) => c.category === 'move')!;
+    expect(Object.fromEntries(ivyCard.detail.map((d) => [d.label, d.value])).Type).toBe('Fire');
+    expect(ivyCard.claims.some((c) => /Fire-type Physical move/.test(c.text))).toBe(true);
+
+    const protean = replayFixture(
+      withLeads(
+        ['|switch|p1a: Pikachu|Pikachu, M|100/100', '|switch|p2a: Sly|Greninja, M|100/100'],
+        [
+          '|-start|p2a: Sly|typechange|Poison|[from] ability: Protean',
+          '|move|p1a: Pikachu|Play Rough|p2a: Sly',
+          '|-resisted|p2a: Sly',
+          '|-damage|p2a: Sly|70/100',
+        ].join('\n'),
+      ),
+    );
+    const proteanCard = protean.cards.find((c) => c.category === 'move')!;
+    expect(
+      Object.fromEntries(proteanCard.detail.map((d) => [d.label, d.value]))['Type effectiveness'],
+    ).toBe('Not very effective (0.5×)');
+    expect(
+      proteanCard.claims.some(
+        (c) =>
+          c.groundedIn === 'dex' &&
+          /not very effective against the opposing Greninja's Poison typing/.test(c.text),
+      ),
+    ).toBe(true);
+  });
+
+  it('does not mislabel delayed Future Sight damage as an end-of-turn effect', () => {
+    const log = withLeads(
+      ['|switch|p1a: Pikachu|Pikachu, M|100/100', '|switch|p2a: Gyarados|Gyarados, M|100/100'],
+      [
+        '|move|p2a: Gyarados|Future Sight|p1a: Pikachu',
+        '|-start|p2a: Gyarados|move: Future Sight',
+        '|upkeep',
+        '|turn|2',
+        '|move|p1a: Pikachu|Splash|p1a: Pikachu',
+        '|upkeep',
+        '|turn|3',
+        '|move|p2a: Gyarados|Splash|p2a: Gyarados',
+        '|-end|p1a: Pikachu|move: Future Sight',
+        '|-resisted|p1a: Pikachu',
+        '|-damage|p1a: Pikachu|35/100',
+        '|upkeep',
+      ].join('\n'),
+    );
+    const result = replayFixture(log);
+    const delayed = result.cards.find(
+      (c) => c.category === 'move' && c.title === 'Future Sight' && c.turn === 3,
+    )!;
+    expect(delayed).toBeDefined();
+    expect(delayed.summary).toContain('Future Sight struck your Pikachu');
+    expect(delayed.summary).toContain('it was not very effective');
+    expect(delayed.summary).toContain('it dealt damage to your Pikachu');
+    expect(delayed.claims.every((c) => !/end of the turn/i.test(c.text))).toBe(true);
+    expect(
+      result.cards.some(
+        (c) =>
+          /end-of-turn effect/i.test(c.summary) ||
+          /end of the turn/i.test(c.claims.map((x) => x.text).join(' ')),
+      ),
+    ).toBe(false);
+    expect(result.cards.some((c) => c.category === 'generic')).toBe(false);
+  });
+
+  it('describes Disguise form changes and self-inflicted form-change damage accurately', () => {
+    const log = withLeads(
+      ['|switch|p1a: Pikachu|Pikachu, M|100/100', '|switch|p2a: Mimikyu|Mimikyu, M|100/100'],
+      [
+        '|move|p1a: Pikachu|Triple Axel|p2a: Mimikyu',
+        '|-activate|p2a: Mimikyu|ability: Disguise',
+        '|-damage|p2a: Mimikyu|100/100',
+        '|detailschange|p2a: Mimikyu|Mimikyu-Busted, M',
+        '|-damage|p2a: Mimikyu|88/100|[from] pokemon: Mimikyu-Busted',
+        '|-damage|p2a: Mimikyu|70/100',
+        '|-hitcount|p2a: Mimikyu|3',
+      ].join('\n'),
+    );
+    const card = replayFixture(log).cards.find((c) => c.category === 'move')!;
+    expect(card.summary).toContain('the opposing Mimikyu changed form to Mimikyu-Busted');
+    expect(card.summary).not.toContain('Mimikyu-Busted changed form');
+    expect(card.summary).toContain("the opposing Mimikyu-Busted's form change cost it HP");
+    expect(card.summary).not.toContain('pokemon:');
+    expect(card.claims.some((c) => /form change into Mimikyu-Busted/.test(c.text))).toBe(true);
+  });
+
+  it('uses server-reported effectiveness when the type chart alone differs and ignores fixed damage', () => {
+    const teraShell = replayFixture(
+      basicBattle(
+        [
+          '|move|p1a: Pikachu|Volt Switch|p2a: Gyarados',
+          '|-activate|p2a: Gyarados|ability: Tera Shell',
+          '|-resisted|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|80/100',
+        ].join('\n'),
+      ),
+    );
+    const resisted = teraShell.cards.find((c) => c.category === 'move')!;
+    expect(resisted.summary).toContain('it was not very effective');
+    expect(
+      resisted.detail.some(
+        (d) => d.label.startsWith('Effectiveness vs') && /server-reported/i.test(d.value),
+      ),
+    ).toBe(true);
+    expect(resisted.claims.some((c) => /Multiplier: 1×/.test(c.detail ?? ''))).toBe(false);
+
+    const seismic = replayFixture(
+      basicBattle(
+        ['|move|p2a: Gyarados|Seismic Toss|p1a: Pikachu', '|-damage|p1a: Pikachu|50/100'].join(
+          '\n',
+        ),
+      ),
+    );
+    const fixed = seismic.cards.find((c) => c.category === 'move')!;
+    const fixedDetail = Object.fromEntries(fixed.detail.map((d) => [d.label, d.value]));
+    expect(fixedDetail['Type effectiveness']).toBe('Ignored (fixed-damage move)');
+    expect(fixed.claims.some((c) => /ignores type effectiveness/.test(c.text))).toBe(true);
+    expect(fixed.claims.some((c) => /On the type chart/.test(c.text))).toBe(false);
+  });
+
+  it('does not invent a type-immunity cause when the server reports immunity without one', () => {
+    const log = basicBattle('|move|p1a: Pikachu|Drain Punch|p2a: Gyarados\n|-immune|p2a: Gyarados');
+    const card = replayFixture(log).cards.find((c) => c.category === 'move')!;
+    expect(
+      card.detail.some((d) => d.label === 'Cause' && d.value === 'Not stated by the server'),
+    ).toBe(true);
+  });
+
   it('handles a synthetic Terastallization fixture without breaking (Gen 9 Monotype bans Tera)', () => {
     const log = basicBattle(
       [

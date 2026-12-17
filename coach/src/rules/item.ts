@@ -131,7 +131,7 @@ function describeItemLineChange(
       });
       draft.addClaim(
         claim(
-          `${display} restored HP to ${capFirst(targetSubject)}`,
+          `${display} restored HP to ${targetSubject}`,
           'server',
           eventId,
           `Restored ${pct}% of max HP.`,
@@ -154,12 +154,7 @@ function describeItemLineChange(
         kind: 'number',
       });
       draft.addClaim(
-        claim(
-          `${display} damaged ${capFirst(targetSubject)}`,
-          'server',
-          eventId,
-          `Lost ${pct}% of max HP.`,
-        ),
+        claim(`${display} damaged ${targetSubject}`, 'server', eventId, `Lost ${pct}% of max HP.`),
       );
       return;
     }

@@ -147,6 +147,16 @@ describe('reference entries from the shared dex (FR-026, FR-042)', () => {
     expect(buildReferenceEntry('term', 'trickroom')!.name).toBe('Trick Room');
     expect(buildReferenceEntry('term', 'supereffective')!.name).toBe('Type Effectiveness');
     expect(buildReferenceEntry('term', 'criticalhit')!.name).toBe('Critical Hit');
+    const hazards = buildReferenceEntry('term', 'hazards')!;
+    expect(hazards.id).toBe('term:hazards');
+    expect(hazards.name).toBe('Entry Hazards');
+    expect(hazards.description).toMatch(/Stealth Rock/);
+    expect(referenceRef('term', 'hazards')!.entryId).toBe('term:hazards');
+    const screens = buildReferenceEntry('term', 'screens')!;
+    expect(screens.id).toBe('term:screens');
+    expect(screens.name).toBe('Screens');
+    expect(screens.description).toMatch(/Reflect/);
+    expect(referenceRef('term', 'screens')!.entryId).toBe('term:screens');
     expect(buildReferenceEntry('term', 'unknownterm')).toBeNull();
   });
 

@@ -67,7 +67,11 @@ const TERM_ALIASES: Record<string, string> = {
   typeeffectiveness: 'supereffective',
   criticalhit: 'criticalhit',
   crit: 'criticalhit',
-  hazards: 'residual',
+  hazards: 'hazards',
+  entryhazards: 'hazards',
+  hazard: 'hazards',
+  screens: 'screens',
+  screen: 'screens',
 };
 
 const BOOST_STAT_IDS = new Set(['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion']);

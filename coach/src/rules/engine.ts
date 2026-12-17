@@ -7,7 +7,7 @@ import { toID } from '@pkmn/dex';
 import { BattleTracker } from '../protocol/battle-tracker';
 import { CardDraft, groupCardsByTurn, type CardSide } from '../cards/compose';
 import type { CoachCard, CoachResult, ReferenceEntry, TurnGroup } from '../cards/types';
-import { getMove, getSpecies, getTypeChart } from '../dex';
+import { getDex, getMove, getSpecies } from '../dex';
 import { buildReferenceEntries, buildReferenceEntry, referenceRef } from '../reference/entries';
 import {
   WEATHER_ALIASES,
@@ -25,6 +25,7 @@ import type {
   SideRef,
   Stat,
 } from '../protocol/types';
+import { effectivenessDisplay, effectivenessWord, moveTypeMultiplier } from './effectiveness';
 import {
   effectArgName,
   parseEffectPrefix,
@@ -55,7 +56,48 @@ interface SlotState {
   status: string | null;
   boosts: Record<string, number>;
   teraType: string | null;
+  types: string[];
+  terastallized: boolean;
+  roostApplied?: boolean;
 }
+
+function speciesTypes(speciesName: string): string[] {
+  const species = getSpecies(speciesName);
+  return species.exists ? [...species.types] : [];
+}
+
+const VARIABLE_TYPE_MOVES = new Set([
+  'weatherball',
+  'terrainpulse',
+  'revelationdance',
+  'terablast',
+  'ragingbull',
+  'judgment',
+  'multiattack',
+  'technoblast',
+  'hiddenpower',
+  'naturalgift',
+]);
+
+/** Moves whose damage is fixed/HP-based and ignores type effectiveness. */
+const FIXED_DAMAGE_MOVES = new Set([
+  'seismictoss',
+  'nightshade',
+  'dragonrage',
+  'sonicboom',
+  'superfang',
+  'endeavor',
+  'counter',
+  'mirrorcoat',
+  'metalburst',
+  'bide',
+  'psywave',
+  'finalgambit',
+  'painsplit',
+  'naturesmadness',
+  'ruination',
+  'guardianofalola',
+]);
 
 const SKIP_COMMANDS = new Set([
   'gametype',
@@ -172,34 +214,6 @@ function percentOf(amount: number, max: number): number {
   return Math.max(0, Math.min(100, Math.round((amount / max) * 100)));
 }
 
-function typeMultiplierFor(moveType: string, targetSpecies: string): number | null {
-  const species = getSpecies(targetSpecies);
-  if (!species.exists) return null;
-  const chart = getTypeChart();
-  let multiplier = 1;
-  for (const type of species.types) {
-    const value = chart[moveType]?.[type];
-    if (typeof value !== 'number') return null;
-    multiplier *= value;
-  }
-  return multiplier;
-}
-
-function effectivenessWord(multiplier: number): string {
-  if (multiplier === 0) return 'no effect';
-  if (multiplier >= 2) return 'super effective';
-  if (multiplier === 1) return 'neutral';
-  return 'not very effective';
-}
-
-function effectivenessDisplay(multiplier: number | null): string {
-  if (multiplier === null) return 'Neutral (1×)';
-  if (multiplier === 0) return 'Immune (0×)';
-  if (multiplier >= 2) return `Super effective (${multiplier}×)`;
-  if (multiplier === 1) return 'Neutral (1×)';
-  return `Not very effective (${multiplier}×)`;
-}
-
 export class CoachEngine implements RuleContext {
   private readonly tracker: BattleTracker;
   private readonly drafts: CardDraft[] = [];
@@ -235,6 +249,7 @@ export class CoachEngine implements RuleContext {
   private consumedLine = false;
   private lastMoveNameValue: string | null = null;
   private lastMoveEventId: string | null = null;
+  private lastFormChange: { key: string; fromSpecies: string; toSpecies: string } | null = null;
   private eventSeq = 0;
 
   constructor(_format: 'gen9monotype' = 'gen9monotype') {
@@ -365,6 +380,14 @@ export class CoachEngine implements RuleContext {
 
   sideIdOf(ident: string): SideId | null {
     return parseIdent(ident)?.sideId ?? null;
+  }
+
+  typesOf(ident: string): string[] {
+    const parsed = parseIdent(ident);
+    if (!parsed) return [];
+    const slot = this.findSlot(parsed);
+    if (slot) return [...slot.types];
+    return speciesTypes(parsed.nickname);
   }
 
   displayName(ident: string): string {
@@ -520,6 +543,8 @@ export class CoachEngine implements RuleContext {
         status: null,
         boosts: emptyBoosts(),
         teraType: null,
+        types: speciesTypes(parsed.nickname),
+        terastallized: false,
       };
       this.slots.set(key, slot);
     }
@@ -552,11 +577,6 @@ export class CoachEngine implements RuleContext {
       return (
         name === 'tailwind' || name === 'reflect' || name === 'lightscreen' || name === 'auroraveil'
       );
-    }
-    if (cmd === '-end') {
-      const effect = line.args[1] ?? '';
-      if (/^move:\s*(Future Sight|Yawn)/i.test(effect)) return true;
-      return false;
     }
     if (cmd === '-damage' || cmd === '-heal') {
       const cause = (line.from ?? '').trim().toLowerCase();
@@ -668,6 +688,7 @@ export class CoachEngine implements RuleContext {
 
     if (cmd === 'turn') {
       this.resetForPrimary();
+      this.resetTurnScopedTypes();
       const parsed = Number.parseInt(line.args[0] ?? '0', 10);
       this.currentTurn = Number.isFinite(parsed) && parsed > 0 ? parsed : this.currentTurn + 1;
       const event = this.buildEvent(line, 'turn');
@@ -718,6 +739,15 @@ export class CoachEngine implements RuleContext {
 
   private ruleFired(_event: BattleEvent): boolean {
     return true;
+  }
+
+  private resetTurnScopedTypes(): void {
+    for (const slot of this.slots.values()) {
+      if (slot.roostApplied) {
+        slot.types = speciesTypes(slot.species);
+        slot.roostApplied = false;
+      }
+    }
   }
 
   private eventKindFor(cmd: string): BattleEvent['kind'] {
@@ -951,6 +981,7 @@ export class CoachEngine implements RuleContext {
   private updateStateFromLine(line: LineData): void {
     const cmd = line.cmd;
     const args = line.args;
+    this.lastFormChange = null;
     if (cmd === 'switch' || cmd === 'drag') {
       const parsed = parseIdent(args[0] ?? '');
       const key = parsed ? this.slotKey(parsed) : null;
@@ -969,6 +1000,8 @@ export class CoachEngine implements RuleContext {
         status: hpParsed.status,
         boosts: emptyBoosts(),
         teraType: null,
+        types: speciesTypes(species),
+        terastallized: false,
       });
       this.knockoutCauses.delete(key);
       return;
@@ -981,7 +1014,12 @@ export class CoachEngine implements RuleContext {
       const species = details.split(',')[0]!.trim();
       const slot = this.slots.get(key);
       if (slot) {
-        if (species) slot.species = species;
+        if (species) {
+          slot.species = species;
+          slot.types = speciesTypes(species);
+          slot.terastallized = false;
+          slot.roostApplied = false;
+        }
         slot.nickname = parsed.nickname;
       } else if (species) {
         this.slots.set(key, {
@@ -994,6 +1032,8 @@ export class CoachEngine implements RuleContext {
           status: null,
           boosts: emptyBoosts(),
           teraType: null,
+          types: speciesTypes(species),
+          terastallized: false,
         });
       }
       this.knockoutCauses.delete(key);
@@ -1003,7 +1043,13 @@ export class CoachEngine implements RuleContext {
       const parsed = parseIdent(args[0] ?? '');
       const slot = parsed ? this.findSlot(parsed) : null;
       const species = (args[1] ?? '').split(',')[0]!.trim();
-      if (slot && species) slot.species = species;
+      if (slot && species) {
+        const key = parsed ? this.slotKey(parsed) : null;
+        const fromSpecies = slot.species;
+        slot.species = species;
+        slot.types = speciesTypes(species);
+        if (key) this.lastFormChange = { key, fromSpecies, toSpecies: species };
+      }
       return;
     }
     if (cmd === '-damage' || cmd === '-heal' || cmd === '-sethp') {
@@ -1108,15 +1154,53 @@ export class CoachEngine implements RuleContext {
     }
     if (cmd === '-terastallize') {
       const slot = this.ensureSlot(args[0] ?? '');
-      if (slot) slot.teraType = args[1] ?? null;
+      const teraType = args[1] ?? null;
+      if (slot) {
+        slot.teraType = teraType;
+        slot.terastallized = Boolean(teraType);
+        if (teraType) slot.types = [teraType];
+      }
+      return;
+    }
+    if (cmd === '-start') {
+      const slot = this.ensureSlot(args[0] ?? '');
+      if (!slot) return;
+      const effect = (args[1] ?? '').toLowerCase();
+      const newType = args[2] ?? '';
+      if (effect === 'typechange' && newType) {
+        slot.types = [newType];
+      } else if (
+        effect === 'typeadd' &&
+        newType &&
+        !slot.types.some((type) => toID(type) === toID(newType))
+      ) {
+        slot.types.push(newType);
+      }
+      return;
+    }
+    if (cmd === '-singleturn') {
+      const effect = stripMovePrefix(args[1] ?? '').toLowerCase();
+      if (effect === 'roost') {
+        const slot = this.ensureSlot(args[0] ?? '');
+        if (slot && slot.types.some((type) => toID(type) === 'flying')) {
+          slot.types = slot.types.filter((type) => toID(type) !== 'flying');
+          slot.roostApplied = true;
+        }
+      }
       return;
     }
     if (cmd === '-transform') {
       const parsed = parseIdent(args[0] ?? '');
       const slot = parsed ? this.findSlot(parsed) : null;
       if (slot) {
-        const targetName = this.displayName(args[1] ?? '');
-        if (targetName) slot.species = targetName;
+        const targetIdent = args[1] ?? '';
+        const targetName = this.displayName(targetIdent);
+        if (targetName) {
+          slot.species = targetName;
+          const targetParsed = parseIdent(targetIdent);
+          const targetSlot = targetParsed ? this.findSlot(targetParsed) : null;
+          slot.types = targetSlot ? [...targetSlot.types] : speciesTypes(targetName);
+        }
       }
       return;
     }
@@ -1149,6 +1233,59 @@ export class CoachEngine implements RuleContext {
     }
     if (this.actionInfo?.kind === 'move') return this.actionInfo.moveName;
     return null;
+  }
+
+  /** Resolve the move's actual type at use time from anim/weather/terrain/user state. */
+  private resolveMoveType(
+    move: { id: string; name: string; type: string },
+    rawLine: string,
+    actorIdent: string,
+  ): { type: string; variable: boolean } {
+    const id = toID(move.id || move.name);
+    const anim = /\[anim\]\s+([^|]+?)\s+([A-Za-z]+)\s*$/.exec(rawLine);
+    if (anim && toID(anim[1] ?? '') === id) {
+      const animType = anim[2] ?? '';
+      const dexType = getDex().types.get(animType);
+      if (dexType.exists) return { type: dexType.name, variable: true };
+    }
+    if (id === 'weatherball') {
+      const rawWeather = this.projection.field.weather ?? '';
+      const weather = WEATHER_ALIASES[toID(rawWeather)] ?? toID(rawWeather);
+      if (weather === 'sunnyday') return { type: 'Fire', variable: true };
+      if (weather === 'raindance') return { type: 'Water', variable: true };
+      if (weather === 'sandstorm') return { type: 'Rock', variable: true };
+      if (weather === 'snowscape') return { type: 'Ice', variable: true };
+      return { type: 'Normal', variable: true };
+    }
+    if (id === 'terrainpulse') {
+      const terrain = toID(this.projection.field.terrain ?? '');
+      const map: Record<string, string> = {
+        electricterrain: 'Electric',
+        grassyterrain: 'Grass',
+        mistyterrain: 'Fairy',
+        psychicterrain: 'Psychic',
+      };
+      return { type: map[terrain] ?? 'Normal', variable: true };
+    }
+    if (id === 'revelationdance') {
+      const slot = this.ensureSlot(actorIdent);
+      return { type: slot?.types[0] ?? 'Normal', variable: true };
+    }
+    if (id === 'terablast') {
+      const slot = this.ensureSlot(actorIdent);
+      if (slot?.terastallized && slot.teraType) return { type: slot.teraType, variable: true };
+      return { type: 'Normal', variable: true };
+    }
+    if (id === 'ragingbull') {
+      const slot = this.ensureSlot(actorIdent);
+      const species = toID(slot?.species ?? '');
+      if (species.includes('blaze')) return { type: 'Fire', variable: true };
+      if (species.includes('aqua')) return { type: 'Water', variable: true };
+      return { type: 'Fighting', variable: true };
+    }
+    if (id === 'ivycudgel') return { type: move.type || 'Grass', variable: true };
+    if (VARIABLE_TYPE_MOVES.has(id)) return { type: '', variable: true };
+    return { type: move.type || '', variable: false };
   }
 
   private openMoveAction(line: LineData, event: BattleEvent): void {
@@ -1189,17 +1326,31 @@ export class CoachEngine implements RuleContext {
     const accuracy = move.exists ? move.accuracy : undefined;
     const priority = move.exists ? move.priority : 0;
     const category = move.exists ? move.category : '';
-    const type = move.exists ? move.type : '';
-    const targetName = targetIdent ? this.displayName(targetIdent) : null;
+    const resolvedType = move.exists
+      ? this.resolveMoveType(move, line.raw, actorIdent)
+      : { type: '', variable: false };
+    const type = resolvedType.type;
+    const ignoresEffectiveness = move.exists && FIXED_DAMAGE_MOVES.has(move.id);
+    const targetTypes = targetIdent ? this.typesOf(targetIdent) : [];
     const multiplier =
-      move.exists && type && targetIdent ? typeMultiplierFor(type, targetName ?? '') : null;
+      type && targetTypes.length > 0 ? moveTypeMultiplier(type, targetTypes) : null;
     const effectiveness =
       category === 'Status'
         ? 'Status moves do not deal direct type damage'
-        : effectivenessDisplay(multiplier);
+        : ignoresEffectiveness
+          ? 'Ignored (fixed-damage move)'
+          : resolvedType.variable && !type
+            ? "Depends on the move's current type"
+            : targetIdent && targetTypes.length > 0
+              ? effectivenessDisplay(multiplier)
+              : 'Unknown';
 
     const detail: DetailItem[] = [
-      { label: 'Type', value: type || 'Unknown', kind: 'text' },
+      {
+        label: 'Type',
+        value: type || (resolvedType.variable ? 'Varies' : 'Unknown'),
+        kind: 'text',
+      },
       { label: 'Category', value: category || 'Unknown', kind: 'text' },
       { label: 'Power', value: power > 0 ? `${power}` : '—', kind: power > 0 ? 'number' : 'text' },
       {
@@ -1224,8 +1375,11 @@ export class CoachEngine implements RuleContext {
       detail: line.raw,
     });
     if (move.exists) {
+      const article = /^[aeiou]/i.test(type) ? 'an' : 'a';
       draft.addClaim({
-        text: `${moveName} is a ${move.type}-type ${move.category} move`,
+        text: type
+          ? `${moveName} is ${article} ${type}-type ${move.category} move`
+          : `${moveName} is a ${move.category} move whose type varies`,
         groundedIn: 'dex',
         sourceEventIds: [event.id],
         detail:
@@ -1233,19 +1387,33 @@ export class CoachEngine implements RuleContext {
           `accuracy ${accuracy === true ? 'always hits' : `${accuracy}%`}; ` +
           `priority ${priority ?? 0}; target ${targetText(move.target ?? 'normal')}.`,
       });
-      if (category !== 'Status' && targetIdent) {
+      if (
+        !ignoresEffectiveness &&
+        category !== 'Status' &&
+        targetIdent &&
+        type &&
+        targetTypes.length > 0
+      ) {
         const mult = multiplier ?? 1;
         draft.addClaim({
-          text: `${moveName} is ${effectivenessWord(mult)} against ${this.subject(targetIdent)}`,
+          text: `On the type chart, ${moveName} is ${effectivenessWord(mult)} against ${this.subject(targetIdent)}'s ${targetTypes.join('/')} typing`,
           groundedIn: 'dex',
           sourceEventIds: [event.id],
-          detail: `Type chart multiplier: ${mult}× (${type} attacking ${getSpecies(targetName ?? '').types.join('/') || 'unknown'}).`,
+          detail: `Type chart multiplier: ${mult}× (${type} attacking ${targetTypes.join('/')}).`,
+        });
+      }
+      if (ignoresEffectiveness) {
+        draft.addClaim({
+          text: `${moveName} deals fixed damage that ignores type effectiveness`,
+          groundedIn: 'dex',
+          sourceEventIds: [event.id],
+          detail: moveEntry?.description ?? null,
         });
       }
     }
 
     draft.addRef(referenceRef('move', move.exists ? move.id : moveName));
-    if (move.exists) draft.addRef(referenceRef('type', move.type));
+    if (move.exists && type) draft.addRef(referenceRef('type', type));
 
     this.actionInfo = {
       kind: 'move',
@@ -1253,6 +1421,7 @@ export class CoachEngine implements RuleContext {
       actorIdent,
       moveName,
       moveId,
+      moveType: type,
       targetIdent,
     };
   }
@@ -1327,10 +1496,93 @@ export class CoachEngine implements RuleContext {
     return false;
   }
 
+  /** Resolve a delayed attack line (`-end|target|move: Future Sight`) into a move card. */
+  private openDelayedMove(targetIdent: string, moveName: string, eventId: string): void {
+    this.closeAction();
+    this.closeTrigger();
+    this.residualMode = false;
+    const move = getMove(moveName);
+    const canonicalName = move.exists ? move.name : moveName;
+    const moveId = move.exists ? move.id : toID(moveName);
+    const targetRef = this.sideOf(targetIdent);
+    const sourceSide: CardSide =
+      targetRef?.side === 'self' ? 'opponent' : targetRef?.side === 'opponent' ? 'self' : 'field';
+    const subject = this.subject(targetIdent);
+    const moveEntry = move.exists ? buildReferenceEntry('move', move.id) : null;
+    const draft = this.createCard({
+      ruleId: null,
+      key: 'move',
+      category: 'move',
+      side: sourceSide,
+      title: canonicalName,
+      summaryBase: `${canonicalName} struck ${subject}`,
+      eventIds: [eventId],
+    });
+    const power = move.exists ? move.basePower : 0;
+    const accuracy = move.exists ? move.accuracy : undefined;
+    const priority = move.exists ? move.priority : 0;
+    const category = move.exists ? move.category : '';
+    const type = move.exists ? move.type : '';
+    draft.addDetail(
+      { label: 'Type', value: type || 'Unknown', kind: 'text' },
+      { label: 'Category', value: category || 'Unknown', kind: 'text' },
+      { label: 'Power', value: power > 0 ? `${power}` : '—', kind: power > 0 ? 'number' : 'text' },
+      {
+        label: 'Accuracy',
+        value:
+          accuracy === true ? 'Always hits' : typeof accuracy === 'number' ? `${accuracy}%` : '—',
+        kind: 'text',
+      },
+      { label: 'Priority', value: `${priority ?? 0}`, kind: 'number' },
+      { label: 'Target', value: targetText(move.target ?? 'normal'), kind: 'text' },
+      { label: 'Delayed attack', value: 'Resolved on a later turn', kind: 'text' },
+      ...(moveEntry?.description
+        ? [{ label: 'Move description', value: moveEntry.description, kind: 'text' as const }]
+        : []),
+    );
+    draft.addClaim({
+      text: `${canonicalName} resolved on ${subject}`,
+      groundedIn: 'server',
+      sourceEventIds: [eventId],
+      detail: this.currentLine.raw,
+    });
+    if (move.exists) {
+      const article = /^[aeiou]/i.test(type) ? 'an' : 'a';
+      draft.addClaim({
+        text: `${canonicalName} is ${article} ${type}-type ${category} move`,
+        groundedIn: 'dex',
+        sourceEventIds: [eventId],
+        detail: moveEntry?.description ?? null,
+      });
+    }
+    draft.addRef(referenceRef('move', move.exists ? move.id : canonicalName));
+    if (move.exists && type) draft.addRef(referenceRef('type', type));
+    this.actionInfo = {
+      kind: 'move',
+      draft,
+      actorIdent: '',
+      moveName: canonicalName,
+      moveId,
+      moveType: type,
+      targetIdent,
+    };
+  }
+
   private handleContextualLine(line: LineData, event: BattleEvent): boolean {
     const cmd = line.cmd;
     const args = line.args;
     const eventId = event.id;
+
+    if (cmd === '-end') {
+      const ident = args[0] ?? '';
+      const effect = args[1] ?? '';
+      const delayed = /^move:\s*(.*)$/i.exec(effect);
+      if (delayed && /^(Future Sight|Doom Desire)$/i.test((delayed[1] ?? '').trim())) {
+        this.openDelayedMove(ident, (delayed[1] ?? '').trim(), eventId);
+        this.consume();
+        return true;
+      }
+    }
 
     if (cmd === '-singleturn') {
       const ident = args[0] ?? '';
@@ -1551,13 +1803,22 @@ export class CoachEngine implements RuleContext {
 
     if (cmd === 'detailschange' || cmd === '-formechange') {
       if (this.actionInfo?.kind === 'move') {
+        const ident = args[0] ?? '';
         const species = (args[1] ?? '').split(',')[0]!.trim();
+        const parsedForm = parseIdent(ident);
+        const formKey = parsedForm?.slot ? `${parsedForm.sideId}${parsedForm.slot}` : null;
+        const fromSpecies =
+          this.lastFormChange && formKey && this.lastFormChange.key === formKey
+            ? this.lastFormChange.fromSpecies
+            : this.displayName(ident);
+        const sideWord = this.sideOf(ident)?.side === 'self' ? 'your' : 'the opposing';
+        const oldSubject = `${sideWord} ${fromSpecies}`;
         this.contributeAction({
-          clause: `${this.subject(args[0] ?? '')} changed form to ${species}`,
+          clause: `${oldSubject} changed form to ${species}`,
           detail: [{ label: 'Form', value: species, kind: 'text' }],
           claims: [
             {
-              text: `${capFirst(this.subject(args[0] ?? ''))} changed form to ${species}`,
+              text: `${capFirst(oldSubject)} changed form to ${species}`,
               groundedIn: 'server',
               sourceEventIds: [eventId],
               detail: line.raw,

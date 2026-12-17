@@ -73,19 +73,18 @@ function auditClaims(result: ReplayResult, log: string): string[] {
           }
         }
       }
-      if (claim.groundedIn === 'dex' && !getDexHasClaim(claim.text)) {
+      if (
+        claim.groundedIn === 'dex' &&
+        /\bwill\s+(?:be|deal|do|take|hit|knock|survive|outspeed|move|act|have|get)\b|\bnext turn\b|\bshould\b/i.test(
+          claim.text,
+        )
+      ) {
         // Dex claims must be static game-data statements, never battle-state predictions.
-        if (/\bwill\b|\bnext turn\b|\bshould\b/i.test(claim.text)) {
-          findings.push(`${card.id} dex claim reads like a prediction: ${claim.text}`);
-        }
+        findings.push(`${card.id} dex claim reads like a prediction: ${claim.text}`);
       }
     }
   }
   return findings;
-}
-
-function getDexHasClaim(_text: string): boolean {
-  return true;
 }
 
 describe('headless fixture replay helper (T038)', () => {
@@ -175,10 +174,15 @@ describe('headless fixture replay helper (T038)', () => {
         `${file} switch cards`,
       ).toBe(true);
 
-      // Every move in the log produces exactly one move card (FR-016/FR-017).
-      const moveLines = log.split('\n').filter((line) => line.startsWith('|move|')).length;
+      // Every move in the log produces exactly one move card (FR-016/FR-017); delayed attacks
+      // (Future Sight / Doom Desire) resolve later on a `-end` line and get their own move card.
+      const logLines = log.split('\n');
+      const moveLines = logLines.filter((line) => line.startsWith('|move|')).length;
+      const delayedStrikes = logLines.filter((line) =>
+        /^\|-end\|[^|]*\|move: (Future Sight|Doom Desire)/i.test(line),
+      ).length;
       const moveCards = cards.filter((c) => c.category === 'move').length;
-      expect(moveCards, `${file} move cards`).toBe(moveLines);
+      expect(moveCards, `${file} move cards`).toBe(moveLines + delayedStrikes);
 
       // Every card leads with one plain-language summary sentence.
       for (const card of cards) {

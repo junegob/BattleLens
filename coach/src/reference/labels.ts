@@ -256,6 +256,18 @@ export const TERM_INFO: Record<string, ConditionInfo> = {
     description:
       'After both sides act, the game resolves end-of-turn effects such as weather damage, status damage and held item healing.',
   },
+  hazards: {
+    id: 'hazards',
+    name: 'Entry Hazards',
+    description:
+      'Entry hazards such as Stealth Rock, Spikes, Toxic Spikes and Sticky Web affect opposing Pokémon when they switch in.',
+  },
+  screens: {
+    id: 'screens',
+    name: 'Screens',
+    description:
+      'Reflect, Light Screen and Aurora Veil reduce damage from opposing moves for five turns.',
+  },
   trickroom: TRICK_ROOM_INFO,
   tailwind: TAILWIND_INFO,
   supereffective: {

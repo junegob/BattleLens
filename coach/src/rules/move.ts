@@ -4,7 +4,8 @@
 import type { CardClaim } from '../cards/types';
 import type { CardDraft } from '../cards/compose';
 import type { DetailItem, ReferenceEntryRef } from '../protocol/types';
-import { getMove, getSpecies, getTypeChart } from '../dex';
+import { getMove } from '../dex';
+import { moveTypeMultiplier } from './effectiveness';
 import {
   capFirst,
   numberWord,
@@ -61,19 +62,6 @@ function isExternalSource(from: string | null): boolean {
   return !!from && /^(item|ability):\s*/i.test(from);
 }
 
-function typeMultiplierFor(moveType: string, targetSpecies: string): number | null {
-  const species = getSpecies(targetSpecies);
-  if (!species.exists) return null;
-  const chart = getTypeChart();
-  let multiplier = 1;
-  for (const type of species.types) {
-    const value = chart[moveType]?.[type];
-    if (typeof value !== 'number') return null;
-    multiplier *= value;
-  }
-  return multiplier;
-}
-
 function multiplierText(mult: number): string {
   if (mult === 0) return 'Immune (0×)';
   if (mult >= 2) return `Super effective (${mult}×)`;
@@ -88,6 +76,8 @@ function percentOf(amount: number, max: number): number {
 
 function causeDisplay(from: string | null): string {
   if (!from) return '';
+  const pokemonCause = /^pokemon:\s*(.+)$/i.exec(from.trim());
+  if (pokemonCause) return `the form change into ${pokemonCause[1]!.trim()}`;
   const parsed = parseEffectPrefix(from);
   if (parsed.kind === 'item') return parsed.name;
   if (parsed.kind === 'ability') return parsed.name;
@@ -111,8 +101,6 @@ function handleDamage(ctx: RuleContext, action: NonNullable<ReturnType<typeof mo
   const displayCause = causeDisplay(from);
   const move = getMove(action.moveId);
   const moveName = move.exists ? move.name : action.moveName;
-  const targetSpecies = ctx.displayName(action.targetIdent ?? ident);
-  const targetMultiplier = typeMultiplierFor(move.type, targetSpecies);
   const eventId = ctx.event.id;
 
   const detailAmount = `${percentOf(amount, hpMax)}% of max HP (${hpAfter}/${hpMax} HP)`;
@@ -138,11 +126,16 @@ function handleDamage(ctx: RuleContext, action: NonNullable<ReturnType<typeof mo
         : `${ownerSubject}'s ${displayCause} damaged ${subject}`;
       claimText = sameTarget
         ? `${capFirst(subject)} took damage from ${displayCause}`
-        : `${capFirst(ownerSubject)}'s ${displayCause} damaged ${capFirst(subject)}`;
+        : `${capFirst(ownerSubject)}'s ${displayCause} damaged ${subject}`;
     } else {
       clause = `${subject} took damage from ${displayCause || 'an effect'}`;
       claimText = `${capFirst(subject)} took damage from ${displayCause || 'an effect'}`;
     }
+    detail = `Lost ${detailAmount}; now at ${percentAfter}%.`;
+  } else if (/^pokemon:\s*/i.test(from ?? '')) {
+    const formeName = (from ?? '').replace(/^pokemon:\s*/i, '').trim();
+    clause = `${subject}'s form change cost it HP`;
+    claimText = `${capFirst(subject)} took damage from its form change into ${formeName}`;
     detail = `Lost ${detailAmount}; now at ${percentAfter}%.`;
   } else if (from && effect.kind === 'none' && !['', 'confusion'].includes(from)) {
     // Residual-style or named cause appearing inside a move cluster (e.g. Recoil, Spikes).
@@ -153,13 +146,13 @@ function handleDamage(ctx: RuleContext, action: NonNullable<ReturnType<typeof mo
     claimText = `${capFirst(subject)} took damage from ${displayCause || from}`;
   } else if (parsedHp.fainted || hpAfter <= 0) {
     clause = `it knocked out ${subject}`;
-    claimText = `${moveName} knocked out ${capFirst(subject)}`;
+    claimText = `${moveName} knocked out ${subject}`;
   } else if (amount === 0) {
     clause = `it did not reduce ${subject}'s HP`;
-    claimText = `${moveName} did not reduce ${capFirst(subject)}'s HP`;
+    claimText = `${moveName} did not reduce ${subject}'s HP`;
   } else {
     clause = `it dealt damage to ${subject}`;
-    claimText = `${moveName} dealt damage to ${capFirst(subject)}`;
+    claimText = `${moveName} dealt damage to ${subject}`;
   }
 
   const tracker = trackerFor(action.draft);
@@ -186,12 +179,6 @@ function handleDamage(ctx: RuleContext, action: NonNullable<ReturnType<typeof mo
     refs,
     eventId,
   });
-
-  if (targetMultiplier !== null && !displayCause) {
-    // Type effectiveness is part of the move card's factual base; the server-reported
-    // -supereffective/-resisted/-immune lines add the explicit outcome clause.
-    void targetMultiplier;
-  }
 }
 
 function handleHeal(ctx: RuleContext, action: NonNullable<ReturnType<typeof moveAction>>): void {
@@ -214,20 +201,20 @@ function handleHeal(ctx: RuleContext, action: NonNullable<ReturnType<typeof move
     const drainedIdent = ctx.line.of;
     const drainedName = drainedIdent ? ctx.subject(drainedIdent) : 'the target';
     clause = `${subject} restored HP by draining ${drainedName}`;
-    claimText = `${capFirst(subject)} restored HP by draining ${capFirst(drainedName)}`;
+    claimText = `${capFirst(subject)} restored HP by draining ${drainedName}`;
   } else if (effect.kind === 'item') {
     const ref = referenceRef('item', effect.name);
     if (ref) refs.push(ref);
     clause = `${effect.name} restored HP to ${subject}`;
-    claimText = `${effect.name} restored HP to ${capFirst(subject)}`;
+    claimText = `${effect.name} restored HP to ${subject}`;
   } else if (effect.kind === 'ability') {
     const ref = referenceRef('ability', effect.name);
     if (ref) refs.push(ref);
     clause = `${effect.name} restored HP to ${subject}`;
-    claimText = `${effect.name} restored HP to ${capFirst(subject)}`;
+    claimText = `${effect.name} restored HP to ${subject}`;
   } else if (effect.kind === 'move') {
     clause = `${effect.name} restored HP to ${subject}`;
-    claimText = `${effect.name} restored HP to ${capFirst(subject)}`;
+    claimText = `${effect.name} restored HP to ${subject}`;
   } else {
     clause = `${subject} restored HP`;
     claimText = `${capFirst(subject)} restored HP`;
@@ -279,30 +266,31 @@ function handleEffectiveness(ctx: RuleContext, cmd: '-supereffective' | '-resist
   const action = moveAction(ctx);
   if (!action) return;
   const ident = ctx.line.args[0] ?? '';
-  const move = getMove(action.moveId);
-  const moveType = move.type;
+  const moveType = action.moveType || getMove(action.moveId).type;
   const speciesName = ctx.displayName(ident);
-  const multiplier = typeMultiplierFor(moveType, speciesName);
+  const targetTypes = ctx.typesOf(ident);
+  const multiplier = moveTypeMultiplier(moveType, targetTypes);
   const subject = ctx.subject(ident);
   const eventId = ctx.event.id;
-  const detail = multiplier !== null ? `Multiplier: ${multiplier}×` : null;
+  const matchesChart =
+    cmd === '-supereffective'
+      ? multiplier !== null && multiplier >= 2
+      : multiplier !== null && multiplier > 0 && multiplier < 1;
+  const moveName = getMove(action.moveId).exists ? getMove(action.moveId).name : action.moveName;
+  const detail = matchesChart
+    ? `Multiplier: ${multiplier}×`
+    : 'Server-reported effectiveness; the base type chart alone does not explain it.';
+  const displayValue = matchesChart
+    ? multiplierText(multiplier!)
+    : cmd === '-supereffective'
+      ? 'Super effective (server-reported)'
+      : 'Not very effective (server-reported)';
   if (cmd === '-supereffective') {
     ctx.contributeAction({
       clause: 'it was super effective',
-      detail: [
-        {
-          label: `Effectiveness vs ${speciesName}`,
-          value: multiplier !== null ? multiplierText(multiplier) : 'Super effective',
-          kind: 'text',
-        },
-      ],
+      detail: [{ label: `Effectiveness vs ${speciesName}`, value: displayValue, kind: 'text' }],
       claims: [
-        claim(
-          `${getMove(action.moveId).name} was super effective against ${subject}`,
-          'server',
-          eventId,
-          detail,
-        ),
+        claim(`${moveName} was super effective against ${subject}`, 'server', eventId, detail),
       ],
       refs: moveType ? [referenceRef('type', moveType)] : [],
       eventId,
@@ -310,20 +298,9 @@ function handleEffectiveness(ctx: RuleContext, cmd: '-supereffective' | '-resist
   } else {
     ctx.contributeAction({
       clause: 'it was not very effective',
-      detail: [
-        {
-          label: `Effectiveness vs ${speciesName}`,
-          value: multiplier !== null ? multiplierText(multiplier) : 'Not very effective',
-          kind: 'text',
-        },
-      ],
+      detail: [{ label: `Effectiveness vs ${speciesName}`, value: displayValue, kind: 'text' }],
       claims: [
-        claim(
-          `${getMove(action.moveId).name} was not very effective against ${subject}`,
-          'server',
-          eventId,
-          detail,
-        ),
+        claim(`${moveName} was not very effective against ${subject}`, 'server', eventId, detail),
       ],
       refs: moveType ? [referenceRef('type', moveType)] : [],
       eventId,
@@ -752,6 +729,10 @@ const immuneRule: RuleDefinition = {
         ? getMove(action.moveId).name
         : action.moveName
       : (ctx.lastMoveName() ?? 'The move');
+    const moveType =
+      action?.moveType || (action ? getMove(action.moveId).type : getMove(moveName).type);
+    const typeMultiplier = moveType ? moveTypeMultiplier(moveType, ctx.typesOf(ident)) : null;
+    const typeImmunity = typeMultiplier === 0;
     const refs: Array<ReferenceEntryRef | null> = [];
     if (abilityName) {
       const ref = referenceRef('ability', abilityName);
@@ -760,15 +741,18 @@ const immuneRule: RuleDefinition = {
     const clause = abilityName
       ? `it had no effect because of ${abilityName}`
       : `${subject} was immune`;
+    const causeLabel = abilityName ?? (typeImmunity ? 'Type immunity' : 'Not stated by the server');
     const detailText = abilityName
       ? `Immune due to the ability ${abilityName}.`
-      : 'Immune due to type matchup.';
+      : typeImmunity
+        ? 'Immune due to type matchup.'
+        : 'The server reported immunity without naming a cause.';
     if (action) {
       ctx.contributeAction({
         clause,
         detail: [
           { label: 'Result', value: 'Immune', kind: 'text' },
-          { label: 'Cause', value: abilityName ?? 'Type immunity', kind: 'text' },
+          { label: 'Cause', value: causeLabel, kind: 'text' },
         ],
         claims: [
           claim(`${capFirst(subject)} was immune to ${moveName}`, 'server', eventId, detailText),
@@ -787,7 +771,7 @@ const immuneRule: RuleDefinition = {
       });
       draft.addDetail(
         { label: 'Result', value: 'Immune', kind: 'text' },
-        { label: 'Cause', value: abilityName ?? 'Type immunity', kind: 'text' },
+        { label: 'Cause', value: causeLabel, kind: 'text' },
       );
       draft.addClaim(
         claim(`${capFirst(subject)} was immune to ${moveName}`, 'server', eventId, detailText),
@@ -905,7 +889,7 @@ const protectRule: RuleDefinition = {
   },
 };
 
-export const MOVE_EFFECTIVENESS_HELPERS = { typeMultiplierFor, multiplierText };
+export const MOVE_EFFECTIVENESS_HELPERS = { moveTypeMultiplier, multiplierText };
 
 export const MOVE_RULES: RuleDefinition[] = [
   damageRule,

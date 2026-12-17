@@ -170,12 +170,7 @@ function describeAbilityLineChange(
       draft.addClause(`it made ${ctx.subject(targetIdent)} immune to the move`);
       draft.addDetail({ label: 'Result', value: 'Immune', kind: 'text' });
       draft.addClaim(
-        claim(
-          `${display} made ${capFirst(ctx.subject(targetIdent))} immune`,
-          'server',
-          eventId,
-          null,
-        ),
+        claim(`${display} made ${ctx.subject(targetIdent)} immune`, 'server', eventId, null),
       );
       return;
     }
@@ -200,7 +195,7 @@ function describeAbilityLineChange(
       });
       draft.addClaim(
         claim(
-          `${display} caused ${capFirst(targetSubject)} to lose HP`,
+          `${display} caused ${targetSubject} to lose HP`,
           'server',
           eventId,
           `Lost ${pct}% of max HP.`,
@@ -224,7 +219,7 @@ function describeAbilityLineChange(
       });
       draft.addClaim(
         claim(
-          `${display} restored HP to ${capFirst(targetSubject)}`,
+          `${display} restored HP to ${targetSubject}`,
           'server',
           eventId,
           `Restored ${pct}% of max HP.`,
