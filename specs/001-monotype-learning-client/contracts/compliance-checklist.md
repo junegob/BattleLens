@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 390 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 152 tests,
+`pnpm format:check`, `pnpm test` 54 files / 392 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 154 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -33,12 +33,14 @@ card always shows its stats and reference text inline in single-column horizonta
 types, base stats, base stat total and
 abilities; moves: type, category, power, accuracy, PP, priority and dex description; items:
 effect description and fling power). The Import & export tab provides a full copy/paste Showdown workflow in one tall editable
-transfer box that starts with the team's canonical Showdown text: Paste overwrites the box from
-the clipboard (or the user can type/paste directly into it), Copy copies the box contents, and a
-text-labelled Import button replaces the team's sets from the box; import preserves all standard
+transfer box that starts with the team's canonical Showdown text (empty for a new empty team):
+Paste or a direct paste/typing replaces the box contents wholesale, Copy copies the box contents,
+and a text-labelled Import button replaces the team's existing sets from the box (never appending);
+import preserves all standard
 Showdown set fields (including Happiness and Pokeball when present) and infers the shared type when
 all imported Pokémon share one, while export uses Showdown's canonical serializer for pasting back
-into Showdown. Team
+into Showdown. Text containing more than six sets is rejected with an inline error stating how many
+sets were found and how many to remove. New teams start empty (no auto-created default set); Team
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
 rename buttons. On launch, while saved settings/teams load and the saved session is restored from the
 server, the window shows a neutral full-screen Battle Lens loading screen with a spinner instead of

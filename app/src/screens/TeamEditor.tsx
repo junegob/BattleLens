@@ -509,10 +509,6 @@ export function TeamEditor({
 
   const handleRemoveSet = (index: number) => {
     if (editLocked || !draft) return;
-    if (draft.sets.length <= 1) {
-      setFieldError('A team must have at least 1 Pokémon set.');
-      return;
-    }
     const sets = draft.sets.filter((_, candidate) => candidate !== index);
     const nextIndex = Math.max(0, Math.min(index, sets.length - 1));
     setSelectedSetIndex(nextIndex);
@@ -743,20 +739,28 @@ export function TeamEditor({
 
   const handleImport = () => {
     if (editLocked) return;
+    setFieldError(null);
     setTransferStatus(null);
     const sets = parseShowdownTeam(transferText);
     if (sets.length === 0) {
-      setFieldError('Could not import team text: no Pokémon sets were found.');
+      setTransferStatus({
+        kind: 'error',
+        text: 'Could not import team text: no Pokémon sets were found.',
+      });
       return;
     }
     if (sets.length > 6) {
-      setFieldError('Could not import team text: a team can have at most 6 Pokémon.');
+      setTransferStatus({
+        kind: 'error',
+        text: `Could not import team text: found ${sets.length} Pokémon sets, but a team can hold at most 6. Remove ${
+          sets.length - 6
+        } set${sets.length - 6 === 1 ? '' : 's'} and click Import again.`,
+      });
       return;
     }
     const sharedType = isMonotypeFormat(draft.format)
       ? inferSharedType(sets, draft.sharedType || 'Normal')
       : '';
-    setFieldError(null);
     setSelectedSetIndex(0);
     setMoveQuery('');
     setImportText(null);
@@ -2109,6 +2113,15 @@ export function TeamEditor({
               onInput={(event) => {
                 setImportText(event.currentTarget.value);
                 setTransferStatus(null);
+              }}
+              onPaste={(event) => {
+                const pasted = event.clipboardData?.getData('text/plain');
+                if (typeof pasted === 'string' && pasted.length > 0) {
+                  // Pasting team text replaces the whole box so it can never append to existing text.
+                  event.preventDefault();
+                  setImportText(pasted);
+                  setTransferStatus(null);
+                }
               }}
             />
           </div>

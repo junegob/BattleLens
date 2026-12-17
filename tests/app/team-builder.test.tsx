@@ -1415,6 +1415,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ].join('\n');
     await act(async () => setInput(importBox, importText));
     await click(buttonByText(/^import$/i));
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets.map((set) => set.species)).toEqual([
+      'Pikachu',
+    ]);
     // The single box now shows the imported team's canonical Showdown text.
     const importedBox = container.querySelector(
       'textarea[aria-label="Showdown import and export text"]',
@@ -1431,6 +1434,82 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(exportBox.value).toContain('Timid Nature');
     expect(exportBox.value).toContain('- Thunderbolt');
     expect(draftChanges).toHaveBeenCalled();
+  });
+
+  it('overwrites imported text on paste, replaces sets, and reports too many sets inline', async () => {
+    const draftChanges = vi.fn();
+    const team = makeTeam({
+      sets: [
+        { ...createSetForSpecies('Squirtle', 'Water'), moves: ['Surf'] },
+        { ...createSetForSpecies('Pelipper', 'Water'), moves: ['Surf'] },
+      ],
+    });
+    await mount(h(TeamEditor, { team, onDraftChange: draftChanges }));
+    await click(buttonByText(/import & export/i));
+    const box = container.querySelector(
+      'textarea[aria-label="Showdown import and export text"]',
+    ) as HTMLTextAreaElement;
+    expect(box.value).toContain('Squirtle');
+    expect(box.value).toContain('Pelipper');
+
+    const pasted = [
+      'Pikachu @ Light Ball',
+      'Ability: Static',
+      'EVs: 252 SpA / 4 SpD / 252 Spe',
+      'Timid Nature',
+      '- Thunderbolt',
+      '',
+    ].join('\n');
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: { getData: (type: string) => (type === 'text/plain' ? pasted : '') },
+    });
+    await act(async () => {
+      box.dispatchEvent(pasteEvent);
+    });
+    await flush();
+    // Pasting replaces the whole box (including the new team's previous default/export text).
+    expect(box.value).toBe(pasted);
+    expect(box.value).not.toContain('Squirtle');
+
+    await click(buttonByText(/^import$/i));
+    expect(draftChanges).toHaveBeenCalledTimes(1);
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets.map((set) => set.species)).toEqual([
+      'Pikachu',
+    ]);
+    expect(container.querySelector('.transfer-status.is-ok')?.textContent).toContain(
+      'Imported 1 Pokémon',
+    );
+
+    const sevenSets = Array.from(
+      { length: 7 },
+      () => 'Pikachu @ Light Ball\nAbility: Static\n- Thunderbolt',
+    ).join('\n\n');
+    const nextBox = container.querySelector(
+      'textarea[aria-label="Showdown import and export text"]',
+    ) as HTMLTextAreaElement;
+    await act(async () => setInput(nextBox, sevenSets));
+    await click(buttonByText(/^import$/i));
+    const error = container.querySelector('.transfer-status.is-error');
+    expect(error?.textContent).toContain('found 7 Pokémon sets');
+    expect(error?.textContent).toContain('at most 6');
+    expect(error?.textContent).toContain('Remove 1 set');
+    // Failed import leaves the team untouched and keeps the pasted text in the box.
+    expect(draftChanges).toHaveBeenCalledTimes(1);
+    expect(nextBox.value).toContain('Pikachu @ Light Ball');
+  });
+
+  it('starts an empty team with no sets and an empty transfer box', async () => {
+    const emptyTeam = makeTeam({ sets: [], showdownText: '' });
+    await mount(h(TeamEditor, { team: emptyTeam }));
+    expect(container.textContent).toContain('No Pokémon sets yet');
+    expect(container.querySelector('button[aria-label="Add Pokémon"]')).not.toBeNull();
+    await click(buttonByText(/import & export/i));
+    const box = container.querySelector(
+      'textarea[aria-label="Showdown import and export text"]',
+    ) as HTMLTextAreaElement;
+    expect(box.value).toBe('');
+    expect(box.getAttribute('placeholder')).toContain('Paste a team');
   });
 
   it('searches the shared type in a dropdown with icon and text options and keeps only the selected icon', async () => {
@@ -1845,15 +1924,16 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.textContent).not.toContain('Official Showdown editor');
   });
 
-  it('prevents removing the last team set and shows persisted server validation on reopen', async () => {
+  it('allows removing the last team set back to an empty team and shows persisted server validation on reopen', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
     const removeButton = container.querySelector('.set-tab-remove') as HTMLButtonElement;
     expect(removeButton.getAttribute('aria-label')).toBe('Remove Squirtle');
     await click(removeButton);
-    expect(draftChanges).not.toHaveBeenCalled();
-    expect(container.textContent).toMatch(/at least 1/i);
-    expect(container.textContent).toContain('Squirtle');
+    expect(draftChanges).toHaveBeenCalled();
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets).toEqual([]);
+    expect(container.textContent).toContain('No Pokémon sets yet');
+    expect(container.querySelector('button[aria-label="Add Pokémon"]')).not.toBeNull();
 
     render(null, container);
     await mount(

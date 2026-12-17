@@ -9,8 +9,6 @@ import {
   isMonotypeFormat,
   packTeamText,
 } from '@battle-lens/coach/dex';
-import { searchSpecies } from './pickers';
-import { createSetForSpecies } from './set-editor';
 import { parseShowdownTeam, serializeShowdownTeam } from './teams';
 import type { PokemonSet, Team, ValidationResult } from './types';
 
@@ -112,21 +110,9 @@ function tryPack(showdownText: string): string | undefined {
   }
 }
 
-function defaultSetForType(sharedType: string): PokemonSet {
-  const match = searchSpecies('', { type: sharedType, limit: 1 })[0];
-  const species = match?.name ?? 'Pikachu';
-  return createSetForSpecies(species, sharedType);
-}
-
 function normalizeFormatId(format: unknown, fallback = 'gen9monotype'): string {
   const id = typeof format === 'string' ? format.trim().toLowerCase() : '';
   return getGameFormat(id) ? id : fallback;
-}
-
-function defaultSetForFormat(format: string, sharedType: string): PokemonSet {
-  if (isMonotypeFormat(format)) return defaultSetForType(sharedType || 'Normal');
-  const match = searchSpecies('', { limit: 1 })[0];
-  return createSetForSpecies(match?.name ?? 'Pikachu');
 }
 
 export class TeamStore {
@@ -260,9 +246,9 @@ export class TeamStore {
     } else if (Array.isArray(input.sets) && input.sets.length > 0) {
       sets = input.sets.map((set) => ({ ...set }));
     } else {
-      sets = [defaultSetForFormat(format, sharedType)];
+      // New teams start empty; Pokémon are added explicitly or imported.
+      sets = [];
     }
-    if (sets.length < 1) throw new Error('A team must have at least 1 Pokémon set.');
     if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
     const showdownText = serializeShowdownTeam(sets);
     const canonicalSets = parseShowdownTeam(showdownText);
@@ -299,7 +285,6 @@ export class TeamStore {
       sets = parseShowdownTeam(changes.showdownText);
       showdownText = serializeShowdownTeam(sets);
     }
-    if (sets.length < 1) throw new Error('A team must have at least 1 Pokémon set.');
     if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
 
     const nextFormat =

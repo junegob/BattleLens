@@ -108,7 +108,7 @@ A named Monotype team bound to the current format.
 | name | string | User-visible name; renameable |
 | format | string | `gen9monotype` (fixed for v1) |
 | sharedType | string | One of the 18 Pokémon types chosen for Monotype |
-| sets | PokemonSet[] | 1–6 sets |
+| sets | PokemonSet[] | 0–6 sets while building (must be 1–6 to validate/queue) |
 | validation | ValidationResult | Last validation status/messages |
 | draft | boolean | True while unsaved edits exist |
 | updatedAt | string (ISO 8601) | Local timestamp |

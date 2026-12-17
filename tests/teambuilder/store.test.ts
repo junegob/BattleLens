@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { createSetForSpecies } from '../../teambuilder/src/set-editor';
-import { isSpeciesEligibleForType } from '../../teambuilder/src/monotype';
 import { parseShowdownTeam, serializeShowdownTeam } from '../../teambuilder/src/teams';
 import {
   createTeamStore,
@@ -269,7 +268,7 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
     expect(edited.sets[0]!.species).toBe('Pikachu');
   });
 
-  it('enforces 1-6 sets for updates from sets arrays and Showdown text', async () => {
+  it('allows 0-6 sets for updates and rejects more than 6 sets', async () => {
     const storage = makeStorage();
     const store = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });
     const team = await store.createTeam({
@@ -278,9 +277,6 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
       sets: [squirtleSet()],
     });
 
-    await expect(store.updateTeam(team.id, { sets: [] })).rejects.toThrow(/at least 1/i);
-    await expect(store.updateTeam(team.id, { showdownText: '' })).rejects.toThrow(/at least 1/i);
-
     const tooManyText = Array.from({ length: 7 }, () =>
       serializeShowdownTeam([squirtleSet()]),
     ).join('\n');
@@ -288,6 +284,12 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
       /at most 6/i,
     );
     expect(store.getTeam(team.id)?.sets).toHaveLength(1);
+
+    const emptied = await store.updateTeam(team.id, { sets: [] });
+    expect(emptied.sets).toEqual([]);
+    expect(emptied.showdownText).toBe('');
+    const fromEmptyText = await store.updateTeam(team.id, { showdownText: '' });
+    expect(fromEmptyText.sets).toEqual([]);
   });
 
   it('persists validation metadata and remains compatible with the lobby loader', async () => {
@@ -316,14 +318,13 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
     expect(store2.getTeam(team.id)?.validation).toEqual(SERVER_ACCEPTED);
   });
 
-  it('defaults new teams to one eligible species set for the shared type', async () => {
+  it('starts new teams empty instead of auto-creating a default set', async () => {
     const storage = makeStorage();
     const store = createTeamStore({ storage, now: makeClock(), generateId: makeIds() });
     const team = await store.createTeam({ name: 'New Water', sharedType: 'Water' });
-    expect(team.sets).toHaveLength(1);
-    expect(isSpeciesEligibleForType(team.sets[0]!.species, 'Water')).toBe(true);
+    expect(team.sets).toEqual([]);
     expect(team.sharedType).toBe('Water');
-    expect(team.showdownText).toBe(serializeShowdownTeam(team.sets));
+    expect(team.showdownText).toBe('');
   });
 
   it('persists non-Monotype formats, reloads them, and switches formats with the shared type', async () => {
@@ -332,7 +333,7 @@ describe('team store edit lock and validation metadata (T056, FR-007, FR-034)', 
     const ouTeam = await store.createTeam({ name: 'OU Squad', format: 'gen9ou' });
     expect(ouTeam.format).toBe('gen9ou');
     expect(ouTeam.sharedType).toBe('');
-    expect(ouTeam.sets).toHaveLength(1);
+    expect(ouTeam.sets).toEqual([]);
 
     const updated = await store.updateTeam(ouTeam.id, {
       format: 'gen9monotype',
