@@ -867,7 +867,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(squirtleText).toContain('SpA');
     expect(squirtleText).toContain('SpD');
     expect(squirtleText).toContain('Spe');
-    expect(squirtleText).toContain('BST');
+    expect(squirtleText).toContain('Base stat total');
     expect(squirtleText).toContain('314');
     expect(squirtleText).toContain('Torrent');
     expect(squirtleText).toContain('Rain Dish');

@@ -26,7 +26,8 @@ are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Th
 the same game-style language: a party roster with sprite slots, type-framed party cards, a
 summary-style Pokémon configuration window with portrait, type chips and level/ability/nature,
 type-coloured move slots, and info-rich game-menu-style species/item/move lists where every result
-card always shows its stats and reference text inline (species: types, base stats, BST and
+card always shows its stats and reference text inline in single-column horizontal rows (species:
+types, base stats, base stat total and
 abilities; moves: type, category, power, accuracy, PP, priority and dex description; items:
 effect description and fling power). The Import & export tab provides a full copy/paste Showdown
 workflow: Paste from clipboard, Import team text, Copy Showdown text, and a read-only canonical

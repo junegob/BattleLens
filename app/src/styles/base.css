@@ -6071,24 +6071,26 @@ body {
   height: 1.35rem;
 }
 
-/* Always-visible stats and reference info in species, move, and item search cards */
+/* Always-visible stats and reference info as single-column horizontal result rows */
 
 .species-picker,
 .item-picker,
 .move-picker {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 0.5rem;
-  max-height: 26rem;
+  gap: 0.4rem;
+  max-height: 28rem;
   padding: 0.55rem;
 }
 
 .picker-card {
   display: flex;
-  flex-direction: column;
-  gap: 0.38rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
   min-width: 0;
-  padding: 0.5rem 0.55rem;
+  padding: 0.45rem 0.6rem;
   border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 42%, var(--border));
   border-left: 4px solid var(--type-color, var(--border-strong));
   border-radius: 0.45rem;
@@ -6097,7 +6099,8 @@ body {
 
 .picker-card-head {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.35rem 0.4rem;
 }
@@ -6148,9 +6151,9 @@ body {
 
 .picker-card-types {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.2rem;
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .picker-meta-badge {
@@ -6160,7 +6163,8 @@ body {
 
 .picker-stat-row {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.22rem 0.28rem;
 }
@@ -6178,7 +6182,7 @@ body {
 }
 
 .picker-stat-inline {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .picker-stat-label {
@@ -6198,6 +6202,8 @@ body {
 }
 
 .picker-card-desc {
+  flex: 1 1 10rem;
+  min-width: 7rem;
   margin: 0;
   color: var(--text-muted);
   font-size: 0.67rem;

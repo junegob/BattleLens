@@ -45,7 +45,7 @@ export interface PickerCardProps {
 }
 
 /**
- * Species search result card: select button, sprite, type chips, base stats, BST and abilities are
+ * Species search result card: select button, sprite, type chips, base stats, base stat total and abilities are
  * always rendered inline (never hidden behind hover-only tooltips).
  */
 export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCardProps) {
@@ -89,15 +89,15 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
       </div>
       {species && (
         <>
-          <div class="picker-stat-row" aria-label={`${name} base stats`}>
+          <div class="picker-stat-row" aria-label={`${name} base stats and base stat total`}>
             {STAT_ROWS.map(([key, label]) => (
               <span class="picker-stat" key={key}>
                 <span class="picker-stat-label">{label}</span>
                 <span class="picker-stat-value">{species.baseStats[key]}</span>
               </span>
             ))}
-            <span class="picker-stat picker-stat-bst">
-              <span class="picker-stat-label">BST</span>
+            <span class="picker-stat picker-stat-bst" title="Sum of all six base stats">
+              <span class="picker-stat-label">Base stat total</span>
               <span class="picker-stat-value">{bst}</span>
             </span>
           </div>
