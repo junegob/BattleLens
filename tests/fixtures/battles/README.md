@@ -26,3 +26,10 @@ Logs MUST be sanitized before being committed:
 
 Sanitization must not alter mechanics, reported damage/healing numbers, or server-reported
 failure causes.
+
+## Local layout (not committed)
+
+`tests/fixtures/battles/logs/` is git-ignored: it holds the locally downloaded, sanitized replay
+logs (`<replay-id>.log`) and a `manifest.json` recording each replay's public id/URL, date,
+rating, coverage tags, and sanitization summary. Only this README is committed from this
+directory; sanitized logs stay on the developer's machine.

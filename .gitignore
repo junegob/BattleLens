@@ -24,6 +24,9 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# Local fixture logs (downloaded/sanitized replays; intentionally kept out of the repo)
+tests/fixtures/battles/logs/
+
 # Editor and OS files
 .vscode/
 .idea/
