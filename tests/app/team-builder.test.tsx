@@ -447,7 +447,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ].join('\n');
     await act(async () => setInput(importBox, importText));
     await click(buttonByText(/import team text/i));
+    await click(buttonByText(/^team editor$/i));
     expect(container.textContent).toContain('Pikachu');
+    await click(buttonByText(/import & export/i));
     const exportBox = container.querySelector(
       'textarea[aria-label="Showdown export text"]',
     ) as HTMLTextAreaElement;
@@ -603,15 +605,17 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       expect(container.textContent).toMatch(/pasted from the clipboard/i);
 
       await click(buttonByText(/import team text/i));
+      expect(container.textContent).toMatch(/shared type set to fire/i);
+      await click(buttonByText(/^team editor$/i));
       expect(container.textContent).toContain('Charizard');
       expect(container.textContent).toContain('Cinderace');
       expect(
         (container.querySelector('select[aria-label="Shared type"]') as HTMLSelectElement).value,
       ).toBe('Fire');
       expect(container.textContent).not.toMatch(/not eligible for Water/i);
-      expect(container.textContent).toMatch(/shared type set to fire/i);
       expect(draftChanges).toHaveBeenCalled();
 
+      await click(buttonByText(/import & export/i));
       const exportBox = container.querySelector(
         'textarea[aria-label="Showdown export text"]',
       ) as HTMLTextAreaElement;
@@ -776,7 +780,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const tabs = [...container.querySelectorAll('.editor-mode-toggle [role="tab"]')].map((tab) =>
       tab.textContent?.trim(),
     );
-    expect(tabs).toEqual(['Enhanced editor', 'Import & export', 'Analyze']);
+    expect(tabs).toEqual(['Team editor', 'Import & export', 'Analyze']);
     expect(container.querySelector('#team-panel-tab-showdown')).toBeNull();
     expect(container.querySelector('[data-vendored-editor="true"]')).toBeNull();
     expect(container.textContent).not.toContain('Official Showdown editor');
@@ -815,15 +819,15 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const speciesSearch = container.querySelector(
       'input[aria-label="Species search"]',
     ) as HTMLInputElement;
+    expect(nickname.disabled).toBe(true);
+    expect(speciesSearch.disabled).toBe(true);
+    expect(buttonByText(/add pok/i).disabled).toBe(true);
+    expect(buttonByText(/save team/i).disabled).toBe(true);
     await click(buttonByText(/import & export/i));
     const importBox = container.querySelector(
       'textarea[aria-label="Showdown import text"]',
     ) as HTMLTextAreaElement;
-    expect(nickname.disabled).toBe(true);
-    expect(speciesSearch.disabled).toBe(true);
     expect(importBox.disabled).toBe(true);
-    expect(buttonByText(/add pok/i).disabled).toBe(true);
-    expect(buttonByText(/save team/i).disabled).toBe(true);
   });
 
   it('uses front sprites in the teams library and team editor, reserving back sprites for the active battle Pokémon', async () => {

@@ -38,8 +38,9 @@ cards on the Teams screen show sprite tiles for each team member. Team names on 
 rename buttons. The team editor header also offers a confirmed Delete team action; deleting the
 open team returns to the Teams list. The editor Pokémon card places the sprite, name, types and
 editable fields (nickname, gender, level, Tera Type, ability, nature, shiny) together at the top.
-The Pokémon team panel uses tabs - Enhanced editor, Import & export, and Analyze (the renamed
-static type analysis view). Validation is a Validate button at the top
+Team-level tabs above the roster and editor switch between Team editor, Import & export, and
+Analyze (the renamed static type analysis view); Import & export and Analyze apply to the whole
+team rather than the selected Pokémon. Validation is a Validate button at the top
 next to Save team with a single red/yellow/green status circle; clicking it opens a comic-style
 bubble with source, checked time, result messages and Preview team / Validate with server actions. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study

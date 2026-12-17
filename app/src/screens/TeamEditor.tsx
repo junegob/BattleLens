@@ -138,7 +138,7 @@ export function TeamEditor({
   const [serverBusy, setServerBusy] = useState(false);
   const [leavePrompt, setLeavePrompt] = useState(false);
   const [validationOpen, setValidationOpen] = useState(false);
-  const [editorMode, setEditorMode] = useState<'enhanced' | 'import' | 'analyze'>('enhanced');
+  const [editorMode, setEditorMode] = useState<'team' | 'import' | 'analyze'>('team');
   const [nameDraft, setNameDraft] = useState(() => team?.name ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const loadedTeamIdRef = useRef<string | null>(team?.id ?? null);
@@ -182,7 +182,7 @@ export function TeamEditor({
     );
     setLeavePrompt(false);
     setValidationOpen(false);
-    setEditorMode('enhanced');
+    setEditorMode('team');
     setNameDraft(team.name);
     setConfirmingDelete(false);
   }, [team?.id]);
@@ -830,282 +830,189 @@ export function TeamEditor({
         </p>
       )}
 
-      <div class="team-editor-grid">
-        <section class="team-settings-panel state-panel" aria-label="Team settings">
-          <div class="roster-top">
-            <div class="panel-heading">
-              <h4>Team settings</h4>
-            </div>
-            <div class="field-row team-format-field">
-              <label for="team-format">Format</label>
-              <select
-                id="team-format"
-                aria-label="Team format"
-                value={draft.format}
-                disabled={editLocked}
-                onChange={(event) => handleFormatChange(event.currentTarget.value)}
-              >
-                {TEAM_FORMATS.map((format) => (
-                  <option key={format.id} value={format.id}>
-                    {format.label}
-                  </option>
-                ))}
-                {!TEAM_FORMATS.some((format) => format.id === draft.format) && (
-                  <option value={draft.format}>{formatLabel(draft.format)}</option>
-                )}
-              </select>
-            </div>
-            {monotypeFormat && (
-              <div class="field-row team-type-field">
-                <label for="team-shared-type">
-                  <span class="type-inline-icon" aria-hidden="true">
-                    <TypeLabel type={draft.sharedType}>
-                      <span class="type-dot" data-type={draft.sharedType} />
-                    </TypeLabel>
-                  </span>
-                  Shared type
-                </label>
+      <div class="team-level-tabs editor-mode-toggle" role="tablist" aria-label="Team panel">
+        <button
+          type="button"
+          role="tab"
+          id="team-panel-tab-team"
+          aria-selected={editorMode === 'team'}
+          aria-controls="team-panel-team"
+          class={`button button-small${editorMode === 'team' ? ' is-active' : ''}`}
+          onClick={() => setEditorMode('team')}
+        >
+          Team editor
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="team-panel-tab-import"
+          aria-selected={editorMode === 'import'}
+          aria-controls="team-panel-import"
+          class={`button button-small${editorMode === 'import' ? ' is-active' : ''}`}
+          onClick={() => setEditorMode('import')}
+        >
+          Import &amp; export
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="team-panel-tab-analyze"
+          aria-selected={editorMode === 'analyze'}
+          aria-controls="team-panel-analyze"
+          class={`button button-small${editorMode === 'analyze' ? ' is-active' : ''}`}
+          onClick={() => setEditorMode('analyze')}
+        >
+          Analyze
+        </button>
+      </div>
+      {editorMode === 'team' && (
+        <div
+          class="team-editor-grid"
+          id="team-panel-team"
+          role="tabpanel"
+          aria-labelledby="team-panel-tab-team"
+        >
+          <section class="team-settings-panel state-panel" aria-label="Team settings">
+            <div class="roster-top">
+              <div class="panel-heading">
+                <h4>Team settings</h4>
+              </div>
+              <div class="field-row team-format-field">
+                <label for="team-format">Format</label>
                 <select
-                  id="team-shared-type"
-                  aria-label="Shared type"
-                  value={draft.sharedType}
+                  id="team-format"
+                  aria-label="Team format"
+                  value={draft.format}
                   disabled={editLocked}
-                  onChange={(event) => {
-                    if (editLocked) return;
-                    const sharedType = event.currentTarget.value;
-                    setSpeciesQuery('');
-                    publish({ ...draft, sharedType });
-                  }}
+                  onChange={(event) => handleFormatChange(event.currentTarget.value)}
                 >
-                  {MONOTYPE_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
+                  {TEAM_FORMATS.map((format) => (
+                    <option key={format.id} value={format.id}>
+                      {format.label}
                     </option>
                   ))}
+                  {!TEAM_FORMATS.some((format) => format.id === draft.format) && (
+                    <option value={draft.format}>{formatLabel(draft.format)}</option>
+                  )}
                 </select>
               </div>
-            )}
-            <div class="roster-actions">
-              <button
-                type="button"
-                class="button button-small"
-                disabled={editLocked || draft.sets.length >= 6}
-                onClick={handleAddPokemon}
-              >
-                Add Pokémon
-              </button>
-              {selectedSet && (
+              {monotypeFormat && (
+                <div class="field-row team-type-field">
+                  <label for="team-shared-type">
+                    <span class="type-inline-icon" aria-hidden="true">
+                      <TypeLabel type={draft.sharedType}>
+                        <span class="type-dot" data-type={draft.sharedType} />
+                      </TypeLabel>
+                    </span>
+                    Shared type
+                  </label>
+                  <select
+                    id="team-shared-type"
+                    aria-label="Shared type"
+                    value={draft.sharedType}
+                    disabled={editLocked}
+                    onChange={(event) => {
+                      if (editLocked) return;
+                      const sharedType = event.currentTarget.value;
+                      setSpeciesQuery('');
+                      publish({ ...draft, sharedType });
+                    }}
+                  >
+                    {MONOTYPE_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div class="roster-actions">
                 <button
                   type="button"
                   class="button button-small"
-                  disabled={editLocked}
-                  onClick={() => handleRemoveSet(selectedSetIndex)}
+                  disabled={editLocked || draft.sets.length >= 6}
+                  onClick={handleAddPokemon}
                 >
-                  Remove selected set
+                  Add Pokémon
                 </button>
-              )}
-            </div>
-          </div>
-
-          <div class="set-tabs" role="group" aria-label="Team sets">
-            {draft.sets.map((set, index) => {
-              const eligible =
-                !monotypeFormat ||
-                !set.species ||
-                isSpeciesEligibleForType(set.species, draft.sharedType);
-              const types = typesForSpecies(set.species);
-              return (
-                <button
-                  key={`${index}-${set.species}`}
-                  type="button"
-                  aria-pressed={index === selectedSetIndex}
-                  class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
-                  data-type={types[0] ?? (draft.sharedType || 'Normal')}
-                  onClick={() => {
-                    setSelectedSetIndex(index);
-                    setSpeciesQuery('');
-                    setMoveQuery('');
-                    setFieldError(null);
-                  }}
-                >
-                  <span class="set-tab-index" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <span class="set-tab-sprite" aria-hidden="true">
-                    {set.species ? (
-                      <SpeciesSprite species={set.species} />
-                    ) : (
-                      <span class="set-tab-sprite-fallback">?</span>
-                    )}
-                  </span>
-                  <span class="set-tab-body">
-                    <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
-                    <span class="set-tab-sub">
-                      Lv. {set.level}
-                      {types.length > 0 ? ` · ${types.join(' / ')}` : ''}
-                    </span>
-                    {!eligible && (
-                      <span class="set-tab-warning">(ineligible for {draft.sharedType})</span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {monotypeFormat &&
-            selectedSet &&
-            !isSpeciesEligibleForType(selectedSet.species, draft.sharedType) && (
-              <p class="ineligible-flag" role="alert">
-                {selectedSet.species} is not eligible for {draft.sharedType} teams.
-              </p>
-            )}
-        </section>
-
-        <section class="set-editor-panel" aria-label="Pokémon team panel">
-          <div class="editor-mode-toggle" role="tablist" aria-label="Pokémon team panel">
-            <button
-              type="button"
-              role="tab"
-              id="team-panel-tab-enhanced"
-              aria-selected={editorMode === 'enhanced'}
-              aria-controls="team-panel-enhanced"
-              class={`button button-small${editorMode === 'enhanced' ? ' is-active' : ''}`}
-              onClick={() => setEditorMode('enhanced')}
-            >
-              Enhanced editor
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="team-panel-tab-import"
-              aria-selected={editorMode === 'import'}
-              aria-controls="team-panel-import"
-              class={`button button-small${editorMode === 'import' ? ' is-active' : ''}`}
-              onClick={() => setEditorMode('import')}
-            >
-              Import &amp; export
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="team-panel-tab-analyze"
-              aria-selected={editorMode === 'analyze'}
-              aria-controls="team-panel-analyze"
-              class={`button button-small${editorMode === 'analyze' ? ' is-active' : ''}`}
-              onClick={() => setEditorMode('analyze')}
-            >
-              Analyze
-            </button>
-          </div>
-          {editorMode === 'import' && (
-            <div
-              class="editor-tab-panel import-export-tab"
-              role="tabpanel"
-              id="team-panel-import"
-              aria-labelledby="team-panel-tab-import"
-            >
-              <p class="picker-note">
-                Standard Pokémon Showdown team text: copy a team from Showdown and paste it here, or
-                copy the export text below into Showdown's Import/Export box.
-              </p>
-              <div class="import-block">
-                <div class="import-block-head">
-                  <label for="showdown-import">Import Showdown team text</label>
+                {selectedSet && (
                   <button
                     type="button"
                     class="button button-small"
                     disabled={editLocked}
-                    onClick={() => {
-                      void pasteImportText();
-                    }}
+                    onClick={() => handleRemoveSet(selectedSetIndex)}
                   >
-                    Paste from clipboard
+                    Remove selected set
                   </button>
-                </div>
-                <textarea
-                  id="showdown-import"
-                  aria-label="Showdown import text"
-                  rows={6}
-                  value={importText}
-                  disabled={editLocked}
-                  placeholder="Paste a team copied from Pokémon Showdown here"
-                  onInput={(event) => {
-                    setImportText(event.currentTarget.value);
-                    setTransferStatus(null);
-                  }}
-                />
-                <button
-                  type="button"
-                  class="button button-small button-primary-soft"
-                  disabled={editLocked}
-                  onClick={handleImport}
-                >
-                  Import team text
-                </button>
+                )}
               </div>
-              <div class="import-block">
-                <div class="import-block-head">
-                  <label for="showdown-export">Showdown export text</label>
+            </div>
+
+            <div class="set-tabs" role="group" aria-label="Team sets">
+              {draft.sets.map((set, index) => {
+                const eligible =
+                  !monotypeFormat ||
+                  !set.species ||
+                  isSpeciesEligibleForType(set.species, draft.sharedType);
+                const types = typesForSpecies(set.species);
+                return (
                   <button
+                    key={`${index}-${set.species}`}
                     type="button"
-                    class="button button-small"
+                    aria-pressed={index === selectedSetIndex}
+                    class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
+                    data-type={types[0] ?? (draft.sharedType || 'Normal')}
                     onClick={() => {
-                      void copyExportText();
+                      setSelectedSetIndex(index);
+                      setSpeciesQuery('');
+                      setMoveQuery('');
+                      setFieldError(null);
                     }}
                   >
-                    Copy Showdown text
+                    <span class="set-tab-index" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span class="set-tab-sprite" aria-hidden="true">
+                      {set.species ? (
+                        <SpeciesSprite species={set.species} />
+                      ) : (
+                        <span class="set-tab-sprite-fallback">?</span>
+                      )}
+                    </span>
+                    <span class="set-tab-body">
+                      <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
+                      <span class="set-tab-sub">
+                        Lv. {set.level}
+                        {types.length > 0 ? ` · ${types.join(' / ')}` : ''}
+                      </span>
+                      {!eligible && (
+                        <span class="set-tab-warning">(ineligible for {draft.sharedType})</span>
+                      )}
+                    </span>
                   </button>
-                </div>
-                <textarea
-                  id="showdown-export"
-                  aria-label="Showdown export text"
-                  rows={8}
-                  readOnly
-                  value={draft.showdownText}
-                />
-              </div>
-              {transferStatus && (
-                <p
-                  class={`transfer-status ${transferStatus.kind === 'error' ? 'is-error' : 'is-ok'}`}
-                  role={transferStatus.kind === 'error' ? 'alert' : 'status'}
-                  aria-live="polite"
-                >
-                  {transferStatus.text}
+                );
+              })}
+            </div>
+
+            {monotypeFormat &&
+              selectedSet &&
+              !isSpeciesEligibleForType(selectedSet.species, draft.sharedType) && (
+                <p class="ineligible-flag" role="alert">
+                  {selectedSet.species} is not eligible for {draft.sharedType} teams.
                 </p>
               )}
-            </div>
-          )}
-          {editorMode === 'analyze' && (
-            <div
-              class="editor-tab-panel analyze-tab"
-              role="tabpanel"
-              id="team-panel-analyze"
-              aria-labelledby="team-panel-tab-analyze"
-            >
-              <TeamStudy team={draft} embedded blocked={editLocked} />
-            </div>
-          )}
-          {editorMode === 'enhanced' &&
-            (!selectedSet ? (
-              <div
-                class="editor-tab-panel"
-                role="tabpanel"
-                id="team-panel-enhanced"
-                aria-labelledby="team-panel-tab-enhanced"
-              >
+          </section>
+
+          <section class="set-editor-panel" aria-label="Pokémon editor">
+            {!selectedSet ? (
+              <div class="editor-tab-panel">
                 <EmptyState
                   title="No Pokémon sets yet"
                   description="Add a Pokémon to begin building the team."
                 />
               </div>
             ) : (
-              <div
-                class="editor-tab-panel"
-                role="tabpanel"
-                id="team-panel-enhanced"
-                aria-labelledby="team-panel-tab-enhanced"
-              >
+              <div class="editor-tab-panel">
                 <>
                   {(() => {
                     const types = typesForSpecies(selectedSet.species);
@@ -1469,9 +1376,100 @@ export function TeamEditor({
                   </div>
                 </>
               </div>
-            ))}
+            )}
+          </section>
+        </div>
+      )}
+
+      {editorMode === 'import' && (
+        <section
+          class="team-level-panel state-panel import-export-tab"
+          role="tabpanel"
+          id="team-panel-import"
+          aria-labelledby="team-panel-tab-import"
+        >
+          <p class="picker-note">
+            Standard Pokémon Showdown team text: copy a team from Showdown and paste it here, or
+            copy the export text below into Showdown's Import/Export box.
+          </p>
+          <div class="import-block">
+            <div class="import-block-head">
+              <label for="showdown-import">Import Showdown team text</label>
+              <button
+                type="button"
+                class="button button-small"
+                disabled={editLocked}
+                onClick={() => {
+                  void pasteImportText();
+                }}
+              >
+                Paste from clipboard
+              </button>
+            </div>
+            <textarea
+              id="showdown-import"
+              aria-label="Showdown import text"
+              rows={6}
+              value={importText}
+              disabled={editLocked}
+              placeholder="Paste a team copied from Pokémon Showdown here"
+              onInput={(event) => {
+                setImportText(event.currentTarget.value);
+                setTransferStatus(null);
+              }}
+            />
+            <button
+              type="button"
+              class="button button-small button-primary-soft"
+              disabled={editLocked}
+              onClick={handleImport}
+            >
+              Import team text
+            </button>
+          </div>
+          <div class="import-block">
+            <div class="import-block-head">
+              <label for="showdown-export">Showdown export text</label>
+              <button
+                type="button"
+                class="button button-small"
+                onClick={() => {
+                  void copyExportText();
+                }}
+              >
+                Copy Showdown text
+              </button>
+            </div>
+            <textarea
+              id="showdown-export"
+              aria-label="Showdown export text"
+              rows={8}
+              readOnly
+              value={draft.showdownText}
+            />
+          </div>
+          {transferStatus && (
+            <p
+              class={`transfer-status ${transferStatus.kind === 'error' ? 'is-error' : 'is-ok'}`}
+              role={transferStatus.kind === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+            >
+              {transferStatus.text}
+            </p>
+          )}
         </section>
-      </div>
+      )}
+
+      {editorMode === 'analyze' && (
+        <section
+          class="team-level-panel state-panel analyze-tab"
+          role="tabpanel"
+          id="team-panel-analyze"
+          aria-labelledby="team-panel-tab-analyze"
+        >
+          <TeamStudy team={draft} embedded blocked={editLocked} />
+        </section>
+      )}
     </section>
   );
 }

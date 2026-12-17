@@ -6745,3 +6745,21 @@ body {
   font-size: 0.78rem;
   font-weight: 650;
 }
+
+/* Team-level tabs (above roster/Pok\u00e9mon editor) */
+
+.team-level-tabs {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.team-level-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.team-level-panel.import-export-tab {
+  gap: 0.7rem;
+}
