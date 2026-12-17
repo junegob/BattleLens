@@ -581,6 +581,20 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(after.serverMessages).toEqual(before.serverMessages);
   });
 
+  it('sends explicit battle-room chat messages only when valid and during a live battle', async () => {
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+    await store.sendChat('  Good luck!  ');
+    expect(sent).toEqual(['battle-gen9monotype-1234|Good luck!']);
+    await expect(store.sendChat('   ')).rejects.toThrow(/chat_message_required/);
+    await expect(store.sendChat('/forfeit')).rejects.toThrow(/chat_command_not_allowed/);
+    await expect(store.sendChat('line1\nline2')).rejects.toThrow(/chat_message_invalid/);
+    expect(sent).toEqual(['battle-gen9monotype-1234|Good luck!']);
+    await store.ingestServerStream('>battle-gen9monotype-1234\n|win|Alice');
+    await expect(store.sendChat('gg')).rejects.toThrow(/chat_unavailable/);
+    expect(sent).toEqual(['battle-gen9monotype-1234|Good luck!']);
+  });
+
   it('requires explicit forfeit confirmation before sending /forfeit', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));

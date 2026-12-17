@@ -472,6 +472,10 @@ function handleBattleCommand(conn, roomId, command) {
     handleChooseSwitch(conn, battle, command.slice('/choose switch '.length));
     return;
   }
+  if (!command.startsWith('/')) {
+    sendRoom(conn, battle, [`|c:|${Date.now()}|${conn.user || battle.userName}|${command}`]);
+    return;
+  }
   if (command === '/forfeit') {
     battle.phase = 'ended';
     sendRoom(conn, battle, [`|-message|${battle.userName} forfeited.`, `|win|${BOT_NAME}`]);

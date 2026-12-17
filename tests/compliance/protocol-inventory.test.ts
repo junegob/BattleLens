@@ -6,7 +6,9 @@ import {
   OUTGOING_MESSAGE_INVENTORY,
   ShowdownProtocolClient,
   buildCancelSearchMessage,
+  buildChatMessage,
   buildForfeitMessage,
+  chatMessageError,
   buildMoveMessage,
   buildQueueMessages,
   buildRoomLeaveMessage,
@@ -67,6 +69,24 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     );
     expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
     expect(buildRoomLeaveMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/leave');
+    expect(buildChatMessage('battle-gen9monotype-1', '  Good luck!  ')).toBe(
+      'battle-gen9monotype-1|Good luck!',
+    );
+    expect(chatMessageError('Good luck!')).toBeNull();
+    expect(chatMessageError('  ')).toMatch(/enter a chat message/i);
+    expect(chatMessageError('/forfeit')).toMatch(/slash/i);
+    expect(chatMessageError('line1\nline2')).toMatch(/single line/i);
+    expect(chatMessageError('x'.repeat(301))).toMatch(/300/);
+    expect(() => buildChatMessage('battle-gen9monotype-1', '')).toThrow(/chat_message_required/);
+    expect(() => buildChatMessage('battle-gen9monotype-1', '/forfeit')).toThrow(
+      /chat_command_not_allowed/,
+    );
+    expect(() => buildChatMessage('battle-gen9monotype-1', 'line1\nline2')).toThrow(
+      /chat_message_invalid/,
+    );
+    expect(() => buildChatMessage('battle-gen9monotype-1', 'x'.repeat(301))).toThrow(
+      /chat_message_too_long/,
+    );
 
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
@@ -93,10 +113,11 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/choose switch',
       '/forfeit',
       '/leave',
+      '<battleId>|<message text>',
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(11);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(12);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -113,6 +134,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/choose switch',
       '/forfeit',
       '/leave',
+      '<battleId>|<message text>',
     ]) {
       expect(section, `contract inventory missing ${token}`).toContain(token);
     }
@@ -219,6 +241,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     await client.chooseSwitch('battle-gen9monotype-2', 3);
     await client.forfeit('battle-gen9monotype-2');
     await client.leaveRoom('battle-gen9monotype-2');
+    await client.sendChat('battle-gen9monotype-2', 'Good luck!');
     expect(sent).toEqual([
       '|/utm PACKED',
       '|/search gen9monotype',
@@ -230,6 +253,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       'battle-gen9monotype-2|/choose switch 3',
       'battle-gen9monotype-2|/forfeit',
       'battle-gen9monotype-2|/leave',
+      'battle-gen9monotype-2|Good luck!',
     ]);
   });
 

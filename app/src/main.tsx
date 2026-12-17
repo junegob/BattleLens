@@ -192,6 +192,7 @@ interface BattleActions {
   confirmForfeit: () => Promise<void>;
   cancelForfeit: () => void;
   queueAgain: () => Promise<void>;
+  sendChat: (text: string) => Promise<void>;
 }
 
 function renderScreen(props: ScreenContentProps) {
@@ -291,6 +292,7 @@ function renderScreen(props: ScreenContentProps) {
         onCancelForfeit={battleActions.cancelForfeit}
         onQueueAgain={battleActions.queueAgain}
         onReconnect={onReconnect}
+        onSendChat={battleActions.sendChat}
       />
     );
   }
@@ -1118,6 +1120,10 @@ export function AppShell() {
       setBattleSnapshot(null);
       setLobbyError(null);
       navigation.navigate('lobby');
+    },
+    sendChat: async (text) => {
+      if (!battleRef.current) throw new Error('battle_unavailable');
+      await battleRef.current.sendChat(text);
     },
   };
 

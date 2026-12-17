@@ -198,7 +198,7 @@ describe('compliance: faithful rendering of room, battle, and moderation message
     expect(snapshot.battle.log).toContain(errorLine);
   });
 
-  it('renders moderation notices faithfully and omits raw logs and room messages from the battle screen', async () => {
+  it('renders moderation notices and room chat faithfully while omitting raw logs from the battle screen', async () => {
     const storage = memoryStorage();
     const store = new BattleStore({
       send: async () => {},
@@ -237,11 +237,18 @@ describe('compliance: faithful rendering of room, battle, and moderation message
     expect(container.querySelector('[aria-label="Moderation notice"]')?.textContent).toBe(
       moderationNotice,
     );
-    // The battle screen no longer renders the raw log or room message panel, but the store keeps
-    // the verbatim lines for saved history and retrospective review.
+    // The battle screen omits raw logs and broadcasts; room chat appears faithfully in the
+    // separated Battle chat box, while the store keeps all raw lines for saved history.
     expect(container.querySelector('.battle-raw-details')).toBeNull();
     expect(container.querySelector('.battle-log')).toBeNull();
     expect(container.querySelector('.server-message-raw')).toBeNull();
+    const chat = container.querySelector('.battle-chat') as HTMLElement;
+    expect(chat).not.toBeNull();
+    expect(chat.querySelector('.battle-chat-sender')?.textContent).toBe('mod:');
+    expect(chat.querySelector('.battle-chat-text')?.textContent).toBe(
+      'Please follow the rules & keep chat civil.',
+    );
+    expect(chat.textContent).not.toContain('Server broadcast');
     expect(snapshot.serverMessages).toContain(rawBroadcast);
     expect(snapshot.serverMessages).toContain(rawChat);
     expect(snapshot.battle.log).toContain(rawBroadcast);

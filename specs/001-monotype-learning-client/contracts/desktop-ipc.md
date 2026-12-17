@@ -116,6 +116,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `<battleId>|/choose switch <1-6>` | Explicit switch or forced replacement |
 | `<battleId>|/forfeit` | Confirmed explicit forfeit |
 | `<battleId>|/leave` | Connection upkeep after battle end (visual only, no gameplay effect) |
+| `<battleId>|<message text>` | Explicit battle-room chat message from the Battle chat box (single line, no leading slash) |
 
 No other messages are sent. The inventory is mirrored in `docs/compliance-checklist.md` and tested.
 

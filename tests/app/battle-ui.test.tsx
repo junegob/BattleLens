@@ -1048,12 +1048,15 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(text).toContain('90');
     expect(text).toMatch(/grace/i);
     expect(text).toContain('Your move was rejected because the timer expired.');
-    // Raw battle logs and room messages are not shown on the battle screen.
+    // Raw battle logs are not shown; room chat appears in its own separated chat box.
     expect(container.querySelector('.battle-raw-details')).toBeNull();
     expect(container.querySelector('.battle-log')).toBeNull();
     expect(container.querySelector('.server-message-raw')).toBeNull();
     expect(text).not.toContain('Server broadcast: Please follow the rules.');
-    expect(text).not.toContain('Welcome to the battle room!');
+    const chatPanel = container.querySelector('.battle-chat') as HTMLElement;
+    expect(chatPanel).not.toBeNull();
+    expect(chatPanel.textContent).toContain('Staff');
+    expect(chatPanel.textContent).toContain('Welcome to the battle room!');
 
     // Live coach feed integrated and auto-populated, with hide/reopen control.
     expect(container.querySelector('.coach-feed')).not.toBeNull();
@@ -1325,6 +1328,87 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     ) as HTMLElement | null;
     expect(faintedOpponent).not.toBeNull();
     expect(faintedOpponent?.getAttribute('aria-label')).toContain('Gyarados');
+  });
+
+  it('shows battle room chat in a separated chat box and sends explicit chat messages', async () => {
+    const active = await createStoreWithStream(
+      battleStream(
+        [
+          ACTIVE_REQUEST,
+          '|c|Bob|Good luck!',
+          '|c:|1700000001|Alice|You too!',
+          '|raw|<b>Server broadcast:</b> keep it clean.',
+        ].join('\n'),
+      ),
+    );
+    const onSendChat = vi.fn(async () => {});
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        onChooseMove: async (index: number) => active.store.chooseMove(index),
+        onChooseSwitch: async (slot: number) => active.store.chooseSwitch(slot),
+        onConfirmPreview: async () => active.store.confirmTeamPreview(),
+        onRequestForfeit: () => active.store.requestForfeit(),
+        onConfirmForfeit: async () => active.store.confirmForfeit(),
+        onCancelForfeit: () => active.store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+        onReconnect: vi.fn(),
+        onSendChat,
+      }),
+    );
+    const chat = container.querySelector('.battle-chat') as HTMLElement;
+    expect(chat).not.toBeNull();
+    expect(chat.querySelector('.battle-chat-header')?.textContent).toContain('Battle chat');
+    expect(chat.querySelector('.battle-chat-subtitle')?.textContent).toContain('Bob');
+    const messages = [...chat.querySelectorAll('.battle-chat-message')] as HTMLElement[];
+    expect(messages).toHaveLength(2);
+    expect(messages[0]?.textContent).toContain('Bob:');
+    expect(messages[0]?.textContent).toContain('Good luck!');
+    expect(messages[0]?.classList.contains('is-self')).toBe(false);
+    expect(messages[1]?.textContent).toContain('Alice:');
+    expect(messages[1]?.textContent).toContain('You too!');
+    expect(messages[1]?.classList.contains('is-self')).toBe(true);
+    expect(chat.textContent).not.toContain('Server broadcast');
+
+    const input = chat.querySelector('input[aria-label="Chat message"]') as HTMLInputElement;
+    const form = chat.querySelector('form') as HTMLFormElement;
+    expect(input).not.toBeNull();
+    expect(form).not.toBeNull();
+    await act(async () => {
+      setInputValue(input, 'Nice team!');
+    });
+    await flush();
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(onSendChat).toHaveBeenCalledWith('Nice team!');
+    expect(input.value).toBe('');
+
+    await act(async () => {
+      setInputValue(input, '/forfeit');
+    });
+    await flush();
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(onSendChat).toHaveBeenCalledTimes(1);
+    expect(chat.querySelector('.battle-chat-error')?.textContent).toMatch(/slash/i);
+
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        blocked: true,
+        onSendChat,
+      }),
+    );
+    const blockedChat = container.querySelector('.battle-chat') as HTMLElement;
+    expect(blockedChat).not.toBeNull();
+    expect((blockedChat.querySelector('input') as HTMLInputElement).disabled).toBe(true);
+    expect((blockedChat.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
   it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {

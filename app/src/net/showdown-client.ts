@@ -20,8 +20,9 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '<battleId>|/choose move <1-4> — explicit move selection',
   '<battleId>|/choose switch <1-6> — explicit switch or forced replacement',
   '<battleId>|/forfeit — confirmed explicit forfeit',
-  '<battleId>|/leave — connection upkeep after battle end (visual only)',
-  'Battle room join as instructed by server/lobby protocol — queue command only',
+  '<battleId>|/leave - connection upkeep after battle end (visual only)',
+  '<battleId>|<message text> - explicit battle-room chat message from the Battle chat box',
+  'Battle room join as instructed by server/lobby protocol - queue command only',
 ]);
 
 function ensureSingleLine(value: string, label: string): string {
@@ -133,6 +134,35 @@ export function buildRoomLeaveMessage(battleId: string): string {
   return `${ensureRoomId(battleId)}|/leave`;
 }
 
+export const MAX_CHAT_MESSAGE_LENGTH = 300;
+
+/** Plain-language validation error for a battle-room chat message, or null when usable. */
+export function chatMessageError(text: string): string | null {
+  const trimmed = typeof text === 'string' ? text.trim() : '';
+  if (!trimmed) return 'Enter a chat message first.';
+  if (/[\r\n]/.test(trimmed) || trimmed.includes('\u0000')) {
+    return 'Chat messages must be a single line.';
+  }
+  if (trimmed.startsWith('/')) return 'Chat messages cannot start with a slash.';
+  if (trimmed.length > MAX_CHAT_MESSAGE_LENGTH) {
+    return `Chat messages are limited to ${MAX_CHAT_MESSAGE_LENGTH} characters.`;
+  }
+  return null;
+}
+
+/** Explicit room chat line: `<roomId>|<message text>` (single line, never a slash command). */
+export function buildChatMessage(roomId: string, text: string): string {
+  const room = ensureRoomId(roomId);
+  const trimmed = typeof text === 'string' ? text.trim() : '';
+  if (!trimmed) throw new Error('chat_message_required');
+  if (/[\r\n]/.test(trimmed) || trimmed.includes('\u0000')) {
+    throw new Error('chat_message_invalid');
+  }
+  if (trimmed.startsWith('/')) throw new Error('chat_command_not_allowed');
+  if (trimmed.length > MAX_CHAT_MESSAGE_LENGTH) throw new Error('chat_message_too_long');
+  return `${room}|${trimmed}`;
+}
+
 export type ProtocolSend = (message: string) => Promise<void>;
 
 /**
@@ -195,5 +225,9 @@ export class ShowdownProtocolClient {
 
   async leaveRoom(battleId: string): Promise<void> {
     await this.sendAll([buildRoomLeaveMessage(battleId)]);
+  }
+
+  async sendChat(battleId: string, text: string): Promise<void> {
+    await this.sendAll([buildChatMessage(battleId, text)]);
   }
 }

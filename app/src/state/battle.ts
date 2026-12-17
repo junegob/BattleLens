@@ -14,6 +14,7 @@ import type {
 } from '../../../coach/src/protocol/types';
 import { storageRead, storageWrite } from '../net/ipc';
 import {
+  buildChatMessage,
   buildForfeitMessage,
   buildMoveMessage,
   buildSwitchMessage,
@@ -363,6 +364,13 @@ export class BattleStore {
     await this.send(buildForfeitMessage(this.battleId));
     this.pendingForfeit = false;
     this.notify();
+  }
+
+  /** Explicit battle-room chat message; only sends the user-submitted single-line text. */
+  async sendChat(text: string): Promise<void> {
+    if (!this.battleId) throw new Error('battle_unavailable');
+    if (this.status === 'ended') throw new Error('chat_unavailable');
+    await this.send(buildChatMessage(this.battleId, text));
   }
 
   /** Called by the session/connection layer when the transport closes mid-battle. */

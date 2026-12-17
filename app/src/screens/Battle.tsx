@@ -2,6 +2,7 @@ import type { SettingsStore } from '../state/settings';
 import type { BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import { BattleChat } from '../components/BattleChat';
 import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
@@ -51,6 +52,7 @@ export interface BattleProps {
   onCancelForfeit?: () => void;
   onQueueAgain?: () => Promise<void> | void;
   onReconnect?: () => Promise<void> | void;
+  onSendChat?: (text: string) => Promise<void> | void;
   settings?: SettingsStore;
   onRetryCoach?: () => void;
 }
@@ -98,6 +100,7 @@ export function Battle({
   onCancelForfeit,
   onQueueAgain,
   onReconnect,
+  onSendChat,
   settings,
   onRetryCoach,
 }: BattleProps) {
@@ -479,6 +482,18 @@ export function Battle({
                 </button>
               </section>
             )}
+
+            <BattleChat
+              serverMessages={battle.serverMessages}
+              selfName={fight.players.self.name}
+              opponentName={fight.players.opponent.name}
+              disabled={
+                status === 'ended' ||
+                blockedByModeration ||
+                (connectionState !== undefined && connectionState !== 'connected')
+              }
+              onSendChat={onSendChat}
+            />
 
             {battle.rejectionMessages.length > 0 && (
               <section
