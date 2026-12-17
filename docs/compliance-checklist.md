@@ -35,8 +35,8 @@ when present), replaces the team's sets, and infers the shared type when all imp
 share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
 cards on the Teams screen show sprite tiles for each team member. The team editor header offers
 Rename and a confirmed Delete team action; deleting the open team returns to the Teams list.
-The Pokémon team panel uses tabs - Enhanced editor, Official Showdown editor, Import & export,
-and Analyze (the renamed static type analysis view). Validation is a Validate button at the top
+The Pokémon team panel uses tabs - Enhanced editor, Import & export, and Analyze (the renamed
+static type analysis view). Validation is a Validate button at the top
 next to Save team with a single red/yellow/green status circle; clicking it opens a comic-style
 bubble with source, checked time, result messages and Preview team / Validate with server actions. Pokémon sprites also appear in team-preview and
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study

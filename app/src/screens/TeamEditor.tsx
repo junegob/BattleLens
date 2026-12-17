@@ -37,7 +37,6 @@ import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuil
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
-import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 import { TeamStudy } from './TeamStudy';
 
 export interface TeamEditorProps {
@@ -139,9 +138,7 @@ export function TeamEditor({
   const [serverBusy, setServerBusy] = useState(false);
   const [leavePrompt, setLeavePrompt] = useState(false);
   const [validationOpen, setValidationOpen] = useState(false);
-  const [editorMode, setEditorMode] = useState<'enhanced' | 'showdown' | 'import' | 'analyze'>(
-    'enhanced',
-  );
+  const [editorMode, setEditorMode] = useState<'enhanced' | 'import' | 'analyze'>('enhanced');
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -1010,17 +1007,6 @@ export function TeamEditor({
             <button
               type="button"
               role="tab"
-              id="team-panel-tab-showdown"
-              aria-selected={editorMode === 'showdown'}
-              aria-controls="team-panel-showdown"
-              class={`button button-small${editorMode === 'showdown' ? ' is-active' : ''}`}
-              onClick={() => setEditorMode('showdown')}
-            >
-              Official Showdown editor
-            </button>
-            <button
-              type="button"
-              role="tab"
               id="team-panel-tab-import"
               aria-selected={editorMode === 'import'}
               aria-controls="team-panel-import"
@@ -1041,33 +1027,6 @@ export function TeamEditor({
               Analyze
             </button>
           </div>
-          {editorMode === 'showdown' && (
-            <div
-              class="editor-tab-panel"
-              role="tabpanel"
-              id="team-panel-showdown"
-              aria-labelledby="team-panel-tab-showdown"
-            >
-              <VendoredTeamEditor
-                key={draft.id}
-                team={draft}
-                readOnly={editLocked}
-                onChange={(sets) => {
-                  if (editLocked) return;
-                  if (sets.length < 1) {
-                    setFieldError('A team must have at least 1 Pokémon set.');
-                    return;
-                  }
-                  if (sets.length > 6) {
-                    setFieldError('A team can have at most 6 Pokémon sets.');
-                    return;
-                  }
-                  setFieldError(null);
-                  publish({ ...draft, sets });
-                }}
-              />
-            </div>
-          )}
           {editorMode === 'import' && (
             <div
               class="editor-tab-panel import-export-tab"

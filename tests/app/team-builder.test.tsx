@@ -758,36 +758,15 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('wraps the vendored official Showdown editor UI and syncs edits into the app draft', async () => {
-    const draftChanges = vi.fn();
-    await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
-    await click(buttonByText(/official showdown editor/i));
-    expect(container.querySelector('[data-vendored-editor="true"] .teameditor')).not.toBeNull();
-    expect(container.textContent).toMatch(/your team|squirtle/i);
-    // Monotype shared-type wrapper stays available around the vendored editor.
-    expect(container.querySelector('select[aria-label="Shared type"]')).not.toBeNull();
-    const nickname = container.querySelector(
-      '[data-vendored-editor="true"] input[name="nickname"].set-field',
-    ) as HTMLInputElement;
-    expect(nickname).not.toBeNull();
-    expect(nickname.value).toBe('');
-    await act(async () => {
-      setInput(nickname, 'Bubbles');
-    });
-    await flush();
-    expect(draftChanges).toHaveBeenCalled();
-    await click(buttonByText(/import & export/i));
-    const exportBox = container.querySelector(
-      'textarea[aria-label="Showdown export text"]',
-    ) as HTMLTextAreaElement;
-    expect(exportBox.value).toContain('Bubbles (Squirtle)');
-
-    await click(buttonByText(/enhanced editor/i));
+  it('removes the non-functional Official Showdown editor tab from the team panel', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const tabs = [...container.querySelectorAll('.editor-mode-toggle [role="tab"]')].map((tab) =>
+      tab.textContent?.trim(),
+    );
+    expect(tabs).toEqual(['Enhanced editor', 'Import & export', 'Analyze']);
+    expect(container.querySelector('#team-panel-tab-showdown')).toBeNull();
     expect(container.querySelector('[data-vendored-editor="true"]')).toBeNull();
-    expect(container.querySelector('input[aria-label="Nickname"]')).not.toBeNull();
-    expect(
-      (container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement).value,
-    ).toBe('Bubbles');
+    expect(container.textContent).not.toContain('Official Showdown editor');
   });
 
   it('prevents removing the last team set and shows persisted server validation on reopen', async () => {

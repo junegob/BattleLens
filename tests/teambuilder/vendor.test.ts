@@ -82,8 +82,8 @@ describe('vendored Showdown client modules (T058-T059, Principle II)', () => {
     expect(wrapper).toContain('vendor-editor-bridge');
     expect(wrapper).toContain('UpstreamTeamEditor');
     const screen = readFileSync(resolve('app/src/screens/TeamEditor.tsx'), 'utf8');
-    expect(screen).toContain('VendoredTeamEditor');
-    expect(screen).toContain('Official Showdown editor');
+    expect(screen).not.toContain('VendoredTeamEditor');
+    expect(screen).not.toContain('Official Showdown editor');
     const vendorDoc = readFileSync(resolve('teambuilder/vendor/VENDOR.md'), 'utf8');
     for (const shim of [
       'client-main.ts',
