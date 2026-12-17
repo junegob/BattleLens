@@ -10,7 +10,7 @@ import { TeamEditor } from '../../app/src/screens/TeamEditor';
 import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { matchTypes } from '../../app/src/components/TypeSelect';
 import { MONOTYPE_TYPES } from '../../teambuilder/src/monotype';
-import { getItem, getMove } from '../../coach/src/dex';
+import { getAbility, getItem, getMove } from '../../coach/src/dex';
 import { createSetForSpecies } from '../../teambuilder/src/set-editor';
 import { serializeShowdownTeam } from '../../teambuilder/src/teams';
 import { installCloseRequestedGuard, shouldVetoClose } from '../../app/src/state/close-guard';
@@ -558,6 +558,64 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     expect(container.querySelector('.add-move-slot')).toBeNull();
     expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
+  });
+
+  it('shows a hover/focus description tooltip for the selected ability', async () => {
+    const pelipper = {
+      ...createSetForSpecies('Pelipper', 'Water'),
+      ability: 'Keen Eye',
+    };
+    await mount(h(TeamEditor, { team: makeTeam({ sets: [pelipper] }) }));
+    const control = container.querySelector('.id-control-ability') as HTMLElement;
+    const select = control.querySelector('select[aria-label="Ability"]') as HTMLSelectElement;
+    const keenEye = getAbility('Keen Eye');
+    expect(select.value).toBe('Keen Eye');
+    expect(control.getAttribute('title')).toContain(keenEye.shortDesc || keenEye.desc);
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => {
+      select.focus();
+    });
+    await flush();
+    const tooltip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip.closest('.id-control-ability')).toBe(control);
+    expect(select.getAttribute('aria-describedby')).toBe(tooltip.id);
+    expect(tooltip.textContent).toContain('Keen Eye');
+    expect(tooltip.textContent).toContain(keenEye.shortDesc || keenEye.desc);
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(select.getAttribute('aria-describedby')).toBeNull();
+
+    await act(async () => {
+      control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    await act(async () => {
+      control.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => setSelect(select, 'Drizzle'));
+    await flush();
+    expect(select.value).toBe('Drizzle');
+    const drizzle = getAbility('Drizzle');
+    expect(control.getAttribute('title')).toContain(drizzle.shortDesc || drizzle.desc);
+    await act(async () => {
+      control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const updated = container.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(updated.textContent).toContain('Drizzle');
+    expect(updated.textContent).toContain(drizzle.shortDesc || drizzle.desc);
   });
 
   it('shows hover/focus tooltips with category, power, PP, and effect for added moves', async () => {

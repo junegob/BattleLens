@@ -34,6 +34,7 @@ import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components
 import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { TypeSelect } from '../components/TypeSelect';
+import { AbilityControl } from '../components/AbilityControl';
 import { MoveTooltip } from '../components/MoveTooltip';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
@@ -1300,29 +1301,16 @@ export function TeamEditor({
                               updateSelectedSet((set) => ({ ...set, teraType }))
                             }
                           />
-                          <label class="set-id-field id-control" title="Ability">
-                            <Icon name="spark" class="id-control-icon" />
-                            <select
-                              id="set-ability"
-                              class="set-id-select"
-                              aria-label="Ability"
-                              value={selectedSet.ability}
-                              disabled={editLocked}
-                              onChange={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  ability: event.currentTarget.value,
-                                }))
-                              }
-                            >
-                              {getLegalAbilitiesForSpecies(selectedSet.species).map((ability) => (
-                                <option key={ability} value={ability}>
-                                  {ability}
-                                </option>
-                              ))}
-                            </select>
-                            <Icon name="chevron" class="id-control-chevron" />
-                          </label>
+                          <AbilityControl
+                            id="set-ability"
+                            ariaLabel="Ability"
+                            value={selectedSet.ability}
+                            options={getLegalAbilitiesForSpecies(selectedSet.species)}
+                            disabled={editLocked}
+                            onChange={(ability) =>
+                              updateSelectedSet((set) => ({ ...set, ability }))
+                            }
+                          />
                           <label
                             class="set-id-field id-control id-shiny-toggle"
                             data-checked={selectedSet.shiny ? 'true' : 'false'}
