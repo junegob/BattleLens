@@ -87,6 +87,10 @@ package/protocol references. Decisions are recorded below.
     reconnect on demand (FR-005/FR-008).
   - Message encoding/parsing uses `@pkmn/protocol`; unknown messages are preserved raw for generic
     cards/log rendering.
+  - Format availability (FR-014): live availability of `gen9monotype` is derived only from the
+    format list the server advertises to the client (exact message and id fields verified in M0 /
+    T011 and recorded in `docs/protocol-notes.md`). `getFormat('gen9monotype')` from `@pkmn/sim` is
+    the pinned local definition for labels and advisory preview only and never proves availability.
 - **Rationale**: Protocol-documented flow; avoids CORS and keeps credentials out of WebView devtools;
   satisfies Principle IV/VII.
 - **Alternatives considered**: Browser WebSocket + fetch directly in WebView (CORS on login, no

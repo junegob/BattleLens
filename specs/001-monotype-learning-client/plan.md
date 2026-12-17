@@ -86,7 +86,8 @@ a locally configured Showdown dev server (explicit setting).
 **Constraints**:
 - Strictly retrospective coach: no recommendations, predictions, damage/speed calculations for
   unchosen actions, win probabilities, unrevealed-set predictions, team-preview inference, or threat
-  alerts (FR-025a, SC-011).
+  alerts (FR-025a, SC-011). `@smogon/calc` is deliberately not a dependency (no damage calculator in
+  the app); static type effectiveness and stat multipliers come from dex data.
 - No hidden-information leakage: only data revealed in the player's own battle stream (FR-025).
 - No automation: all server actions triggered by explicit user input; only connection/login upkeep
   is automatic (FR-015, FR-048).

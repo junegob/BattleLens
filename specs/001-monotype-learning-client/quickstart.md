@@ -121,7 +121,8 @@ are the required quality gates.)
 1. Hover/focus any visible move, ability, item, status, weather, terrain, hazard, boost, type → reference
    card with name, description, key properties from shared dex (FR-026).
 2. Keyboard-only pass over battle controls and tooltips: all operable, visible focus, text/symbols
-   alongside colour (FR-045).
+   alongside colour, and text scaling with the Windows system text-size setting without clipping or
+   losing access to controls (FR-045).
 3. About screen shows pinned data version (FR-042); settings local-server option works against a
    locally run Showdown server; automated compliance scan finds zero non-Showdown hosts and zero
    credential strings in files/logs/exports (SC-008); `contracts/compliance-checklist.md` signed off

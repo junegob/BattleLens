@@ -1,26 +1,3 @@
-<!--
-Sync Impact Report
-==================
-Version change: 1.2.0 → 1.2.1 (PATCH: clarification of the Desktop shell constraint; no new
-  principle or obligation, and no change to any existing requirement's behaviour)
-Bump rationale: Spec analysis flagged a contradiction: the plan and tasks render Pokémon sprites and
-  icons in the WebView from official Showdown image endpoints (via @pkmn/img, per spec FR-053
-  "assets loaded from official sources"), while the Desktop shell bullet said remote URLs are not
-  loaded in the WebView except Showdown's login page fallback. The bullet now states explicitly the
-  only remote content allowed: the official login page fallback and official Showdown image
-  endpoints for sprites/icons, under a CSP allowlist; no remote scripts, styles, or frames.
-
-Modified principles: none
-
-Modified sections:
-  - Platform & Technology Constraints, Desktop shell bullet: allowed remote content clarified.
-
-Added sections: none
-Removed sections: none
-
-Follow-up TODOs: none — all placeholders resolved.
--->
-
 # ShowdownEnhanced Constitution
 
 ## Core Principles
@@ -159,9 +136,12 @@ only cheap, repeatable oracle for "what actually happened".
 
 Build the smallest set of moving parts that satisfies the approved specification.
 
-- Prefer existing packages (`@pkmn/protocol`, `@pkmn/client`, `@pkmn/dex`, `@pkmn/img`,
-  `@smogon/calc`, and the vendored official client code) over new code. Do not write a
-  battle engine, dex, protocol parser, or team format.
+- Prefer existing packages (`@pkmn/protocol`, `@pkmn/client`, `@pkmn/dex`, `@pkmn/sim`,
+  `@pkmn/img`, and the vendored official client code) over new code. Do not write a
+  battle engine, dex, protocol parser, or team format. `@smogon/calc` and any other damage
+  calculator are deliberately NOT adopted: damage ranges, speed comparisons, and KO estimates
+  for actions under consideration are prohibited by Principle I and FR-025a. Static type
+  effectiveness and stat-stage multipliers shown in explanations come from dex data.
 - No plugin system, no generic abstraction with a single consumer, no configuration options
   nobody asked for, no speculative multi-format support. Target the current Gen 9 Monotype
   singles format only.
@@ -291,4 +271,4 @@ Where guidance is silent, the simplest option consistent with these principles w
   describing version change, modified/added/removed sections, and deferred items. It is
   scratch material for review and MUST be removed before the amendment is committed.
 
-**Version**: 1.2.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.2.2 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17

@@ -200,7 +200,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 - **FR-042**: All game data shown (species, moves, abilities, items, learnsets, type chart, format rules) MUST correspond to the official Showdown data for the current generation and MUST display its data version in the app's about information.
 - **FR-043**: The app MUST NOT collect telemetry or contact any host other than the official Pokémon Showdown endpoints, except a local Showdown server explicitly configured by the user for development or practice.
 - **FR-044**: Credentials MUST be kept only in Windows' secure credential storage and MUST NOT appear in logs, files, error reports, or exported data.
-- **FR-045**: All battle controls MUST be operable by keyboard alone with visible focus, and colour MUST never be the sole carrier of meaning (effectiveness, stat changes, and status always carry text or a symbol).
+- **FR-045**: All battle controls MUST be operable by keyboard alone with visible focus, colour MUST never be the sole carrier of meaning (effectiveness, stat changes, and status always carry text or a symbol), and text MUST scale with the Windows system text-size setting without clipping or losing access to controls.
 - **FR-046**: All explanation text and interface text MUST be in English for this version.
 
 **Showdown rules compliance**

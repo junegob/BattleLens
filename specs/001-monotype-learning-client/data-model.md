@@ -43,9 +43,19 @@ export interface DetailItem {
 
 /** Link from a Coach Card to a Reference Entry resolved in CoachResult.referenceEntries. */
 export interface ReferenceEntryRef {
-  kind: ReferenceEntry['kind'];
-  entryId: string;   // ReferenceEntry.id
-  label: string;
+  kind: ReferenceEntry['kind'];   // must equal the referenced entry's ReferenceEntry.kind
+  entryId: string;                // must resolve to an existing ReferenceEntry.id in referenceEntries
+  label: string;                  // display text shown on the link
+}
+
+/** Result of getDataVersion(): pinned package versions plus build time. The single canonical
+ *  shape used everywhere a "data version" is needed (getDataVersion(), ReferenceEntry.dataVersion,
+ *  Settings.dataVersion, About screen). */
+export interface DataVersion {
+  pkmnDex: string;     // pinned @pkmn/dex version, e.g. '0.11.3'
+  pkmnSim: string;     // pinned @pkmn/sim version, e.g. '0.11.3'
+  clientPin: string;   // pinned smogon/pokemon-showdown-client commit
+  generatedAt: string; // ISO 8601 build timestamp of the wrapper bundle
 }
 
 /** Live, derived, revealed-only battle state (see "Live Battle State Projection" under Battle).
@@ -109,7 +119,7 @@ flagged so restart restores unsaved edits and leaving prompts confirmation (FR-0
 - Teams cannot be edited while queued or in battle (FR-007/edge case).
 - Shared type controls eligibility display (species with primary or secondary type matching), but
   bans/exceptions are decided by validation (FR-033).
-- Offline/signed-out use fully supported (FR-006, FR-008).
+- Offline/signed-out use fully supported (FR-006).
 - Import/export round-trip lossless in Showdown text format (FR-035).
 - Draft-state persistence survives app restart; external close/leave prompts (FR-037).
 
@@ -324,7 +334,7 @@ Encyclopedic record for tooltips/reference cards (FR-026, FR-042).
 | name | string | Display name |
 | description | string | Plain-language description from pinned dex (shared source) |
 | properties | Record<string, string \| number> | e.g., move: type/category/power/accuracy/priority/target; ability/item: effect summary; type: matchup summary; boost: multiplier formula |
-| dataVersion | string | Pinned dex/data version |
+| dataVersion | DataVersion | Pinned data version: the `getDataVersion()` object (`DataVersion.pkmnDex`, `.pkmnSim`, `.clientPin`, `.generatedAt`), identical for every entry built from the same pinned packages (FR-042) |
 
 Rules: built only from shared dex; same source as team builder; hover or keyboard focus opens card;
 terms like STAB, hazards, screens, stat stages, Tera defined for novices.
@@ -360,7 +370,7 @@ terms like STAB, hazards, screens, stat stages, Tera defined for novices.
 | coachFeedVisible | boolean | Hide/reopen preference |
 | lastTeamId | string \| null | |
 | localeFormat | derived | Dates/numbers follow Windows settings; rules/UI text English |
-| dataVersion | derived | Shown in About from pinned packages (`pkg` versions) |
+| dataVersion | derived: DataVersion | Same `getDataVersion()` object as `ReferenceEntry.dataVersion` (`DataVersion.pkmnDex`, `.pkmnSim`, `.clientPin`, `.generatedAt`); About displays all four fields |
 
 **Rules**: Settings local JSON; no telemetry; only official Showdown endpoints or explicit local
 server contacted (FR-043). About shows game data version (FR-042). Clear history does not touch

@@ -70,7 +70,7 @@ export function getMove(nameOrId: string): Move;
 export function getAbility(nameOrId: string): Ability;
 export function getItem(nameOrId: string): Item;
 export function getTypeChart(): TypeChart;
-export function getDataVersion(): { pkmnDex: string; pkmnSim: string; clientPin: string; generatedAt: string };
+export function getDataVersion(): DataVersion; // DataVersion from data-model.md: { pkmnDex, pkmnSim, clientPin, generatedAt }
 export function previewValidateTeam(teamText: string, format: 'gen9monotype'):
   ValidationResult; // local advisory preview via @pkmn/sim TeamValidator; never authoritative
 
@@ -83,6 +83,55 @@ Notes: `@pkmn/dex@0.11.3` carries no format definitions or validator (verified),
 through this same wrapper, keeping one shared data module for coach and teambuilder. The
 `@pkmn/sim` snapshot may lag the live server's banlist; `previewValidateTeam` is labelled
 "Preview (not final)" and the server's verdict always wins (FR-034).
+
+`ReferenceEntry.dataVersion` and `Settings.dataVersion` both hold the same `DataVersion` object
+returned by `getDataVersion()` (single canonical shape; About displays its four fields).
+
+## Format availability (FR-014)
+
+- `getFormat('gen9monotype')` returns only the **pinned local definition** from `@pkmn/sim`
+  (display name, ruleset, banlist; used for labels and advisory preview). It does NOT prove the
+  live server currently offers the format.
+- **Live availability** comes exclusively from the format list the server advertises to the
+  client (the exact message flow and field carrying format ids is verified in M0 / task T011 and
+  recorded in `docs/protocol-notes.md`). `protocol/stream.ts` extracts the advertised format ids
+  from that message (raw message preserved); ids are matched by normalized format id
+  (`gen9monotype`).
+- The Lobby shows the format as available only when its id appears in the server-advertised list.
+  If it is absent, the app shows "format unavailable" and MUST NOT queue for any other format.
+
+## Rule-id manifest (canonical; used by registry-coverage tests — Constitution V)
+
+`coach/src/rules/registry.ts` exports `RULE_IDS: readonly RuleId[]` listing every registered rule
+id. Every entry in `RULE_IDS` MUST have at least one positive fixture (the rule fires) and one
+negative fixture (it does not fire spuriously); a registry-coverage test fails when any id lacks
+either. The v1 manifest of rule ids (adding a rule id requires updating this manifest and its
+fixtures):
+
+| Rule id | Fires when the server reports | Requirement |
+|---|---|---|
+| `move.damage` | a damaging move together with its reported damage/heal totals | FR-017 |
+| `move.status` | a move that inflicts or cures a status condition | FR-017 |
+| `move.boost` | a move that changes stat stages | FR-017, FR-020 |
+| `move.fail` | a move failure (`-fail`, `cant`) | FR-012, FR-018 |
+| `move.immune` | an immunity (`-immune`) | FR-018 |
+| `move.miss` | a miss (`-miss`) | FR-018 |
+| `move.protect` | a move blocked by Protect/Detect or similar | FR-018 |
+| `ability.trigger` | an ability announcement/trigger (`-ability`) | FR-019 |
+| `item.trigger` | an item announcement/trigger (`-item`, `-enditem`) | FR-019 |
+| `boost.change` | stat-stage change outside a move card (`-boost`, `-unboost`) | FR-020 |
+| `field.weather` | weather start/end (`-weather`) | FR-021 |
+| `field.terrain` | terrain start/end (`-fieldstart`, `-fieldend`) | FR-021 |
+| `field.hazard` | entry hazard added/removed (`-sidestart`, `-sideend`) | FR-021 |
+| `field.screen` | screen set/ended | FR-021 |
+| `field.tailwind` | Tailwind started/ended | FR-021 |
+| `status.change` | status condition started, cured, or changed | FR-021 |
+| `residual.endturn` | end-of-turn residual damage/heal | FR-012, FR-021 |
+| `switch.in` | a switch-in and its visible consequences | FR-022 |
+| `faint` | a faint | FR-022 |
+| `turn.start` | a new turn | FR-016 |
+| `battle.end` | battle end with winner and reason | FR-013, FR-022 |
+| `generic.fallback` | any unrecognised/unclassifiable message | FR-028 |
 
 ## Prohibition invariants (tested)
 - Rule functions receive `(event, revealedContext)` only; no "candidate action" parameter exists.
