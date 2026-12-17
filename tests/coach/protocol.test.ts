@@ -161,6 +161,33 @@ describe('revealed-only battle projection boundary', () => {
     expect(projection.result).toBeNull();
   });
 
+  it('excludes fainted own members from the remaining list when ownTeam is supplied', () => {
+    const ownTeam = [
+      { name: 'Pikachu', species: 'Pikachu' },
+      { name: 'Charizard', species: 'Charizard' },
+    ];
+    const tracker = new BattleTracker({ player: 'p1', ownTeam: ownTeam as never });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|1',
+        '|gametype|singles',
+        '|gen|9',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, L50, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, L50, M|100/100',
+        '|turn|1',
+        '|-damage|p1a: Pikachu|0 fnt',
+        '|faint|p1a: Pikachu',
+      ].join('\n'),
+    );
+    const remaining = tracker.getProjection().remaining.self;
+    expect(remaining).toContain('Charizard');
+    expect(remaining).not.toContain('Pikachu');
+  });
+
   it('records the battle result from win and tie messages', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add('|player|p1|Alice|1|\n|player|p2|Bob|2|\n|win|Bob');

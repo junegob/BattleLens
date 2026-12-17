@@ -53,11 +53,23 @@ mod tests {
 
     #[test]
     fn allowlists_only_rules_and_account_pages() {
-        assert!(is_allowed_external(&Url::parse("https://pokemonshowdown.com/rules").unwrap()));
-        assert!(is_allowed_external(&Url::parse("https://pokemonshowdown.com/account").unwrap()));
-        assert!(!is_allowed_external(&Url::parse("http://pokemonshowdown.com/rules").unwrap()));
-        assert!(!is_allowed_external(&Url::parse("https://evil.example/rules").unwrap()));
-        assert!(!is_allowed_external(&Url::parse("https://pokemonshowdown.com/other").unwrap()));
-        assert!(!is_allowed_external(&Url::parse("https://user@pokemonshowdown.com/rules").unwrap()));
+        assert!(is_allowed_external(
+            &Url::parse("https://pokemonshowdown.com/rules").unwrap()
+        ));
+        assert!(is_allowed_external(
+            &Url::parse("https://pokemonshowdown.com/account").unwrap()
+        ));
+        assert!(!is_allowed_external(
+            &Url::parse("http://pokemonshowdown.com/rules").unwrap()
+        ));
+        assert!(!is_allowed_external(
+            &Url::parse("https://evil.example/rules").unwrap()
+        ));
+        assert!(!is_allowed_external(
+            &Url::parse("https://pokemonshowdown.com/other").unwrap()
+        ));
+        assert!(!is_allowed_external(
+            &Url::parse("https://user@pokemonshowdown.com/rules").unwrap()
+        ));
     }
 }

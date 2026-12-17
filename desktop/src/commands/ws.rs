@@ -7,10 +7,10 @@ use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::mpsc;
+use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::connect_async;
 use url::Url;
 
 enum Outgoing {
@@ -91,7 +91,10 @@ pub async fn ws_connect(
     let url = validate_ws_url(&opts.url)?;
 
     let connection_id = {
-        let mut inner = state.inner.lock().map_err(|_| "ws_state_unavailable".to_string())?;
+        let mut inner = state
+            .inner
+            .lock()
+            .map_err(|_| "ws_state_unavailable".to_string())?;
         if inner.connecting || inner.active_id.is_some() {
             return Err("already_connected".to_string());
         }
@@ -128,7 +131,8 @@ pub async fn ws_connect(
     };
     request.headers_mut().insert("User-Agent", header_value);
 
-    let connect_result = tokio::time::timeout(Duration::from_secs(15), connect_async(request)).await;
+    let connect_result =
+        tokio::time::timeout(Duration::from_secs(15), connect_async(request)).await;
 
     let ws_stream = match connect_result {
         Ok(Ok((stream, _response))) => stream,
@@ -144,7 +148,10 @@ pub async fn ws_connect(
 
     let (tx, mut rx) = mpsc::unbounded_channel::<Outgoing>();
     {
-        let mut inner = state.inner.lock().map_err(|_| "ws_state_unavailable".to_string())?;
+        let mut inner = state
+            .inner
+            .lock()
+            .map_err(|_| "ws_state_unavailable".to_string())?;
         inner.connecting = false;
         inner.active_id = Some(connection_id);
         inner.tx = Some(tx);
@@ -254,15 +261,24 @@ fn reset_connecting(state: &State<'_, WsState>) {
 
 #[tauri::command]
 pub fn ws_send(state: State<'_, WsState>, message: String) -> Result<(), String> {
-    let inner = state.inner.lock().map_err(|_| "ws_state_unavailable".to_string())?;
-    let tx = inner.tx.as_ref().ok_or_else(|| "not_connected".to_string())?;
+    let inner = state
+        .inner
+        .lock()
+        .map_err(|_| "ws_state_unavailable".to_string())?;
+    let tx = inner
+        .tx
+        .as_ref()
+        .ok_or_else(|| "not_connected".to_string())?;
     tx.send(Outgoing::Text(message))
         .map_err(|_| "not_connected".to_string())
 }
 
 #[tauri::command]
 pub fn ws_disconnect(state: State<'_, WsState>) -> Result<(), String> {
-    let inner = state.inner.lock().map_err(|_| "ws_state_unavailable".to_string())?;
+    let inner = state
+        .inner
+        .lock()
+        .map_err(|_| "ws_state_unavailable".to_string())?;
     if let Some(tx) = inner.tx.as_ref() {
         let _ = tx.send(Outgoing::Close);
     }

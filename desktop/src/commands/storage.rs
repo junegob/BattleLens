@@ -163,7 +163,10 @@ mod tests {
             "C:\\Windows\\system.ini",
             "teams\\..\\..\\secret",
         ] {
-            assert!(resolve_confined(root, bad).is_err(), "accepted bad path: {bad}");
+            assert!(
+                resolve_confined(root, bad).is_err(),
+                "accepted bad path: {bad}"
+            );
         }
     }
 }

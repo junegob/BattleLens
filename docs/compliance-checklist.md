@@ -79,7 +79,7 @@ Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentat
 - [ ] Team import/export golden tests (≥30 teams across 18 types) and server validation parity pass
       (SC-005).
 - [ ] `cargo check` + `cargo clippy` pass when desktop shell changed.
-- [ ] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning (FR-045).
+- [ ] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning, system text scaling without clipping (FR-045).
 - [ ] Screenshots included for UI changes.
 - [ ] No dead code/unimported vendored files; docs updated.
 

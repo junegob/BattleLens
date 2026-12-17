@@ -430,9 +430,14 @@ export class BattleTracker {
     }
 
     if (isSelf && this.ownTeam) {
+      // Fill in own members the battle state has not accounted for yet, but never re-add a
+      // fainted member (the loop above skips fainted entries in side.team).
+      const faintedIds = new Set(
+        side.team.filter((pokemon) => pokemon.fainted).map((pokemon) => toID(pokemon.speciesForme)),
+      );
       for (const set of this.ownTeam) {
         const species = set.species || set.name;
-        if (species) add(species);
+        if (species && !faintedIds.has(toID(species))) add(species);
       }
     }
 
