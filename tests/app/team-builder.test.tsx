@@ -396,6 +396,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(nameMeta.querySelector('.set-editor-types')?.textContent).toContain('Water');
     expect(card.querySelector('.set-editor-card-top')?.textContent).not.toMatch(/Editing set/i);
     expect(card.querySelector('.set-id-fields')).not.toBeNull();
+    expect(card.querySelector('.current-item')).not.toBeNull();
+    expect(card.querySelector('details.pokemon-stats-panel')).not.toBeNull();
+    expect(card.querySelector('.moves-section')).not.toBeNull();
+    expect(container.querySelector('.set-editor-panel')).toBeNull();
     expect(card.querySelector('.set-card-remove')).toBeNull();
     expect(container.querySelector('.set-tabs .set-tab-remove')).not.toBeNull();
     expect(container.querySelector('.set-tabs .set-tab-remove')?.getAttribute('aria-label')).toBe(
@@ -682,9 +686,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(choiceBand).toBeTruthy();
     await click(choiceBand!);
     expect(container.querySelector('.item-search-popup')).toBeNull();
-    expect(container.querySelector('.current-item')?.textContent).toContain(
-      'Current item: Choice Band',
-    );
+    expect(container.querySelector('.current-item')?.textContent).toContain('Choice Band');
   });
 
   it('shows the same ability description tooltip on hover/focus and inside the ability dropdown', async () => {
@@ -1102,7 +1104,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const card = container.querySelector('.set-editor-card');
     const panel = container.querySelector('details.pokemon-stats-panel') as HTMLDetailsElement;
     expect(panel).not.toBeNull();
-    expect(card?.nextElementSibling).toBe(panel);
+    expect(panel.closest('.set-editor-card')).toBe(card);
+    expect(panel.parentElement).toBe(card);
     expect(panel.querySelector('summary')?.textContent).toBe('Stats & Nature');
     expect(panel.querySelector('summary')?.textContent).not.toContain('EV');
     expect(panel.querySelector('summary')?.textContent).not.toContain('Serious Nature');
@@ -1848,40 +1851,68 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
 
     await click(buttonByLabel(/^clear item$/i));
     expect(container.querySelector('.current-item .item-icon')).toBeNull();
-    expect(container.querySelector('.current-item')?.textContent).toContain('None');
+    expect(container.querySelector('.current-item')?.textContent).toContain('No item');
   });
 
-  it('shows the item description and fling power inline in the selected-item box', async () => {
+  it('shows the selected item inline with the Pokémon data controls', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
-    const box = container.querySelector('.current-item') as HTMLElement;
-    expect(box).not.toBeNull();
+    const card = container.querySelector('.set-editor-card') as HTMLElement;
+    const fields = card.querySelector('.set-id-fields') as HTMLElement;
+    const itemControl = fields.querySelector('.current-item') as HTMLElement;
+    expect(itemControl).not.toBeNull();
+    expect(itemControl.classList.contains('id-control-item')).toBe(true);
+    const itemTrigger = itemControl.querySelector('.current-item-select') as HTMLButtonElement;
+    expect(itemTrigger).not.toBeNull();
+    expect(itemControl.querySelector('.item-icon')).not.toBeNull();
+    expect(itemControl.textContent).toContain('Leftovers');
+    expect(itemTrigger.querySelector('.current-item-chevron')).toBeNull();
+    expect(itemTrigger.querySelector('.icon')).toBeNull();
+    expect(itemControl.querySelector('.current-item-desc')).toBeNull();
+    expect(itemControl.querySelector('.current-item-fling')).toBeNull();
+    expect(fields.querySelector('.id-shiny-toggle')).not.toBeNull();
+
     const leftovers = getItem('Leftovers');
-    const description = leftovers.shortDesc || leftovers.desc;
-    expect(box.textContent).toContain('Current item: Leftovers');
-    const desc = box.querySelector('.current-item-desc') as HTMLElement;
-    expect(desc).not.toBeNull();
-    expect(desc.textContent).toContain(description);
-    expect(box.querySelector('.current-item .item-icon, .item-icon')).not.toBeNull();
-    expect(box.querySelector('[role="tooltip"]')).toBeNull();
-    if (typeof leftovers.fling === 'number' && leftovers.fling > 0) {
-      const fling = box.querySelector('.current-item-fling') as HTMLElement;
-      expect(fling).not.toBeNull();
-      expect(fling.textContent).toContain('Fling power');
-      expect(fling.textContent).toContain(String(leftovers.fling));
-    }
+    await act(async () => {
+      itemTrigger.focus();
+    });
+    await flush();
+    const itemTooltip = itemControl.querySelector('.item-detail-card') as HTMLElement;
+    expect(itemTooltip).not.toBeNull();
+    expect(itemTooltip.getAttribute('role')).toBe('tooltip');
+    expect(itemTrigger.getAttribute('aria-describedby')).toBe(itemTooltip.id);
+    expect(itemTooltip.textContent).toContain('Leftovers');
+    expect(itemTooltip.textContent).toContain(leftovers.shortDesc || leftovers.desc);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(itemControl.querySelector('.item-detail-card')).toBeNull();
+    await act(async () => {
+      itemTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(itemControl.querySelector('.item-detail-card')).not.toBeNull();
+    await act(async () => {
+      itemTrigger.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(itemControl.querySelector('.item-detail-card')).toBeNull();
 
     await click(buttonByLabel(/^clear item$/i));
-    expect(container.querySelector('.current-item-desc')).toBeNull();
-    expect(container.querySelector('.current-item-fling')).toBeNull();
-    expect(container.querySelector('.current-item')?.textContent).toContain('Current item: None');
+    expect(itemControl.querySelector('.item-icon')).toBeNull();
+    expect(itemControl.textContent).toContain('No item');
 
     render(null, container);
     const emptyItemTeam = makeTeam({
       sets: [{ ...createSetForSpecies('Squirtle', 'Water'), item: '' }],
     });
     await mount(h(TeamEditor, { team: emptyItemTeam }));
-    expect(container.querySelector('.current-item-desc')).toBeNull();
-    expect(container.querySelector('.current-item')?.textContent).toContain('Current item: None');
+    const emptyControl = container.querySelector('.set-id-fields .current-item') as HTMLElement;
+    expect(emptyControl).not.toBeNull();
+    expect(emptyControl.textContent).toContain('No item');
+    expect(emptyControl.querySelector('.item-icon')).toBeNull();
   });
 
   it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {

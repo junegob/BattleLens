@@ -65,10 +65,14 @@ sit below instead of native browser chrome: a
 borderless level box, gender dropdown with random/male/female/genderless icon option lines in the
 same single-box style as the ability and nature dropdowns, a searchable Tera type dropdown whose
 rows show icon + text while the closed control shows only the selected type icon (or Tera glyph for
-None), ability dropdown with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
-Nature panel below has a down-arrow glyph in its header (no nature/EV summary text) and holds a
-leaf-icon nature control, base stats with bars, IV inputs, EV sliders with numeric boxes and result
-stats with bars. Stats raised or lowered by the selected nature are highlighted with +/- marks,
+None), ability dropdown with icon, a compact inline item control (no separate boxed background or
+down-arrow glyph; hovering or focusing shows the item name/effect tooltip and clicking opens the
+replace/choose item popup), and a star-icon Shiny toggle, all with custom chevrons. This Pokémon details card is the single type-coloured main box encompassing the identity
+header, data controls, collapsible Stats & Nature section and type-coloured move cards, with no
+outer editing-panel box. The unboxed Stats & Nature section has a down-arrow glyph in its header
+(no nature/EV summary text), expands the main card, and holds a leaf-icon nature control, base
+stats with bars, IV inputs, EV sliders with numeric boxes and result stats with bars. Stats raised
+or lowered by the selected nature are highlighted with +/- marks,
 success/danger colours and result numbers. Nature and ability are custom dropdowns whose
 thicker option lines show the full +10%/-10% nature effect or ability description inline inside one
 menu box; when closed, hovering or keyboard-focusing either control shows the same information in

@@ -8497,14 +8497,6 @@ input.stat-iv-number:focus {
   cursor: default;
 }
 
-.current-item-chevron {
-  width: 0.78rem;
-  height: 0.78rem;
-  flex: none;
-  color: var(--text-muted);
-  transform: rotate(90deg);
-}
-
 .current-item-clear {
   position: absolute;
   top: 0.4rem;
@@ -9255,4 +9247,163 @@ input.stat-iv-number:focus {
   height: 0.95rem;
   flex: none;
   color: var(--text-muted);
+}
+
+/* Unified Pokémon card: details, inline item, stats and moves share one type-coloured box */
+
+.set-editor-panel-bare {
+  min-width: 0;
+}
+
+.set-editor-panel-bare > .editor-tab-panel {
+  gap: 0;
+}
+
+.set-editor-title.set-editor-card {
+  gap: 0.65rem;
+  padding: 0.85rem 0.95rem 1rem;
+}
+
+.set-id-fields .current-item {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0.14rem 0.35rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.id-control-item .current-item-select {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  width: auto;
+  flex: none;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0.04rem 0.1rem;
+  border: 0;
+  border-radius: 0.3rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.id-control-item .current-item-select:hover:not(:disabled) {
+  color: var(--accent-text);
+}
+
+.id-control-item .current-item-select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.id-control-item .current-item-icon {
+  flex: none;
+  border-radius: 0.2rem;
+}
+
+.id-control-item .current-item-clear {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  min-height: 1.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.id-control-item .current-item-clear:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.id-control-item .current-item-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.id-control-item .current-item-clear .button-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.set-editor-card .pokemon-stats-panel {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.set-editor-card .pokemon-stats-panel summary {
+  padding: 0.45rem 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 30%, var(--border));
+  border-bottom: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 30%, var(--border));
+}
+
+.set-editor-card .stats-panel-body {
+  padding: 0.45rem 0.15rem 0.25rem;
+}
+
+.set-editor-card .moves-section {
+  border-top: 1px solid color-mix(in srgb, var(--type-color, var(--border)) 30%, var(--border));
+  padding-top: 0.75rem;
+}
+
+/* Inline item hover/focus description tooltip */
+
+.item-detail-card {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: min(20rem, 74vw);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.item-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.item-detail-icon {
+  flex: none;
+  border-radius: 0.2rem;
+}
+
+.item-detail-desc {
+  color: var(--text-muted);
+  line-height: 1.42;
 }
