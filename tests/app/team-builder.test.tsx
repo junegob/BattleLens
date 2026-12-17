@@ -8,6 +8,7 @@ import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs
 import { TeamList } from '../../app/src/screens/TeamList';
 import { TeamEditor } from '../../app/src/screens/TeamEditor';
 import { getItemIcon } from '../../app/src/components/ItemIcon';
+import { getMoveCategoryIcon } from '../../app/src/components/MoveCategoryIcon';
 import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { matchTypes } from '../../app/src/components/TypeSelect';
 import { MONOTYPE_TYPES } from '../../teambuilder/src/monotype';
@@ -619,47 +620,57 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(updated.textContent).toContain(drizzle.shortDesc || drizzle.desc);
   });
 
-  it('shows hover/focus tooltips with category, power, PP, and effect for added moves', async () => {
+  it('shows category, stats, and effect inline in each selected move box', async () => {
+    expect(getMoveCategoryIcon('Physical')?.url).toContain('/sprites/categories/Physical.png');
+    expect(getMoveCategoryIcon('special')?.url).toContain('/sprites/categories/Special.png');
+    expect(getMoveCategoryIcon('Status')?.url).toContain('/sprites/categories/Status.png');
+    expect(getMoveCategoryIcon('Unknown')).toBeNull();
     await mount(h(TeamEditor, { team: makeTeam() }));
-    const trigger = container.querySelector('.move-tooltip-trigger') as HTMLElement;
-    expect(trigger).not.toBeNull();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    const cards = [
+      ...container.querySelectorAll('.selected-moves .selected-move'),
+    ] as HTMLElement[];
+    expect(cards).toHaveLength(4);
+    expect(container.querySelector('.selected-moves [role="tooltip"]')).toBeNull();
+    const byName = (name: string) =>
+      cards.find((card) => card.querySelector('.selected-move-name')?.textContent === name);
     const surf = getMove('Surf');
+    const surfCard = byName('Surf');
+    expect(surfCard).toBeTruthy();
+    const surfText = surfCard!.textContent ?? '';
+    expect(surfText).toContain('Surf');
+    expect(surfText).toContain('Water');
+    expect(surfText).not.toContain('picker-meta-badge');
+    const surfCategory = surfCard!.querySelector('img.move-category-icon') as HTMLImageElement;
+    expect(surfCategory).not.toBeNull();
+    expect(surfCategory.alt).toBe(surf.category);
+    expect(surfCategory.getAttribute('src')).toContain(`/sprites/categories/${surf.category}.png`);
+    expect(surfText).toContain('Power');
+    expect(surfText).toContain('90');
+    expect(surfText).toContain('Accuracy');
+    expect(surfText).toContain('100%');
+    expect(surfText).toContain('PP');
+    expect(surfText).toContain(String(surf.pp));
+    expect(surfText).toContain('Priority');
+    expect(surfText).toContain(String(surf.priority));
+    expect(surfText).toContain(surf.shortDesc || surf.desc);
 
-    await act(async () => {
-      trigger.focus();
-    });
-    await flush();
-    const tooltip = container.querySelector('[role="tooltip"]') as HTMLElement;
-    expect(tooltip).not.toBeNull();
-    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
-    expect(tooltip.textContent).toContain('Surf');
-    expect(tooltip.textContent).toContain('Water');
-    expect(tooltip.textContent).toContain(surf.category);
-    expect(tooltip.textContent).toContain('Power');
-    expect(tooltip.textContent).toContain('90');
-    expect(tooltip.textContent).toContain('PP');
-    expect(tooltip.textContent).toContain(String(surf.pp));
-    expect(tooltip.textContent).toContain(surf.shortDesc || surf.desc);
-
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
-
-    await act(async () => {
-      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-    });
-    await flush();
-    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
-    await act(async () => {
-      trigger.dispatchEvent(
-        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
-      );
-    });
-    await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    const protect = getMove('Protect');
+    const protectCard = byName('Protect');
+    const protectText = protectCard?.textContent ?? '';
+    const protectCategory = protectCard?.querySelector(
+      'img.move-category-icon',
+    ) as HTMLImageElement;
+    expect(protectCategory).not.toBeNull();
+    expect(protectCategory.alt).toBe(protect.category);
+    expect(protectCategory.getAttribute('src')).toContain(
+      `/sprites/categories/${protect.category}.png`,
+    );
+    expect(protectText).toContain('Always');
+    expect(protectText).toContain(protect.shortDesc || protect.desc);
+    for (const card of cards) {
+      expect(card.querySelector('.selected-move-stats')).not.toBeNull();
+      expect(card.querySelector('.selected-move-desc')?.textContent).toBeTruthy();
+    }
   });
 
   it('closes the add Pokémon popup with Escape without changing the team', async () => {
@@ -1499,6 +1510,39 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('.current-item')?.textContent).toContain('None');
   });
 
+  it('shows the item description and fling power inline in the selected-item box', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const box = container.querySelector('.current-item') as HTMLElement;
+    expect(box).not.toBeNull();
+    const leftovers = getItem('Leftovers');
+    const description = leftovers.shortDesc || leftovers.desc;
+    expect(box.textContent).toContain('Current item: Leftovers');
+    const desc = box.querySelector('.current-item-desc') as HTMLElement;
+    expect(desc).not.toBeNull();
+    expect(desc.textContent).toContain(description);
+    expect(box.querySelector('.current-item .item-icon, .item-icon')).not.toBeNull();
+    expect(box.querySelector('[role="tooltip"]')).toBeNull();
+    if (typeof leftovers.fling === 'number' && leftovers.fling > 0) {
+      const fling = box.querySelector('.current-item-fling') as HTMLElement;
+      expect(fling).not.toBeNull();
+      expect(fling.textContent).toContain('Fling power');
+      expect(fling.textContent).toContain(String(leftovers.fling));
+    }
+
+    await click(buttonByLabel(/^clear item$/i));
+    expect(container.querySelector('.current-item-desc')).toBeNull();
+    expect(container.querySelector('.current-item-fling')).toBeNull();
+    expect(container.querySelector('.current-item')?.textContent).toContain('Current item: None');
+
+    render(null, container);
+    const emptyItemTeam = makeTeam({
+      sets: [{ ...createSetForSpecies('Squirtle', 'Water'), item: '' }],
+    });
+    await mount(h(TeamEditor, { team: emptyItemTeam }));
+    expect(container.querySelector('.current-item-desc')).toBeNull();
+    expect(container.querySelector('.current-item')?.textContent).toContain('Current item: None');
+  });
+
   it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {
     const baseSet = createSetForSpecies('Squirtle', 'Water');
     const moveTeam = makeTeam({
@@ -1537,9 +1581,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       (card) => card.querySelector('button')?.textContent === 'Surf',
     );
     expect(surfCard).toBeTruthy();
+    const moveCategoryIcon = surfCard!.querySelector('img.move-category-icon') as HTMLImageElement;
+    expect(moveCategoryIcon).not.toBeNull();
+    expect(moveCategoryIcon.alt).toBe(getMove('Surf').category);
+    expect(moveCategoryIcon.getAttribute('src')).toContain(
+      `/sprites/categories/${getMove('Surf').category}.png`,
+    );
     const surfText = surfCard!.textContent ?? '';
     expect(surfText).toContain('Water');
-    expect(surfText).toContain('Special');
     expect(surfText).toContain('Power');
     expect(surfText).toContain('90');
     expect(surfText).toContain('Accuracy');

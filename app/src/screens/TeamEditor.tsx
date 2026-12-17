@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   formatLabel,
   getGameFormat,
+  getItem,
   getMove,
   getSpecies,
   isMonotypeFormat,
@@ -33,10 +34,10 @@ import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuil
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { Icon } from '../components/Icon';
 import { ItemIcon } from '../components/ItemIcon';
+import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { TypeSelect } from '../components/TypeSelect';
 import { AbilityControl } from '../components/AbilityControl';
-import { MoveTooltip } from '../components/MoveTooltip';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { TeraTypeSelect } from '../components/TeraTypeSelect';
@@ -83,12 +84,51 @@ function typesForSpecies(species: string): string[] {
   }
 }
 
-function moveTypeFor(moveName: string): string {
+interface MoveDetails {
+  type: string;
+  category: string;
+  power: string;
+  accuracy: string;
+  pp: string;
+  priority: string;
+  description: string;
+}
+
+function moveDetailsFor(moveName: string): MoveDetails {
+  let move: ReturnType<typeof getMove> | null = null;
   try {
-    const move = getMove(moveName);
-    return move.exists ? move.type : 'Normal';
+    const found = getMove(moveName);
+    if (found.exists) move = found;
   } catch {
-    return 'Normal';
+    move = null;
+  }
+  return {
+    type: move?.type ?? 'Normal',
+    category: move?.category ?? '',
+    power: move && move.basePower > 0 ? String(move.basePower) : '-',
+    accuracy: move ? (typeof move.accuracy === 'number' ? `${move.accuracy}%` : 'Always') : '-',
+    pp: move ? String(move.pp) : '-',
+    priority: move ? (move.priority > 0 ? `+${move.priority}` : String(move.priority)) : '-',
+    description: move?.shortDesc || move?.desc || 'No description available.',
+  };
+}
+
+interface ItemDetails {
+  description: string;
+  flingPower: number | null;
+}
+
+function itemDetailsFor(itemName: string): ItemDetails | null {
+  if (!itemName) return null;
+  try {
+    const item = getItem(itemName);
+    if (!item.exists) return null;
+    return {
+      description: item.shortDesc || item.desc || 'No description available.',
+      flingPower: typeof item.fling === 'number' && item.fling > 0 ? item.fling : null,
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -256,6 +296,7 @@ export function TeamEditor({
     ? (draft.sets[selectedSetIndex] ?? draft.sets[0] ?? null)
     : null;
   const selectedSpeciesName = selectedSet?.species ?? '';
+  const selectedItemDetails = itemDetailsFor(selectedSet?.item ?? '');
 
   useEffect(() => {
     let cancelled = false;
@@ -1554,26 +1595,39 @@ export function TeamEditor({
                       }}
                       onInput={(event) => setItemQuery(event.currentTarget.value)}
                     />
-                    <p class="current-item">
-                      <span class="current-item-label">
+                    <div class="current-item">
+                      <div class="current-item-head">
+                        <span class="current-item-label">
+                          {selectedSet.item && (
+                            <ItemIcon item={selectedSet.item} class="current-item-icon" />
+                          )}
+                          Current item: {selectedSet.item || 'None'}
+                        </span>
                         {selectedSet.item && (
-                          <ItemIcon item={selectedSet.item} class="current-item-icon" />
+                          <button
+                            type="button"
+                            class="button button-icon-only"
+                            aria-label="Clear item"
+                            title="Clear item"
+                            disabled={editLocked}
+                            onClick={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
+                          >
+                            <Icon name="close" class="button-icon" />
+                          </button>
                         )}
-                        Current item: {selectedSet.item || 'None'}
-                      </span>
-                      {selectedSet.item && (
-                        <button
-                          type="button"
-                          class="button button-icon-only"
-                          aria-label="Clear item"
-                          title="Clear item"
-                          disabled={editLocked}
-                          onClick={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
-                        >
-                          <Icon name="close" class="button-icon" />
-                        </button>
+                      </div>
+                      {selectedSet.item && selectedItemDetails && (
+                        <div class="current-item-details">
+                          <p class="current-item-desc">{selectedItemDetails.description}</p>
+                          {selectedItemDetails.flingPower !== null && (
+                            <span class="current-item-fling">
+                              <span>Fling power</span>
+                              <strong>{selectedItemDetails.flingPower}</strong>
+                            </span>
+                          )}
+                        </div>
                       )}
-                    </p>
+                    </div>
                     {itemFocused && (
                       <div class="item-picker" role="group" aria-label="Item results">
                         {itemResults.map((item) => (
@@ -1595,15 +1649,37 @@ export function TeamEditor({
                     <h5>Moves ({selectedSet.moves.length}/4)</h5>
                     <ul class="selected-moves">
                       {selectedSet.moves.map((move) => {
-                        const moveType = moveTypeFor(move);
+                        const details = moveDetailsFor(move);
                         return (
-                          <li key={move} class="selected-move" data-type={moveType}>
-                            <MoveTooltip moveName={move}>
-                              <span class="selected-move-info">
+                          <li key={move} class="selected-move" data-type={details.type}>
+                            <div class="selected-move-info">
+                              <div class="selected-move-head">
                                 <span class="selected-move-name">{move}</span>
-                                <TypeBadge type={moveType} class="move-type-chip" />
-                              </span>
-                            </MoveTooltip>
+                                <TypeBadge type={details.type} class="move-type-chip" />
+                                {details.category && (
+                                  <MoveCategoryIcon category={details.category} />
+                                )}
+                              </div>
+                              <div class="selected-move-stats">
+                                <span class="selected-move-stat">
+                                  <span>Power</span>
+                                  <strong>{details.power}</strong>
+                                </span>
+                                <span class="selected-move-stat">
+                                  <span>Accuracy</span>
+                                  <strong>{details.accuracy}</strong>
+                                </span>
+                                <span class="selected-move-stat">
+                                  <span>PP</span>
+                                  <strong>{details.pp}</strong>
+                                </span>
+                                <span class="selected-move-stat">
+                                  <span>Priority</span>
+                                  <strong>{details.priority}</strong>
+                                </span>
+                              </div>
+                              <p class="selected-move-desc">{details.description}</p>
+                            </div>
                             <button
                               type="button"
                               class="button button-small button-icon-only selected-move-remove"

@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 385 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 148 tests,
+`pnpm format:check`, `pnpm test` 54 files / 386 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 149 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -50,8 +50,8 @@ confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact
 icons with aria-label and title tooltips. Species and item searches stay compact until their search box is focused and only then expand
 their results. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
-Added move cards show hover/focus tooltips with category, power, PP, priority, accuracy and the dex
-effect description.
+Added move cards show an official category icon followed by power, accuracy, PP, priority and the
+dex effect description inline as plain stats text in the card itself, without boxed stat chips.
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set), species name and types sit at the
 top, with compact app-styled, icon-led controls below instead of native browser chrome: a
@@ -88,9 +88,13 @@ strip and member lists; team preview, active battle HUDs, switch cards and remai
 shiny sprites when the server details mark the Pokémon shiny, through the same allowlisted
 on-demand sprite cache. Official Showdown item icons (`Icons.getItem`,
 `/sprites/itemicons-sheet.png`) are cropped from the shared item sheet and shown in the
-current-item row, item search result cards and the revealed battle Item detail; the sheet is
-fetched on demand and cached through the same allowlisted sprite cache, with no item icon files
-bundled. Theme preference is
+selected-item box, item search result cards and the revealed battle Item detail; the selected-item
+box and revealed battle Item detail show the item's effect description (and fling power when
+applicable) inline. The sheet is fetched on demand and cached through the same allowlisted sprite
+cache, with no item icon files bundled. Official Showdown move-category icons
+(`/sprites/categories/{Physical,Special,Status}.png`) are used in selected move boxes and move
+search result cards through the same on-demand allowlisted sprite cache, with no category icon
+files bundled. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
 Gen 9 singles game modes are supported for team building and battling: the Teams screen,

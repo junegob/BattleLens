@@ -1,5 +1,6 @@
 import { getItem, getMove, getSpecies } from '../../../coach/src/dex';
 import { ItemIcon } from './ItemIcon';
+import { MoveCategoryIcon } from './MoveCategoryIcon';
 import { SpeciesSprite } from './SpeciesSprite';
 import { TypeBadge } from './TypeIcon';
 
@@ -147,7 +148,7 @@ export function MovePickerCard({ name, disabled = false, onSelect }: PickerCardP
           <span class="picker-option-label">{name}</span>
         </button>
         <TypeBadge type={moveType} class="mon-type-chip" />
-        {category && <span class="badge picker-meta-badge">{category}</span>}
+        {category && <MoveCategoryIcon category={category} />}
       </div>
       <div class="picker-stat-row" aria-label={`${name} move stats`}>
         <span class="picker-stat">

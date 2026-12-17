@@ -1,5 +1,6 @@
 import { Icons, Sprites } from '@pkmn/img';
 
+import { getItem } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { ItemIcon } from './ItemIcon';
@@ -47,6 +48,16 @@ function safeSpeciesTypes(species: string): string[] {
   }
 }
 
+function itemDescription(itemName: string): string | null {
+  try {
+    const item = getItem(itemName);
+    if (!item.exists) return null;
+    return item.shortDesc || item.desc || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({ side, pokemon }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
@@ -83,6 +94,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
   const tone = hpTone(pokemon.hpPercent);
   const types = safeSpeciesTypes(pokemon.species);
   const primaryType = types[0] ?? 'Normal';
+  const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
 
   return (
     <section
@@ -156,8 +168,19 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
           <div class="mon-detail-row">
             <dt>Item</dt>
             <dd data-field="item" class="mon-item-field">
-              {pokemon.item && <ItemIcon item={pokemon.item} class="mon-item-icon" />}
-              {pokemon.item ?? 'Not revealed'}
+              {pokemon.item ? (
+                <>
+                  <span class="mon-item-value">
+                    <ItemIcon item={pokemon.item} class="mon-item-icon" />
+                    {pokemon.item}
+                  </span>
+                  {revealedItemDescription && (
+                    <span class="mon-item-desc">{revealedItemDescription}</span>
+                  )}
+                </>
+              ) : (
+                'Not revealed'
+              )}
             </dd>
           </div>
           <div class="mon-detail-row">

@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
 import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
 
+import { getItem } from '../../coach/src/dex';
 import { Battle } from '../../app/src/screens/Battle';
 import { Lobby } from '../../app/src/screens/Lobby';
 import { SignIn } from '../../app/src/screens/SignIn';
@@ -893,6 +894,15 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     ) as HTMLElement;
     expect(itemIcon).not.toBeNull();
     expect(itemIcon.style.backgroundImage).toContain('itemicons-sheet.png');
+    const itemDesc = container.querySelector(
+      '[data-side="opponent"] .mon-item-field .mon-item-desc',
+    ) as HTMLElement;
+    expect(itemDesc).not.toBeNull();
+    const leftovers = getItem('Leftovers');
+    expect(itemDesc.textContent).toContain(leftovers.shortDesc || leftovers.desc);
+    expect(
+      container.querySelector('[data-side="opponent"] .mon-item-field [role="tooltip"]'),
+    ).toBeNull();
     expect(text).toMatch(/Tera|Electric/i);
     expect(text).toMatch(/turn 1/i);
     expect(text).toMatch(/RainDance|rain/i);

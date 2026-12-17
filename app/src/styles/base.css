@@ -7618,91 +7618,61 @@ select.set-id-select:focus {
   height: 1.05rem;
 }
 
-/* Selected move tooltip */
-
-.selected-moves li {
-  overflow: visible;
-}
+/* Selected move details shown inline in each move box */
 
 .selected-moves li::before {
   border-radius: 0.45rem 0 0 0.45rem;
 }
 
-.move-tooltip-trigger {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-  border-radius: 0.35rem;
+.selected-move {
+  align-items: flex-start;
 }
 
-.move-detail-card {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 95;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  width: min(19rem, 74vw);
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.55rem;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-md);
-  font-size: 0.72rem;
-  text-align: left;
-  white-space: normal;
+.selected-move-info {
+  flex: 1 1 auto;
+  gap: 0.3rem;
 }
 
-.selected-moves li:nth-child(even) .move-detail-card {
-  right: 0;
-  left: auto;
-}
-
-.move-detail-head {
+.selected-move-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
 }
 
-.move-detail-head strong {
-  font-size: 0.86rem;
-}
-
-.move-detail-stats {
+.selected-move-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.4rem;
-}
-
-.move-detail-stat {
-  display: inline-flex;
   align-items: baseline;
-  gap: 0.22rem;
-  padding: 0.06rem 0.3rem;
-  border: 1px solid var(--border);
-  border-radius: 0.25rem;
-  background: var(--surface-muted);
+  gap: 0.15rem 0.7rem;
   font-size: 0.66rem;
 }
 
-.move-detail-stat span {
+.selected-move-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.22rem;
+}
+
+.selected-move-stat span {
   color: var(--text-muted);
   font-weight: 650;
 }
 
-.move-detail-stat strong {
+.selected-move-stat strong {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.move-detail-desc {
+.selected-move-desc {
+  margin: 0;
   color: var(--text-muted);
-  line-height: 1.42;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.selected-moves .selected-move-remove {
+  align-self: flex-start;
 }
 
 /* Team roster remove X and dashed add slot */
@@ -8362,4 +8332,85 @@ input.stat-iv-number:focus {
 
 .mon-item-icon {
   border-radius: 0.2rem;
+}
+
+/* Inline selected-item details */
+
+.current-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.current-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.current-item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.current-item-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.42;
+}
+
+.current-item-fling {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: baseline;
+  gap: 0.22rem;
+  font-size: 0.66rem;
+}
+
+.current-item-fling span {
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.current-item-fling strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-detail-row dd.mon-item-field {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+}
+
+.mon-item-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mon-item-desc {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Cached official move-category badge icons */
+
+.move-category-icon {
+  width: auto;
+  height: 0.85rem;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.move-category-fallback {
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
 }
