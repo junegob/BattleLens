@@ -77,7 +77,7 @@ function TeamIconArt({ side, member }: { side: 'self' | 'opponent'; member: Team
         width: `${width}px`,
         height: `${height}px`,
         backgroundImage: `url(${src})`,
-        backgroundPosition: `-${icon.left}px -${icon.top}px`,
+        backgroundPosition: `${icon.left}px ${icon.top}px`,
       }}
     />
   );

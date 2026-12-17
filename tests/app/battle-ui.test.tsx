@@ -841,7 +841,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
-  it('renders shiny sprites in team preview, active HUD, switch cards, and remaining lists', async () => {
+  it('renders shiny sprites in team preview, active HUD, and switch cards', async () => {
     const preview = await createStoreWithStream(
       PREVIEW_STREAM.replace('|poke|p1|Pikachu, M|', '|poke|p1|Pikachu, M, shiny|').replace(
         '|poke|p2|Gyarados, M|',
@@ -890,17 +890,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       card.textContent?.includes('Blastoise'),
     ) as HTMLElement | undefined;
     expect(blastoiseSwitch?.querySelector('img')?.getAttribute('src')).not.toContain('ani-shiny');
-
-    const remainingItem = (name: string) =>
-      [...container.querySelectorAll('.species-list-item')].find((item) =>
-        item.textContent?.includes(name),
-      ) as HTMLElement | undefined;
-    expect(remainingItem('Pikachu')?.querySelector('img')?.getAttribute('src')).toContain(
-      'ani-shiny',
-    );
-    expect(remainingItem('Vaporeon')?.querySelector('img')?.getAttribute('src')).not.toContain(
-      'ani-shiny',
-    );
   });
 
   it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
@@ -957,6 +946,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(fieldPanel).not.toBeNull();
     expect(fieldPanel?.textContent).toContain('Weather');
     expect(fieldPanel?.textContent).toContain('Terrain');
+    expect(fieldPanel?.textContent).not.toMatch(/remaining/i);
+    expect(fieldPanel?.querySelector('.field-tile-wide')).toBeNull();
     expect(container.querySelector('.battle-coach-column')).toBeNull();
 
     const text = container.textContent ?? '';
@@ -973,7 +964,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     ) as HTMLImageElement;
     expect(selfSprite.src).toContain('ani-back');
     expect(opponentSprite.src).not.toContain('ani-back');
-    expect(container.querySelector('.mon-icon')).not.toBeNull();
+    const opponentMonIcon = container.querySelector(
+      '[data-side="opponent"] .mon-icon',
+    ) as HTMLElement;
+    expect(opponentMonIcon).not.toBeNull();
+    expect(opponentMonIcon.style.backgroundPosition).toBe('-400px -300px');
     expect(text).toContain('HP');
     expect(text).toContain('50%');
     expect(text).toContain('par');
@@ -1034,7 +1029,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(text).toContain('Stealth Rock');
     expect(text).toContain('Reflect');
     expect(text).toContain('Tailwind');
-    expect(text).toMatch(/remaining/i);
     expect(text).toMatch(/timer/i);
     expect(text).toContain('90');
     expect(text).toMatch(/grace/i);
@@ -1259,6 +1253,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       'button[aria-label="Switch to Charizard"]',
     ) as HTMLButtonElement;
     expect(charizard).not.toBeNull();
+    const charizardArt = charizard.querySelector('.battle-team-icon-art') as HTMLElement;
+    expect(charizardArt).not.toBeNull();
+    expect(charizardArt.style.backgroundImage).toContain('pokemonicons-sheet.png');
+    expect(charizardArt.style.backgroundPosition).toBe('-240px 0px');
+    const activePikachuArt = selfStrip.querySelector(
+      '.battle-team-icon.is-active .battle-team-icon-art',
+    ) as HTMLElement;
+    expect(activePikachuArt.style.backgroundPosition).toBe('-40px -60px');
     await act(async () => {
       charizard.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
@@ -1288,6 +1290,23 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(onChooseSwitch).toHaveBeenCalledWith(2);
+
+    const fainted = await createStoreWithStream(
+      battleStream([ACTIVE_REQUEST, '|faint|p1a: Pikachu', '|faint|p2a: Gyarados'].join('\n')),
+    );
+    await mount(h(Battle, { battle: fainted.store.getSnapshot() }));
+    const faintedSelf = container.querySelector(
+      '.battle-team-strip-self .battle-team-icon.is-fainted',
+    ) as HTMLElement | null;
+    expect(faintedSelf).not.toBeNull();
+    expect(faintedSelf?.querySelector('.battle-team-icon-art')?.getAttribute('style')).toContain(
+      'pokemonicons-sheet.png',
+    );
+    const faintedOpponent = container.querySelector(
+      '.battle-team-strip-opponent .battle-team-icon.is-fainted',
+    ) as HTMLElement | null;
+    expect(faintedOpponent).not.toBeNull();
+    expect(faintedOpponent?.getAttribute('aria-label')).toContain('Gyarados');
   });
 
   it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {

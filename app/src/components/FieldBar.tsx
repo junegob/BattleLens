@@ -1,46 +1,16 @@
 import type { BattleProjection } from '../../../coach/src/protocol/types';
-import { SpeciesSprite } from './SpeciesSprite';
 
 export interface FieldBarProps {
   field: BattleProjection['field'];
   turn: number;
-  remaining: BattleProjection['remaining'];
-  remainingShiny?: BattleProjection['remainingShiny'];
 }
 
 function listOrNone(items: readonly string[]): string {
   return items.length > 0 ? items.join(', ') : 'None';
 }
 
-function SpeciesList({
-  species,
-  shiny,
-}: {
-  species: readonly string[];
-  shiny?: readonly boolean[];
-}) {
-  if (species.length === 0) return <>None</>;
-  return (
-    <span class="species-list">
-      {species.map((name, index) => (
-        <span class="species-list-item" key={`${name}-${index}`}>
-          <SpeciesSprite
-            species={name}
-            shiny={shiny?.[index] === true}
-            class="species-list-sprite"
-          />
-          <span>
-            {index > 0 ? ', ' : ''}
-            {name}
-          </span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** Field overview: turn, weather, terrain, hazards, screens, Tailwind, remaining members. */
-export function FieldBar({ field, turn, remaining, remainingShiny }: FieldBarProps) {
+/** Field overview: turn, weather, terrain, hazards, screens, and Tailwind. */
+export function FieldBar({ field, turn }: FieldBarProps) {
   return (
     <section class="field-bar state-panel" aria-label="Battle field">
       <header class="field-bar-header">
@@ -107,18 +77,6 @@ export function FieldBar({ field, turn, remaining, remainingShiny }: FieldBarPro
           <dd>
             You: {field.tailwind.self ? 'Yes' : 'No'}; Opponent:{' '}
             {field.tailwind.opponent ? 'Yes' : 'No'}
-          </dd>
-        </div>
-        <div class="field-row field-tile field-tile-wide">
-          <dt>Your remaining</dt>
-          <dd>
-            <SpeciesList species={remaining.self} shiny={remainingShiny?.self} />
-          </dd>
-        </div>
-        <div class="field-row field-tile field-tile-wide">
-          <dt>Opponent remaining (revealed)</dt>
-          <dd>
-            <SpeciesList species={remaining.opponent} shiny={remainingShiny?.opponent} />
           </dd>
         </div>
       </dl>

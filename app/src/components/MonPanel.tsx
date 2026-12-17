@@ -309,7 +309,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
           aria-label={`${pokemon.species} icon`}
           style={{
             backgroundImage: iconSrc ? `url(${iconSrc})` : undefined,
-            backgroundPosition: `-${icon.left}px -${icon.top}px`,
+            backgroundPosition: `${icon.left}px ${icon.top}px`,
             width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
             height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
           }}

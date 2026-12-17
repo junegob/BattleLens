@@ -576,12 +576,7 @@ export function Battle({
           </div>
 
           <aside class="battle-side-column" aria-label="Battle field and coach explanations">
-            <FieldBar
-              field={fight.state.field}
-              turn={fight.turn}
-              remaining={fight.state.remaining}
-              remainingShiny={fight.state.remainingShiny}
-            />
+            <FieldBar field={fight.state.field} turn={fight.turn} />
             <CoachFeed
               cards={battle.cards}
               referenceEntries={battle.referenceEntries}
