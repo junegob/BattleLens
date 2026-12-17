@@ -7846,3 +7846,191 @@ select.set-id-select:focus {
   outline: 2px dashed var(--accent);
   outline-offset: 2px;
 }
+
+/* Collapsible Pokémon stats panel: base stats, IVs, EV sliders, results */
+
+.pokemon-stats-panel {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface-muted);
+}
+
+.pokemon-stats-panel summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0.5rem 0.65rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.pokemon-stats-panel[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-summary-meta {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.stats-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem 0.65rem;
+}
+
+.stats-panel-nature {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.stats-panel-nature select {
+  width: auto;
+  min-width: 9rem;
+  min-height: 1.9rem;
+  padding: 0.15rem 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.stats-panel-nature select:focus {
+  border: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.pokemon-stats-panel .stat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.pokemon-stats-panel .stat-row-head,
+.pokemon-stats-panel .stat-row {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(4.5rem, 1fr) minmax(9rem, 1.6fr) 3.4rem minmax(5rem, 1.2fr);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pokemon-stats-panel .stat-row-head {
+  padding: 0 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pokemon-stats-panel .stat-row {
+  padding: 0.28rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+}
+
+.pokemon-stats-panel .stat-row .stat-name {
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.stat-base {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-base-value {
+  min-width: 1.7rem;
+  text-align: right;
+}
+
+.stat-bar {
+  display: block;
+  flex: 1;
+  min-width: 1.8rem;
+  height: 0.42rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.stat-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--type-color, var(--accent));
+}
+
+.stat-result-bar .stat-bar-fill {
+  background: var(--accent);
+}
+
+.stat-ev-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.1rem;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+input.stat-ev-slider {
+  width: 100%;
+  min-height: 0;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+input.stat-ev-number,
+input.stat-iv-number {
+  width: 100%;
+  min-height: 1.7rem;
+  padding: 0.08rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--surface-muted);
+  font-size: 0.7rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+input.stat-ev-number:focus,
+input.stat-iv-number:focus {
+  border-color: var(--accent);
+}
+
+.stat-result {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-result strong {
+  min-width: 2.1rem;
+  text-align: right;
+  font-weight: 800;
+}

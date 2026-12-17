@@ -61,6 +61,16 @@ const TEAM_FORMAT_OPTIONS = TEAM_FORMATS.map((format) => ({
   label: format.label,
 }));
 
+function baseStatsForSpecies(species: string): Record<Stat, number> | null {
+  if (!species) return null;
+  try {
+    const info = getSpecies(species);
+    return info.exists ? (info.baseStats as Record<Stat, number>) : null;
+  } catch {
+    return null;
+  }
+}
+
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
   try {
@@ -1300,8 +1310,43 @@ export function TeamEditor({
                               ))}
                             </select>
                           </label>
-                          <label class="set-id-field">
-                            <span class="set-id-label">Nature</span>
+                          <label class="set-id-field set-id-shiny">
+                            <input
+                              id="set-shiny"
+                              aria-label="Shiny"
+                              type="checkbox"
+                              checked={selectedSet.shiny}
+                              disabled={editLocked}
+                              onChange={(event) =>
+                                updateSelectedSet((set) => ({
+                                  ...set,
+                                  shiny: event.currentTarget.checked,
+                                }))
+                              }
+                            />
+                            <span>Shiny</span>
+                          </label>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {(() => {
+                    const baseStats = baseStatsForSpecies(selectedSet.species);
+                    const totalEv = STAT_ORDER.reduce(
+                      (total, stat) => total + selectedSet.evs[stat],
+                      0,
+                    );
+                    return (
+                      <details class="pokemon-stats-panel">
+                        <summary>
+                          <span>Stats &amp; Nature</span>
+                          <span class="stats-summary-meta">
+                            {selectedSet.nature} Nature · {totalEv}/510 EV
+                          </span>
+                        </summary>
+                        <div class="stats-panel-body">
+                          <label class="stats-panel-nature">
+                            <span>Nature</span>
                             <select
                               id="set-nature"
                               class="set-id-select"
@@ -1324,24 +1369,103 @@ export function TeamEditor({
                               ))}
                             </select>
                           </label>
-                          <label class="set-id-field set-id-shiny">
-                            <input
-                              id="set-shiny"
-                              aria-label="Shiny"
-                              type="checkbox"
-                              checked={selectedSet.shiny}
-                              disabled={editLocked}
-                              onChange={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  shiny: event.currentTarget.checked,
-                                }))
-                              }
-                            />
-                            <span>Shiny</span>
-                          </label>
+                          <div class="stat-rows">
+                            <div class="stat-row stat-row-head" aria-hidden="true">
+                              <span class="stat-name">Stat</span>
+                              <span>Base</span>
+                              <span>EV</span>
+                              <span>IV</span>
+                              <span>Result</span>
+                            </div>
+                            {STAT_ORDER.map((stat: Stat) => {
+                              const label = STAT_LABELS[stat];
+                              const base = baseStats?.[stat] ?? 0;
+                              const ev = selectedSet.evs[stat];
+                              const iv = selectedSet.ivs[stat];
+                              const result = selectedSet.derivedStats[stat];
+                              return (
+                                <div class="stat-row" key={stat} data-stat={stat}>
+                                  <span class="stat-name">{label}</span>
+                                  <span class="stat-base" aria-label={`${label} base stat ${base}`}>
+                                    <span class="stat-base-value">{base}</span>
+                                    <span class="stat-bar" aria-hidden="true">
+                                      <span
+                                        class="stat-bar-fill"
+                                        style={{ width: `${Math.min(100, (base / 255) * 100)}%` }}
+                                      />
+                                    </span>
+                                  </span>
+                                  <span class="stat-ev-control">
+                                    <input
+                                      class="stat-ev-slider"
+                                      aria-label={`EV ${label} slider`}
+                                      type="range"
+                                      min={0}
+                                      max={252}
+                                      step={1}
+                                      value={ev}
+                                      disabled={editLocked}
+                                      onInput={(event) => {
+                                        const update = updateEv(
+                                          selectedSet,
+                                          stat,
+                                          event.currentTarget.value,
+                                        );
+                                        updateSelectedSet(() => update.set, update.error);
+                                      }}
+                                    />
+                                    <input
+                                      id={`ev-${stat}`}
+                                      class="stat-ev-number"
+                                      aria-label={`EV ${label}`}
+                                      type="number"
+                                      min={0}
+                                      max={252}
+                                      value={String(ev)}
+                                      disabled={editLocked}
+                                      onInput={(event) => {
+                                        const update = updateEv(
+                                          selectedSet,
+                                          stat,
+                                          event.currentTarget.value,
+                                        );
+                                        updateSelectedSet(() => update.set, update.error);
+                                      }}
+                                    />
+                                  </span>
+                                  <input
+                                    id={`iv-${stat}`}
+                                    class="stat-iv-number"
+                                    aria-label={`IV ${label}`}
+                                    type="number"
+                                    min={0}
+                                    max={31}
+                                    value={String(iv)}
+                                    disabled={editLocked}
+                                    onInput={(event) => {
+                                      const update = updateIv(
+                                        selectedSet,
+                                        stat,
+                                        event.currentTarget.value,
+                                      );
+                                      updateSelectedSet(() => update.set, update.error);
+                                    }}
+                                  />
+                                  <span class="stat-result" aria-label={`${label} stat ${result}`}>
+                                    <strong>{result}</strong>
+                                    <span class="stat-bar stat-result-bar" aria-hidden="true">
+                                      <span
+                                        class="stat-bar-fill"
+                                        style={{ width: `${Math.min(100, (result / 714) * 100)}%` }}
+                                      />
+                                    </span>
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
+                      </details>
                     );
                   })()}
                   <div class="species-picker-section picker-block">
@@ -1572,65 +1696,6 @@ export function TeamEditor({
                         </section>
                       </div>
                     )}
-                  </div>
-
-                  <div class="stats-editor picker-block">
-                    <h5>EVs (0-252 each, total 510) and IVs (0-31)</h5>
-                    <div class="stat-rows">
-                      <div class="stat-row stat-row-head" aria-hidden="true">
-                        <span class="stat-name">Stat</span>
-                        <span>EV</span>
-                        <span>IV</span>
-                        <span>Result</span>
-                      </div>
-                      {STAT_ORDER.map((stat: Stat) => (
-                        <div class="stat-row" key={stat}>
-                          <span class="stat-name">{STAT_LABELS[stat]}</span>
-                          <label for={`ev-${stat}`} class="sr-only">
-                            EV {STAT_LABELS[stat]}
-                          </label>
-                          <input
-                            id={`ev-${stat}`}
-                            aria-label={`EV ${STAT_LABELS[stat]}`}
-                            type="number"
-                            min={0}
-                            max={252}
-                            value={String(selectedSet.evs[stat])}
-                            disabled={editLocked}
-                            onInput={(event) => {
-                              const result = updateEv(selectedSet, stat, event.currentTarget.value);
-                              updateSelectedSet(() => result.set, result.error);
-                            }}
-                          />
-                          <label for={`iv-${stat}`} class="sr-only">
-                            IV {STAT_LABELS[stat]}
-                          </label>
-                          <input
-                            id={`iv-${stat}`}
-                            aria-label={`IV ${STAT_LABELS[stat]}`}
-                            type="number"
-                            min={0}
-                            max={31}
-                            value={String(selectedSet.ivs[stat])}
-                            disabled={editLocked}
-                            onInput={(event) => {
-                              const result = updateIv(selectedSet, stat, event.currentTarget.value);
-                              updateSelectedSet(() => result.set, result.error);
-                            }}
-                          />
-                          <span class="derived-stat" aria-label={`${STAT_LABELS[stat]} stat`}>
-                            {selectedSet.derivedStats[stat]}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <div class="derived-stats" role="group" aria-label="Derived stats">
-                      {STAT_ORDER.map((stat) => (
-                        <span key={stat} class="derived-stat-chip">
-                          {STAT_LABELS[stat]} {selectedSet.derivedStats[stat]}
-                        </span>
-                      ))}
-                    </div>
                   </div>
 
                   {addPokemonOpen && (

@@ -721,8 +721,22 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await click(leftovers!);
   });
 
-  it('enforces EV 0-252 / total 510 and IV 0-31 with visible errors and updates derived stats', async () => {
+  it('enforces EV 0-252 / total 510 and IV 0-31 in a collapsible stats panel with bars and EV sliders', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
+    const card = container.querySelector('.set-editor-card');
+    const panel = container.querySelector('details.pokemon-stats-panel') as HTMLDetailsElement;
+    expect(panel).not.toBeNull();
+    expect(card?.nextElementSibling).toBe(panel);
+    expect(panel.querySelector('summary')?.textContent).toContain('Stats & Nature');
+    expect(panel.querySelector('summary')?.textContent).toContain('EV');
+    expect(panel.querySelectorAll('input[type="range"]')).toHaveLength(6);
+    expect(panel.querySelectorAll('.stat-base .stat-bar-fill')).toHaveLength(6);
+    expect(panel.querySelectorAll('.stat-result .stat-bar-fill')).toHaveLength(6);
+    expect(panel.querySelector('[data-stat="atk"] .stat-base-value')?.textContent).toBe('48');
+    expect(
+      panel.querySelector('select[aria-label="Nature"]')?.closest('details.pokemon-stats-panel'),
+    ).toBe(panel);
+
     const evAtk = container.querySelector('input[aria-label="EV Atk"]') as HTMLInputElement;
     await act(async () => setInput(evAtk, '300'));
     expect(evAtk.value).toBe('252');
@@ -738,14 +752,29 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(evDef.value).toBe('6');
     expect(container.textContent).toMatch(/510/);
 
+    const evAtkSlider = container.querySelector(
+      'input[aria-label="EV Atk slider"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(evAtkSlider, '100'));
+    expect(evAtkSlider.value).toBe('100');
+    expect(evAtk.value).toBe('100');
+
     const ivAtk = container.querySelector('input[aria-label="IV Atk"]') as HTMLInputElement;
     await act(async () => setInput(ivAtk, '40'));
     expect(ivAtk.value).toBe('31');
 
     const nature = container.querySelector('select[aria-label="Nature"]') as HTMLSelectElement;
     expect(nature.options).toHaveLength(25);
+    const atkBefore = Number(
+      panel.querySelector('[data-stat="atk"] .stat-result strong')?.textContent,
+    );
     await act(async () => setSelect(nature, 'Adamant'));
-    expect(container.querySelector('.derived-stats')?.textContent).toContain('Atk');
+    await flush();
+    const atkAfter = Number(
+      panel.querySelector('[data-stat="atk"] .stat-result strong')?.textContent,
+    );
+    expect(atkAfter).toBeGreaterThan(atkBefore);
+    expect(panel.querySelector('summary')?.textContent).toContain('Adamant Nature');
   });
 
   it('imports and exports Showdown text losslessly', async () => {

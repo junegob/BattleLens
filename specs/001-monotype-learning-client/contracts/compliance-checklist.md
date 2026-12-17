@@ -54,7 +54,9 @@ Added move cards show hover/focus tooltips with category, power, PP, priority, a
 effect description.
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set), species name and types sit at the
-top, with compact borderless level, gender, Tera, ability, nature and shiny controls below.
+top, with compact borderless level, gender, Tera, ability and shiny controls below, followed by
+a collapsible Stats & Nature panel holding nature, base stats with bars, IV inputs, EV sliders with
+numeric boxes and result stats with bars.
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
 roster grid alongside the tiles.
