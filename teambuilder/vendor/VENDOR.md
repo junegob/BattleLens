@@ -34,7 +34,9 @@ stat calculations, and editor UI model offline without any remote runtime code o
 | `LICENSE` | `LICENSE` | Verbatim upstream AGPL-3.0 licence text | AGPL-3.0 |
 
 No upstream file was edited after copying; byte-for-byte copies are checked by
-`tests/teambuilder/vendor.test.ts`.
+`tests/teambuilder/vendor.test.ts`. Every file currently present under `teambuilder/vendor/` is
+listed above (upstream files in this table, local additive shim wrappers in the table below; this
+`VENDOR.md` file itself is documentation).
 
 ## Local modifications and additive shims
 
@@ -57,7 +59,8 @@ upstream files and are listed here for provenance:
 | `teambuilder/vendor/battle-text-parser.ts` → `teambuilder/src/vendor-shims/battle-text-parser.js` | Additive shim | Minimal text-parser placeholder for the vendored tooltip/stat module |
 | `teambuilder/vendor/panels.tsx` → `teambuilder/src/vendor-shims/panels.js` | Additive shim | `PSIcon`/`PSView` components rendered as local text/symbol spans |
 | `teambuilder/js/lib/preact.ts` | Additive shim | Re-exports the pinned Preact 10.29.x namespace for the upstream editor's relative import |
-| `teambuilder/src/vendor-editor-bridge.js` + `.d.ts` | Additive shim | Typed bridge importing the unmodified `battle-team-editor.tsx` |
+| `teambuilder/src/vendor-editor-bridge.js` | Additive shim | Runtime bridge importing the unmodified `battle-team-editor.tsx` |
+| `teambuilder/src/vendor-editor-bridge.d.ts` | Additive shim | Type declarations for the vendored team editor bridge |
 | `app/src/components/VendoredTeamEditor.tsx` | App wrapper | Instantiates the vendored official `TeamEditor`, converts Team/PokemonSet ↔ packed team, and two-way syncs edits with the app's Monotype/shared-type, import/export, validation, and draft layer |
 
 No remote runtime code, CDN, external stylesheet, or external script is loaded by these modules.

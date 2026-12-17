@@ -109,9 +109,12 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | Battle room join as instructed by server/lobby protocol | Explicit "Join ladder queue" / accept battle? (queue command only) |
 | `|/utm <packedTeam>` then `|/search gen9monotype` | Explicit join queue click |
 | `|/cancelsearch` | Explicit cancel queue click |
-| Team choice / preview order / move / switch / forfeit confirmation | Explicit user control action |
 | `|/utm <packedTeam>` then `|/vtm gen9monotype` | Explicit "Validate team" action or pre-queue explicit action |
-| `/leave` / room leave on battle end | Connection upkeep per documented protocol (visual only, no gameplay effect) |
+| `<battleId>|/choose team <order>` | Explicit team preview order confirm |
+| `<battleId>|/choose move <1-4>` | Explicit move selection |
+| `<battleId>|/choose switch <1-6>` | Explicit switch or forced replacement |
+| `<battleId>|/forfeit` | Confirmed explicit forfeit |
+| `<battleId>|/leave` | Connection upkeep after battle end (visual only, no gameplay effect) |
 
 No other messages are sent. The inventory is mirrored in `docs/compliance-checklist.md` and tested.
 

@@ -1,46 +1,106 @@
 # ShowdownEnhanced
 
 A standalone Windows desktop client for Pokémon Showdown focused on **learning Monotype**.
-It lets you build a legal Monotype team and play real Gen 9 Monotype ladder battles on the
-official Pokémon Showdown server, and — after every action — explains in plain language what
-just happened and why.
+It lets you build a legal Monotype team offline and play real Gen 9 Monotype ladder battles on the
+official Pokémon Showdown server, and — after every action — explains in plain language what just
+happened and why.
 
-The coach is strictly retrospective: it explains completed events and current state only. It
-gives no advice, no predictions, no damage/speed calculators for decisions, and performs no
-automated actions.
+The coach is strictly retrospective: it explains completed events and current state only. It gives
+no advice, no predictions, no damage/speed calculators for decisions, and performs no automated
+actions.
+
+## Overview
+
+- **Desktop shell**: Tauri v2 + WebView2 with a thin Rust capability layer (login POST, Windows
+  Credential Manager, app-data storage, single WebSocket bridge, allowlisted external links).
+- **Frontend and coach**: TypeScript 6 + Preact 10.29 + esbuild in a pnpm workspace
+  (`coach/`, `teambuilder/`, `app/`, `desktop/`).
+- **Shared game data**: pinned `@pkmn/dex`, `@pkmn/sim`, `@pkmn/protocol`, `@pkmn/client`, and
+  `@pkmn/img` (all MIT), accessed only through `coach/src/dex/`.
+- **Team builder**: unmodified upstream Showdown team-editor modules vendored from
+  [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
+  (AGPL-3.0) with additive shared-dex shims and Monotype support.
+- **Pinned data version**: surfaced in the Settings & About screen from the canonical
+  `DataVersion` object (`getDataVersion()`).
 
 ## Status
 
-Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2 foundation, Phase 3 (US1 retrospective coach engine, rule families, reference entries, coach feed UI), Phase 4 (US2 account session, lobby queue, battle screen/store, history), Phase 5 (US3 offline vendored team builder, golden import/export corpus, Monotype pickers/validation, drafts, TeamList/TeamEditor screens wrapping the official Showdown editor UI), Phase 6 (US4 static own-team type-chart study view reachable only from TeamList/TeamEditor), and Phase 7 (US5 offline battle history store, HistoryList, and HistoryViewer with identical turn-grouped coach replay and standard Showdown log export) complete:
+Spec-driven development (SDD), Phases 1–8 complete: workspace scaffold, foundation, US1
+retrospective coach engine and feed, US2 account session/lobby/battle/history, US3 offline vendored
+team builder, US4 static own-team type-chart study view, US5 offline battle history review, and
+Phase 8 polish (compliance audits, Settings & About, English-only copy audit, accessibility audit
+and screenshots, performance validation, documentation, and validation gates).
 
 - Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
 - Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
 - Plan, research, data model, contracts: [`specs/001-monotype-learning-client/`](specs/001-monotype-learning-client/)
+- Compliance checklist and evidence: [`docs/compliance-checklist.md`](docs/compliance-checklist.md)
+- Usability validation protocol and rubric: [`docs/usability-validation.md`](docs/usability-validation.md)
 - SDD commands live in `.opencode/commands/speckit.*.md` (GitHub Spec Kit 1.4.5)
 
-## Planned stack (from the plan)
+Automated validation gates pass on the supported Node/pnpm toolchain, including the compliance
+audits and the 50-battle local/mock soak run; `docs/compliance-checklist.md` records the evidence
+and **0 unresolved code findings**, with final release sign-off pending the manual validation items
+below. Manual validation items that require a human or an environment prerequisite remain
+explicitly marked pending there: final official-server login/queue/battle and validator parity
+smoke check, Rust/Tauri desktop check/clippy/fmt/test on a workstation with Rust installed, Windows
+system text-size/screen-reader manual check, and the five first-time-player usability sessions
+described in `docs/usability-validation.md`.
 
-- Windows desktop app: Tauri v2 + WebView2 shell, thin Rust capability layer (login request,
-  Windows Credential Manager, local team/history files, single WebSocket bridge)
-- Frontend and coach: TypeScript 6.x + Preact 10.29.x + esbuild, pnpm workspace
-  (`coach/`, `teambuilder/`, `app/`, `desktop/`)
-- Data: `@pkmn/dex` (species, moves, abilities, items, learnsets, type chart),
-  `@pkmn/sim` (format definitions and local validation preview), `@pkmn/protocol`,
-  `@pkmn/client`, `@pkmn/img` — all MIT
-- Team builder: vendored from
-  [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
-  (AGPL-3.0), with Monotype additions
+## Prerequisites
 
-## Licence
+- Windows 10/11 x64 with the WebView2 runtime.
+- Node 22 LTS and pnpm 10.
+- Rust stable with MSVC build tools (Desktop development with C++) for the Tauri desktop shell.
+- Optional: a locally run Pokémon Showdown server for development/practice at a loopback address
+  configured explicitly in Settings & About.
+
+## Build, run, and test
+
+```powershell
+pnpm install
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm test
+pnpm test:coach
+pnpm test:teambuilder
+pnpm test:app
+pnpm test:compliance
+pnpm build
+
+# Desktop shell gates (requires Rust stable + MSVC build tools)
+pnpm tauri dev
+cd desktop
+cargo check
+cargo clippy -- -D warnings
+cargo fmt --check
+cargo test
+```
+
+Headless validation against recorded Gen 9 Monotype logs uses the local, git-ignored fixture corpus
+under `tests/fixtures/battles/logs/` when present; synthetic fixtures exercise the same rules in a
+clean checkout.
+
+## Licence and source availability (AGPL-3.0)
 
 ShowdownEnhanced is licensed under the **GNU Affero General Public License v3.0**
-(see [`LICENSE`](LICENSE)). It vendors code from `smogon/pokemon-showdown-client`, which is
-also AGPL-3.0. Vendored files and their provenance are recorded in `teambuilder/vendor/VENDOR.md`
-(upstream commit `1926a241109d15260626dbdb1aa3dd6edc976a54`, unmodified copies plus additive
-shared-dex shims).
+(`AGPL-3.0-only`; see [`LICENSE`](LICENSE)). The complete corresponding source of this project —
+including all `coach/`, `teambuilder/`, `app/`, and `desktop/` sources, the vendored upstream files
+and additive shims under `teambuilder/vendor/` and `teambuilder/src/vendor-shims/`, and the pinned
+dependency lockfile `pnpm-lock.yaml` — is this repository.
+
+Under AGPL-3.0, anyone who distributes a built application or modified version MUST make the
+complete corresponding source available to recipients under the same licence. Distributors of
+ShowdownEnhanced binaries must publish or offer that corresponding source alongside the binary.
+
+Vendored files from `smogon/pokemon-showdown-client` (commit
+`1926a241109d15260626dbdb1aa3dd6edc976a54`, AGPL-3.0) are recorded in
+[`teambuilder/vendor/VENDOR.md`](teambuilder/vendor/VENDOR.md). The `@pkmn/*` packages are MIT and
+their upstream licence notices remain intact in their installed packages.
 
 ## Disclaimer
 
 ShowdownEnhanced is an unofficial, fan-made client. It is not affiliated with, endorsed by, or
-sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or The
-Pokémon Company. Pokémon and Pokémon character names are trademarks of their respective owners.
+sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or The Pokémon
+Company. Pokémon and Pokémon character names are trademarks of their respective owners.

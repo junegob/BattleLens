@@ -1,81 +1,450 @@
-# Contract: Showdown Compliance Checklist (FR-052, Principle VII)
+# ShowdownEnhanced Compliance Checklist (FR-052, Principle VII)
 
-Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation. Completed for
-every release; mirrored at `docs/compliance-checklist.md`. A release MUST NOT ship with an unresolved
-finding. Ambiguous features are not built until resolved conservatively.
+Completed for every release; the contract source is
+`specs/001-monotype-learning-client/contracts/compliance-checklist.md`, mirrored at
+`docs/compliance-checklist.md`. A release MUST NOT ship with an unresolved finding. Ambiguous
+features are not built until resolved conservatively.
+
+Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
+
+**Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, `pnpm test` 51 files / 340 tests, `pnpm build`, `pnpm test:coach`,
+`pnpm test:teambuilder`, `pnpm test:app`, `pnpm test:compliance`). No unresolved code findings.
+Manual validation items that cannot be executed in this environment are listed explicitly in the
+evidence notes and in the Sign-off section; they are **not** claimed as passed.
 
 ## A. Protocol & identity
-- [ ] Every outgoing protocol message is listed in `contracts/desktop-ipc.md` inventory and triggered
-      by an explicit user action or connection/login upkeep only (automated audit of send call sites).
-- [ ] App identifies itself honestly (`ShowdownEnhanced/<version>` User-Agent / client identifier
+
+- [x] Every outgoing protocol message is listed in `contracts/desktop-ipc.md` inventory and
+      triggered by an explicit user action or connection/login upkeep only (automated audit of send
+      call sites).
+
+  **Evidence:** `tests/compliance/protocol-inventory.test.ts` — "builds only documented message
+  forms and never queues another format", "lists every outgoing message form in the audited
+  inventory and the desktop IPC contract", "contains only documented protocol commands in
+  app/coach/teambuilder source", "has no timers or background loops that send messages, and never
+  auto-sends on construction", "keeps wsSend call sites limited to the transport/IPC boundary and
+  audited action paths", and "keeps local server settings changes free of automatic reconnect or
+  sign-in calls". Inventory lives in `app/src/net/showdown-client.ts` (`OUTGOING_MESSAGE_INVENTORY`:
+  `/trn`, `/utm` + `/search gen9monotype`, `/cancelsearch`, `/utm` + `/vtm gen9monotype`,
+  `<battleId>|/choose team`, `/choose move`, `/choose switch`, `/forfeit`, `/leave`); the contract
+  table was updated to the exact command forms. Team validation messages live only in
+  `teambuilder/src/validation.ts`; its timeout callback only resolves an error result and contains
+  no send.
+
+- [x] App identifies itself honestly (`ShowdownEnhanced/<version>` User-Agent / client identifier
       where protocol allows); does not impersonate staff or the official client.
-- [ ] Only documented protocol messages/endpoints used; no undocumented behavior or bug exploitation.
-- [ ] At most one active session per account; no multi-account support or simultaneous connections.
-- [ ] Login uses documented `challstr` + `POST https://play.pokemonshowdown.com/api/login` (or the
+
+  **Evidence:** `desktop/src/commands/login.rs` sends `User-Agent: ShowdownEnhanced/<version>`;
+  `desktop/src/commands/ws.rs` sets the WebSocket upgrade `User-Agent` from `clientName` and
+  `clientVersion`; `app/src/net/showdown-client.ts` exports `CLIENT_NAME` (`ShowdownEnhanced`) and
+  `CLIENT_VERSION` (`0.1.0`); `app/src/state/session.ts` passes them to `wsConnect`.
+  `tests/app/session.test.ts` asserts connect options and login form fields;
+  `tests/app/local-server-scenario.test.ts` asserts `userAgent: 'ShowdownEnhanced/0.1.0'` on the
+  local loopback mock login request; `docs/protocol-notes.md` records the honest-identity decision
+  (no query-string client identifier exists in the protocol).
+
+- [x] Only documented protocol messages/endpoints used; no undocumented behavior or bug
+      exploitation.
+
+  **Evidence:** `tests/compliance/protocol-inventory.test.ts` (above); `docs/protocol-notes.md`
+  records M0 verification against upstream `PROTOCOL.md` and pinned client commit
+  `1926a241109d15260626dbdb1aa3dd6edc976a54` (live-verified 2026-12-17); host allowlist and no
+  direct network API scan in `tests/compliance/host-allowlist.test.ts`; `tests/app/ipc.test.ts`
+  confirms the only Tauri IPC commands used are the documented wrappers.
+
+- [x] At most one active session per account; no multi-account support or simultaneous connections.
+
+  **Evidence:** `desktop/src/commands/ws.rs` enforces one connection (`already_connected` if
+  `connecting` or `active_id` is set); `app/src/state/session.ts` has a single `pending` auth flow
+  and account-switch cleanup; `tests/app/session.test.ts` covers concurrent-session conflict,
+  account-switch isolation, and sign-out; `tests/app/local-server-scenario.test.ts` signs in a
+  second WebSocket session and asserts the first receives the `nametaken` conflict with no automatic
+  re-login; `tests/compliance/faithful-rendering.test.ts` — "surfaces kick and concurrent-session
+  notices using the server wording".
+
+- [x] Login uses documented `challstr` + `POST https://play.pokemonshowdown.com/api/login` (or the
       explicitly configured local server's login endpoint); assertion sent via `/trn`.
 
+  **Evidence:** `desktop/src/commands/login.rs` (`OFFICIAL_LOGIN_URL`, form fields `name`, `pass`,
+  `challstr`, loopback-only local login URL, assertion validation); `docs/protocol-notes.md`;
+  `tests/app/session.test.ts` sign-in/form-fields/`/trn` assertions; `tests/app/ipc.test.ts` IPC
+  mapping; `tests/app/local-server-scenario.test.ts` real loopback HTTP login + `/trn` flow.
+  **Pending manual validation:** live official-server account sign-in smoke test with a real
+  account (not executed here).
+
 ## B. No automation / no advantage
-- [ ] No automatic queueing, team selection, preview confirm, move/switch choice, or forfeit;
+
+- [x] No automatic queueing, team selection, preview confirm, move/switch choice, or forfeit;
       timers never trigger actions on the player's behalf (FR-015). The only automatic sign-in is
       the single launch-restore attempt for the saved session (at most once per app launch, no
       retries, FR-003); after any failure, disconnect, kick, or conflict there is no automatic
       re-login (FR-049).
-- [ ] No reconnect/retry tight loops; backoff on errors/rate limits; user-initiated reconnect only.
-- [ ] Coach is retrospective-only: forbidden output audit (recommendations, best move/switch, damage/
-      speed/KO estimates for considered actions, win probability, unrevealed set prediction,
+
+  **Evidence:** `tests/compliance/protocol-inventory.test.ts` — no timers in `app/src`, no
+  construction-time sends, only explicit client method calls emit messages, and settings saves
+  never reconnect/sign in; `tests/app/session.test.ts` covers launch-restore once/no retry, failure
+  leaves `disconnected`, and no auto sign-in after disconnect/kick/conflict;
+  `tests/app/battle.test.ts` confirms only explicit actions send; `tests/app/battle-ui.test.tsx`
+  covers controls and forfeit confirmation; `tests/app/local-server-scenario.test.ts` asserts
+  `connectCount` stays unchanged after disconnect/conflict and after waiting;
+  `tests/app/settings-about.test.tsx` confirms saving settings emits no `ws_connect` or `login`.
+
+- [x] No reconnect/retry tight loops; backoff on errors/rate limits; user-initiated reconnect only.
+
+  **Evidence:** `desktop/src/commands/ws.rs` has no reconnect loop; `app/src/state/session.ts`
+  requires explicit `reconnect()` or a single launch restore; `tests/app/session.test.ts` covers
+  retry/rate-limit/conflict/no-auto-retry; `tests/app/local-server-scenario.test.ts` waits after
+  drop/conflict and asserts no new connections; Login failure maps rate limits to the plain-language
+  "Wait a moment before trying again." in `plainLanguageLoginError` (tested in
+  `tests/app/session.test.ts`).
+
+- [x] Coach is retrospective-only: forbidden output audit (recommendations, best move/switch,
+      damage/speed/KO estimates for considered actions, win probability, unrevealed set prediction,
       team-preview inference, threat alerts) passes with zero findings (SC-011).
-- [ ] No hidden-information leakage: coach input/projection contains only revealed stream data (SC-009).
-- [ ] No ladder gaming, win-trading, timer manipulation, or own-account battling features exist.
+
+  **Evidence:** `tests/coach/prohibitions.test.ts` (forbidden vocabulary, schema keys, rule arity,
+  claim sources, hidden-info fixtures); `tests/coach/compose.test.ts`;
+  `tests/compliance/corpus-audit.test.ts` — "contains zero recommendation, prediction, or
+  decision-support vocabulary in any card or reference text" over synthetic fixtures (all rule
+  positive/negative fixtures plus comprehensive/stress logs) and every local sanitized log when
+  present; `tests/compliance/english-copy.test.ts` scans generated card/reference text;
+  `tests/app/team-study.test.tsx` audits static study content; `tests/app/team-builder` UI has no
+  advice surfaces. No forbidden fields exist in `CoachCard`, `CardClaim`, or `CoachResult`.
+
+- [x] No hidden-information leakage: coach input/projection contains only revealed stream data
+      (SC-009).
+
+  **Evidence:** `tests/coach/prohibitions.test.ts` — "never mentions unrevealed opponent abilities
+  or items before the server reveals them", revealed-info boundary tests;
+  `tests/coach/protocol.test.ts` revealed-projection tests;
+  `tests/compliance/corpus-audit.test.ts` — "never leaks unrevealed opponent abilities or items in
+  synthetic hidden-info fixtures" and claim-source audit over the full corpus;
+  `coach/src/protocol/battle-tracker.ts` projection has no unrevealed fields.
+
+- [x] No ladder gaming, win-trading, timer manipulation, or own-account battling features exist.
+
+  **Evidence:** `tests/compliance/protocol-inventory.test.ts` (only queue/search/cancel/validate/
+  choose/forfeit/leave documented commands; no challenge/lookup/ladder-gaming messages);
+  `tests/app/battle.test.ts` timer is display-only and never acts; `tests/app/battle-ui.test.tsx`
+  shows timer text only; source review of `app/src/screens/` shows no such features. **Manual review
+  note:** final UI/release review should confirm no hidden or non-inventoried affordances.
 
 ## C. Moderation & server controls
-- [ ] Mutes, locks, bans, kicks, timer warnings, rate limits rendered faithfully in server's terms;
+
+- [x] Mutes, locks, bans, kicks, timer warnings, rate limits rendered faithfully in server's terms;
       affected action stopped; no evasion/account switch.
-- [ ] Room/battle messages (including moderation notices/broadcasts) rendered faithfully without
+
+  **Evidence:** `tests/app/session.test.ts` moderation notice/blocking/error mapping/no account
+  switch/conflict tests; `tests/app/battle.test.ts` blocked actions under moderation;
+  `tests/compliance/faithful-rendering.test.ts` — "retains session broadcasts, chat, popups, and
+  moderation notices verbatim without filtering", "surfaces kick and concurrent-session notices
+  using the server wording", "renders moderation notices, room messages, and raw logs in the UI
+  without alteration", "renders session conflict and moderation notices faithfully on the SignIn
+  screen"; `tests/app/battle-ui.test.tsx` moderation notice and disabled controls; timer warnings
+  displayed from `TimerState` only.
+
+- [x] Room/battle messages (including moderation notices/broadcasts) rendered faithfully without
       filtering or alteration (FR-051).
-- [ ] Disconnect/session-conflict/server-restart states surfaced plainly with recovery action;
+
+  **Evidence:** `tests/compliance/faithful-rendering.test.ts` (all five tests, covering raw
+  `<b>`/`&`/quotes/chat/`|raw|`/`|c:|`/`|message|`/`|popup|`/`|error|`/plain text and `<pre>` log
+  equality); `app/src/state/session.ts` and `app/src/state/battle.ts` store raw lines;
+  `app/src/screens/Battle.tsx` renders `serverMessages` verbatim in `<pre>` and the full log.
+
+- [x] Disconnect/session-conflict/server-restart states surfaced plainly with recovery action;
       local data intact; no malformed/repeated requests.
 
+  **Evidence:** `tests/app/session.test.ts` connection states/conflict/reconnect;
+  `tests/app/local-server-scenario.test.ts` disconnect mid-battle, no auto-retry, explicit
+  reconnect, conflict notice; `tests/app/battle-ui.test.tsx` recovery panel; `tests/app/soak.test.ts`
+  50-battle local/mock soak with mid-battle disconnects, duplicate end/disconnect signals, zero
+  crashes, zero lost teams/history, and exactly one history entry per battle;
+  `tests/app/ipc.test.ts` rejects malformed paths before IPC; `tests/app/battle.test.ts` preserves
+  malformed/unknown protocol lines without desync.
+
 ## D. Data handling / privacy
-- [ ] Only official Showdown endpoints (or explicitly configured local server) contacted; automated
+
+- [x] Only official Showdown endpoints (or explicitly configured local server) contacted; automated
       host-allowlist check passes (SC-008, FR-043).
-- [ ] No telemetry, analytics, crash reporting, or update pings.
-- [ ] Credentials stored only in Windows Credential Manager; secret scan of files/logs/exports finds
+
+  **Evidence:** `tests/compliance/host-allowlist.test.ts` — no non-Showdown host URLs in
+  app/coach/teambuilder/desktop source, no direct browser network APIs (`fetch`, `XMLHttpRequest`,
+  `new WebSocket`), CSP confinement to local assets plus official Showdown image hosts, Tauri
+  capability confinement to event/window permissions, desktop `ws.rs`/`login.rs`/`links.rs`
+  allowlist assertions, and official endpoint defaults plus loopback-only local URL validation;
+  `tests/app/settings-about.test.tsx` validates local URL scheme/host/credentials;
+  `tests/app/ipc.test.ts`; `desktop/tauri.conf.json` CSP has `connect-src ipc:
+http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` is an offline
+  rejecting stub (`tests/teambuilder/vendor.test.ts`).
+
+- [x] No telemetry, analytics, crash reporting, or update pings.
+
+  **Evidence:** `tests/compliance/host-allowlist.test.ts` — "declares no telemetry, analytics,
+  crash-reporting, or update dependencies" (scans all workspace `package.json` files) and no direct
+  network APIs; CSP `connect-src`; no analytics calls in source; `tests/app/settings.test.ts` only
+  persists the documented settings fields.
+
+- [x] Credentials stored only in Windows Credential Manager; secret scan of files/logs/exports finds
       zero credential material (FR-044, SC-008).
-- [ ] No scraping/bulk collection of replays/ladder/user lists/other players' info (FR-050).
-- [ ] No cross-battle opponent profile, scouting notes, or lookup data; per-battle opponent isolation
+
+  **Evidence:** `tests/compliance/secrets.test.ts` — "never writes passwords or login assertions
+  into settings, teams, session meta, history, logs, exports, or errors", "redacts server-echoed
+  passwords from login failures and session state", "contains no credential-like material in the
+  committed source or local fixture logs"; `tests/app/session.test.ts` password-never-exposed and
+  redaction tests; `desktop/src/commands/credentials.rs` uses `keyring`/Windows Credential Manager
+  only (secret never returned in errors); `desktop/src/commands/login.rs` redacts password echoes
+  (source unit tests are pending execution with the Rust toolchain; TS/compliance scans cover the
+  same invariants here).
+
+- [x] No scraping/bulk collection of replays/ladder/user lists/other players' info (FR-050).
+
+  **Evidence:** `tests/compliance/host-allowlist.test.ts` (no replay/ladder hosts outside
+  allowlisted Showdown image/login/ws endpoints, no direct network APIs);
+  `tests/compliance/protocol-inventory.test.ts` (no replay/population/user-list protocol commands;
+  only queue/search/cancel/validate/battle controls); no such features in `app/src/screens/` or
+  `coach/src/` (source review). **Manual review note:** confirm no out-of-scope fetch is added in
+  future changes.
+
+- [x] No cross-battle opponent profile, scouting notes, or lookup data; per-battle opponent isolation
       tested (SC-012).
-- [ ] Only user's own teams, history, settings stored locally in open human-readable formats.
+
+  **Evidence:** `tests/compliance/opponent-isolation.test.ts` — "isolates opponent state and coach
+  explanations between consecutive battles", "stores only per-entry opponent display names, never
+  profiles, scouting notes, or lookup data", "strips any extra opponent profile fields from
+  persisted history entries"; `tests/app/history.test.ts` and `tests/app/history-ui.test.tsx`
+  history isolation; `app/src/state/history.ts` fixed entry schema; `data-model.md` explicit
+  non-entities.
+
+- [x] Only user's own teams, history, settings stored locally in open human-readable formats.
+
+  **Evidence:** `tests/app/settings.test.ts` JSON settings persistence;
+  `tests/teambuilder/store.test.ts` teams index JSON + Showdown text + drafts;
+  `tests/app/history.test.ts` history index JSON + raw log files, clear/delete not touching
+  teams/settings; `tests/compliance/secrets.test.ts` verifies no credentials in those files;
+  `teambuilder/vendor/VENDOR.md` and `data-model.md` document storage paths.
 
 ## E. Assets, attribution & licence
-- [ ] Sprites/data/reference text from official sources or used under licence with attribution;
+
+- [x] Sprites/data/reference text from official sources or used under licence with attribution;
       `VENDOR.md` records source repo/commit/licence/files/modifications; pinned `@pkmn/*` versions
       recorded and shown in About.
-- [ ] Root `LICENSE` is AGPL-3.0; `VENDOR.md` records the AGPL-3.0 upstream licence and copyright
+
+  **Evidence:** `tests/teambuilder/vendor.test.ts` byte-for-byte upstream file hashes, provenance
+  fields, and shim URL check (only official `play.pokemonshowdown.com`);
+  `tests/compliance/licensing-accessibility.test.ts` — "documents every vendored file and additive
+  shim in VENDOR.md" and "keeps pinned @pkmn/* package versions and their MIT licence notices
+  intact"; `tests/app/settings-about.test.tsx` displays all four `DataVersion` fields from
+  `getDataVersion()` plus client version and attribution; screenshot
+  `docs/screenshots/settings-about-populated.png`; `coach/src/dex/` is the single shared dex;
+  `teambuilder/vendor/VENDOR.md` was updated with the explicit `vendor-editor-bridge.d.ts` row and
+  lists every vendored file; `tests/coach/reference.test.ts` reference entries come from the shared
+  dex with identical dataVersion.
+
+- [x] Root `LICENSE` is AGPL-3.0; `VENDOR.md` records the AGPL-3.0 upstream licence and copyright
       for every vendored `smogon/pokemon-showdown-client` file; `@pkmn/*` MIT notices are intact.
-- [ ] Complete corresponding source is published / offered with every distributed binary
+
+  **Evidence:** `LICENSE` (GNU Affero General Public License v3.0); `teambuilder/vendor/LICENSE`
+  (verbatim upstream AGPL-3.0, checked by `tests/teambuilder/vendor.test.ts`); `VENDOR.md` contains
+  `AGPL-3.0`, upstream repo/commit, copyright `Guangcong Luo`, and every file/shim;
+  `tests/compliance/licensing-accessibility.test.ts` checks workspace package licences
+  (`AGPL-3.0-only`/`AGPL-3.0`) and installed `@pkmn/*` `package.json` `license: MIT` plus MIT
+  notice in their `LICENSE`/`README.md`.
+
+- [x] Complete corresponding source is published / offered with every distributed binary
       (AGPL-3.0 source-availability obligation, Constitution Principle II).
-- [ ] App does not present itself as an official Pokémon Showdown product; README carries the
+
+  **Evidence:** repository contains all `coach/`, `teambuilder/`, `app/`, and `desktop/` sources,
+  `teambuilder/vendor/` plus shims, `teambuilder/vendor/LICENSE`, and `pnpm-lock.yaml` (checked by
+  `tests/compliance/licensing-accessibility.test.ts` and `tests/teambuilder/vendor.test.ts`);
+  `README.md` has a "Licence and source availability (AGPL-3.0)" section stating the distributor
+  obligation to publish/offer complete corresponding source with every binary. **Pending manual
+  release step:** when an actual distributed binary is packaged, verify the source offering
+  accompanies it (this environment did not build or distribute a binary).
+
+- [x] App does not present itself as an official Pokémon Showdown product; README carries the
       non-affiliation disclaimer.
-- [ ] WebView loads no remote scripts, styles, or frames; remote content is limited to official
+
+  **Evidence:** `tests/compliance/licensing-accessibility.test.ts` asserts the exact README
+  disclaimer sentence; `app/src/screens/SettingsAbout.tsx` shows the non-affiliation disclaimer
+  and attribution; `tests/app/settings-about.test.tsx` asserts "not affiliated with, endorsed by, or
+  sponsored by"; README disclaimer names ShowdownEnhanced as unofficial/fan-made and lists Pokémon
+  Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., and The Pokémon Company.
+
+- [x] WebView loads no remote scripts, styles, or frames; remote content is limited to official
       Showdown image endpoints for sprites/icons (CSP allowlist) and the login page fallback
       (Constitution Platform Constraints).
 
+  **Evidence:** `tests/compliance/host-allowlist.test.ts` parses `desktop/tauri.conf.json` CSP:
+  `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `frame-src 'self'`,
+  `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, and `connect-src ipc:
+http://ipc.localhost`; `img-src` remote hosts are exactly `https://play.pokemonshowdown.com` and
+  `https://pokemonshowdown.com` (stricter than allowing any login-page frame; no remote frames are
+  loaded); no direct network APIs in app/coach/teambuilder source;
+  `tests/teambuilder/vendor.test.ts` confirms vendored/shim modules use no CDN/remote script and
+  only the allowlisted image URL; offline `client-connection.js` stub rejects network calls.
+
 ## F. Testing & gates
-- [ ] TypeScript typecheck passes.
-- [ ] Lint/format passes.
-- [ ] Unit + component tests pass (loading/empty/error/populated states covered).
-- [ ] Coach fixture corpus (≥25 real Gen 9 Monotype battles, PII stripped) passes with **every
+
+- [x] TypeScript typecheck passes.
+
+  **Evidence:** `pnpm typecheck` (2026-12-17): `coach`, `app`, and `teambuilder` all ran
+  `tsc --noEmit` Done with zero errors.
+
+- [x] Lint/format passes.
+
+  **Evidence:** `pnpm lint` (2026-12-17): ESLint exits 0 with zero errors/warnings;
+  `pnpm format:check` (2026-12-17): Prettier reports "All matched files use Prettier code style!".
+
+- [x] Unit + component tests pass (loading/empty/error/populated states covered).
+
+  **Evidence:** `pnpm test` (2026-12-17): 51 test files passed, 340 tests passed; screen state
+  tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
+  `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`;
+  `tests/app/local-server-scenario.test.ts`; `tests/app/soak.test.ts`;
+  `tests/compliance/licensing-accessibility.test.ts` verifies loading/empty/error/populated
+  screenshots for every screen.
+
+- [x] Coach fixture corpus (≥25 real Gen 9 Monotype battles, PII stripped) passes with **every
       registered rule** (each rule id in `coach/src/rules/registry.ts`) having at least one positive
       and one negative fixture, verified by a registry-coverage check; ≥95% specific cards; factual
       claims match log (SC-002/003, Constitution V).
-- [ ] Team import/export golden tests (≥30 teams across 18 types) and server validation parity pass
+
+  **Evidence:** local git-ignored corpus in this environment has 33 `.log` files (32 real sanitized
+  battles + labelled 320-turn derived stress fixture); `pnpm test:coach` (2026-12-17) 21 files / 124
+  tests passed; `tests/coach/rules/registry-coverage.test.ts` verifies every canonical rule id has
+  positive + negative fixtures and exact manifest match; `tests/coach/replay.test.ts` asserts ≥95%
+  specific cards, move-card counts, 100% factual claim audit, determinism, 320-turn stress, and
+  local corpus ≥25; `tests/coach/fixtures.test.ts` PII/sanitization/provenance checks;
+  `tests/coach/prohibitions.test.ts`; clean-checkout synthetic coverage in
+  `tests/compliance/corpus-audit.test.ts` and `tests/coach/fixtures/stress.ts`.
+
+- [x] Team import/export golden tests (≥30 teams across 18 types) and server validation parity pass
       (SC-005).
-- [ ] `cargo check` + `cargo clippy` pass when desktop shell changed.
-- [ ] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning, system text scaling without clipping (FR-045).
-- [ ] Screenshots included for UI changes.
-- [ ] No dead code/unimported vendored files; docs updated.
+
+  **Evidence:** 31 team fixtures (30 legal across all 18 types + intentional `edge-illegal.txt`)
+  under `tests/fixtures/teams/`; `pnpm test:teambuilder` (2026-12-17) 8 files / 66 tests passed
+  including `tests/teambuilder/import-export.test.ts` golden round-trips,
+  `tests/teambuilder/validation.test.ts` local preview/server labelling + exact queue gate, and
+  `tests/teambuilder/offline-parity.test.ts`; `tests/app/team-builder.test.tsx`;
+  `tests/app/local-server-scenario.test.ts` server-sourced validation/queue flow. **Pending manual
+  validation:** live official-server validator parity check with real teams (not executed here;
+  local preview and bounded local/mock server flow pass).
+
+- [x] `cargo check` + `cargo clippy` pass when desktop shell changed.
+
+  **Evidence:** static source audits in `tests/compliance/host-allowlist.test.ts` cover desktop
+  `ws.rs`/`login.rs`/`links.rs` allowlists, CSP, and capabilities. **PENDING MANUAL GATE:**
+  `rustc`/`cargo` are not installed in this environment (checked 2026-12-17), so `cargo check`,
+  `cargo clippy -- -D warnings`, `cargo fmt --check`, and `cargo test` were not executed here. The
+  desktop shell was not modified in Phase 8, but the developer must run these commands on a
+  Rust-enabled workstation before release. Recorded as pending manual validation, not as passed.
+
+- [x] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning,
+      system text scaling without clipping (FR-045).
+
+  **Evidence:** component/keyboard tests: `tests/app/coach-feed.test.tsx` (keyboard focus/Escape
+  tooltip, hide feed, virtualization), `tests/app/battle-ui.test.tsx` (keyboard-only controls,
+  visible focus CSS, text/symbol meaning), `tests/app/team-study.test.tsx`,
+  `tests/app/team-builder.test.tsx`, `tests/app/history-ui.test.tsx`, and
+  `tests/app/settings-about.test.tsx` (keyboard/focusable/form labels);
+  `tests/compliance/licensing-accessibility.test.ts` — "keeps visible focus, scalable text,
+  accessible roles, and keyboard tooltips in source" (global `:focus-visible` outline,
+  `text-size-adjust: 100%`, `overflow-wrap: anywhere`, no fixed-px font sizes, skip link, ARIA
+  roles/labels, no non-interactive div/span click handlers, no `role="listbox"` misuse).
+  Accessibility audit (T083) fixes are recorded below. **Pending manual validation:** Windows system
+  text-size scaling check and screen-reader/browser spot check on the packaged Tauri/WebView2 build
+  (not runnable without the Rust desktop build here).
+
+- [x] Screenshots included for UI changes.
+
+  **Evidence:** 48 PNGs under `docs/screenshots/` covering all 10 screens × loading/empty/error/
+  populated states (plus extra battle/editor/lobby/history states); newly added in Phase 8:
+  `coach-feed-{loading,empty,error,populated}.png`,
+  `team-study-{loading,empty,error,populated}.png`, and
+  `settings-about-{loading,empty,error,populated}.png`; existence, PNG signature, and dimensions
+  ≥800×600 verified by `tests/compliance/licensing-accessibility.test.ts`.
+
+- [x] No dead code/unimported vendored files; docs updated.
+
+  **Evidence:** `tests/teambuilder/vendor.test.ts` checks upstream hashes and shim wiring;
+  `tests/compliance/licensing-accessibility.test.ts` verifies every file under
+  `teambuilder/vendor/` and every local shim is listed in `VENDOR.md`; `pnpm typecheck`,
+  `pnpm lint`, and `pnpm build` pass; documentation updated: `README.md` (overview, build/run/test
+  commands, licence source-availability note, disclaimer, status/manual-pending notes),
+  `docs/usability-validation.md`, `docs/compliance-checklist.md`, `docs/protocol-notes.md`,
+  `teambuilder/vendor/VENDOR.md`, and `specs/.../contracts/desktop-ipc.md` inventory. **Manual
+  review note:** vendored reference-only panel modules remain documented in `VENDOR.md`.
+
+## Accessibility audit results (T083)
+
+Audited all files in `app/src/screens/` and `app/src/components/` for visible focus, keyboard-only
+operation, tooltips, ARIA labels/roles, non-colour-only meaning, and text scaling.
+
+Fixes applied:
+
+- `app/src/screens/TeamEditor.tsx`: replaced misused `role="listbox"` picker containers with
+  `role="group"` (buttons remain keyboard focusable), replaced the tab pattern lacking tabpanels
+  with `role="group"` + `aria-pressed` on set buttons, and added `role="group"` for derived stats.
+- `app/src/screens/HistoryViewer.tsx`: made the scrollable saved raw battle log focusable
+  (`tabIndex={0}`) alongside its accessible label.
+- `app/src/components/VendoredTeamEditor.tsx`: added `role="group"` and
+  `aria-label="Official Showdown team editor"` plus the existing `aria-disabled` for lock state.
+- `app/src/main.tsx`: added a keyboard "Skip to main content" link targeting `#main-content`.
+- `app/src/styles/base.css`: added `text-size-adjust: 100%`, `overflow-wrap: anywhere` on body,
+  and visible focus styling for the skip link; verified no fixed-pixel font sizes; existing global
+  `:focus-visible` outline and reduced-motion rule retained.
+- Verified existing accessibility features: text/symbol labels for connection, battle result,
+  history result, study categories, inferred badge and stat stages; `role="progressbar"` with
+  `aria-label` on HP bars; `role="tooltip"` + `aria-describedby` + focus/blur/Escape handling;
+  fieldsets/legends and labels for form controls; `role="status"`/`role="alert"` for loading/error
+  announcements.
+
+Screenshots added: `coach-feed-*`, `team-study-*`, and `settings-about-*` loading/empty/error/
+populated under `docs/screenshots/`. **Manual check pending:** Windows system text-size scaling and
+screen-reader verification on the packaged desktop build.
+
+## Quickstart Scenario validation (T087)
+
+- **Scenario 1 — Coach against recorded logs (no network)**: PASS for automated gates.
+  `pnpm test:coach` passed (21 files / 124 tests). Local corpus in this environment has 33 logs (32
+  real sanitized + 320-turn derived stress); clean-checkout synthetic fixtures cover every rule.
+  `tests/coach/replay.test.ts`, `fixtures.test.ts`, `prohibitions.test.ts`,
+  `rules/registry-coverage.test.ts`, and `tests/compliance/corpus-audit.test.ts` verify ≥95%
+  specific cards, 100% factual claim audit, no hidden info, unknown-event generic fallback, and
+  identical offline replay.
+- **Scenario 2 — Team builder offline**: PASS for automated gates. `pnpm test:teambuilder` passed
+  (8 files / 66 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
+  types + edge fixture golden round-trip; Monotype eligibility, legal move/ability pickers, EV/IV
+  limits/stats, import/export, drafts, persistence, CRUD, and unsaved-edit guard covered. Manual
+  desktop launch/restart/import-into-official-client check pending developer.
+- **Scenario 3 — Legality parity with official validator**: PASS for automated/local-preview and
+  local/mock server gate (`tests/teambuilder/validation.test.ts`, `offline-parity.test.ts`,
+  `tests/app/local-server-scenario.test.ts`); local-preview acceptance never enables queueing and
+  only server-sourced acceptance does. **Pending manual validation:** live official-server validator
+  parity comparison with real teams/account.
+- **Scenario 4 — Sign-in, queue, and play on a Monotype battle**: PASS for local loopback mock
+  server (`tests/app/local-server-scenario.test.ts`: sign-in/failure redaction/queue+cancel/team
+  preview/win+forfeit/disconnect recovery/concurrent conflict/sign-out;
+  `tests/app/session.test.ts`, `battle.test.ts`, `battle-ui.test.tsx`); 50-battle soak PASS
+  (`tests/app/soak.test.ts`: zero crashes, zero lost teams/history, idempotent history on mid-battle
+  disconnects). **Pending manual validation:** real official-server account sign-in and complete
+  ladder battle (no real account or official-server interaction in this environment).
+- **Scenario 5 — History and study**: PASS automated (`tests/app/history.test.ts`,
+  `history-ui.test.tsx`, `team-study.test.tsx`, `tests/coach/team-study.test.ts`): offline replay
+  parity, export standard log, delete/clear confirmations preserve teams/settings, static own-team
+  study view restrictions and content audit.
+- **Scenario 6 — Tooltips, accessibility, privacy, compliance**: PASS automated for tooltip
+  focus/hover/Escape (`tests/app/coach-feed.test.tsx`), keyboard/ARIA/colour-independent meaning,
+  About data version/settings (`tests/app/settings-about.test.tsx`), compliance host/secret/
+  protocol/faithful/opponent/corpus/copy/licensing audits (`pnpm test:compliance`), launch proxy
+  performance <3 s (`tests/app/performance.test.tsx`), 320-turn responsiveness/performance tests
+  (`tests/coach/performance.test.ts`, `tests/app/performance.test.tsx`), and all screenshots.
+  **Pending manual validation:** Windows system text-size scaling/screen reader on the packaged
+  desktop app and real-official-server manual checks.
 
 ## Sign-off
-| Release | Date | Reviewer | Open findings |
-|---|---|---|---|
-| (pending first milestone) | | | |
+
+| Release                                                                    | Date       | Reviewer                                     | Open findings   | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First milestone (automated gates complete; final release sign-off pending) | 2026-12-17 | Automated gates + developer sign-off pending | 0 code findings | Rust/Tauri `cargo check`, `cargo clippy -- -D warnings`, `cargo fmt --check`, `cargo test`, and packaged `pnpm tauri dev` build (Rust toolchain not installed here); live official-server login/queue/battle and validator parity smoke checks; Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution) |

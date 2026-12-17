@@ -489,7 +489,7 @@ export function TeamEditor({
             </select>
           </div>
 
-          <div class="set-tabs" role="tablist" aria-label="Team sets">
+          <div class="set-tabs" role="group" aria-label="Team sets">
             {draft.sets.map((set, index) => {
               const eligible =
                 !set.species || isSpeciesEligibleForType(set.species, draft.sharedType);
@@ -497,8 +497,7 @@ export function TeamEditor({
                 <button
                   key={`${index}-${set.species}`}
                   type="button"
-                  role="tab"
-                  aria-selected={index === selectedSetIndex}
+                  aria-pressed={index === selectedSetIndex}
                   class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
                   onClick={() => {
                     setSelectedSetIndex(index);
@@ -605,7 +604,7 @@ export function TeamEditor({
                     {getSpeciesTypes(ineligibleSpecies.name).join(', ')}).
                   </p>
                 )}
-                <div class="species-picker" role="listbox" aria-label="Species results">
+                <div class="species-picker" role="group" aria-label="Species results">
                   {speciesResults.map((species) => (
                     <button
                       key={species.id}
@@ -758,7 +757,7 @@ export function TeamEditor({
                     </button>
                   )}
                 </p>
-                <div class="item-picker" role="listbox" aria-label="Item results">
+                <div class="item-picker" role="group" aria-label="Item results">
                   {itemResults.map((item) => (
                     <button
                       key={item.id}
@@ -800,7 +799,7 @@ export function TeamEditor({
                   placeholder="Search moves this species can learn in Gen 9"
                   onInput={(event) => setMoveQuery(event.currentTarget.value)}
                 />
-                <div class="move-picker" role="listbox" aria-label="Legal move results">
+                <div class="move-picker" role="group" aria-label="Legal move results">
                   {filteredMoves.map((move) => (
                     <button
                       key={move}
@@ -879,7 +878,7 @@ export function TeamEditor({
                     </div>
                   ))}
                 </div>
-                <div class="derived-stats" aria-label="Derived stats">
+                <div class="derived-stats" role="group" aria-label="Derived stats">
                   {STAT_ORDER.map((stat) => (
                     <span key={stat} class="derived-stat-chip">
                       {STAT_LABELS[stat]} {selectedSet.derivedStats[stat]}

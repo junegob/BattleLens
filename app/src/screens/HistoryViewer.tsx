@@ -208,7 +208,7 @@ export function HistoryViewer({
 
       <section class="history-raw-log-section" aria-labelledby="history-raw-log-heading">
         <h4 id="history-raw-log-heading">Raw battle log</h4>
-        <pre class="history-raw-log battle-log" aria-label="Saved battle log">
+        <pre class="history-raw-log battle-log" tabIndex={0} aria-label="Saved battle log">
           {log}
         </pre>
       </section>

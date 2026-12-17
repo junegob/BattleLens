@@ -1,0 +1,182 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { readText, stripRustTestModules, walkFiles } from './helpers';
+
+const ALLOWED_HOSTS = new Set([
+  'play.pokemonshowdown.com',
+  'pokemonshowdown.com',
+  'sim3.psim.us',
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  '[::1]',
+]);
+
+function hostsInText(text: string): Array<{ raw: string; host: string }> {
+  const urls = text.match(/(?:https?|wss?):\/\/[^\s"'`<>)}\]]+/gi) ?? [];
+  const out: Array<{ raw: string; host: string }> = [];
+  for (const raw of urls) {
+    try {
+      const url = new URL(raw.replace(/[.,;:]+$/u, ''));
+      out.push({ raw, host: url.hostname.toLowerCase() });
+    } catch {
+      // Non-URL text (template placeholder) is checked by the raw host scan below.
+    }
+  }
+  return out;
+}
+
+describe('compliance: host allowlist and network confinement (FR-043, SC-008)', () => {
+  it('contains no non-Showdown host URLs in app, coach, teambuilder, or desktop source', () => {
+    const files = [
+      ...walkFiles(resolve('app/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('coach/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('teambuilder/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('desktop/src'), ['.rs']),
+    ];
+    const findings: string[] = [];
+    for (const file of files) {
+      const raw = readText(file);
+      const text = file.endsWith('.rs') ? stripRustTestModules(raw) : raw;
+      for (const url of hostsInText(text)) {
+        if (!ALLOWED_HOSTS.has(url.host)) findings.push(`${file}: ${url.raw}`);
+      }
+    }
+    expect(findings).toEqual([]);
+  });
+
+  it('uses no direct browser network APIs in app/coach/teambuilder source (Rust bridge only)', () => {
+    const files = [
+      ...walkFiles(resolve('app/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('coach/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('teambuilder/src'), ['.ts', '.tsx', '.js']),
+    ];
+    const findings: string[] = [];
+    for (const file of files) {
+      const source = readText(file)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('//'))
+        .join('\n');
+      if (/\bnew\s+WebSocket\s*\(/.test(source)) findings.push(`${file}: new WebSocket`);
+      if (/\bfetch\s*\(/.test(source)) findings.push(`${file}: fetch()`);
+      if (/\bXMLHttpRequest\b/.test(source)) findings.push(`${file}: XMLHttpRequest`);
+      if (
+        /https?:\/\/(?!play\.pokemonshowdown\.com|pokemonshowdown\.com|sim3\.psim\.us|localhost|127\.0\.0\.1)/.test(
+          source,
+        )
+      ) {
+        findings.push(`${file}: non-Showdown remote URL`);
+      }
+    }
+    expect(findings).toEqual([]);
+  });
+
+  it('confines the WebView CSP to local assets plus official Showdown image hosts', () => {
+    const config = JSON.parse(readText(resolve('desktop/tauri.conf.json'))) as {
+      app: { security: { csp: string } };
+    };
+    const csp = config.app.security.csp;
+    const directives = new Map<string, string>();
+    for (const part of csp.split(';')) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const [name, ...values] = trimmed.split(/\s+/u);
+      directives.set(name!, values.join(' '));
+    }
+    expect(directives.get('default-src')).toBe("'self'");
+    expect(directives.get('script-src')).toBe("'self'");
+    expect(directives.get('style-src')).toBe("'self'");
+    expect(directives.get('frame-src')).toBe("'self'");
+    expect(directives.get('object-src')).toBe("'none'");
+    expect(directives.get('base-uri')).toBe("'none'");
+    expect(directives.get('form-action')).toBe("'none'");
+    expect(directives.get('connect-src')).toBe('ipc: http://ipc.localhost');
+    const imgSources = (directives.get('img-src') ?? '').split(/\s+/u);
+    const remoteHosts = imgSources.filter((value) => value !== "'self'");
+    expect(remoteHosts).toEqual([
+      'https://play.pokemonshowdown.com',
+      'https://pokemonshowdown.com',
+    ]);
+    for (const source of [
+      directives.get('script-src'),
+      directives.get('style-src'),
+      directives.get('frame-src'),
+    ]) {
+      expect(source).not.toMatch(/https?:\/\//);
+    }
+  });
+
+  it('confines Tauri capabilities to the documented window/event permissions only', () => {
+    const capability = JSON.parse(readText(resolve('desktop/capabilities/default.json'))) as {
+      windows: string[];
+      permissions: string[];
+    };
+    expect(capability.windows).toEqual(['main']);
+    expect(capability.permissions).toEqual([
+      'core:event:allow-listen',
+      'core:event:allow-unlisten',
+      'core:window:allow-destroy',
+    ]);
+  });
+
+  it('validates desktop WebSocket, login, and external link targets against the allowlist', () => {
+    const ws = stripRustTestModules(readText(resolve('desktop/src/commands/ws.rs')));
+    expect(ws).toContain('host == "sim3.psim.us"');
+    expect(ws).toContain('host == "play.pokemonshowdown.com"');
+    expect(ws).toContain('"host_not_allowed"');
+    expect(ws).toContain('fn validate_ws_url');
+    expect(ws).not.toMatch(/host\s*==\s*"[^"]*(?:evil|example|discord|telemetry)/i);
+
+    const login = stripRustTestModules(readText(resolve('desktop/src/commands/login.rs')));
+    expect(login).toContain('https://play.pokemonshowdown.com/api/login');
+    expect(login).toContain('is_loopback_host');
+    expect(login).toContain('host_not_allowed');
+    const loginUrls = hostsInText(login).map((entry) => entry.host);
+    expect(new Set(loginUrls)).toEqual(new Set(['play.pokemonshowdown.com']));
+
+    const links = stripRustTestModules(readText(resolve('desktop/src/commands/links.rs')));
+    expect(links).toContain('url.host_str() != Some("pokemonshowdown.com")');
+    expect(links).toContain('path == "/rules"');
+    expect(links).toContain('path == "/account"');
+    expect(links).toContain('url.scheme() != "https"');
+  });
+
+  it('keeps the app official endpoint defaults and local loopback validation', () => {
+    const session = readText(resolve('app/src/state/session.ts'));
+    expect(session).toContain("OFFICIAL_WS_URL = 'wss://sim3.psim.us/showdown/websocket'");
+    expect(session).toContain("OFFICIAL_LOGIN_URL = 'https://play.pokemonshowdown.com/api/login'");
+    const settingsAbout = readText(resolve('app/src/screens/SettingsAbout.tsx'));
+    expect(settingsAbout).toContain("normalized === 'localhost'");
+    expect(settingsAbout).toContain("normalized === '127.0.0.1'");
+    expect(settingsAbout).toContain("'https://pokemonshowdown.com/rules'");
+    expect(settingsAbout).toContain("'https://pokemonshowdown.com/account'");
+    expect(settingsAbout).not.toMatch(/window\.open|<a\s+href=/i);
+  });
+
+  it('declares no telemetry, analytics, crash-reporting, or update dependencies', () => {
+    const packages = [
+      'package.json',
+      'app/package.json',
+      'coach/package.json',
+      'teambuilder/package.json',
+    ];
+    const forbidden =
+      /(sentry|segment|mixpanel|amplitude|posthog|google-analytics|ga4|datadog|newrelic|bugsnag|telemetry|tray-icon|updater)/i;
+    for (const path of packages) {
+      const pkg = JSON.parse(readFileSync(resolve(path), 'utf8')) as {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
+      };
+      const names = [
+        ...Object.keys(pkg.dependencies ?? {}),
+        ...Object.keys(pkg.devDependencies ?? {}),
+      ];
+      for (const name of names) {
+        expect(forbidden.test(name), `${path} dependency ${name}`).toBe(false);
+      }
+    }
+  });
+});

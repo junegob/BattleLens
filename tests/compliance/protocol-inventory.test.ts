@@ -1,0 +1,270 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import {
+  OUTGOING_MESSAGE_INVENTORY,
+  ShowdownProtocolClient,
+  buildCancelSearchMessage,
+  buildForfeitMessage,
+  buildMoveMessage,
+  buildQueueMessages,
+  buildRoomLeaveMessage,
+  buildSwitchMessage,
+  buildTeamChoiceMessage,
+  buildTrnMessage,
+  buildValidateMessages,
+} from '../../app/src/net/showdown-client';
+import { LobbyController } from '../../app/src/state/lobby';
+import { createSettingsStore } from '../../app/src/state/settings';
+import { createServerValidator } from '../../teambuilder/src/validation';
+import { extractUserFacingStrings, readText, walkFiles } from './helpers';
+
+const ALLOWED_PROTOCOL_COMMANDS = [
+  'trn',
+  'utm',
+  'search',
+  'cancelsearch',
+  'vtm',
+  'choose team',
+  'choose move',
+  'choose switch',
+  'forfeit',
+  'leave',
+];
+
+function protocolCommandsInStrings(strings: readonly string[]): string[] {
+  const commands: string[] = [];
+  for (const value of strings) {
+    const matches = value.matchAll(/\|\/([a-z]+)((?:\s+[a-z]+)?)/gi);
+    for (const match of matches) {
+      const verb = match[1]!.toLowerCase();
+      if (verb === 'choose') {
+        const subcommand = (match[2] ?? '').trim().toLowerCase();
+        commands.push(`${verb} ${subcommand}`.trim());
+      } else {
+        commands.push(verb);
+      }
+    }
+  }
+  return commands;
+}
+
+describe('compliance: outgoing protocol message call-site inventory audit (FR-015, FR-048, SC-012)', () => {
+  it('builds only documented message forms and never queues another format', () => {
+    expect(buildTrnMessage('Alice', 'assert')).toMatch(/^\|\/trn Alice,0,assert$/);
+    expect(buildQueueMessages('PACKED')).toEqual(['|/utm PACKED', '|/search gen9monotype']);
+    expect(buildCancelSearchMessage()).toBe('|/cancelsearch');
+    expect(buildValidateMessages('PACKED')).toEqual(['|/utm PACKED', '|/vtm gen9monotype']);
+    expect(buildTeamChoiceMessage('battle-gen9monotype-1', [2, 1, 3, 4, 5, 6])).toMatch(
+      /^battle-gen9monotype-1\|\/choose team [1-6]{6}$/,
+    );
+    expect(buildMoveMessage('battle-gen9monotype-1', 2)).toMatch(
+      /^battle-gen9monotype-1\|\/choose move [1-4]$/,
+    );
+    expect(buildSwitchMessage('battle-gen9monotype-1', 4)).toMatch(
+      /^battle-gen9monotype-1\|\/choose switch [1-6]$/,
+    );
+    expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
+    expect(buildRoomLeaveMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/leave');
+
+    expect(() => buildQueueMessages('PACKED', 'gen9ou' as never)).toThrow(/format/i);
+    expect(() => buildValidateMessages('PACKED', 'gen9ou' as never)).toThrow(/format/i);
+    expect(() => buildTrnMessage('Alice', 'bad\n|/search gen9ou')).toThrow();
+    expect(() => buildQueueMessages('line1\nline2')).toThrow();
+    expect(() => buildTeamChoiceMessage('battle-1', [1, 2, 3, 3, 4, 5])).toThrow();
+    expect(() => buildMoveMessage('battle-1', 0)).toThrow();
+    expect(() => buildSwitchMessage('battle-1', 7)).toThrow();
+  });
+
+  it('lists every outgoing message form in the audited inventory and the desktop IPC contract', () => {
+    const inventory = OUTGOING_MESSAGE_INVENTORY.join('\n');
+    for (const token of [
+      '/trn',
+      '/utm',
+      '/search gen9monotype',
+      '/cancelsearch',
+      '/vtm gen9monotype',
+      '/choose team',
+      '/choose move',
+      '/choose switch',
+      '/forfeit',
+      '/leave',
+    ]) {
+      expect(inventory).toContain(token);
+    }
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(10);
+    const contract = readFileSync(
+      resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
+      'utf8',
+    );
+    const section = contract.slice(contract.indexOf('## Outgoing protocol message inventory'));
+    for (const token of [
+      '/trn',
+      '/utm',
+      '/search gen9monotype',
+      '/cancelsearch',
+      '/vtm gen9monotype',
+      '/choose team',
+      '/choose move',
+      '/choose switch',
+      '/forfeit',
+      '/leave',
+    ]) {
+      expect(section, `contract inventory missing ${token}`).toContain(token);
+    }
+  });
+
+  it('contains only documented protocol commands in app/coach/teambuilder source', () => {
+    const files = [
+      ...walkFiles(resolve('app/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('coach/src'), ['.ts', '.tsx', '.js']),
+      ...walkFiles(resolve('teambuilder/src'), ['.ts', '.tsx', '.js']),
+    ];
+    const findings: string[] = [];
+    const allowedFiles = [
+      resolve('app/src/net/showdown-client.ts'),
+      resolve('teambuilder/src/validation.ts'),
+    ];
+    for (const file of files) {
+      const strings = extractUserFacingStrings(file);
+      const commands = protocolCommandsInStrings(strings);
+      for (const command of commands) {
+        if (!ALLOWED_PROTOCOL_COMMANDS.includes(command)) {
+          findings.push(`${file}: undocumented protocol command /${command}`);
+        }
+      }
+      if (commands.length > 0 && !allowedFiles.includes(file)) {
+        findings.push(`${file}: protocol command literal outside audited builder modules`);
+      }
+    }
+    expect(findings).toEqual([]);
+  });
+
+  it('builds team validation messages in the documented builder location only', () => {
+    const validation = readText(resolve('teambuilder/src/validation.ts'));
+    expect(validation).toContain('await this.options.send(`|/utm ${packed}`);');
+    expect(validation).toContain("await this.options.send('|/vtm gen9monotype');");
+    // The validation request is reached only from the explicit Validate action in TeamEditor.
+    const editor = readText(resolve('app/src/screens/TeamEditor.tsx'));
+    expect(editor).toContain('Validate with server');
+    expect(editor).toContain('handleServerValidate');
+    // No timer in validation calls send: the timeout only resolves an error result.
+    const timeoutStart = validation.indexOf('setTimeout(() => {');
+    expect(timeoutStart).toBeGreaterThan(-1);
+    const timeoutEnd = validation.indexOf('}, timeoutMs)', timeoutStart);
+    expect(timeoutEnd).toBeGreaterThan(timeoutStart);
+    const timeoutCallback = validation.slice(timeoutStart, timeoutEnd);
+    expect(timeoutCallback).not.toMatch(/\bsend\s*\(|\bwsSend\s*\(|\|[/]/);
+  });
+
+  it('has no timers or background loops that send messages, and never auto-sends on construction', async () => {
+    const appFiles = walkFiles(resolve('app/src'), ['.ts', '.tsx', '.js']);
+    for (const file of appFiles) {
+      const source = readText(file);
+      if (!file.endsWith('showdown-client.ts')) {
+        const strings = extractUserFacingStrings(file);
+        expect(
+          strings.some((value) => value.includes('/trn') || value.includes('/search')),
+          `${file} carries raw protocol strings`,
+        ).toBe(false);
+      }
+      expect(source, `${file} must not schedule gameplay actions`).not.toMatch(
+        /\bsetInterval\s*\(/,
+      );
+      expect(source, `${file} must not schedule gameplay actions`).not.toMatch(/\bsetTimeout\s*\(/);
+    }
+
+    const sent: string[] = [];
+    const client = new ShowdownProtocolClient(async (message) => {
+      sent.push(message);
+    });
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormatIds: ['gen9monotype'],
+    });
+    const validator = createServerValidator({
+      send: async (message) => {
+        sent.push(message);
+      },
+      isSignedIn: () => true,
+      isConnected: () => true,
+    });
+    const settings = createSettingsStore({
+      async read() {
+        return null;
+      },
+      async write() {},
+    });
+    await settings.load();
+    await settings.update({ serverMode: 'official' });
+    await Promise.resolve();
+    expect(sent).toEqual([]);
+    expect(client).toBeDefined();
+    expect(lobby.isQueued()).toBe(false);
+    expect(validator).toBeDefined();
+
+    // Each explicit client method emits only its documented command(s).
+    await client.joinQueue('PACKED');
+    await client.cancelQueue();
+    await client.validateTeam('PACKED');
+    await client.chooseTeam('battle-gen9monotype-2', [1, 2, 3, 4, 5, 6]);
+    await client.chooseMove('battle-gen9monotype-2', 1);
+    await client.chooseSwitch('battle-gen9monotype-2', 3);
+    await client.forfeit('battle-gen9monotype-2');
+    await client.leaveRoom('battle-gen9monotype-2');
+    expect(sent).toEqual([
+      '|/utm PACKED',
+      '|/search gen9monotype',
+      '|/cancelsearch',
+      '|/utm PACKED',
+      '|/vtm gen9monotype',
+      'battle-gen9monotype-2|/choose team 123456',
+      'battle-gen9monotype-2|/choose move 1',
+      'battle-gen9monotype-2|/choose switch 3',
+      'battle-gen9monotype-2|/forfeit',
+      'battle-gen9monotype-2|/leave',
+    ]);
+  });
+
+  it('keeps wsSend call sites limited to the transport/IPC boundary and audited action paths', () => {
+    const appFiles = walkFiles(resolve('app/src'), ['.ts', '.tsx', '.js']);
+    const wsSendCallers: string[] = [];
+    for (const file of appFiles) {
+      const source = readText(file)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('//'))
+        .join('\n');
+      if (/\bwsSend\s*\(/.test(source)) {
+        wsSendCallers.push(file.replace(resolve('.'), '').replace(/\\/g, '/'));
+      }
+    }
+    expect(wsSendCallers.sort()).toEqual([
+      '/app/src/main.tsx',
+      '/app/src/net/ipc.ts',
+      '/app/src/state/session.ts',
+    ]);
+    // Components/screens never call wsSend directly.
+    const screenFiles = walkFiles(resolve('app/src/screens'), ['.ts', '.tsx']);
+    const componentFiles = walkFiles(resolve('app/src/components'), ['.ts', '.tsx']);
+    for (const file of [...screenFiles, ...componentFiles]) {
+      expect(readText(file), `${file} should not call wsSend`).not.toMatch(/\bwsSend\s*\(/);
+    }
+  });
+
+  it('keeps local server settings changes free of automatic reconnect or sign-in calls', () => {
+    const main = readText(resolve('app/src/main.tsx'));
+    const start = main.indexOf('const onSaveSettings');
+    expect(start).toBeGreaterThan(-1);
+    const end = main.indexOf('const onSignIn', start);
+    expect(end).toBeGreaterThan(start);
+    const block = main.slice(start, end);
+    expect(block).toContain('sessionStore.setServer');
+    expect(block).not.toMatch(
+      /restoreOnLaunch|reconnect\s*\(|signIn\s*\(|wsConnect\s*\(|ipcLogin\s*\(/,
+    );
+  });
+});

@@ -12,7 +12,8 @@ import { TeamEditor } from './screens/TeamEditor';
 import { TeamStudy } from './screens/TeamStudy';
 import { HistoryList } from './screens/HistoryList';
 import { HistoryViewer } from './screens/HistoryViewer';
-import { EmptyState, ErrorState } from './components/States';
+import { SettingsAbout, type SettingsSavePayload } from './screens/SettingsAbout';
+import { ErrorState } from './components/States';
 import {
   SCREENS,
   SCREEN_IDS,
@@ -24,9 +25,10 @@ import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
 import { createHistoryStore, type BattleHistoryEntry } from './state/history';
-import { settingsStore } from './state/settings';
+import { settingsStore, type Settings } from './state/settings';
 import { installCloseRequestedGuard } from './state/close-guard';
 import {
+  openExternal,
   storageDelete,
   storageList,
   storageRead,
@@ -135,6 +137,11 @@ interface ScreenContentProps {
   viewerLog: string | null;
   viewerLoading: boolean;
   viewerError: string | null;
+  settings: Settings;
+  settingsLoading: boolean;
+  settingsError: string | null;
+  onRetrySettings: () => Promise<void>;
+  onSaveSettings: (next: SettingsSavePayload) => Promise<void>;
   onSignIn: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onReconnect: () => Promise<void>;
@@ -192,6 +199,11 @@ function renderScreen(props: ScreenContentProps) {
     viewerLog,
     viewerLoading,
     viewerError,
+    settings,
+    settingsLoading,
+    settingsError,
+    onRetrySettings,
+    onSaveSettings,
     onSignIn,
     onSignOut,
     onReconnect,
@@ -344,17 +356,19 @@ function renderScreen(props: ScreenContentProps) {
       </article>
     );
   }
-  const meta = SCREENS[screen];
-  return (
-    <article class="screen-panel" aria-labelledby={`screen-title-${screen}`}>
-      <h2 id={`screen-title-${screen}`}>{meta.label}</h2>
-      <p>{meta.description}</p>
-      <EmptyState
-        title="No content loaded"
-        description="This screen will show its data once the related workflow is available."
+  if (screen === 'settings-about') {
+    return (
+      <SettingsAbout
+        settings={settings}
+        loading={settingsLoading}
+        error={settingsError}
+        onRetry={onRetrySettings}
+        onSaveSettings={onSaveSettings}
+        onOpenExternal={openExternal}
       />
-    </article>
-  );
+    );
+  }
+  return null;
 }
 
 export function AppShell() {
@@ -386,6 +400,9 @@ export function AppShell() {
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [viewerReload, setViewerReload] = useState(0);
+  const [settings, setSettings] = useState<Settings>(() => settingsStore.get());
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
 
   const lobbyRef = useRef<LobbyController | null>(null);
   const battleRef = useRef<BattleStore | null>(null);
@@ -505,6 +522,7 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
+    const unsubscribeSettings = settingsStore.subscribe(setSettings);
     const unsubSession = sessionStore.subscribe(setSession);
 
     const controller = new LobbyController({
@@ -616,13 +634,18 @@ export function AppShell() {
 
     void (async () => {
       try {
-        const settings = await settingsStore.load();
+        const loaded = await settingsStore.load();
+        setSettings(loaded);
+        setSettingsError(null);
         sessionStore.setServer({
-          mode: settings.serverMode,
-          localServerUrl: settings.localServerUrl,
+          mode: loaded.serverMode,
+          localServerUrl: loaded.localServerUrl,
         });
       } catch {
         // Default official server settings remain in effect.
+        setSettingsError('Could not read saved settings.');
+      } finally {
+        setSettingsLoading(false);
       }
       await sessionStore.restoreOnLaunch();
     })();
@@ -653,11 +676,42 @@ export function AppShell() {
     })();
 
     return () => {
+      unsubscribeSettings();
       unsubSession();
       unsubscribeTeamStore();
       unlisten?.();
     };
   }, []);
+
+  const onRetrySettings = async (): Promise<void> => {
+    setSettingsLoading(true);
+    setSettingsError(null);
+    try {
+      const loaded = await settingsStore.load();
+      setSettings(loaded);
+      sessionStore.setServer({
+        mode: loaded.serverMode,
+        localServerUrl: loaded.localServerUrl,
+      });
+    } catch {
+      setSettingsError('Could not read saved settings.');
+    } finally {
+      setSettingsLoading(false);
+    }
+  };
+
+  const onSaveSettings = async (next: SettingsSavePayload): Promise<void> => {
+    const updated = await settingsStore.update({
+      serverMode: next.serverMode,
+      localServerUrl: next.localServerUrl,
+    });
+    setSettings(updated);
+    // Update the configured target only; never reconnect, restore, or sign in automatically.
+    sessionStore.setServer({
+      mode: updated.serverMode,
+      localServerUrl: updated.localServerUrl,
+    });
+  };
 
   const onSignIn = async (username: string, password: string): Promise<void> => {
     await sessionStore.signIn(username, password);
@@ -959,6 +1013,9 @@ export function AppShell() {
 
   return (
     <div class="app-shell">
+      <a class="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header class="app-header">
         <div class="brand">
           <h1>ShowdownEnhanced</h1>
@@ -1039,6 +1096,11 @@ export function AppShell() {
             viewerLog,
             viewerLoading,
             viewerError,
+            settings,
+            settingsLoading,
+            settingsError,
+            onRetrySettings,
+            onSaveSettings,
             onSignIn,
             onSignOut,
             onReconnect,

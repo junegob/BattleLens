@@ -76,6 +76,8 @@ export function VendoredTeamEditor({ team, readOnly = false, onChange }: Vendore
     <div
       class={`vendored-team-editor${readOnly ? ' vendored-team-editor-locked' : ''}`}
       data-vendored-editor="true"
+      role="group"
+      aria-label="Official Showdown team editor"
       aria-disabled={readOnly || undefined}
     >
       <UpstreamTeamEditor

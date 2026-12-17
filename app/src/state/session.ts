@@ -464,7 +464,11 @@ export class SessionStore {
         cmd === 'message' ||
         cmd === 'error' ||
         cmd === 'c' ||
-        cmd === 'chat'
+        cmd === 'c:' ||
+        cmd === 'chat' ||
+        cmd === 'html' ||
+        cmd === 'uhtml' ||
+        cmd === 'uhtmlchange'
       ) {
         this.pushServerMessage(line);
         const payload = parts.slice(2).join('|');
