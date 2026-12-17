@@ -508,7 +508,8 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
       }),
     );
     expect(container.textContent).toContain('Queue for OU');
-    expect(container.textContent).toContain('Server advertises OU');
+    expect(container.textContent).not.toContain('Server advertises OU');
+    expect(container.querySelector('.format-ready')).toBeNull();
     const formatInput = container.querySelector(
       'input[role="combobox"][aria-label="Game format"]',
     ) as HTMLInputElement;

@@ -168,18 +168,13 @@ export function Lobby({
                     />
                   </div>
                 )}
-                {!formatAvailable ? (
+                {!formatAvailable && (
                   <section class="state-panel state-error format-unavailable" role="alert">
                     <p>
                       {queueName} is not available on this server. Queueing is disabled; pick
                       another advertised format that supports team play.
                     </p>
                   </section>
-                ) : (
-                  <p class="state-panel format-status format-ready">
-                    <Icon name="check" class="format-status-icon" />
-                    Server advertises {queueName}
-                  </p>
                 )}
               </>
             )}
