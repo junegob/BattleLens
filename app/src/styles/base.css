@@ -1879,14 +1879,6 @@ input[type='checkbox'] {
   min-width: 0;
 }
 
-.mon-side-label {
-  font-size: 0.64rem;
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-  color: var(--text-muted);
-}
-
 .mon-name {
   margin: 0;
   font-size: 1.22rem;

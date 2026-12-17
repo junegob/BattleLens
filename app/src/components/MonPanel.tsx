@@ -148,7 +148,6 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
       <div class="mon-info">
         <header class="mon-panel-header">
           <div class="mon-title">
-            <span class="mon-side-label">{heading}</span>
             <h4 class="mon-name">{pokemon.species}</h4>
             {types.length > 0 && (
               <span class="mon-type-row">
