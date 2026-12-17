@@ -155,7 +155,7 @@ describe('application shell and workflow affordances', () => {
     }
   });
 
-  it('shows an explicit match-readiness checklist that explains the queue gate', async () => {
+  it('removes the queue checklist and puts a Start queue button at the bottom right of the lobby', async () => {
     await act(async () => {
       render(
         h(Lobby, {
@@ -190,24 +190,19 @@ describe('application shell and workflow affordances', () => {
     });
     await flush();
 
-    const checks = [...container.querySelectorAll<HTMLElement>('.readiness-item')];
-    expect(checks.map((item) => item.getAttribute('data-check'))).toEqual([
-      'account',
-      'connection',
-      'format',
-      'team',
-    ]);
-    const byId = (id: string) =>
-      container.querySelector<HTMLElement>(`.readiness-item[data-check="${id}"]`)!;
-    expect(byId('account').classList.contains('is-ready')).toBe(true);
-    expect(byId('connection').classList.contains('is-ready')).toBe(true);
-    expect(byId('format').classList.contains('is-ready')).toBe(true);
-    expect(byId('team').classList.contains('is-blocked')).toBe(true);
-    expect(byId('team').textContent).toMatch(/not validated by the server/i);
+    expect(container.textContent).not.toContain('Queue checklist');
+    expect(container.querySelector('.lobby-summary')).toBeNull();
+    expect(container.querySelector('.readiness-list')).toBeNull();
 
-    const join = [...container.querySelectorAll('button')].find((button) =>
-      /join.*queue/i.test(button.textContent ?? ''),
+    const actionBar = container.querySelector('.lobby-action-bar') as HTMLElement;
+    expect(actionBar).not.toBeNull();
+    expect(actionBar.closest('.lobby-main')).not.toBeNull();
+    const start = [...actionBar.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Start queue',
     ) as HTMLButtonElement;
-    expect(join.disabled).toBe(true);
+    expect(start).toBeTruthy();
+    expect(start.disabled).toBe(true);
+    expect(actionBar.textContent).toMatch(/preview \(not final\)/i);
+    expect(actionBar.textContent).toMatch(/server validator/i);
   });
 });

@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 393 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 155 tests,
+`pnpm format:check`, `pnpm test` 54 files / 394 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 156 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -154,7 +154,11 @@ Gen 9 singles game modes are supported for team building and battling: the Teams
 team editor header and Lobby use searchable format dropdowns (Monotype keeps its shared-type
 selector in the team header and eligibility filtering; other formats allow every species),
 validation uses the team's format, the Lobby lets the player pick any supported format the server
-advertises (random formats queue without a team and unsupported formats stay unavailable), and battle rooms use their room-id format with the format-generic retrospective
+advertises (random formats queue without a team and unsupported formats stay unavailable). Each
+saved-team entry in the Lobby includes an edit pencil shortcut that opens that team in the editor
+(disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
+page ends with a bottom-right Start queue button (or queued status with Cancel queue while
+searching), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch
 shows Teams (general) with an expandable mode tier containing only modes that have saved teams,
 clicking a mode expands its saved-team list with the team's own name (opening it in the editor),

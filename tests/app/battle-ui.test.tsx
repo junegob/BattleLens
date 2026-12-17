@@ -311,7 +311,10 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(container.textContent).toContain('Server Team');
     expect(container.textContent).toContain('Preview Team');
     expect(container.textContent).toContain('Preview (not final)');
-    expect(container.textContent).toContain('Connected');
+    const start = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Start queue',
+    ) as HTMLButtonElement;
+    expect(start.disabled).toBe(false);
   });
 
   it('shows all six party sprites for each saved team in the lobby', async () => {
@@ -350,6 +353,45 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(strip.querySelectorAll('.team-option-sprite')).toHaveLength(6);
   });
 
+  it('offers an edit shortcut for saved teams unless editing is locked', async () => {
+    const onEditTeam = vi.fn();
+    const baseProps = {
+      session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+      advertisedFormatIds: ['gen9monotype'],
+      teams,
+      selectedTeamId: 't-server',
+      queued: false,
+      onSelectTeam: vi.fn(),
+      onJoinQueue: vi.fn(async () => {}),
+      onCancelQueue: vi.fn(async () => {}),
+      onReconnect: vi.fn(async () => {}),
+      onEditTeam,
+    };
+    await mount(h(Lobby, baseProps));
+    const editServer = container.querySelector(
+      'button[aria-label="Edit Server Team"]',
+    ) as HTMLButtonElement;
+    expect(editServer).not.toBeNull();
+    expect(editServer.disabled).toBe(false);
+    expect(editServer.title).toBe('Edit Server Team');
+    await act(async () => {
+      editServer.click();
+    });
+    expect(onEditTeam).toHaveBeenCalledWith('t-server');
+
+    onEditTeam.mockClear();
+    await mount(h(Lobby, { ...baseProps, queued: true }));
+    const queuedEdit = container.querySelector(
+      'button[aria-label="Edit Server Team"]',
+    ) as HTMLButtonElement;
+    expect(queuedEdit.disabled).toBe(true);
+    expect(queuedEdit.title).toMatch(/disabled/i);
+    await act(async () => {
+      queuedEdit.click();
+    });
+    expect(onEditTeam).not.toHaveBeenCalled();
+  });
+
   it('enforces the exact queue gate and requires explicit join/cancel actions', async () => {
     const onJoinQueue = vi.fn(async () => {});
     const onSelectTeam = vi.fn();
@@ -378,7 +420,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(onSelectTeam).toHaveBeenCalledWith('t-preview');
 
     const joinButton = [...container.querySelectorAll('button')].find((button) =>
-      /join.*queue/i.test(button.textContent ?? ''),
+      /start queue/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;
     expect(joinButton).toBeTruthy();
     expect(joinButton.disabled).toBe(true);
@@ -403,7 +445,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
       }),
     );
     const enabledJoin = [...container.querySelectorAll('button')].find((button) =>
-      /join.*queue/i.test(button.textContent ?? ''),
+      /start queue/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;
     expect(enabledJoin.disabled).toBe(false);
     enabledJoin.focus();
@@ -494,7 +536,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     await flush();
     expect(onSelectFormat).toHaveBeenCalledWith('gen9randombattle');
     const join = [...container.querySelectorAll('button')].find((button) =>
-      /join ou queue/i.test(button.textContent ?? ''),
+      /start queue/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;
     expect(join.disabled).toBe(false);
     await act(async () => {
@@ -522,7 +564,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(container.textContent).toMatch(/random format/i);
     expect(container.textContent).not.toContain('No saved teams');
     const randomJoin = [...container.querySelectorAll('button')].find((button) =>
-      /join random battle queue/i.test(button.textContent ?? ''),
+      /start queue/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;
     expect(randomJoin.disabled).toBe(false);
     await act(async () => {
@@ -552,7 +594,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     );
     expect(container.textContent).toMatch(/gen 9 monotype is not available/i);
     const joinButton = [...container.querySelectorAll('button')].find((button) =>
-      /join.*queue/i.test(button.textContent ?? ''),
+      /start queue/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement | undefined;
     if (joinButton) {
       expect(joinButton.disabled).toBe(true);
@@ -584,7 +626,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     );
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(notice);
     const blockedJoin = [...container.querySelectorAll('button')].find((button) =>
-      /join.*queue/i.test(button.textContent ?? ''),
+      /start queue/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;
     expect(blockedJoin.disabled).toBe(true);
 
@@ -605,7 +647,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onReconnect,
       }),
     );
-    expect(container.textContent).toContain('Disconnected');
+    expect(container.textContent).toMatch(/connection is closed/i);
     const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
       /reconnect/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;

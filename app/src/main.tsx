@@ -270,6 +270,8 @@ function renderScreen(props: ScreenContentProps) {
         onJoinQueue={onJoinQueue}
         onCancelQueue={onCancelQueue}
         onReconnect={onReconnect}
+        onEditTeam={teamActions.open}
+        editLocked={editLocked}
       />
     );
   }

@@ -10685,3 +10685,79 @@ input.set-nickname-input:focus-visible {
     height: 1.25rem;
   }
 }
+
+/* Lobby saved-team edit shortcut */
+
+.team-option-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lobby-edit-team {
+  width: 1.85rem;
+  height: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0;
+}
+
+.team-option-label {
+  flex: 1 1 17rem;
+}
+
+.team-option-actions {
+  margin-left: auto;
+}
+
+/* Lobby without the checklist: single-column page with Start queue bottom-right */
+
+.lobby-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lobby-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.lobby-action-note {
+  flex: 1;
+  min-width: 0;
+}
+
+.lobby-action-bar .join-queue-button {
+  flex: none;
+  min-width: 10.5rem;
+}
+
+.queue-ready-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.lobby-queued-panel {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+}
+
+.lobby-queued-panel p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .lobby-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lobby-action-bar .join-queue-button {
+    width: 100%;
+  }
+}
