@@ -8,8 +8,10 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 51 files / 340 tests, `pnpm build`, `pnpm test:coach`,
-`pnpm test:teambuilder`, `pnpm test:app`, `pnpm test:compliance`). No unresolved code findings.
+`pnpm format:check`, `pnpm test` 51 files / 340 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 14 files / 112 tests,
+`pnpm test:compliance` 8 files / 38 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
+warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
 
@@ -194,8 +196,9 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   committed source or local fixture logs"; `tests/app/session.test.ts` password-never-exposed and
   redaction tests; `desktop/src/commands/credentials.rs` uses `keyring`/Windows Credential Manager
   only (secret never returned in errors); `desktop/src/commands/login.rs` redacts password echoes
-  (source unit tests are pending execution with the Rust toolchain; TS/compliance scans cover the
-  same invariants here).
+  (Rust unit tests pass via `cargo test`, 12/12 tests including `never_echoes_the_password_in_failures_or_server_messages`
+  and `redacts_unicode_password_echoes_without_panicking`; TS/compliance scans cover the same
+  invariants here).
 
 - [x] No scraping/bulk collection of replays/ladder/user lists/other players' info (FR-050).
 
@@ -334,11 +337,13 @@ http://ipc.localhost`; `img-src` remote hosts are exactly `https://play.pokemons
 - [x] `cargo check` + `cargo clippy` pass when desktop shell changed.
 
   **Evidence:** static source audits in `tests/compliance/host-allowlist.test.ts` cover desktop
-  `ws.rs`/`login.rs`/`links.rs` allowlists, CSP, and capabilities. **PENDING MANUAL GATE:**
-  `rustc`/`cargo` are not installed in this environment (checked 2026-12-17), so `cargo check`,
-  `cargo clippy -- -D warnings`, `cargo fmt --check`, and `cargo test` were not executed here. The
-  desktop shell was not modified in Phase 8, but the developer must run these commands on a
-  Rust-enabled workstation before release. Recorded as pending manual validation, not as passed.
+  `ws.rs`/`login.rs`/`links.rs` allowlists, CSP, and capabilities. **PASS (2026-12-17, validation
+  run):** on this workstation with Rust stable + MSVC, `cargo check --manifest-path desktop/Cargo.toml`,
+  `cargo clippy --manifest-path desktop/Cargo.toml --all-targets -- -D warnings`,
+  `cargo fmt --manifest-path desktop/Cargo.toml --check`, and
+  `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (12 Rust tests passed). **Pending
+  manual check:** launching the packaged GUI via `pnpm tauri dev` / desktop build smoke check (not
+  automated in this environment).
 
 - [x] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning,
       system text scaling without clipping (FR-045).
@@ -354,7 +359,7 @@ http://ipc.localhost`; `img-src` remote hosts are exactly `https://play.pokemons
   roles/labels, no non-interactive div/span click handlers, no `role="listbox"` misuse).
   Accessibility audit (T083) fixes are recorded below. **Pending manual validation:** Windows system
   text-size scaling check and screen-reader/browser spot check on the packaged Tauri/WebView2 build
-  (not runnable without the Rust desktop build here).
+  (requires an interactive GUI session, so it is not automated here).
 
 - [x] Screenshots included for UI changes.
 
@@ -445,6 +450,6 @@ screen-reader verification on the packaged desktop build.
 
 ## Sign-off
 
-| Release                                                                    | Date       | Reviewer                                     | Open findings   | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First milestone (automated gates complete; final release sign-off pending) | 2026-12-17 | Automated gates + developer sign-off pending | 0 code findings | Rust/Tauri `cargo check`, `cargo clippy -- -D warnings`, `cargo fmt --check`, `cargo test`, and packaged `pnpm tauri dev` build (Rust toolchain not installed here); live official-server login/queue/battle and validator parity smoke checks; Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution) |
+| Release                                                                    | Date       | Reviewer                                     | Open findings   | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First milestone (automated gates complete; final release sign-off pending) | 2026-12-17 | Automated gates + developer sign-off pending | 0 code findings | Packaged GUI launch/desktop smoke check via `pnpm tauri dev` or packaged build (cargo check/clippy/fmt/test passed on this workstation); live official-server login/queue/battle and validator parity smoke checks; Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution) |
