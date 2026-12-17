@@ -215,7 +215,7 @@ export function TeamEditor({
   const [addSpeciesQuery, setAddSpeciesQuery] = useState('');
   const [addSpeciesFocused, setAddSpeciesFocused] = useState(false);
   const addPokemonInputRef = useRef<HTMLInputElement | null>(null);
-  const [importText, setImportText] = useState('');
+  const [importText, setImportText] = useState<string | null>(null);
   const [transferStatus, setTransferStatus] = useState<{
     kind: 'ok' | 'error';
     text: string;
@@ -328,7 +328,7 @@ export function TeamEditor({
     setAddPokemonOpen(false);
     setAddSpeciesQuery('');
     setAddSpeciesFocused(false);
-    setImportText('');
+    setImportText(null);
     setTransferStatus(null);
     setFieldError(null);
     setServerResult(
@@ -738,10 +738,13 @@ export function TeamEditor({
     updateSelectedSet((set) => ({ ...set, moves: set.moves.filter((move) => move !== moveName) }));
   };
 
+  const currentExportText = draft.showdownText || serializeShowdownTeam(draft.sets);
+  const transferText = importText ?? currentExportText;
+
   const handleImport = () => {
     if (editLocked) return;
     setTransferStatus(null);
-    const sets = parseShowdownTeam(importText);
+    const sets = parseShowdownTeam(transferText);
     if (sets.length === 0) {
       setFieldError('Could not import team text: no Pokémon sets were found.');
       return;
@@ -756,7 +759,7 @@ export function TeamEditor({
     setFieldError(null);
     setSelectedSetIndex(0);
     setMoveQuery('');
-    setImportText('');
+    setImportText(null);
     publish({ ...draft, sharedType, sets });
     setTransferStatus({
       kind: 'ok',
@@ -781,7 +784,7 @@ export function TeamEditor({
 
   const copyExportText = async (): Promise<void> => {
     setTransferStatus(null);
-    const text = draft.showdownText || serializeShowdownTeam(draft.sets);
+    const text = transferText;
     if (!text.trim()) {
       setTransferStatus({ kind: 'error', text: 'There is no team text to copy yet.' });
       return;
@@ -795,7 +798,7 @@ export function TeamEditor({
     } catch {
       // Fall through to the manual copy fallback below.
     }
-    const textarea = document.getElementById('showdown-export') as HTMLTextAreaElement | null;
+    const textarea = document.getElementById('showdown-team-text') as HTMLTextAreaElement | null;
     if (textarea) {
       textarea.focus();
       textarea.select();
@@ -827,14 +830,14 @@ export function TeamEditor({
         setImportText(text);
         setTransferStatus({
           kind: 'ok',
-          text: 'Pasted from the clipboard. Click Import team text to apply it.',
+          text: 'Pasted from the clipboard. Click Import to apply it.',
         });
         return;
       }
     } catch {
       // Fall through to the manual paste instruction.
     }
-    const textarea = document.getElementById('showdown-import') as HTMLTextAreaElement | null;
+    const textarea = document.getElementById('showdown-team-text') as HTMLTextAreaElement | null;
     textarea?.focus();
     setTransferStatus({
       kind: 'error',
@@ -2059,12 +2062,11 @@ export function TeamEditor({
           aria-labelledby="team-panel-tab-import"
         >
           <p class="picker-note">
-            Standard Pokémon Showdown team text: copy a team from Showdown and paste it here, or
-            copy the export text below into Showdown's Import/Export box.
+            Standard Pokémon Showdown team text. Paste or edit it below, then click Import to
+            replace the team; Copy copies what is in this box.
           </p>
-          <div class="import-block">
-            <div class="import-block-head">
-              <label for="showdown-import">Import Showdown team text</label>
+          <div class="import-export-box">
+            <div class="import-export-actions">
               <button
                 type="button"
                 class="button button-small button-icon-only"
@@ -2077,33 +2079,6 @@ export function TeamEditor({
               >
                 <Icon name="clipboard" class="button-icon" />
               </button>
-            </div>
-            <textarea
-              id="showdown-import"
-              aria-label="Showdown import text"
-              rows={6}
-              value={importText}
-              disabled={editLocked}
-              placeholder="Paste a team copied from Pokémon Showdown here"
-              onInput={(event) => {
-                setImportText(event.currentTarget.value);
-                setTransferStatus(null);
-              }}
-            />
-            <button
-              type="button"
-              class="button button-small button-primary-soft button-icon-only"
-              aria-label="Import team text"
-              title="Import team text"
-              disabled={editLocked}
-              onClick={handleImport}
-            >
-              <Icon name="import" class="button-icon" />
-            </button>
-          </div>
-          <div class="import-block">
-            <div class="import-block-head">
-              <label for="showdown-export">Showdown export text</label>
               <button
                 type="button"
                 class="button button-small button-icon-only"
@@ -2115,13 +2090,26 @@ export function TeamEditor({
               >
                 <Icon name="copy" class="button-icon" />
               </button>
+              <button
+                type="button"
+                class="button button-small button-primary-soft import-button"
+                disabled={editLocked}
+                onClick={handleImport}
+              >
+                Import
+              </button>
             </div>
             <textarea
-              id="showdown-export"
-              aria-label="Showdown export text"
-              rows={8}
-              readOnly
-              value={draft.showdownText}
+              id="showdown-team-text"
+              aria-label="Showdown import and export text"
+              rows={16}
+              value={transferText}
+              disabled={editLocked}
+              placeholder="Paste a team copied from Pokémon Showdown here"
+              onInput={(event) => {
+                setImportText(event.currentTarget.value);
+                setTransferStatus(null);
+              }}
             />
           </div>
           {transferStatus && (

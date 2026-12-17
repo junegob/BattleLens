@@ -1391,10 +1391,18 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
     await click(buttonByText(/import & export/i));
+    const transferAreas = container.querySelectorAll('#team-panel-import textarea');
+    expect(transferAreas).toHaveLength(1);
     const importBox = container.querySelector(
-      'textarea[aria-label="Showdown import text"]',
+      'textarea[aria-label="Showdown import and export text"]',
     ) as HTMLTextAreaElement;
     expect(importBox).not.toBeNull();
+    expect(importBox.readOnly).toBe(false);
+    expect(importBox.value).toContain('Squirtle');
+    expect(buttonByLabel(/^paste from clipboard$/i)).not.toBeNull();
+    expect(buttonByLabel(/^copy showdown text$/i)).not.toBeNull();
+    const importButton = buttonByText(/^import$/i);
+    expect(importButton.querySelector('.icon')).toBeNull();
     const importText = [
       'Pikachu @ Light Ball',
       'Ability: Static',
@@ -1406,12 +1414,17 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       '',
     ].join('\n');
     await act(async () => setInput(importBox, importText));
-    await click(buttonByLabel(/^import team text$/i));
+    await click(buttonByText(/^import$/i));
+    // The single box now shows the imported team's canonical Showdown text.
+    const importedBox = container.querySelector(
+      'textarea[aria-label="Showdown import and export text"]',
+    ) as HTMLTextAreaElement;
+    expect(importedBox.value).toContain('Pikachu @ Light Ball');
     await click(buttonByText(/^team editor$/i));
     expect(container.textContent).toContain('Pikachu');
     await click(buttonByText(/import & export/i));
     const exportBox = container.querySelector(
-      'textarea[aria-label="Showdown export text"]',
+      'textarea[aria-label="Showdown import and export text"]',
     ) as HTMLTextAreaElement;
     expect(exportBox.value).toContain('Pikachu @ Light Ball');
     expect(exportBox.value).toContain('Ability: Static');
@@ -1639,12 +1652,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
 
       await click(buttonByLabel(/^paste from clipboard$/i));
       const importBox = container.querySelector(
-        'textarea[aria-label="Showdown import text"]',
+        'textarea[aria-label="Showdown import and export text"]',
       ) as HTMLTextAreaElement;
       expect(importBox.value).toContain('Charizard @ Heavy-Duty Boots');
       expect(container.textContent).toMatch(/pasted from the clipboard/i);
 
-      await click(buttonByLabel(/^import team text$/i));
+      await click(buttonByText(/^import$/i));
       expect(container.textContent).toMatch(/shared type set to fire/i);
       await click(buttonByText(/^team editor$/i));
       expect(container.textContent).toContain('Charizard');
@@ -1657,7 +1670,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
 
       await click(buttonByText(/import & export/i));
       const exportBox = container.querySelector(
-        'textarea[aria-label="Showdown export text"]',
+        'textarea[aria-label="Showdown import and export text"]',
       ) as HTMLTextAreaElement;
       expect(exportBox.value).toContain('Charizard @ Heavy-Duty Boots');
       expect(exportBox.value).toContain('Tera Type: Fire');
@@ -1880,7 +1893,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(buttonByLabel(/^save team$/i).disabled).toBe(true);
     await click(buttonByText(/import & export/i));
     const importBox = container.querySelector(
-      'textarea[aria-label="Showdown import text"]',
+      'textarea[aria-label="Showdown import and export text"]',
     ) as HTMLTextAreaElement;
     expect(importBox.disabled).toBe(true);
   });

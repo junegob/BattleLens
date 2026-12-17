@@ -10026,3 +10026,59 @@ input.set-nickname-input:focus-visible {
   outline: 1px solid color-mix(in srgb, var(--focus) 55%, transparent);
   outline-offset: 2px;
 }
+
+/* Single tall Showdown import/export box with Copy, Paste and labelled Import */
+
+.import-export-box {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.import-export-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.import-export-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  background: color-mix(in srgb, var(--surface-muted) 65%, transparent);
+}
+
+.import-export-actions .import-button {
+  min-width: 4.75rem;
+  margin-left: auto;
+  font-weight: 750;
+}
+
+.import-export-box textarea {
+  width: 100%;
+  min-height: clamp(20rem, 48vh, 30rem);
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  resize: vertical;
+  box-shadow: none;
+}
+
+.import-export-box textarea:focus {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}

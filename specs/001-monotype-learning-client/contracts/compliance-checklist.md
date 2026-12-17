@@ -32,11 +32,13 @@ type-coloured move slots, and info-rich game-menu-style species/item/move lists 
 card always shows its stats and reference text inline in single-column horizontal rows (species:
 types, base stats, base stat total and
 abilities; moves: type, category, power, accuracy, PP, priority and dex description; items:
-effect description and fling power). The Import & export tab provides a full copy/paste Showdown
-workflow: Paste from clipboard, Import team text, Copy Showdown text, and a read-only canonical
-export box; import preserves all standard Showdown set fields (including Happiness and Pokeball
-when present), replaces the team's sets, and infers the shared type when all imported Pokémon
-share one, while export uses Showdown's canonical serializer for pasting back into Showdown. Team
+effect description and fling power). The Import & export tab provides a full copy/paste Showdown workflow in one tall editable
+transfer box that starts with the team's canonical Showdown text: Paste overwrites the box from
+the clipboard (or the user can type/paste directly into it), Copy copies the box contents, and a
+text-labelled Import button replaces the team's sets from the box; import preserves all standard
+Showdown set fields (including Happiness and Pokeball when present) and infers the shared type when
+all imported Pokémon share one, while export uses Showdown's canonical serializer for pasting back
+into Showdown. Team
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
 rename buttons. Selected and focused controls across the app use softer, low-contrast borders and thin translucent focus rings instead of heavy solid outlines, while background tinting and text weight continue to mark selection. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
 left of the box, then the team emblem, always-editable borderless team name and format controls in the same
