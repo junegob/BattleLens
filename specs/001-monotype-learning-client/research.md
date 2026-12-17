@@ -206,7 +206,7 @@ package/protocol references. Decisions are recorded below.
 - **Decision**: Use vendored Showdown text serializer/parser (byte-compatible round trip) with golden
   tests on ≥30 teams across all 18 types (SC-005). Stat display uses shared dex species base stats with
   Showdown's standard formula (from vendored `sets` logic), respecting level/nature/IVs/EVs. EV input
-  clamps/flags 252 per stat and 510 total (FR-032).
+  clamps/flags 252 per stat and 508 total (FR-032).
 - **Rationale**: Principle II exact text format; no invented formulas.
 
 ## R12. Compliance checklist and audits

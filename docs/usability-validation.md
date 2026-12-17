@@ -70,7 +70,7 @@ Prepare a clean machine with:
    - exactly six Pokémon sets;
    - all six species have the team's chosen shared type (primary or secondary);
    - abilities are legal for their species and at most four legal Gen 9 moves per set;
-   - each EV ≤ 252 and total EV ≤ 510; level/nature/IV fields valid;
+   - each EV ≤ 252 and total EV ≤ 508; level/nature/IV fields valid;
    - validation verdict is accepted for Gen 9 Monotype (local preview may be used for offline
      verification; note if only preview was checked).
 6. Record pass/fail and any legality reason for failure.

@@ -72,7 +72,7 @@ A player creates a new team, picks its shared type, browses the Pokémon legal f
 
 1. **Given** the player opens the team builder, **When** they create a team and choose a shared type, **Then** they can add Pokémon that have that type (including as a secondary type) and are shown which species are legal for the format.
 2. **Given** a set is being edited, **When** the player opens the move picker, **Then** only moves that species can legally learn in the format are selectable; illegal abilities are not offered.
-3. **Given** the player edits EVs, **When** a change would exceed 252 in one stat or 510 in total, **Then** the editor prevents or flags it, and shows the resulting stat values for the chosen level, nature, and IVs.
+3. **Given** the player edits EVs, **When** a change would exceed 252 in one stat or 508 in total, **Then** the editor prevents or flags it, and shows the resulting stat values for the chosen level, nature, and IVs.
 4. **Given** a team is complete or incomplete, **When** the player validates it for the current Monotype format, **Then** the verdict is the same as the official validator's, with the same accept or the same reasons for rejection, and an illegal team cannot be used to queue.
 5. **Given** Showdown-format team text from the official client, **When** the player imports it, **Then** the sets appear in the editor without loss; **When** the player exports, **Then** the text is accepted unchanged by the official client.
 6. **Given** the player has several teams, **When** they view the team list, **Then** they can create, duplicate, rename, and delete teams, and all changes survive app restarts.
@@ -178,7 +178,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 - **FR-029**: Users MUST be able to create, edit, duplicate, rename, and delete teams and see all saved teams in a list; every change MUST persist locally and survive app restarts.
 - **FR-030**: The set editor MUST cover the same fields as the official Showdown team editor: species, nickname, gender, shininess, level (default 100), Tera type, ability, held item, up to four moves, nature, EV and IV values.
 - **FR-031**: The move picker MUST offer only moves the species can legally learn in the format, and the ability picker only abilities the species can legally have.
-- **FR-032**: EV editing MUST enforce the 252-per-stat and 510-total limits and MUST show the resulting stat values for the selected level, nature, and IVs.
+- **FR-032**: EV editing MUST enforce the 252-per-stat and 508-total limits and MUST show the resulting stat values for the selected level, nature, and IVs.
 - **FR-033**: The team builder MUST let the user choose the team's shared Monotype type and show which species are eligible (primary or secondary type), filtering or clearly flagging ineligible species; format bans and exceptions are decided by validation.
 - **FR-034**: Before a team can be used to queue, the app MUST validate it with the same legality authority the official client uses and display the same accept verdict or the same rejection reasons; a rejected team MUST NOT be usable for queueing.
 - **FR-035**: Users MUST be able to import teams from Showdown export text without loss and export teams as text that the official client accepts unchanged; a round trip MUST be lossless.

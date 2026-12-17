@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 387 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 150 tests,
+`pnpm format:check`, `pnpm test` 54 files / 388 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 151 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -70,16 +70,20 @@ down-arrow glyph; hovering or focusing shows the item name/effect tooltip and cl
 replace/choose item popup), and a star-icon Shiny toggle, all with custom chevrons. This Pokémon details card is the single type-coloured main box encompassing the identity
 header, data controls, collapsible Stats & Nature section and type-coloured move cards, with no
 outer editing-panel box. The unboxed Stats & Nature section has a down-arrow glyph in its header
-(no nature/EV summary text), expands the main card, and holds a leaf-icon nature control, base
-stats and result values, IV inputs and EV numeric boxes. Each stat row has one composite draggable
-bar joined directly to the final result value, color-coded (with a legend) for where base stats,
-IVs, EVs and nature stop. A visible EV handle on the bar and a "Drag the handle to set EV" hint
-make dragging evident; pointer dragging or keyboard arrows on the bar adjust that stat's EV while
-the handle tracks the pointer. There is no dark end tick, so zero-EV stats end cleanly at their IV
-stop instead of looking like a tiny EV segment.
+(no nature/EV summary text), expands the main card, and holds a leaf-icon nature control with an
+EV total counter beside it, base stats and result values, IV inputs and EV numeric boxes. While
+collapsed, the section shows a single divider rather than a double bar. Expanded rows use compact,
+aligned Stat/Base/EV/IV/Result columns with no stretched empty Base column. Each stat row has one
+composite draggable bar joined directly to the final result value, color-coded (with a legend) for
+where base stats, IVs, EVs and nature stop. Bars are scaled to the maximum achievable value for
+that stat at the current level (31 IV, 252 EV, and beneficial nature where applicable), so a legal
+maximum combination fills the bar to the very end. A visible EV handle on the bar makes dragging
+evident; pointer dragging or keyboard arrows on the bar adjust that stat's EV while the handle
+tracks the pointer. There is no dark end tick, so zero-EV stats end cleanly at their IV stop instead
+of looking like a tiny EV segment.
 Stats raised or lowered by the selected nature are highlighted with +/- marks, success/danger
-colours and result numbers. The bar caps its maximum at the remaining 510 EV budget, so at a maxed
-total it can only be dragged left. Nature and ability are custom dropdowns whose
+colours and result numbers. EV editing caps each stat at 252 and the total at 508, and the bar caps
+its maximum at the remaining total EV budget, so at a maxed total it can only be dragged left. Nature and ability are custom dropdowns whose
 thicker option lines show the full +10%/-10% nature effect or ability description inline inside one
 menu box; when closed, hovering or keyboard-focusing either control shows the same information in
 a tooltip card. Escape or clicking outside closes them, and Gender, Tera Type and ability controls

@@ -123,7 +123,7 @@ describe('set editor model (T056, FR-030-FR-032)', () => {
     expect(computeDerivedStats({ ...shedinja, level: 100 }).hp).toBe(1);
   });
 
-  it('enforces 0-252 per EV and 510 total EVs', () => {
+  it('enforces 0-252 per EV and 508 total EVs', () => {
     const base = createSetForSpecies('Pikachu', 'Electric');
 
     const overStat = updateEv(base, 'atk', 300);
@@ -140,10 +140,10 @@ describe('set editor model (T056, FR-030-FR-032)', () => {
       evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 0, spe: 0 },
     };
     const overTotal = updateEv(nearCap, 'def', 10);
-    expect(overTotal.error).toMatch(/510/);
-    expect(overTotal.set.evs.def).toBe(6);
+    expect(overTotal.error).toMatch(/508/);
+    expect(overTotal.set.evs.def).toBe(4);
     const total = STAT_ORDER.reduce((sum, stat) => sum + overTotal.set.evs[stat], 0);
-    expect(total).toBe(510);
+    expect(total).toBe(508);
 
     const valid = updateEv(updateEv(base, 'hp', 252).set, 'atk', 252);
     expect(valid.error).toBeNull();
@@ -204,7 +204,7 @@ describe('set editor model (T056, FR-030-FR-032)', () => {
     expect(errors).toMatch(/nature/i);
     expect(errors).toMatch(/move/i);
     expect(errors).toMatch(/252/);
-    expect(errors).toMatch(/510/);
+    expect(errors).toMatch(/508/);
     expect(errors).toMatch(/31/);
   });
 });

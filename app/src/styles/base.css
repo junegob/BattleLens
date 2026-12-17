@@ -9596,51 +9596,13 @@ input.stat-iv-number:focus {
   text-align: left;
 }
 
-/* Evident EV dragging: handle, drag hint, and clean composite bar without end tick */
+/* Evident EV dragging: handle and clean composite bar without end tick */
 
 .stats-panel-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem 0.75rem;
-}
-
-.stat-drag-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  padding: 0.14rem 0.5rem 0.14rem 0.42rem;
-  border: 1px solid color-mix(in srgb, var(--stat-ev-color) 38%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--stat-ev-color) 11%, transparent);
-  color: color-mix(in srgb, var(--stat-ev-color) 72%, var(--text));
-  font-size: 0.62rem;
-  font-weight: 750;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.stat-drag-hint-icon {
-  position: relative;
-  display: inline-block;
-  width: 1.05rem;
-  height: 0.5rem;
-  flex: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--border) 80%, var(--surface));
-}
-
-.stat-drag-hint-thumb {
-  position: absolute;
-  top: 50%;
-  left: 58%;
-  width: 0.62rem;
-  height: 0.62rem;
-  transform: translate(-50%, -50%);
-  border: 1.5px solid #fff;
-  border-radius: 50%;
-  background: var(--stat-ev-color);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
 }
 
 .stat-composite-bar {
@@ -9738,4 +9700,92 @@ input.stat-iv-number:focus {
 
 .stat-composite-bar:hover:not(.is-locked) {
   filter: none;
+}
+
+/* Stats panel polish: single collapsed divider, compact aligned grid, EV budget */
+
+.set-editor-card .pokemon-stats-panel:not([open]) summary {
+  border-bottom: 0;
+}
+
+.stats-panel-top {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+}
+
+.ev-budget {
+  display: inline-flex;
+  align-items: baseline;
+  justify-self: start;
+  gap: 0.24rem;
+  padding: 0.14rem 0.52rem;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ev-budget strong {
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ev-budget.is-maxed {
+  border-color: color-mix(in srgb, var(--stat-ev-color) 40%, transparent);
+  background: color-mix(in srgb, var(--stat-ev-color) 10%, transparent);
+}
+
+.ev-budget.is-maxed strong {
+  color: color-mix(in srgb, var(--stat-ev-color) 72%, var(--text));
+}
+
+.stats-panel-meta {
+  justify-self: end;
+}
+
+.pokemon-stats-panel .stat-row-head,
+.pokemon-stats-panel .stat-row {
+  grid-template-columns: 3.1rem 3.3rem 4.4rem 3.6rem minmax(0, 1fr);
+  gap: 0.55rem;
+}
+
+.pokemon-stats-panel .stat-row-head {
+  padding: 0 0.35rem 0.16rem;
+}
+
+.pokemon-stats-panel .stat-row {
+  padding: 0.3rem 0.35rem;
+}
+
+.pokemon-stats-panel .stat-base {
+  justify-content: flex-start;
+}
+
+.pokemon-stats-panel .stat-base-value {
+  min-width: 0;
+  text-align: left;
+}
+
+.pokemon-stats-panel .stat-ev-control .stat-ev-number,
+.pokemon-stats-panel .stat-iv-number {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .stats-panel-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .stats-panel-meta {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }

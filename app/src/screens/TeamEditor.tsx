@@ -16,6 +16,8 @@ import {
 } from '../../../teambuilder/src/monotype';
 import { getLearnableMoves, searchItems, searchSpecies } from '../../../teambuilder/src/pickers';
 import {
+  MAX_STAT_EVS,
+  MAX_TOTAL_EVS,
   STAT_LABELS,
   STAT_ORDER,
   createSetForSpecies,
@@ -77,7 +79,14 @@ function baseStatsForSpecies(species: string): Record<Stat, number> | null {
   }
 }
 
-const STAT_BAR_MAX = 714;
+function maxFinalStatFor(stat: Stat, base: number, level: number, isShedinja: boolean): number {
+  if (stat === 'hp') {
+    if (isShedinja) return 1;
+    return Math.floor(((2 * base + 31 + 63) * level) / 100) + level + 10;
+  }
+  const raw = Math.floor(((2 * base + 31 + 63) * level) / 100) + 5;
+  return Math.floor(raw * 1.1);
+}
 
 interface StatStops {
   base: number;
@@ -616,6 +625,8 @@ export function TeamEditor({
     startEv: number,
     maxEv: number,
     baseSet: PokemonSet,
+    statMax: number,
+    level: number,
   ) => {
     if (editLocked || event.button !== 0) return;
     event.preventDefault();
@@ -624,12 +635,13 @@ export function TeamEditor({
     const startX = event.clientX;
     const bar = event.currentTarget as HTMLElement;
     const width = bar.getBoundingClientRect().width || 1;
+    const evPerPixel = (statMax * 400) / (width * Math.max(1, level));
     let lastEv = startEv;
 
     function apply(clientX: number) {
-      // Each EV adds a quarter of a stat point, so match pointer travel to the
-      // thumb's visual movement along the stat bar.
-      const delta = ((clientX - startX) / width) * STAT_BAR_MAX * 4;
+      // Match pointer travel to the thumb's visual movement along the stat bar,
+      // accounting for the current level. The thumb sits at the raw EV stop.
+      const delta = (clientX - startX) * evPerPixel;
       const nextEv = Math.max(0, Math.min(maxEv, Math.round(startEv + delta)));
       if (nextEv === lastEv) return;
       lastEv = nextEv;
@@ -1483,11 +1495,21 @@ export function TeamEditor({
                         {(() => {
                           const baseStats = baseStatsForSpecies(selectedSet.species);
                           const natureEffect = getNatureEffect(selectedSet.nature);
+                          const speciesInfo = (() => {
+                            try {
+                              return selectedSet.species ? getSpecies(selectedSet.species) : null;
+                            } catch {
+                              return null;
+                            }
+                          })();
+                          const isShedinja = Boolean(
+                            speciesInfo?.exists && speciesInfo.id === 'shedinja',
+                          );
                           const totalEv = STAT_ORDER.reduce(
                             (total, stat) => total + selectedSet.evs[stat],
                             0,
                           );
-                          const remainingEv = Math.max(0, 510 - totalEv);
+                          const remainingEv = Math.max(0, MAX_TOTAL_EVS - totalEv);
                           const level =
                             Number.isFinite(selectedSet.level) && selectedSet.level > 0
                               ? Math.trunc(selectedSet.level)
@@ -1515,13 +1537,16 @@ export function TeamEditor({
                                       updateSelectedSet(() => result.set);
                                     }}
                                   />
+                                  <div
+                                    class={`ev-budget${totalEv >= MAX_TOTAL_EVS ? ' is-maxed' : ''}`}
+                                    aria-label={`EV total ${totalEv} of ${MAX_TOTAL_EVS}`}
+                                    aria-live="polite"
+                                  >
+                                    <span>EV total</span>
+                                    <strong>{totalEv}</strong>
+                                    <span>/ {MAX_TOTAL_EVS}</span>
+                                  </div>
                                   <div class="stats-panel-meta">
-                                    <span class="stat-drag-hint">
-                                      <span class="stat-drag-hint-icon" aria-hidden="true">
-                                        <span class="stat-drag-hint-thumb" />
-                                      </span>
-                                      Drag the handle to set EV
-                                    </span>
                                     <div class="stat-legend" aria-label="Stat bar colors">
                                       <span class="stat-legend-item">
                                         <span class="stat-legend-swatch is-base" />
@@ -1567,8 +1592,12 @@ export function TeamEditor({
                                           ? 'nerf'
                                           : null;
                                     const stops = statStopsFor(stat, base, level, iv, ev, result);
+                                    const statMax = Math.max(
+                                      1,
+                                      maxFinalStatFor(stat, base, level, isShedinja),
+                                    );
                                     const pct = (value: number) =>
-                                      Math.max(0, Math.min(100, (value / STAT_BAR_MAX) * 100));
+                                      Math.max(0, Math.min(100, (value / statMax) * 100));
                                     const basePct = pct(stops.base);
                                     const ivPct = pct(stops.iv);
                                     const evPct = pct(stops.ev);
@@ -1579,7 +1608,7 @@ export function TeamEditor({
                                         : stops.final < stops.ev
                                           ? 'nerf'
                                           : null;
-                                    const maxEv = Math.min(252, ev + remainingEv);
+                                    const maxEv = Math.min(MAX_STAT_EVS, ev + remainingEv);
                                     return (
                                       <div
                                         class={`stat-row${
@@ -1588,6 +1617,7 @@ export function TeamEditor({
                                         key={stat}
                                         data-stat={stat}
                                         data-nature={natureModifier ?? undefined}
+                                        data-stat-max={statMax}
                                       >
                                         <span class="stat-name">
                                           {label}
@@ -1617,7 +1647,7 @@ export function TeamEditor({
                                             aria-label={`EV ${label}`}
                                             type="number"
                                             min={0}
-                                            max={252}
+                                            max={MAX_STAT_EVS}
                                             value={String(ev)}
                                             disabled={editLocked}
                                             onInput={(event) => {
@@ -1670,7 +1700,15 @@ export function TeamEditor({
                                             aria-valuenow={ev}
                                             title="Drag to adjust EV"
                                             onPointerDown={(event) =>
-                                              startEvDrag(event, stat, ev, maxEv, selectedSet)
+                                              startEvDrag(
+                                                event,
+                                                stat,
+                                                ev,
+                                                maxEv,
+                                                selectedSet,
+                                                statMax,
+                                                level,
+                                              )
                                             }
                                             onKeyDown={(event) => {
                                               if (editLocked) return;

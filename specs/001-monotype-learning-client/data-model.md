@@ -144,7 +144,7 @@ The spec's Key Entity "Pokémon Set"; canonical field name is `PokemonSet`.
 | item | string | Held item or empty |
 | moves | string[] | 0–4; each legally learnable in format (FR-031) |
 | nature | string | One of 25 natures |
-| evs | Record<Stat, number> | 0–252 each, total ≤ 510 (FR-032) |
+| evs | Record<Stat, number> | 0–252 each, total ≤ 508 (FR-032) |
 | ivs | Record<Stat, number> | 0–31 each (Gen 9 standard) |
 | derivedStats | Record<Stat, number> (derived) | Computed from base stats, level, nature, IVs, EVs; never stored as truth |
 

@@ -13,7 +13,14 @@ import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { matchTypes } from '../../app/src/components/TypeSelect';
 import { MONOTYPE_TYPES } from '../../teambuilder/src/monotype';
 import { getAbility, getItem, getMove } from '../../coach/src/dex';
-import { createSetForSpecies } from '../../teambuilder/src/set-editor';
+import {
+  MAX_STAT_EVS,
+  MAX_TOTAL_EVS,
+  createSetForSpecies,
+  updateEv,
+  updateIv,
+  updateNature,
+} from '../../teambuilder/src/set-editor';
 import { serializeShowdownTeam } from '../../teambuilder/src/teams';
 import { installCloseRequestedGuard, shouldVetoClose } from '../../app/src/state/close-guard';
 import type { Team, ValidationResult } from '../../teambuilder/src/types';
@@ -1099,7 +1106,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('.current-item')?.textContent).toContain('Leftovers');
   });
 
-  it('enforces EV 0-252 / total 510 and IV 0-31 in a collapsible stats panel with bars and EV sliders', async () => {
+  it('enforces EV 0-252 / total 508 and IV 0-31 in a collapsible stats panel with bars and EV sliders', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     const card = container.querySelector('.set-editor-card');
     const panel = container.querySelector('details.pokemon-stats-panel') as HTMLDetailsElement;
@@ -1117,9 +1124,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(panel.querySelectorAll('.stat-composite-bar[role="slider"]')).toHaveLength(6);
     expect(panel.querySelectorAll('.stat-legend-item')).toHaveLength(5);
     expect(panel.querySelectorAll('.stat-final-tick')).toHaveLength(0);
-    expect(panel.querySelector('.stat-drag-hint')?.textContent).toContain(
-      'Drag the handle to set EV',
-    );
+    expect(panel.querySelector('.stat-drag-hint')).toBeNull();
     for (const stat of ['hp', 'atk', 'def', 'spa', 'spd', 'spe']) {
       const bar = panel.querySelector(`[data-stat="${stat}"] .stat-composite-bar`) as HTMLElement;
       expect(bar.querySelector('.stat-track .stat-segment.is-base')).not.toBeNull();
@@ -1149,9 +1154,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(evSpe.value).toBe('252');
     const evDef = container.querySelector('input[aria-label="EV Def"]') as HTMLInputElement;
     await act(async () => setInput(evDef, '10'));
-    // Clamped to remaining total 510 (252+252=504 -> 6 remaining).
-    expect(evDef.value).toBe('6');
-    expect(container.textContent).toMatch(/510/);
+    // Clamped to remaining total 508 (252+252=504 -> 4 remaining).
+    expect(evDef.value).toBe('4');
+    expect(container.textContent).toMatch(/508/);
+    expect(panel.querySelector('.ev-budget')?.textContent?.replace(/\s+/g, ' ')).toContain('508');
 
     const evAtkSlider = panel.querySelector('[data-stat="atk"] .stat-composite-bar') as HTMLElement;
     const evDefSlider = panel.querySelector('[data-stat="def"] .stat-composite-bar') as HTMLElement;
@@ -1159,8 +1165,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(evAtkSlider.getAttribute('aria-valuemax')).toBe('252');
     expect(evAtkSlider.getAttribute('aria-valuenow')).toBe('252');
     // The total is maxed, so the only remaining EV movement is down.
-    expect(evDefSlider.getAttribute('aria-valuemax')).toBe('6');
-    expect(evDefSlider.getAttribute('aria-valuenow')).toBe('6');
+    expect(evDefSlider.getAttribute('aria-valuemax')).toBe('4');
+    expect(evDefSlider.getAttribute('aria-valuenow')).toBe('4');
     const widthSpy = vi
       .spyOn(evAtkSlider, 'getBoundingClientRect')
       .mockReturnValue({ width: 200 } as DOMRect);
@@ -1216,14 +1222,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     });
     await flush();
     widthSpy.mockRestore();
-    // Pointer travel matches the thumb's visual movement (4 EV per stat point).
-    expect(evAtk.value).toBe('109');
+    // Pointer travel matches the thumb's visual movement on the stat's own scale.
+    expect(evAtk.value).toBe('209');
     // Freed budget becomes available to the other sliders.
     expect(
       (panel.querySelector('[data-stat="def"] .stat-composite-bar') as HTMLElement).getAttribute(
         'aria-valuemax',
       ),
-    ).toBe('149');
+    ).toBe('47');
     // Keyboard adjustment also respects the remaining budget.
     const refreshedAtkBar = panel.querySelector(
       '[data-stat="atk"] .stat-composite-bar',
@@ -1317,6 +1323,36 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     });
     await flush();
     expect(container.querySelector('.nature-detail-card')).toBeNull();
+  });
+
+  it('proportions each stat bar so the maximum achievable value fills it to the end', async () => {
+    let set = {
+      ...createSetForSpecies('Squirtle', 'Water'),
+      moves: ['Tackle'],
+    };
+    set = updateIv(updateEv(set, 'hp', MAX_STAT_EVS).set, 'hp', 31).set;
+    set = updateNature(set, 'Adamant').set;
+    set = updateEv(set, 'atk', MAX_STAT_EVS).set;
+    expect(Object.values(set.evs).reduce((sum, value) => sum + value, 0)).toBe(MAX_TOTAL_EVS - 4);
+
+    await mount(h(TeamEditor, { team: makeTeam({ sets: [set] }) }));
+    const panel = container.querySelector('details.pokemon-stats-panel') as HTMLDetailsElement;
+    const hpRow = panel.querySelector('[data-stat="hp"]') as HTMLElement;
+    const atkRow = panel.querySelector('[data-stat="atk"]') as HTMLElement;
+    expect(hpRow.getAttribute('data-stat-max')).toBe('292');
+    expect(atkRow.getAttribute('data-stat-max')).toBe('214');
+
+    const segmentEnd = (row: HTMLElement, selector: string) => {
+      const segment = row.querySelector(selector) as HTMLElement;
+      return parseFloat(segment.style.left) + parseFloat(segment.style.width);
+    };
+    // Max HP (31 IV, 252 EV) reaches the full bar.
+    expect(segmentEnd(hpRow, '.stat-segment.is-ev')).toBeCloseTo(100, 5);
+    expect(hpRow.querySelector('.stat-result strong')?.textContent).toBe('292');
+    // Max Attack with a beneficial nature reaches the full bar including nature.
+    expect(segmentEnd(atkRow, '.stat-segment.is-ev')).toBeCloseTo((195 / 214) * 100, 5);
+    expect(segmentEnd(atkRow, '.stat-segment.is-nature-buff')).toBeCloseTo(100, 5);
+    expect(atkRow.querySelector('.stat-result strong')?.textContent).toBe('214');
   });
 
   it('imports and exports Showdown text losslessly', async () => {

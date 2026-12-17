@@ -65,7 +65,7 @@ are the required quality gates.)
 2. Create a team, choose a shared type (e.g., Water), add six Pokémon with that type; verify ineligible
    species are filtered/flagged.
 3. In the set editor: move picker shows only learnable moves; ability picker only legal abilities.
-   Set EVs over 252/510 → editor prevents/flags; resulting stats update for level/nature/IVs.
+   Set EVs over 252/508 → editor prevents/flags; resulting stats update for level/nature/IVs.
 4. Import a Showdown-format team text; verify sets load without loss. Export the text; round-trip
    `import(export(team))` is lossless; paste export into official Showdown client and confirm it
    parses unchanged.

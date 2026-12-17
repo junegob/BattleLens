@@ -113,7 +113,7 @@ describe('Showdown team text import/export (T055, FR-035, contracts/team-format.
       }
       const totalEvs = STATS.reduce((sum, stat) => sum + set.evs[stat], 0);
       if (file !== 'edge-illegal.txt') {
-        expect(totalEvs).toBeLessThanOrEqual(510);
+        expect(totalEvs).toBeLessThanOrEqual(508);
       }
     }
 

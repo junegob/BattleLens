@@ -17,7 +17,7 @@ nature, evs, ivs`, plus derived stats. Picker rules:
 - Moves: only learnable by species in current Gen 9 Monotype format (shared dex learnsets).
 - Abilities: only legal for species.
 - Items: dex items (format bans flagged by validation).
-- EV limits: 0–252 per stat, total ≤ 510; editor prevents/flags; derived stats shown for chosen level,
+- EV limits: 0–252 per stat, total ≤ 508; editor prevents/flags; derived stats shown for chosen level,
   nature, IVs (FR-032).
 - Monotype shared type: user selects one of 18 types; species eligibility if primary or secondary
   type matches; ineligible species filtered/flagged (bans/exceptions decided by validation) (FR-033).
