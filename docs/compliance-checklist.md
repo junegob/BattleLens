@@ -1,8 +1,10 @@
-# Contract: Showdown Compliance Checklist (FR-052, Principle VII)
+# ShowdownEnhanced Compliance Checklist (FR-052, Principle VII)
 
-Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation. Completed for
-every release; mirrored at `docs/compliance-checklist.md`. A release MUST NOT ship with an unresolved
-finding. Ambiguous features are not built until resolved conservatively.
+Completed for every release; the contract source is
+`specs/001-monotype-learning-client/contracts/compliance-checklist.md`. A release MUST NOT ship with
+an unresolved finding. Ambiguous features are not built until resolved conservatively.
+
+Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 ## A. Protocol & identity
 

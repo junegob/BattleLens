@@ -11,9 +11,9 @@ automated actions.
 
 ## Status
 
-Spec-driven development (SDD), in progress:
+Spec-driven development (SDD), in progress — Phase 1 workspace scaffold complete:
 
-- Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.0)
+- Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
 - Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
 - Plan, research, data model, contracts: [`specs/001-monotype-learning-client/`](specs/001-monotype-learning-client/)
 - SDD commands live in `.opencode/commands/speckit.*.md` (GitHub Spec Kit 1.4.5)
