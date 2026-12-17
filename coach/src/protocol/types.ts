@@ -80,8 +80,23 @@ export interface ActivePokemon {
   fainted: boolean;
 }
 
+/** One party member's publicly known (or own-side) condition for the battle HUD strips. */
+export interface PartyPokemon {
+  species: string;
+  shiny: boolean;
+  hp: number | null;
+  hpMax: number | null;
+  hpPercent: number | null;
+  status: string | null;
+  fainted: boolean;
+  active: boolean;
+  /** True only when HP/status have actually been revealed (own requests or opponent public events). */
+  healthKnown: boolean;
+}
+
 export interface BattleProjection {
   actives: { self: ActivePokemon | null; opponent: ActivePokemon | null };
+  party: { self: PartyPokemon[]; opponent: PartyPokemon[] };
   field: {
     weather: string | null;
     terrain: string | null;

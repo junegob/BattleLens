@@ -11,6 +11,7 @@ import type {
   ActivePokemon,
   BattleProjection,
   BattleResult,
+  PartyPokemon,
   SideRef,
   Stat,
   TimerState,
@@ -105,6 +106,10 @@ export class BattleTracker {
       actives: {
         self: this.activeProjection(selfSideId, true),
         opponent: this.activeProjection(opponentSideId, false),
+      },
+      party: {
+        self: this.partyPokemon(selfSideId, true),
+        opponent: this.partyPokemon(opponentSideId, false),
       },
       field: {
         weather: this.battle.field.weather ?? null,
@@ -412,6 +417,67 @@ export class BattleTracker {
 
   private hasTailwind(sideId: SideId): boolean {
     return Object.prototype.hasOwnProperty.call(this.side(sideId).sideConditions, 'tailwind');
+  }
+
+  private partyPokemon(sideId: SideId, isSelf: boolean): PartyPokemon[] {
+    const side = this.side(sideId);
+    const out: PartyPokemon[] = [];
+    const seen = new Set<string>();
+
+    const add = (pokemon: {
+      speciesForme: string;
+      shiny?: boolean;
+      hp?: number;
+      maxhp?: number;
+      status?: string;
+      fainted?: boolean;
+    }) => {
+      const species = pokemon.speciesForme;
+      const id = toID(species);
+      if (!id || seen.has(id)) return;
+      if (!isSelf && !this.revealed.species[sideId].has(this.key(sideId, species))) return;
+      seen.add(id);
+      const hpMax = typeof pokemon.maxhp === 'number' && pokemon.maxhp > 0 ? pokemon.maxhp : 0;
+      const healthKnown = hpMax > 0;
+      const hp = healthKnown
+        ? Math.max(0, Math.min(hpMax, typeof pokemon.hp === 'number' ? pokemon.hp : 0))
+        : null;
+      out.push({
+        species,
+        shiny: Boolean(pokemon.shiny),
+        hp,
+        hpMax: healthKnown ? hpMax : null,
+        hpPercent:
+          healthKnown && hp !== null
+            ? Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)))
+            : null,
+        status: healthKnown ? (pokemon.status ?? null) : null,
+        fainted: Boolean(pokemon.fainted),
+        active: side.active.some((active) => active === pokemon),
+        healthKnown,
+      });
+    };
+
+    for (const pokemon of side.team) add(pokemon);
+
+    if (isSelf && this.ownTeam) {
+      for (const set of this.ownTeam) {
+        const species = set.species || set.name;
+        if (!species) continue;
+        const already = out.some((entry) => toID(entry.species) === toID(species));
+        if (already) continue;
+        add({
+          speciesForme: species,
+          shiny: Boolean(set.shiny),
+          hp: 0,
+          maxhp: 0,
+          status: undefined,
+          fainted: false,
+        });
+      }
+    }
+
+    return out;
   }
 
   private remainingPokemon(

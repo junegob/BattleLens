@@ -73,6 +73,7 @@ export type {
   DataVersion,
   DetailItem,
   ParsedEventPayload,
+  PartyPokemon,
   ReferenceEntryKind,
   ReferenceEntryRef,
   ReportedEffect,

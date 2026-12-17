@@ -111,6 +111,7 @@ const defaultHistoryStorage: BattleHistoryStorage = {
 function emptyProjection(): BattleProjection {
   return {
     actives: { self: null, opponent: null },
+    party: { self: [], opponent: [] },
     field: {
       weather: null,
       terrain: null,

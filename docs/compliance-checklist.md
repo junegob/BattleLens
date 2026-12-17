@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 395 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 157 tests,
+`pnpm format:check`, `pnpm test` 54 files / 397 tests, `pnpm build`, `pnpm test:coach` 21 files /
+128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 157 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -26,9 +26,10 @@ field conditions (weather, terrain, field effects, hazards, screens, and Tailwin
 explanations, with no remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; tiny team-icon
 strips mirror each other above the opponent's box and below the player's box with species-specific
-menu sprites, show quick info on hover/focus, keep fainted members visible in greyscale, and
-clicking an available own bench icon performs the same explicit switch action as the switch cards;
-the battle
+menu sprites, show quick info on hover/focus including remaining HP and status for the full own
+party and for opponent members whose condition has been revealed (unrevealed opponent bench shows
+HP not revealed), keep fainted members visible in greyscale, and clicking an available own bench
+icon performs the same explicit switch action as the switch cards; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Type-coloured
 gradients on Pokémon cards, roster chips, set tabs, battle panels and lobby teams blend the
@@ -133,8 +134,8 @@ team rather than the selected Pokémon. Saving a team automatically runs server 
 and manual Preview action were removed). A green check next to Save shows validated status; a failed
 validation shows a red ! icon next to Save and opens a comic-style bubble listing the server
 errors (clicking the red ! reopens them, and editing clears stale validation status). Pokémon sprites also appear in team-preview and
-switch cards, remaining-Pokémon lists, the lobby saved-team party strips (all team-member
-sprites, not just the lead), species search results, the study
+switch cards, the lobby saved-team party strips (all team-member sprites, not just the lead),
+species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
 app-data `sprite-cache` folder for reuse (no sprite files are bundled or redistributed). Official
@@ -145,7 +146,7 @@ sprites are used only for your own active Pokémon on the battle
 field; opponents and every other screen (team builder, teams list, lobby, team analysis, reference
 cards, team preview and switch cards) use front sprites. Sets marked Shiny use Showdown's shiny
 sprite variants in the editor roster and portrait, Teams cards, Lobby lead icon, and Analyze party
-strip and member lists; team preview, active battle HUDs, switch cards and remaining lists also use
+strip and member lists; team preview, active battle HUDs, and switch cards also use
 shiny sprites when the server details mark the Pokémon shiny, through the same allowlisted
 on-demand sprite cache. Official Showdown item icons (`Icons.getItem`,
 `/sprites/itemicons-sheet.png`) are cropped from the shared item sheet and shown in the

@@ -122,55 +122,64 @@ export function Battle({
   const leadSlot = teamPreview.order[0] ?? 1;
   const activeSelf = fight.state.actives.self;
   const activeOpponent = fight.state.actives.opponent;
-  const ownRoster = teamPreview.self.length > 0 ? teamPreview.self : fight.state.remaining.self;
-  const ownShiny =
-    teamPreview.self.length > 0 ? teamPreview.selfShiny : fight.state.remainingShiny.self;
-  const ownRemainingKeys = new Set(fight.state.remaining.self.map(speciesKey));
-  const ownMembers = ownRoster.map((species, index) => {
-    const key = speciesKey(species);
-    const isActive = Boolean(activeSelf && speciesKey(activeSelf.species) === key);
-    const isFainted = !ownRemainingKeys.has(key);
+  const ownParty =
+    fight.state.party.self.length > 0
+      ? fight.state.party.self
+      : teamPreview.self.map((species, index) => ({
+          species,
+          shiny: teamPreview.selfShiny[index] === true,
+          hp: null,
+          hpMax: null,
+          hpPercent: null,
+          status: null,
+          fainted: false,
+          active: Boolean(activeSelf && speciesKey(activeSelf.species) === speciesKey(species)),
+          healthKnown: false,
+        }));
+  const opponentParty =
+    fight.state.party.opponent.length > 0
+      ? fight.state.party.opponent
+      : teamPreview.opponent.map((species, index) => ({
+          species,
+          shiny: teamPreview.opponentShiny[index] === true,
+          hp: null,
+          hpMax: null,
+          hpPercent: null,
+          status: null,
+          fainted: false,
+          active: Boolean(
+            activeOpponent && speciesKey(activeOpponent.species) === speciesKey(species),
+          ),
+          healthKnown: false,
+        }));
+  const partyHpLabel = (member: (typeof ownParty)[number]): string | null =>
+    member.healthKnown && member.hpPercent !== null && member.hp !== null && member.hpMax !== null
+      ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
+      : null;
+  const ownMembers = ownParty.map((member) => {
+    const key = speciesKey(member.species);
     const option = request?.switches.find((entry) => speciesKey(entry.species) === key);
-    const hpLabel =
-      isActive && activeSelf
-        ? `HP ${activeSelf.hpPercent}% (${activeSelf.hp}/${activeSelf.hpMax})`
-        : option
-          ? `HP ${option.hp}`
-          : null;
     return {
-      species,
-      shiny: ownShiny[index] === true || option?.shiny === true,
-      active: isActive,
-      fainted: isFainted,
-      hpLabel,
-      status: isActive && activeSelf ? activeSelf.status : null,
-      switchSlot: !isActive && !isFainted && option ? option.slot : null,
+      species: member.species,
+      shiny: member.shiny || option?.shiny === true,
+      active: member.active,
+      fainted: member.fainted,
+      hpLabel: partyHpLabel(member),
+      status: member.healthKnown ? member.status : null,
+      healthKnown: member.healthKnown,
+      switchSlot: !member.active && !member.fainted && option ? option.slot : null,
     };
   });
-  const opponentRoster =
-    teamPreview.opponent.length > 0 ? teamPreview.opponent : fight.state.remaining.opponent;
-  const opponentShiny =
-    teamPreview.opponent.length > 0
-      ? teamPreview.opponentShiny
-      : fight.state.remainingShiny.opponent;
-  const opponentRemainingKeys = new Set(fight.state.remaining.opponent.map(speciesKey));
-  const opponentMembers = opponentRoster.map((species, index) => {
-    const key = speciesKey(species);
-    const isActive = Boolean(activeOpponent && speciesKey(activeOpponent.species) === key);
-    const isFainted = !opponentRemainingKeys.has(key);
-    return {
-      species,
-      shiny: opponentShiny[index] === true,
-      active: isActive,
-      fainted: isFainted,
-      hpLabel:
-        isActive && activeOpponent
-          ? `HP ${activeOpponent.hpPercent}% (${activeOpponent.hp}/${activeOpponent.hpMax})`
-          : null,
-      status: isActive && activeOpponent ? activeOpponent.status : null,
-      switchSlot: null,
-    };
-  });
+  const opponentMembers = opponentParty.map((member) => ({
+    species: member.species,
+    shiny: member.shiny,
+    active: member.active,
+    fainted: member.fainted,
+    hpLabel: partyHpLabel(member) ?? (member.healthKnown ? null : 'HP not revealed'),
+    status: member.healthKnown ? member.status : null,
+    healthKnown: member.healthKnown,
+    switchSlot: null,
+  }));
 
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">

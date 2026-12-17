@@ -1223,7 +1223,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
   });
 
   it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {
-    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const benchRequest = ACTIVE_REQUEST.replace(
+      '"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100"',
+      '"ident":"p1: Charizard","details":"Charizard, M","condition":"75/100 par"',
+    );
+    const active = await createStoreWithStream(battleStream(benchRequest));
     const onChooseSwitch = vi.fn(async () => {});
     await mount(
       h(Battle, {
@@ -1269,7 +1273,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(selfTip).not.toBeNull();
     expect(selfTip.textContent).toContain('Charizard');
     expect(selfTip.textContent).toContain('Fire');
-    expect(selfTip.textContent).toContain('HP 100/100');
+    expect(selfTip.textContent).toContain('HP 75% (75/100)');
+    expect(selfTip.textContent).toContain('Status: Paralysis');
     expect(selfTip.textContent).toContain('Click to switch in');
 
     const vaporeon = [...opponentStrip.querySelectorAll('.battle-team-icon')].find((icon) =>
@@ -1283,7 +1288,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentTip = opponentStrip.querySelector('[role="tooltip"]') as HTMLElement;
     expect(opponentTip).not.toBeNull();
     expect(opponentTip.textContent).toContain('Vaporeon');
-    expect(opponentTip.textContent).not.toContain('HP ');
+    expect(opponentTip.textContent).toContain('HP not revealed');
+    expect(opponentTip.textContent).not.toContain('Status:');
 
     await act(async () => {
       charizard.click();

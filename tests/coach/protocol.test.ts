@@ -176,8 +176,8 @@ describe('revealed-only battle projection boundary', () => {
         '|gametype|singles',
         '|gen|9',
         '|start',
-        '|switch|p1a: Pikachu|Pikachu, L50, M|100/100',
-        '|switch|p2a: Gyarados|Gyarados, L50, M|100/100',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
         '|turn|1',
         '|-damage|p1a: Pikachu|0 fnt',
         '|faint|p1a: Pikachu',
@@ -217,6 +217,94 @@ describe('revealed-only battle projection boundary', () => {
     expect(projection.remainingShiny.self).toEqual([true, false]);
     expect(projection.remaining.opponent).toEqual(['Gyarados', 'Dragonite']);
     expect(projection.remainingShiny.opponent).toEqual([true, false]);
+  });
+
+  it('projects bench party HP and status from own requests and revealed opponent events only', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|2',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p1|Charizard, M|',
+        '|poke|p2|Gyarados, M|',
+        '|poke|p2|Dragonite, M|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+        '|request|{"side":{"id":"p1","name":"Alice","pokemon":[{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},{"ident":"p1: Charizard","details":"Charizard, M","condition":"75/100 par","moves":[],"active":false}]},"active":[{"moves":[{"move":"Thunderbolt","id":"thunderbolt","pp":15,"maxpp":15}]}]}',
+        '|-damage|p2a: Gyarados|60/100',
+        '|-status|p2a: Gyarados|brn',
+        '|switch|p2a: Dragonite|Dragonite, M|100/100',
+      ].join('\n'),
+    );
+    const party = tracker.getProjection().party;
+    const ownCharizard = party.self.find((member) => member.species === 'Charizard')!;
+    expect(ownCharizard.active).toBe(false);
+    expect(ownCharizard.healthKnown).toBe(true);
+    expect(ownCharizard.hp).toBe(75);
+    expect(ownCharizard.hpMax).toBe(100);
+    expect(ownCharizard.hpPercent).toBe(75);
+    expect(ownCharizard.status).toBe('par');
+    expect(ownCharizard.fainted).toBe(false);
+
+    const opponentGyarados = party.opponent.find((member) => member.species === 'Gyarados')!;
+    expect(opponentGyarados.active).toBe(false);
+    expect(opponentGyarados.healthKnown).toBe(true);
+    expect(opponentGyarados.hp).toBe(60);
+    expect(opponentGyarados.hpMax).toBe(100);
+    expect(opponentGyarados.hpPercent).toBe(60);
+    expect(opponentGyarados.status).toBe('brn');
+
+    const opponentDragonite = party.opponent.find((member) => member.species === 'Dragonite')!;
+    expect(opponentDragonite.active).toBe(true);
+    expect(opponentDragonite.healthKnown).toBe(true);
+    expect(opponentDragonite.hp).toBe(100);
+
+    const previewOnly = tracker
+      .getProjection()
+      .party.opponent.filter(
+        (member) => member.species !== 'Gyarados' && member.species !== 'Dragonite',
+      );
+    expect(previewOnly).toEqual([]);
+  });
+
+  it('keeps unrevealed opponent bench health and status hidden', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|2',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p2|Gyarados, M|',
+        '|poke|p2|Dragonite, M|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+      ].join('\n'),
+    );
+    const dragonite = tracker
+      .getProjection()
+      .party.opponent.find((member) => member.species === 'Dragonite')!;
+    expect(dragonite.healthKnown).toBe(false);
+    expect(dragonite.hp).toBeNull();
+    expect(dragonite.hpMax).toBeNull();
+    expect(dragonite.hpPercent).toBeNull();
+    expect(dragonite.status).toBeNull();
   });
 
   it('records the battle result from win and tie messages', () => {

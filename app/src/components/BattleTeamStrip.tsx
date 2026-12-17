@@ -10,9 +10,11 @@ export interface TeamStripMember {
   shiny?: boolean;
   active?: boolean;
   fainted?: boolean;
-  /** Short HP text when the player is allowed to know it (own team or the active opponent). */
+  /** Short HP text when the player is allowed to know it (own team or a revealed opponent). */
   hpLabel?: string | null;
   status?: string | null;
+  /** True when HP/status are actually revealed (own team or an opponent that has been active). */
+  healthKnown?: boolean;
   /** 1-based party slot to switch to; present only when the member can be switched in now. */
   switchSlot?: number | null;
 }
@@ -134,6 +136,7 @@ export function BattleTeamStrip({
         const statusText = member.status
           ? (STATUS_LABEL[member.status.toLowerCase()] ?? member.status)
           : null;
+        const showMeta = Boolean(member.hpLabel) || member.healthKnown === true;
         const classes = [
           'battle-team-icon',
           member.active ? 'is-active' : '',
@@ -182,10 +185,10 @@ export function BattleTeamStrip({
                 ))}
               </span>
             )}
-            {(member.hpLabel || statusText) && (
+            {showMeta && (
               <span class="battle-team-tooltip-meta">
                 {member.hpLabel && <span>{member.hpLabel}</span>}
-                {statusText && <span>Status: {statusText}</span>}
+                {member.healthKnown && <span>Status: {statusText ?? 'None'}</span>}
               </span>
             )}
             {clickable && <span class="battle-team-tooltip-hint">Click to switch in</span>}

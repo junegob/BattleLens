@@ -70,6 +70,7 @@ export type BattleStateProjection = BattleProjection;
 |---|---|---|
 | actives | `{ self: ActivePokemon \| null; opponent: ActivePokemon \| null }` | `ActivePokemon = { species: string; level: number \| null; hp: number; hpMax: number; hpPercent: number; status: string \| null; boosts: Record<Stat, number>; ability: string \| null; item: string \| null; teraType: string \| null; terastallized: boolean; fainted: boolean }` — opponent `ability`/`item`/`level`/`teraType` stay `null` until the stream reveals them |
 | field | `{ weather: string \| null; terrain: string \| null; pseudoWeather: string[]; hazards: { self: string[]; opponent: string[] }; screens: { self: string[]; opponent: string[] }; tailwind: { self: boolean; opponent: boolean } }` | Public effects only |
+| party | `{ self: PartyPokemon[]; opponent: PartyPokemon[] }` | `PartyPokemon = { species: string; shiny: boolean; hp: number \| null; hpMax: number \| null; hpPercent: number \| null; status: string \| null; fainted: boolean; active: boolean; healthKnown: boolean }`; own party uses request conditions, opponent only revealed members and `healthKnown: false` with null HP/status until revealed |
 | remaining | `{ self: string[]; opponent: string[] }` | Species names only; own team complete, opponent only revealed members |
 | turn, timer, result | `turn: number; timer: TimerState \| null; result: Battle['result']` | Display data |
 
