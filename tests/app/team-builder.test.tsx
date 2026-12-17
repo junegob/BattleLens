@@ -441,14 +441,13 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       'Genderless',
     ]);
     expect(genderSelect.value).toBe('F');
+    expect(genderControl.getAttribute('title')).toBeNull();
     await act(async () => setSelect(genderSelect, ''));
     expect(genderControl.getAttribute('data-gender')).toBe('R');
-    expect(genderControl.getAttribute('title')).toBe('Gender: Random');
     expect(genderSelect.selectedOptions[0]?.textContent).toBe('Random');
     expect(genderIcon.querySelector('path')?.getAttribute('d')).toContain('M3 7h3.2');
     await act(async () => setSelect(genderSelect, 'N'));
     expect(genderControl.getAttribute('data-gender')).toBe('N');
-    expect(genderControl.getAttribute('title')).toBe('Gender: Genderless');
     await act(async () => setSelect(genderSelect, 'F'));
     expect(genderControl.getAttribute('data-gender')).toBe('F');
 
@@ -456,6 +455,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(teraTrigger).not.toBeNull();
     expect(teraTrigger.getAttribute('role')).toBe('combobox');
     expect(teraTrigger.getAttribute('data-value')).toBe('Fire');
+    expect(teraTrigger.getAttribute('title')).toBeNull();
     expect(teraTrigger.querySelector('img.type-icon')).not.toBeNull();
     await click(teraTrigger);
     const options = [...container.querySelectorAll('.tera-select-option')];
@@ -651,7 +651,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const select = control.querySelector('select[aria-label="Ability"]') as HTMLSelectElement;
     const keenEye = getAbility('Keen Eye');
     expect(select.value).toBe('Keen Eye');
-    expect(control.getAttribute('title')).toContain(keenEye.shortDesc || keenEye.desc);
+    expect(control.getAttribute('title')).toBeNull();
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
 
     await act(async () => {
@@ -689,7 +689,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await flush();
     expect(select.value).toBe('Drizzle');
     const drizzle = getAbility('Drizzle');
-    expect(control.getAttribute('title')).toContain(drizzle.shortDesc || drizzle.desc);
+    expect(control.getAttribute('title')).toBeNull();
     await act(async () => {
       control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });

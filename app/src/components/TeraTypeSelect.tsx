@@ -64,7 +64,6 @@ export function TeraTypeSelect({
         data-value={value ?? ''}
         data-type={value ?? undefined}
         disabled={disabled}
-        title={value ? `Tera Type: ${value}` : 'Tera Type: None'}
         onClick={() => {
           if (disabled) return;
           setOpen((current) => {
@@ -116,7 +115,6 @@ export function TeraTypeSelect({
               data-type={type ?? undefined}
               data-value={type ?? ''}
               aria-label={type ?? 'None'}
-              title={type ?? 'None'}
               aria-pressed={type === value}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => choose(type)}

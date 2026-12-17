@@ -66,6 +66,7 @@ select with icon, and a star-icon Shiny toggle, all with custom chevrons; the co
 Nature panel below holds a leaf-icon nature select, base stats with bars, IV inputs, EV sliders with
 numeric boxes and result stats with bars. Hovering or keyboard-focusing the ability control shows a
 tooltip with the ability name and its dex description; Escape, blur or pointer leave closes it.
+Gender, Tera Type and ability controls carry no redundant native title hover text.
 Each Pokémon tile in the Team roster has a subtle remove X at its top right; when the team has
 fewer than six Pokémon, a dashed-outline add tile with a centered plus icon appears in the
 roster grid alongside the tiles.

@@ -1327,15 +1327,6 @@ export function TeamEditor({
                           <label
                             class="set-id-field id-control id-control-gender"
                             data-gender={selectedSet.gender || 'R'}
-                            title={
-                              selectedSet.gender === 'M'
-                                ? 'Gender: Male'
-                                : selectedSet.gender === 'F'
-                                  ? 'Gender: Female'
-                                  : selectedSet.gender === 'N'
-                                    ? 'Gender: Genderless'
-                                    : 'Gender: Random'
-                            }
                           >
                             <Icon
                               name={

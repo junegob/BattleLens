@@ -55,7 +55,6 @@ export function AbilityControl({
   return (
     <label
       class={`set-id-field id-control id-control-ability${open && ability ? ' is-open' : ''}`}
-      title={ability ? `${ability.name}: ${description}` : 'Ability'}
       onMouseEnter={() => {
         if (ability) setOpen(true);
       }}
