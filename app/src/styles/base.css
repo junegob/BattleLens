@@ -6428,3 +6428,58 @@ body {
   color: var(--text-muted);
   font-size: 0.86rem;
 }
+
+/* Official type icons (loaded on demand and cached with sprites) */
+
+.type-icon {
+  display: block;
+  width: auto;
+  height: 0.95rem;
+  flex: none;
+  border-radius: 0.16rem;
+  image-rendering: pixelated;
+}
+
+.type-badge:has(.type-icon) {
+  padding: 0.08rem 0.22rem;
+  border-color: transparent;
+  background: transparent;
+  gap: 0;
+}
+
+.type-badge.mon-type-chip .type-icon {
+  height: 0.84rem;
+}
+
+.type-badge.mon-type-chip:has(.type-icon) {
+  padding: 0.06rem 0.14rem;
+}
+
+.type-emblem .type-icon {
+  height: auto;
+  max-width: 84%;
+  border-radius: 0.14rem;
+}
+
+.type-emblem-small .type-icon {
+  max-width: 88%;
+}
+
+.type-inline-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.type-inline-icon .type-icon {
+  height: 0.85rem;
+}
+
+.move-type-tag:has(.type-icon) {
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.move-type-tag .type-icon {
+  height: 0.85rem;
+}

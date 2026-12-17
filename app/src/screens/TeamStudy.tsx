@@ -2,6 +2,7 @@ import { useMemo } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { formatLabel } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
@@ -93,9 +94,13 @@ export function TeamStudy({
       <header class="team-study-header state-panel">
         <div class="team-editor-title">
           <span class="type-emblem" data-type={team.sharedType || undefined} aria-hidden="true">
-            {team.sharedType
-              ? team.sharedType.charAt(0).toUpperCase()
-              : formatLabel(team.format).charAt(0).toUpperCase()}
+            {team.sharedType ? (
+              <TypeLabel type={team.sharedType}>
+                {team.sharedType.charAt(0).toUpperCase()}
+              </TypeLabel>
+            ) : (
+              formatLabel(team.format).charAt(0).toUpperCase()
+            )}
           </span>
           <div>
             <h3 id="team-study-heading" class="section-heading">
@@ -103,11 +108,7 @@ export function TeamStudy({
             </h3>
             <p class="team-study-meta">
               <span class="badge team-format-badge">{formatLabel(team.format)}</span>
-              {team.sharedType && (
-                <span class="badge type-badge" data-type={team.sharedType}>
-                  {team.sharedType}
-                </span>
-              )}
+              {team.sharedType && <TypeBadge type={team.sharedType} />}
               <span>
                 {team.sharedType ? (
                   <>
@@ -176,9 +177,9 @@ export function TeamStudy({
                         <span class="study-symbol" aria-hidden="true">
                           {meta.symbol}
                         </span>{' '}
-                        <span class="type-badge study-type-chip" data-type={attacking}>
+                        <TypeBadge type={attacking} class="study-type-chip">
                           <strong>{attacking}</strong>
-                        </span>{' '}
+                        </TypeBadge>{' '}
                         <span class="study-label">
                           {meta.text} ({entry.multiplier}×)
                         </span>{' '}
@@ -217,9 +218,9 @@ export function TeamStudy({
             {offensiveEntries.map(([defending, entry]) => (
               <li key={defending} class="study-defender" data-defender={defending}>
                 <div class="study-defender-head">
-                  <div class="type-badge study-type-chip" data-type={defending}>
+                  <TypeBadge type={defending} class="study-type-chip">
                     <h5 class="study-defender-name">{defending}</h5>
-                  </div>
+                  </TypeBadge>
                 </div>
                 <p class="study-coverage">
                   Coverage: {entry.coverage.length > 0 ? entry.coverage.join(', ') : 'None'}

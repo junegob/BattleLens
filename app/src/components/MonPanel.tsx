@@ -3,6 +3,7 @@ import { Icons, Sprites } from '@pkmn/img';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { useSpriteSrc } from './SpeciesSprite';
+import { TypeBadge } from './TypeIcon';
 
 export interface MonPanelProps {
   side: 'self' | 'opponent';
@@ -98,9 +99,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
             {types.length > 0 && (
               <span class="mon-type-row">
                 {types.map((type) => (
-                  <span class="type-badge mon-type-chip" data-type={type} key={type}>
-                    {type}
-                  </span>
+                  <TypeBadge type={type} class="mon-type-chip" key={type} />
                 ))}
               </span>
             )}

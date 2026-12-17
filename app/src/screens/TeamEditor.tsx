@@ -36,6 +36,7 @@ import {
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 
 export interface TeamEditorProps {
@@ -542,9 +543,13 @@ export function TeamEditor({
       <header class="team-editor-header state-panel">
         <div class="team-editor-title">
           <span class="type-emblem" data-type={draft.sharedType || undefined} aria-hidden="true">
-            {draft.sharedType
-              ? draft.sharedType.charAt(0).toUpperCase()
-              : formatLabel(draft.format).charAt(0).toUpperCase()}
+            {draft.sharedType ? (
+              <TypeLabel type={draft.sharedType}>
+                {draft.sharedType.charAt(0).toUpperCase()}
+              </TypeLabel>
+            ) : (
+              formatLabel(draft.format).charAt(0).toUpperCase()
+            )}
           </span>
           <div>
             <h3 id="team-editor-heading" class="section-heading">
@@ -587,9 +592,7 @@ export function TeamEditor({
             <p class="team-editor-meta">
               <span class="badge team-format-badge">{formatLabel(draft.format)}</span>
               {monotypeFormat && draft.sharedType && (
-                <span class="badge type-badge" data-type={draft.sharedType}>
-                  {draft.sharedType} Monotype
-                </span>
+                <TypeBadge type={draft.sharedType}>{`${draft.sharedType} Monotype`}</TypeBadge>
               )}
               <span class="team-editor-format">Format: {formatLabel(draft.format)}</span>
               {dirty && <span class="badge team-draft-badge">Draft (unsaved edits)</span>}
@@ -727,7 +730,11 @@ export function TeamEditor({
             {monotypeFormat && (
               <div class="field-row team-type-field">
                 <label for="team-shared-type">
-                  <span class="type-dot" data-type={draft.sharedType} aria-hidden="true" />
+                  <span class="type-inline-icon" aria-hidden="true">
+                    <TypeLabel type={draft.sharedType}>
+                      <span class="type-dot" data-type={draft.sharedType} />
+                    </TypeLabel>
+                  </span>
                   Shared type
                 </label>
                 <select
@@ -892,9 +899,7 @@ export function TeamEditor({
                       <div class="set-editor-meta">
                         <span class="set-editor-types">
                           {types.map((type) => (
-                            <span class="type-badge" data-type={type} key={type}>
-                              {type}
-                            </span>
+                            <TypeBadge type={type} key={type} />
                           ))}
                         </span>
                         <span class="set-editor-sub">
@@ -1104,9 +1109,7 @@ export function TeamEditor({
                       <li key={move} class="selected-move" data-type={moveType}>
                         <span class="selected-move-info">
                           <span class="selected-move-name">{move}</span>
-                          <span class="type-badge move-type-chip" data-type={moveType}>
-                            {moveType}
-                          </span>
+                          <TypeBadge type={moveType} class="move-type-chip" />
                         </span>
                         <button
                           type="button"

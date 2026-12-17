@@ -186,6 +186,9 @@ mod tests {
             "https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png"
         )
         .is_ok());
+        assert!(
+            validate_sprite_url("https://play.pokemonshowdown.com/sprites/types/Water.png").is_ok()
+        );
 
         for bad in [
             "http://play.pokemonshowdown.com/sprites/ani/pikachu.gif",

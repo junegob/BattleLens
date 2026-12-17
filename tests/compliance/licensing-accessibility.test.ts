@@ -123,6 +123,10 @@ describe('compliance: licence, attribution, and vendored file provenance (FR-053
     expect(spriteSource).toContain("from '@pkmn/img'");
     expect(spriteSource).toContain('Sprites.getPokemon');
     expect(spriteSource).not.toMatch(/https?:\/\//);
+    const typeIconSource = readText(resolve('app/src/components/TypeIcon.tsx'));
+    expect(typeIconSource).toContain("from '@pkmn/img'");
+    expect(typeIconSource).toContain('Icons.getType');
+    expect(typeIconSource).not.toMatch(/https?:\/\//);
 
     const imageExts = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
     const bundled = [

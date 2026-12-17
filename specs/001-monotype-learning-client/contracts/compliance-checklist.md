@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 53 files / 365 tests, `pnpm build`, `pnpm test:coach` 21 files /
-125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 16 files / 129 tests,
+`pnpm format:check`, `pnpm test` 54 files / 368 tests, `pnpm build`, `pnpm test:coach` 21 files /
+125 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 132 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -37,7 +37,10 @@ cards on the Teams screen show sprite tiles for each team member. Pokémon sprit
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img`, fetched on demand from the allowlisted Showdown image host, and cached locally in the
-app-data `sprite-cache` folder for reuse (no sprite files are bundled or redistributed). Back
+app-data `sprite-cache` folder for reuse (no sprite files are bundled or redistributed). Official
+Showdown type icons (`Icons.getType`, `/sprites/types/<Type>.png`) are used for type badges,
+emblems, shared-type labels and move-type tags through the same on-demand cache path (text
+fallbacks remain while an icon is loading), and no icon files are bundled. Back
 sprites are used only for your own active Pokémon on the battle
 field; opponents and every other screen (team builder, teams list, lobby, team study, reference
 cards, team preview and switch cards) use front sprites. Theme preference is
@@ -328,11 +331,13 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   `tests/teambuilder/vendor.test.ts` confirms vendored/shim modules use no CDN/remote script and
   only the allowlisted image URL; offline `client-connection.js` stub rejects network calls.
   Sprite/icon images are not stored in the repository or bundled in the app: `@pkmn/img` only
-  computes allowlisted URLs, `desktop/src/commands/sprites.rs` validates that URLs use HTTPS,
+  computes allowlisted URLs (species sprites and `/sprites/types/<Type>.png` type icons),
+  `desktop/src/commands/sprites.rs` validates that URLs use HTTPS,
   host `play.pokemonshowdown.com`, path `/sprites/`, and `.png`/`.gif` only (no redirects, 5 MB cap)
   before downloading once into `<app-data>/sprite-cache` for local reuse; the WebView loads cached
   bytes as local blob URLs and falls back to the allowlisted remote URL if caching is unavailable.
-  `tests/app/ui-shell.test.tsx`, `tests/app/ipc.test.ts`, `tests/compliance/host-allowlist.test.ts`,
+  `tests/app/ui-shell.test.tsx`, `tests/app/type-icons.test.tsx`, `tests/app/ipc.test.ts`,
+  `tests/compliance/host-allowlist.test.ts`,
   and Rust unit tests cover the cache/allowlist path; README and Settings & About state the
   artwork-rights/unofficial disclaimer.
 

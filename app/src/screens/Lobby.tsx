@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { TypeBadge } from '../components/TypeIcon';
 import { formatLabel, getGameFormat, listGameFormats } from '../../../coach/src/dex';
 import {
   isFormatAvailable,
@@ -294,11 +295,7 @@ export function Lobby({
                           <span class="team-option-text">
                             <span class="team-option-name">
                               {team.name}
-                              {teamType && (
-                                <span class="type-badge mon-type-chip" data-type={teamType}>
-                                  {teamType}
-                                </span>
-                              )}
+                              {teamType && <TypeBadge type={teamType} class="mon-type-chip" />}
                             </span>
                             <span class="team-option-hint">
                               {queueable

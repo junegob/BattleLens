@@ -111,8 +111,8 @@ their upstream licence notices remain intact in their installed packages.
 
 ## Sprites and third-party artwork
 
-ShowdownEnhanced does not bundle or redistribute Pokémon sprite images. The MIT-licensed
-`@pkmn/img` package is used only to resolve image URLs from species/type metadata; the desktop
+ShowdownEnhanced does not bundle or redistribute Pokémon sprite images or type icons. The MIT-licensed
+`@pkmn/img` package is used only to resolve image URLs from species/type metadata (including the official type icons such as `/sprites/types/Water.png`); the desktop
 shell validates each URL against Pokémon Showdown's public image host
 (`https://play.pokemonshowdown.com/sprites/...`, allowlisted in the desktop CSP), loads the image on
 demand, and caches it locally in the app-data `sprite-cache` folder for faster and offline reuse.

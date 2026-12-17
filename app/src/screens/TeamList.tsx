@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { formatLabel, listGameFormats } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
@@ -194,18 +195,18 @@ export function TeamList({
                     data-type={team.sharedType || undefined}
                     aria-hidden="true"
                   >
-                    {initial}
+                    {team.sharedType ? (
+                      <TypeLabel type={team.sharedType}>{initial}</TypeLabel>
+                    ) : (
+                      initial
+                    )}
                   </span>
                   <div class="team-card-body">
                     <div class="team-card-header">
                       <h4 class="team-card-name">{team.name}</h4>
                       <div class="team-card-badges">
                         <span class="badge team-format-badge">{formatLabel(team.format)}</span>
-                        {team.sharedType && (
-                          <span class="badge type-badge" data-type={team.sharedType}>
-                            {team.sharedType}
-                          </span>
-                        )}
+                        {team.sharedType && <TypeBadge type={team.sharedType} />}
                         <span
                           class="badge team-validation-badge"
                           data-source={team.validation.source}

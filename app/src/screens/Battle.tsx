@@ -6,6 +6,7 @@ import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
 import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
+import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
@@ -206,9 +207,7 @@ export function Battle({
                     <span class="preview-species">{species}</span>
                     <span class="preview-types">
                       {safeTypes(species).map((type) => (
-                        <span class="type-badge mon-type-chip" data-type={type} key={type}>
-                          {type}
-                        </span>
+                        <TypeBadge type={type} class="mon-type-chip" key={type} />
                       ))}
                     </span>
                     <span class="team-preview-controls">
@@ -249,9 +248,7 @@ export function Battle({
                     <span class="preview-species">{species}</span>
                     <span class="preview-types">
                       {safeTypes(species).map((type) => (
-                        <span class="type-badge mon-type-chip" data-type={type} key={type}>
-                          {type}
-                        </span>
+                        <TypeBadge type={type} class="mon-type-chip" key={type} />
                       ))}
                     </span>
                   </li>
@@ -316,7 +313,7 @@ export function Battle({
                             <span class="move-card-name">{move.name}</span>
                             <span class="move-card-meta">
                               <span class="move-type-tag" data-type={moveType}>
-                                {moveType}
+                                <TypeLabel type={moveType}>{moveType}</TypeLabel>
                               </span>
                               <span class="move-card-pp">
                                 PP {move.pp}/{move.maxpp}
@@ -352,13 +349,7 @@ export function Battle({
                               <span class="switch-card-label">Switch to {option.species}</span>
                               <span class="switch-card-types">
                                 {types.map((type) => (
-                                  <span
-                                    class="type-badge mon-type-chip"
-                                    data-type={type}
-                                    key={type}
-                                  >
-                                    {type}
-                                  </span>
+                                  <TypeBadge type={type} class="mon-type-chip" key={type} />
                                 ))}
                               </span>
                             </button>

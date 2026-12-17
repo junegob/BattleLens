@@ -1,5 +1,6 @@
 import { getItem, getMove, getSpecies } from '../../../coach/src/dex';
 import { SpeciesSprite } from './SpeciesSprite';
+import { TypeBadge } from './TypeIcon';
 
 const STAT_ROWS = [
   ['hp', 'HP'],
@@ -81,9 +82,7 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
         {types.length > 0 && (
           <span class="picker-card-types">
             {types.map((type) => (
-              <span class="type-badge mon-type-chip" data-type={type} key={type}>
-                {type}
-              </span>
+              <TypeBadge type={type} class="mon-type-chip" key={type} />
             ))}
           </span>
         )}
@@ -142,9 +141,7 @@ export function MovePickerCard({ name, disabled = false, onSelect }: PickerCardP
         >
           <span class="picker-option-label">{name}</span>
         </button>
-        <span class="type-badge mon-type-chip" data-type={moveType}>
-          {moveType}
-        </span>
+        <TypeBadge type={moveType} class="mon-type-chip" />
         {category && <span class="badge picker-meta-badge">{category}</span>}
       </div>
       <div class="picker-stat-row" aria-label={`${name} move stats`}>
