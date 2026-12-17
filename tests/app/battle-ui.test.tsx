@@ -947,6 +947,18 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       }),
     );
 
+    const mainColumn = container.querySelector('.battle-main-column') as HTMLElement;
+    const mainChildren = [...mainColumn.children].map((child) => child.className);
+    expect(mainChildren[0]).toContain('battle-actives');
+    expect(mainChildren[1]).toContain('battle-controls');
+    const sideColumn = container.querySelector('.battle-side-column') as HTMLElement;
+    expect(sideColumn).not.toBeNull();
+    const fieldPanel = sideColumn.querySelector('.field-bar');
+    expect(fieldPanel).not.toBeNull();
+    expect(fieldPanel?.textContent).toContain('Weather');
+    expect(fieldPanel?.textContent).toContain('Terrain');
+    expect(container.querySelector('.battle-coach-column')).toBeNull();
+
     const text = container.textContent ?? '';
     expect(text).toContain('Pikachu');
     expect(text).toContain('Gyarados');

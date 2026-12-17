@@ -285,13 +285,6 @@ export function Battle({
               <MonPanel side="opponent" pokemon={fight.state.actives.opponent} />
               <MonPanel side="self" pokemon={fight.state.actives.self} />
             </div>
-            <FieldBar
-              field={fight.state.field}
-              turn={fight.turn}
-              remaining={fight.state.remaining}
-              remainingShiny={fight.state.remainingShiny}
-            />
-
             {status === 'active' && !request?.teamPreview && (
               <section class="battle-controls state-panel" aria-label="Battle controls">
                 {request?.wait ? (
@@ -515,7 +508,13 @@ export function Battle({
             </details>
           </div>
 
-          <aside class="battle-coach-column" aria-label="Coach explanations">
+          <aside class="battle-side-column" aria-label="Battle field and coach explanations">
+            <FieldBar
+              field={fight.state.field}
+              turn={fight.turn}
+              remaining={fight.state.remaining}
+              remainingShiny={fight.state.remainingShiny}
+            />
             <CoachFeed
               cards={battle.cards}
               referenceEntries={battle.referenceEntries}

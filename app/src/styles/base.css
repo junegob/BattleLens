@@ -1776,19 +1776,19 @@ input[type='checkbox'] {
 }
 
 .battle-main-column,
-.battle-coach-column {
+.battle-side-column {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
   min-width: 0;
 }
 
-.battle-coach-column {
+.battle-side-column {
   position: sticky;
   top: 5.25rem;
 }
 
-.battle-coach-column .coach-feed {
+.battle-side-column .coach-feed {
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -4866,7 +4866,7 @@ input[type='checkbox'] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .battle-coach-column {
+  .battle-side-column {
     position: static;
   }
 
@@ -10826,4 +10826,17 @@ input.set-nickname-input:focus-visible {
 .preview-lead-icon {
   width: 0.8rem;
   height: 0.8rem;
+}
+
+/* Keep the battle field panel in the side column beside the arena */
+.battle-side-column .field-bar {
+  padding: 0.85rem 0.9rem;
+}
+
+.battle-side-column .field-details {
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
+.battle-side-column .field-tile-wide {
+  grid-column: 1 / -1;
 }

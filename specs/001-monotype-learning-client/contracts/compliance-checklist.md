@@ -20,7 +20,10 @@ copy. Signed-out users see only a plain username/password form inside a small ce
 sidebar or app navigation; just an icon-only theme toggle in the corner). Signed-in users get the
 sidebar and status bar, with Sign out in an account menu under the username at the top right
 instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
-sprite platforms, type-coloured move/switch command cards and a collapsible raw log; the battle
+sprite platforms, type-coloured move/switch command cards and a collapsible raw log; move and
+switch controls sit directly under the arena, while the right side column beside the arena shows
+field conditions (weather, terrain, field effects, hazards, screens, Tailwind, and remaining
+Pokémon) above the Coach explanations; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
 are colour-coded by Pokémon type, and weather/terrain tiles by field effect. Type-coloured
 gradients on Pokémon cards, roster chips, set tabs, battle panels and lobby teams blend the
