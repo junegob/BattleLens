@@ -1052,9 +1052,24 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(text).toContain('Stealth Rock');
     expect(text).toContain('Reflect');
     expect(text).toContain('Tailwind');
-    expect(text).toMatch(/timer/i);
-    expect(text).toContain('90');
-    expect(text).toMatch(/grace/i);
+    const timerTrigger = container.querySelector('.battle-timer-trigger') as HTMLButtonElement;
+    expect(timerTrigger).not.toBeNull();
+    expect(timerTrigger.textContent).toContain('90s');
+    expect(timerTrigger.getAttribute('aria-label')).toMatch(/timer/i);
+    expect(timerTrigger.querySelector('.battle-timer-icon')).not.toBeNull();
+    expect(container.querySelector('.battle-arena-aside-timer .state-panel')).toBeNull();
+    await act(async () => {
+      timerTrigger.focus();
+    });
+    await flush();
+    const timerTip = container.querySelector('.battle-timer-tooltip') as HTMLElement;
+    expect(timerTip).not.toBeNull();
+    expect(timerTip.textContent).toContain('300');
+    expect(timerTip.textContent).toMatch(/grace/i);
+    await act(async () => {
+      timerTrigger.blur();
+    });
+    await flush();
     expect(text).toContain('Your move was rejected because the timer expired.');
     // Raw battle logs are not shown; room chat appears in its own separated chat box.
     expect(container.querySelector('.battle-raw-details')).toBeNull();
@@ -1227,6 +1242,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       (button) => button.textContent?.trim() === 'Forfeit',
     ) as HTMLButtonElement;
     expect(forfeitButton).not.toBeNull();
+    expect(forfeitButton.querySelector('.battle-forfeit-icon')).not.toBeNull();
+    expect(container.querySelector('.battle-arena-aside-forfeit .state-panel')).toBeNull();
     await act(async () => {
       forfeitButton.click();
     });
@@ -1271,20 +1288,23 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(arenaChildren[1]).toContain('battle-arena-row-self');
     const opponentRow = opponentRowFrom(arena);
     const selfRow = selfRowFrom(arena);
-    expect(opponentRow.children[0]?.querySelector('.battle-timer')).not.toBeNull();
-    expect(opponentRow.children[1]?.querySelector('.battle-team-strip-opponent')).not.toBeNull();
-    const opponentCombatantChildren = [...(opponentRow.children[1] as HTMLElement).children].map(
+    const opponentCombatant = opponentRow.children[0] as HTMLElement;
+    const selfCombatant = selfRow.children[0] as HTMLElement;
+    const opponentCombatantChildren = [...opponentCombatant.children].map(
       (child) => child.className,
     );
-    expect(opponentCombatantChildren[0]).toContain('battle-team-strip-opponent');
+    expect(opponentCombatantChildren[0]).toContain('battle-bench-row-opponent');
     expect(opponentCombatantChildren[1]).toContain('mon-panel-opponent');
-    expect(selfRow.children[0]?.querySelector('.mon-panel-self')).not.toBeNull();
-    expect(selfRow.children[1]?.querySelector('.forfeit-section')).not.toBeNull();
-    const selfCombatantChildren = [...(selfRow.children[0] as HTMLElement).children].map(
-      (child) => child.className,
-    );
-    expect(selfCombatantChildren[0]).toContain('mon-panel-self');
-    expect(selfCombatantChildren[1]).toContain('battle-team-strip-self');
+    const opponentBenchRow = opponentCombatant.children[0] as HTMLElement;
+    expect(opponentBenchRow.querySelector('.battle-timer')).not.toBeNull();
+    expect(opponentBenchRow.querySelector('.battle-team-strip-opponent')).not.toBeNull();
+    expect(opponentBenchRow.children[1]?.className).toContain('battle-team-strip-opponent');
+    expect(selfCombatant.children[0]?.className).toContain('mon-panel-self');
+    expect(selfCombatant.children[1]?.className).toContain('battle-bench-row-self');
+    const selfBenchRow = selfCombatant.children[1] as HTMLElement;
+    expect(selfBenchRow.querySelector('.battle-team-strip-self')).not.toBeNull();
+    expect(selfBenchRow.querySelector('.forfeit-section')).not.toBeNull();
+    expect(selfBenchRow.children[1]?.className).toContain('battle-team-strip-self');
     expect(container.querySelector('.battle-meta-row')).toBeNull();
     const selfStrip = container.querySelector('.battle-team-strip-self') as HTMLElement;
     const opponentStrip = container.querySelector('.battle-team-strip-opponent') as HTMLElement;

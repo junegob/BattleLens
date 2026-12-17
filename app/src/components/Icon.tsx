@@ -39,7 +39,9 @@ export type IconName =
   | 'random'
   | 'tera'
   | 'star'
-  | 'nature';
+  | 'nature'
+  | 'hourglass'
+  | 'flag';
 
 export interface IconProps {
   name: IconName;
@@ -236,6 +238,19 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" />
       <path d="M5 19c3-5 6-8 10-10" />
+    </>
+  ),
+  hourglass: (
+    <>
+      <path d="M6 3h12M6 21h12" />
+      <path d="M7 3v3.2c0 2 1.3 3.3 5 5.8 3.7-2.5 5-3.8 5-5.8V3" />
+      <path d="M7 21v-3.2c0-2 1.3-3.3 5-5.8 3.7 2.5 5 3.8 5 5.8V21" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M6 21V3" />
+      <path d="M6 4h12l-2.4 4.2L18 12.5H6" />
     </>
   ),
 };
