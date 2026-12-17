@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 399 tests, `pnpm build`, `pnpm test:coach` 21 files /
-128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 159 tests,
+`pnpm format:check`, `pnpm test` 54 files / 401 tests, `pnpm build`, `pnpm test:coach` 21 files /
+128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 161 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -22,7 +22,8 @@ sidebar and status bar, with Sign out in an account menu under the username at t
 instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move/switch command cards; move and switch controls sit
 directly under the arena, a separated Battle chat box below the command deck lets players exchange
-explicit battle-room chat messages; the opponent's active Pokémon box is aligned to the right with
+explicit battle-room chat messages; a spectator counter in the battle header shows the number of
+room users who are not players, with their names listed on hover/focus; the opponent's active Pokémon box is aligned to the right with
 the Timer panel in line to its left, while your active Pokémon box is aligned to the left with the
 Forfeit panel in line to its right; the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,

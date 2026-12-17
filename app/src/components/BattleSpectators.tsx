@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'preact/hooks';
+
+export interface BattleSpectatorsProps {
+  names: readonly string[];
+}
+
+/** Compact spectator counter with a hover/focus list of spectator names. */
+export function BattleSpectators({ names }: BattleSpectatorsProps) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  if (names.length === 0) return null;
+
+  const count = names.length;
+  const heading = count === 1 ? '1 spectator' : `${count} spectators`;
+  const tipId = 'battle-spectators-tip';
+
+  return (
+    <span
+      class="battle-spectators"
+      onMouseEnter={() => setOpen(true)}
+      onMouseOver={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onMouseOut={(event) => {
+        const next = (event as MouseEvent).relatedTarget as Node | null;
+        const current = event.currentTarget as HTMLElement | null;
+        if (!next || !current || !current.contains(next)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        class="battle-spectators-trigger"
+        aria-label={`${heading}: show names`}
+        aria-describedby={open ? tipId : undefined}
+        aria-expanded={open}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span class="battle-spectators-label">Spectators</span>
+        <span class="battle-spectators-count">{count}</span>
+      </button>
+      {open && (
+        <span class="battle-spectators-tooltip" role="tooltip" id={tipId}>
+          <strong>{heading}</strong>
+          <span class="battle-spectators-names">
+            {names.map((name) => (
+              <span class="battle-spectator-name" key={name}>
+                {name}
+              </span>
+            ))}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}

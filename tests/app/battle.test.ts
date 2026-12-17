@@ -595,6 +595,22 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(sent).toEqual(['battle-gen9monotype-1234|Good luck!']);
   });
 
+  it('tracks battle-room spectators from users/join/leave/name lines and hides the players', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|users|5,Alice,Bob,@Mod, +Fan, AwayUser@!',
+          '|j|NewFan',
+          '|l|AwayUser',
+          '|name|RenamedMod|Mod',
+        ].join('\n'),
+      ),
+    );
+    expect(store.getSnapshot().spectators).toEqual(['Fan', 'NewFan', 'RenamedMod']);
+  });
+
   it('requires explicit forfeit confirmation before sending /forfeit', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));

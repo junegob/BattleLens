@@ -1434,6 +1434,41 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
+  it('shows a spectator counter and name list on hover/focus when spectators are present', async () => {
+    const active = await createStoreWithStream(
+      battleStream([ACTIVE_REQUEST, '|users|4,Alice,Bob,@Mod,+Fan', '|j|NewFan'].join('\n')),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const spectators = container.querySelector('.battle-spectators') as HTMLElement;
+    expect(spectators).not.toBeNull();
+    const trigger = spectators.querySelector('.battle-spectators-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.textContent).toContain('Spectators');
+    expect(spectators.querySelector('.battle-spectators-count')?.textContent).toBe('3');
+    expect(spectators.querySelector('[role="tooltip"]')).toBeNull();
+    await act(async () => {
+      trigger.focus();
+    });
+    await flush();
+    const tip = spectators.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(tip.textContent).toContain('3 spectators');
+    expect(tip.textContent).toContain('Mod');
+    expect(tip.textContent).toContain('Fan');
+    expect(tip.textContent).toContain('NewFan');
+    expect(tip.textContent).not.toContain('Alice');
+    expect(tip.textContent).not.toContain('Bob');
+    await act(async () => {
+      trigger.blur();
+    });
+    await flush();
+    expect(spectators.querySelector('[role="tooltip"]')).toBeNull();
+
+    const noSpectators = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: noSpectators.store.getSnapshot() }));
+    expect(container.querySelector('.battle-spectators')).toBeNull();
+  });
+
   it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {
     const { store } = await createStoreWithStream(
       battleStream([ACTIVE_REQUEST, '|-message|Bob forfeited.', '|win|Alice'].join('\n')),

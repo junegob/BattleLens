@@ -11311,3 +11311,87 @@ button.battle-team-icon.is-clickable:focus-visible {
     min-height: 3.5rem;
   }
 }
+
+/* Spectator counter and hover list in the battle header */
+.battle-spectators {
+  position: relative;
+  display: inline-flex;
+}
+
+.battle-spectators-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.battle-spectators-trigger:hover,
+.battle-spectators-trigger:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.battle-spectators-count {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-spectators-trigger:hover .battle-spectators-count,
+.battle-spectators-trigger:focus-visible .battle-spectators-count {
+  background: var(--surface);
+}
+
+.battle-spectators-tooltip {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 9rem;
+  max-width: 14rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.74rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+}
+
+.battle-spectators-tooltip strong {
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.battle-spectators-names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-height: 12rem;
+  overflow-y: auto;
+  color: var(--text-muted);
+}
+
+.battle-spectator-name {
+  overflow-wrap: anywhere;
+}

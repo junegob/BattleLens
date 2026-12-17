@@ -3,6 +3,7 @@ import type { BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { BattleChat } from '../components/BattleChat';
+import { BattleSpectators } from '../components/BattleSpectators';
 import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
@@ -205,6 +206,7 @@ export function Battle({
           </p>
         </div>
         <div class="battle-header-side">
+          <BattleSpectators names={battle.spectators} />
           {status !== 'ended' && (
             <span class="battle-turn-chip">
               {status === 'preview' ? 'Team preview' : `Turn ${fight.turn}`}

@@ -332,6 +332,7 @@ function startPreview(conn, battle) {
     '|gen|9',
     `|tier|${FORMAT_NAMES[battle.formatId] ?? battle.formatId}`,
     '|clearpoke',
+    `|users|3,${battle.userName},${BOT_NAME},Practice Spectator`,
     ...battle.own.map((mon) => `|poke|p1|${mon.species}, M|`),
     ...battle.bot.map((mon) => `|poke|p2|${mon.species}, M|`),
     '|teampreview',

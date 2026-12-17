@@ -92,6 +92,8 @@ export interface BattleSnapshot {
   teamUsed: { id: string; name: string };
   /** Faithful raw battle-room broadcast/chat/moderation lines (never filtered or altered). */
   serverMessages: string[];
+  /** Room users who are neither player, sorted by display name. */
+  spectators: string[];
 }
 
 export interface BattleStoreOptions {
@@ -141,6 +143,14 @@ function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function cleanRoomUserName(raw: string): string {
+  let name = String(raw ?? '').trim();
+  while (name.endsWith('@!')) name = name.slice(0, -2).trim();
+  name = name.replace(/^[+%@&~#*!\s\u2605\u2606\u2716\u203d]+/, '').trim();
+  while (name.endsWith('@!')) name = name.slice(0, -2).trim();
+  return name;
+}
+
 function otherSide(side: SideId): SideId {
   return side === 'p1' ? 'p2' : 'p1';
 }
@@ -168,6 +178,7 @@ export class BattleStore {
   private rejectionMessages: string[] = [];
   private notices: string[] = [];
   private serverMessages: string[] = [];
+  private roomUsers = new Map<string, string>();
   private pendingForfeit = false;
   private pendingReason: string | null = null;
   private derivedResult: BattleResult = null;
@@ -262,7 +273,31 @@ export class BattleStore {
       canQueueAgain: this.status === 'ended' && result !== null,
       teamUsed: { ...this.teamUsed },
       serverMessages: [...this.serverMessages],
+      spectators: this.spectatorNames(),
     };
+  }
+
+  private spectatorNames(): string[] {
+    const playerIds = new Set(
+      Object.values(this.sideNames)
+        .map((name) => normalizeName(name))
+        .filter(Boolean),
+    );
+    return [...this.roomUsers.entries()]
+      .filter(([id]) => !playerIds.has(id))
+      .map(([, name]) => name)
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  private addRoomUser(rawName: string): void {
+    const name = cleanRoomUserName(rawName);
+    const id = normalizeName(name);
+    if (id && name) this.roomUsers.set(id, name);
+  }
+
+  private removeRoomUser(rawName: string): void {
+    const id = normalizeName(cleanRoomUserName(rawName));
+    if (id) this.roomUsers.delete(id);
   }
 
   /** Feed a raw WebSocket message batch (multi-room `>` stream). */
@@ -389,6 +424,21 @@ export class BattleStore {
   }
 
   private async processBattleLine(raw: string): Promise<void> {
+    if (raw.startsWith('|users|')) {
+      this.roomUsers.clear();
+      const parts = raw.slice('|users|'.length).split(',');
+      if (parts.length > 0 && /^\d+$/.test(parts[0]!.trim())) parts.shift();
+      for (const entry of parts) this.addRoomUser(entry);
+    } else if (raw.startsWith('|join|') || raw.startsWith('|j|') || raw.startsWith('|J|')) {
+      this.addRoomUser(raw.split('|')[2] ?? '');
+    } else if (raw.startsWith('|leave|') || raw.startsWith('|l|') || raw.startsWith('|L|')) {
+      this.removeRoomUser(raw.split('|')[2] ?? '');
+    } else if (raw.startsWith('|name|') || raw.startsWith('|n|') || raw.startsWith('|N|')) {
+      const parts = raw.split('|');
+      this.removeRoomUser(parts[3] ?? '');
+      this.addRoomUser(parts[2] ?? '');
+    }
+
     const returned = this.coach.pushServerMessage(raw);
     for (const card of returned) {
       const existing = this.cards.findIndex((candidate) => candidate.id === card.id);
