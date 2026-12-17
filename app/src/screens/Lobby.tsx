@@ -1,4 +1,5 @@
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { Icon } from '../components/Icon';
 import {
   isFormatAvailable,
   isLocalPreviewAccepted,
@@ -22,11 +23,13 @@ export interface LobbyProps {
   onReconnect: () => Promise<void> | void;
 }
 
-const CONNECTION_LABEL: Record<AccountSession['connectionState'], string> = {
-  connected: '● Connected',
-  reconnecting: '◌ Reconnecting…',
-  disconnected: '○ Disconnected',
+const CONNECTION_TEXT: Record<AccountSession['connectionState'], string> = {
+  connected: 'Connected',
+  reconnecting: 'Reconnecting…',
+  disconnected: 'Disconnected',
 };
+
+type CheckState = 'ready' | 'blocked' | 'pending';
 
 /**
  * Lobby screen (FR-004, FR-007, FR-014, FR-034, FR-045): saved-team selection, server-sourced
@@ -61,16 +64,63 @@ export function Lobby({
     isTeamQueueable(selectedTeam?.validation);
 
   const notice = session.moderationNotice;
+  const formatState: CheckState =
+    advertisedFormatIds.length === 0 ? 'pending' : formatAvailable ? 'ready' : 'blocked';
+  const agentReady = connected && Boolean(session.username) && !moderationBlocked;
+  const selectedQueueable = Boolean(selectedTeam) && isTeamQueueable(selectedTeam?.validation);
+
+  const readiness: Array<{ id: string; label: string; detail: string; state: CheckState }> = [
+    {
+      id: 'account',
+      label: 'Account',
+      detail: session.username ? `Signed in as ${session.username}` : 'Not signed in',
+      state: connected && Boolean(session.username) && !moderationBlocked ? 'ready' : 'blocked',
+    },
+    {
+      id: 'connection',
+      label: 'Connection',
+      detail: CONNECTION_TEXT[session.connectionState],
+      state: connected ? 'ready' : 'blocked',
+    },
+    {
+      id: 'format',
+      label: 'Format',
+      detail:
+        advertisedFormatIds.length === 0
+          ? 'Waiting for the server format list…'
+          : formatAvailable
+            ? 'Gen 9 Monotype advertised'
+            : 'Gen 9 Monotype unavailable',
+      state: formatState,
+    },
+    {
+      id: 'team',
+      label: 'Team',
+      detail: selectedTeam
+        ? `${selectedTeam.name} — ${
+            selectedQueueable ? 'validated by the server' : 'not validated by the server'
+          }`
+        : 'No team selected',
+      state: selectedQueueable ? 'ready' : 'blocked',
+    },
+  ];
+
+  const readinessIcon = (state: CheckState) =>
+    state === 'ready' ? 'check' : state === 'pending' ? 'dot' : 'alert';
 
   return (
     <section class="screen-section lobby-screen" aria-labelledby="lobby-heading">
-      <h3 id="lobby-heading" class="section-heading">
-        Queue for Gen 9 Monotype
-      </h3>
-      <p class="connection-state" data-connection-state={session.connectionState}>
-        Connection: {CONNECTION_LABEL[session.connectionState]}
-      </p>
-      {session.username && <p>Signed in as {session.username}</p>}
+      <header class="page-heading-row">
+        <div>
+          <p class="eyebrow">Play · Gen 9 Monotype</p>
+          <h3 id="lobby-heading" class="section-heading">
+            Queue for Gen 9 Monotype
+          </h3>
+          <p class="page-lead">
+            Pick a server-validated team, then join the ladder when every check is ready.
+          </p>
+        </div>
+      </header>
 
       {session.conflictNotice && (
         <section class="state-panel state-error notice-panel" role="alert">
@@ -108,95 +158,146 @@ export function Lobby({
       ) : error ? (
         <ErrorState title="Could not load the lobby" message={error} />
       ) : (
-        <>
-          {advertisedFormatIds.length === 0 ? (
-            <p class="state-panel format-status">Waiting for the server format list…</p>
-          ) : !formatAvailable ? (
-            <section class="state-panel state-error format-unavailable" role="alert">
-              <p>
-                Gen 9 Monotype is not available on this server. Queueing is disabled and no other
-                format will be queued.
+        <div class="lobby-layout">
+          <div class="lobby-main">
+            {advertisedFormatIds.length === 0 ? (
+              <p class="state-panel format-status format-pending">
+                <Icon name="dot" class="format-status-icon" />
+                Waiting for the server format list…
               </p>
-            </section>
-          ) : (
-            <p class="format-status">Server advertises Gen 9 Monotype</p>
-          )}
+            ) : !formatAvailable ? (
+              <section class="state-panel state-error format-unavailable" role="alert">
+                <p>
+                  Gen 9 Monotype is not available on this server. Queueing is disabled and no other
+                  format will be queued.
+                </p>
+              </section>
+            ) : (
+              <p class="state-panel format-status format-ready">
+                <Icon name="check" class="format-status-icon" />
+                Server advertises Gen 9 Monotype
+              </p>
+            )}
 
-          {teams.length === 0 ? (
-            <EmptyState
-              title="No saved teams"
-              description="Create a team in the team builder and validate it with the server before queueing."
-            />
-          ) : (
-            <fieldset class="team-picker" aria-label="Saved teams">
-              <legend>Select a saved team</legend>
-              <ul class="team-list">
-                {teams.map((team) => {
-                  const queueable = isTeamQueueable(team.validation);
-                  const previewOnly = isLocalPreviewAccepted(team.validation);
-                  const selected = team.id === selectedTeamId;
-                  return (
-                    <li class="team-option" key={team.id}>
-                      <label class="team-option-label">
-                        <input
-                          type="radio"
-                          name="lobby-team"
-                          value={team.id}
-                          checked={selected}
-                          onClick={() => onSelectTeam(team.id)}
-                          onChange={() => onSelectTeam(team.id)}
-                        />
-                        <span class="team-option-name">{team.name}</span>
-                      </label>
-                      <span
-                        class="badge team-validation-badge"
-                        data-source={team.validation.source}
+            {teams.length === 0 ? (
+              <EmptyState
+                title="No saved teams"
+                description="Create a team in the team builder and validate it with the server before queueing."
+              />
+            ) : (
+              <fieldset class="team-picker" aria-label="Saved teams">
+                <legend>Select a saved team</legend>
+                <ul class="team-list">
+                  {teams.map((team) => {
+                    const queueable = isTeamQueueable(team.validation);
+                    const previewOnly = isLocalPreviewAccepted(team.validation);
+                    const selected = team.id === selectedTeamId;
+                    return (
+                      <li
+                        class={`team-option${selected ? ' is-selected' : ''}${
+                          queueable ? ' is-queueable' : ' is-not-queueable'
+                        }`}
+                        key={team.id}
+                        data-selected={selected ? 'true' : 'false'}
                       >
-                        {queueable ? '✓ ' : previewOnly ? '◌ ' : '× '}
-                        {validationLabel(team.validation)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </fieldset>
-          )}
+                        <label class="team-option-label">
+                          <input
+                            type="radio"
+                            name="lobby-team"
+                            value={team.id}
+                            checked={selected}
+                            onClick={() => onSelectTeam(team.id)}
+                            onChange={() => onSelectTeam(team.id)}
+                          />
+                          <span class="team-option-text">
+                            <span class="team-option-name">{team.name}</span>
+                            <span class="team-option-hint">
+                              {queueable
+                                ? 'Ready for matchmaking'
+                                : previewOnly
+                                  ? 'Preview only — validate with the server to queue'
+                                  : 'Not validated yet'}
+                            </span>
+                          </span>
+                        </label>
+                        <span
+                          class="badge team-validation-badge"
+                          data-source={team.validation.source}
+                          data-verdict={team.validation.verdict}
+                        >
+                          {queueable ? '✓ ' : previewOnly ? '◌ ' : '× '}
+                          {validationLabel(team.validation)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            )}
+          </div>
 
-          {selectedTeam && !isTeamQueueable(selectedTeam.validation) && (
-            <p class="queue-gate-note">
-              Preview (not final): only a team accepted by the server validator can join the queue.
-            </p>
-          )}
+          <aside class="lobby-summary state-panel" aria-label="Match readiness">
+            <p class="eyebrow">Match readiness</p>
+            <h4>Queue checklist</h4>
+            <ul class="readiness-list">
+              {readiness.map((item) => (
+                <li class={`readiness-item is-${item.state}`} key={item.id} data-check={item.id}>
+                  <span class="readiness-icon" aria-hidden="true">
+                    <Icon name={readinessIcon(item.state)} />
+                  </span>
+                  <span class="readiness-text">
+                    <strong>{item.label}</strong>
+                    <span>{item.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
 
-          {queued && (
-            <section class="state-panel queued-panel" role="status" aria-live="polite">
-              <p>Queued — searching for a Gen 9 Monotype opponent…</p>
-              <button
-                type="button"
-                class="button"
-                disabled={moderationBlocked || !connected}
-                onClick={() => {
-                  void onCancelQueue();
-                }}
-              >
-                Cancel queue
-              </button>
-            </section>
-          )}
+            {selectedTeam && !selectedQueueable && (
+              <p class="queue-gate-note">
+                Preview (not final): only a team accepted by the server validator can join the
+                queue.
+              </p>
+            )}
 
-          {!queued && (
-            <button
-              type="button"
-              class="button button-primary join-queue-button"
-              disabled={!canJoin}
-              onClick={() => {
-                if (selectedTeam) void onJoinQueue(selectedTeam.id);
-              }}
-            >
-              Join Gen 9 Monotype queue
-            </button>
-          )}
-        </>
+            {queued ? (
+              <section class="state-panel queued-panel" role="status" aria-live="polite">
+                <span class="queued-pulse" aria-hidden="true" />
+                <p>Queued — searching for a Gen 9 Monotype opponent…</p>
+                <button
+                  type="button"
+                  class="button button-block"
+                  disabled={moderationBlocked || !connected}
+                  onClick={() => {
+                    void onCancelQueue();
+                  }}
+                >
+                  Cancel queue
+                </button>
+              </section>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  class="button button-primary button-block button-large join-queue-button"
+                  disabled={!canJoin}
+                  onClick={() => {
+                    if (selectedTeam) void onJoinQueue(selectedTeam.id);
+                  }}
+                >
+                  Join Gen 9 Monotype queue
+                </button>
+                {!canJoin && (
+                  <p class="queue-gate-note">
+                    {agentReady
+                      ? 'Finish the remaining checklist items to enable the queue.'
+                      : 'Sign in, connect, and resolve any notices to enable the queue.'}
+                  </p>
+                )}
+              </>
+            )}
+          </aside>
+        </div>
       )}
     </section>
   );

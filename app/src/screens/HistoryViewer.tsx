@@ -117,6 +117,7 @@ export function HistoryViewer({
   const result = replay.result;
   const resultMeta = HISTORY_RESULT_META[entry.result];
   const currentTurn = turnNumbers[turnIndex] ?? 0;
+  const progress = turnNumbers.length > 0 ? ((turnIndex + 1) / turnNumbers.length) * 100 : 0;
 
   const goToTurn = (nextIndex: number): void => {
     if (nextIndex < 0 || nextIndex >= turnNumbers.length) return;
@@ -130,66 +131,85 @@ export function HistoryViewer({
 
   return (
     <section class="screen-section history-viewer-screen" aria-labelledby="history-viewer-heading">
-      <header class="history-viewer-header">
-        <div>
-          <h3 id="history-viewer-heading" class="section-heading">
-            Saved battle vs {entry.opponent || 'Unknown opponent'}
-          </h3>
-          <p class="history-entry-meta">
-            <span>
-              Date: <time dateTime={entry.date}>{formatHistoryDate(entry.date)}</time>
-            </span>{' '}
-            ·{' '}
-            <span>
-              Format: <strong>{entry.format}</strong>
-            </span>{' '}
-            ·{' '}
-            <span>
-              Opponent: <strong>{entry.opponent || 'Unknown'}</strong>
-            </span>{' '}
-            ·{' '}
-            <span>
-              Result:{' '}
-              <strong>
-                <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
-              </strong>
-            </span>{' '}
-            ·{' '}
-            <span>
-              Team used: <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
-            </span>
-          </p>
-          {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
-        </div>
-        <div class="history-viewer-actions">
-          {onBack && (
-            <button type="button" class="button" onClick={onBack}>
-              Back to history
-            </button>
-          )}
-          <button type="button" class="button button-primary" onClick={handleExport}>
-            Export log
-          </button>
+      <header class="history-viewer-header state-panel">
+        <div class="history-entry-main">
+          <span
+            class={`history-result-emblem history-result-${entry.result}`}
+            data-result={entry.result}
+            aria-hidden="true"
+          >
+            {resultMeta.symbol}
+          </span>
+          <div class="history-entry-body">
+            <p class="eyebrow">Saved battle replay</p>
+            <h3 id="history-viewer-heading" class="section-heading">
+              Saved battle vs {entry.opponent || 'Unknown opponent'}
+            </h3>
+            <p class="history-entry-meta">
+              <span>
+                Date: <time dateTime={entry.date}>{formatHistoryDate(entry.date)}</time>
+              </span>{' '}
+              ·{' '}
+              <span>
+                Format: <strong>{entry.format}</strong>
+              </span>{' '}
+              ·{' '}
+              <span>
+                Opponent: <strong>{entry.opponent || 'Unknown'}</strong>
+              </span>{' '}
+              ·{' '}
+              <span>
+                Result:{' '}
+                <strong>
+                  <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
+                </strong>
+              </span>{' '}
+              ·{' '}
+              <span>
+                Team used: <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
+              </span>
+            </p>
+            {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
+            <div class="history-viewer-actions">
+              {onBack && (
+                <button type="button" class="button button-small" onClick={onBack}>
+                  Back to history
+                </button>
+              )}
+              <button
+                type="button"
+                class="button button-primary button-small"
+                onClick={handleExport}
+              >
+                Export log
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
       <section class="history-turn-controls" aria-label="Turn stepping">
         <button
           type="button"
-          class="button"
+          class="button button-small"
           disabled={turnNumbers.length === 0 || turnIndex <= 0}
           onClick={() => goToTurn(turnIndex - 1)}
         >
           Previous turn
         </button>
-        <p class="history-turn-status" role="status" aria-live="polite">
-          {turnNumbers.length > 0
-            ? `Viewing turn ${currentTurn} — ${turnIndex + 1} of ${turnNumbers.length}`
-            : 'No coach turns to step through'}
-        </p>
+        <div class="history-turn-progress">
+          <p class="history-turn-status" role="status" aria-live="polite">
+            {turnNumbers.length > 0
+              ? `Viewing turn ${currentTurn} — ${turnIndex + 1} of ${turnNumbers.length}`
+              : 'No coach turns to step through'}
+          </p>
+          <div class="history-progress-track" aria-hidden="true">
+            <div class="history-progress-fill" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
         <button
           type="button"
-          class="button"
+          class="button button-small"
           disabled={turnNumbers.length === 0 || turnIndex >= turnNumbers.length - 1}
           onClick={() => goToTurn(turnIndex + 1)}
         >
@@ -197,21 +217,26 @@ export function HistoryViewer({
         </button>
       </section>
 
-      <div id="history-viewer-feed" class="history-viewer-feed">
-        <CoachFeed
-          cards={result.cards}
-          referenceEntries={result.referenceEntries}
-          settings={settings}
-          scrollToTurn={currentTurn}
-        />
-      </div>
+      <div class="history-viewer-grid">
+        <div id="history-viewer-feed" class="history-viewer-feed">
+          <CoachFeed
+            cards={result.cards}
+            referenceEntries={result.referenceEntries}
+            settings={settings}
+            scrollToTurn={currentTurn}
+          />
+        </div>
 
-      <section class="history-raw-log-section" aria-labelledby="history-raw-log-heading">
-        <h4 id="history-raw-log-heading">Raw battle log</h4>
-        <pre class="history-raw-log battle-log" tabIndex={0} aria-label="Saved battle log">
-          {log}
-        </pre>
-      </section>
+        <details class="history-raw-details state-panel">
+          <summary>
+            <span class="raw-details-title">Raw battle log</span>
+            <span class="raw-details-hint">Showdown protocol text</span>
+          </summary>
+          <pre class="history-raw-log battle-log" tabIndex={0} aria-label="Saved battle log">
+            {log}
+          </pre>
+        </details>
+      </div>
     </section>
   );
 }

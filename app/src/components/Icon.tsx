@@ -1,0 +1,132 @@
+import type { JSX } from 'preact';
+
+export type IconName =
+  | 'sign-in'
+  | 'lobby'
+  | 'battle'
+  | 'coach'
+  | 'teams'
+  | 'editor'
+  | 'study'
+  | 'history'
+  | 'viewer'
+  | 'settings'
+  | 'check'
+  | 'alert'
+  | 'info'
+  | 'shield'
+  | 'user'
+  | 'spark'
+  | 'dot';
+
+export interface IconProps {
+  name: IconName;
+  class?: string;
+}
+
+const PATHS: Record<IconName, JSX.Element> = {
+  'sign-in': (
+    <>
+      <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+      <path d="M14 8l4 4-4 4" />
+      <path d="M18 12H9" />
+    </>
+  ),
+  lobby: (
+    <>
+      <path d="M6 4.5 19 12 6 19.5z" />
+    </>
+  ),
+  battle: <path d="M13 2.5 5 13.5h6L9.5 21.5 19 10h-6.5z" />,
+  coach: (
+    <>
+      <path d="M4 5.5h16v10H9.5L4 19.5z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </>
+  ),
+  teams: (
+    <>
+      <path d="M12 3 3 8l9 5 9-5z" />
+      <path d="M3 12l9 5 9-5" />
+      <path d="M3 16l9 5 9-5" />
+    </>
+  ),
+  editor: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13.5 6.5l4 4" />
+    </>
+  ),
+  study: (
+    <>
+      <path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z" />
+      <path d="M12 6v14" />
+    </>
+  ),
+  history: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7v5.3l3.4 2" />
+    </>
+  ),
+  viewer: (
+    <>
+      <rect x="3" y="4.5" width="18" height="12.5" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+      <path d="M10.5 8.2 15 11l-4.5 2.8z" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h9M18 7h2M4 17h2M11 17h9" />
+      <circle cx="15.5" cy="7" r="2.2" />
+      <circle cx="8.5" cy="17" r="2.2" />
+    </>
+  ),
+  check: <path d="M4.5 12.5 9.5 17.5 19.5 6.5" />,
+  alert: (
+    <>
+      <path d="M12 3.5 2.8 19.5h18.4z" />
+      <path d="M12 9.5v4.5M12 16.8v.2" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5M12 7.8v.2" />
+    </>
+  ),
+  shield: <path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2" />
+    </>
+  ),
+  spark: (
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" />
+  ),
+  dot: <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" />,
+};
+
+/** Small inline SVG icon set so the UI has no external icon fonts or assets. */
+export function Icon({ name, class: className }: IconProps) {
+  const filled = name === 'lobby' || name === 'battle';
+  return (
+    <svg
+      class={className ? `icon ${className}` : 'icon'}
+      viewBox="0 0 24 24"
+      width="1em"
+      height="1em"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

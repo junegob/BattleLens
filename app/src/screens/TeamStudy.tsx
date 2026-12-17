@@ -87,100 +87,134 @@ export function TeamStudy({
 
   return (
     <section class="screen-section team-study-screen" aria-labelledby="team-study-heading">
-      <div class="team-study-header">
-        <div>
-          <h3 id="team-study-heading" class="section-heading">
-            {team.name}
-          </h3>
-          <p class="team-study-meta">
-            Shared type: <strong>{team.sharedType}</strong> · Static type-chart reference
-          </p>
+      <header class="team-study-header state-panel">
+        <div class="team-editor-title">
+          <span class="type-emblem" data-type={team.sharedType} aria-hidden="true">
+            {team.sharedType.charAt(0).toUpperCase()}
+          </span>
+          <div>
+            <p class="eyebrow">Team study · Offline reference</p>
+            <h3 id="team-study-heading" class="section-heading">
+              {team.name}
+            </h3>
+            <p class="team-study-meta">
+              <span class="badge type-badge" data-type={team.sharedType}>
+                {team.sharedType}
+              </span>
+              <span>
+                Shared type: <strong>{team.sharedType}</strong> · Static type-chart reference
+              </span>
+            </p>
+          </div>
         </div>
         {onBack && (
           <button type="button" class="button" onClick={onBack}>
             Back to teams
           </button>
         )}
+      </header>
+
+      <div class="study-grid">
+        <section
+          class="team-study-section state-panel"
+          aria-labelledby="team-study-defensive-heading"
+        >
+          <div class="panel-heading">
+            <p class="eyebrow">Incoming attacks</p>
+            <h4 id="team-study-defensive-heading">Defensive type summary</h4>
+            <p class="team-study-intro">
+              Attacking types grouped by how they affect this team's Pokémon types.
+            </p>
+          </div>
+          <div class="study-category-grid">
+            {defensiveGroups.map(({ label, meta, entries }) => (
+              <section
+                key={label}
+                class={`study-category study-category-${label}`}
+                aria-labelledby={`study-category-${label}`}
+              >
+                <h5 id={`study-category-${label}`} class="study-category-heading">
+                  <span class="study-symbol" aria-hidden="true">
+                    {meta.symbol}
+                  </span>{' '}
+                  {meta.text}
+                  <span class="study-category-count">{entries.length}</span>
+                </h5>
+                {entries.length === 0 ? (
+                  <p class="study-empty-note">No attacking types in this category.</p>
+                ) : (
+                  <ul class="study-defensive-list">
+                    {entries.map(([attacking, entry]) => (
+                      <li
+                        key={attacking}
+                        class="study-defensive-entry"
+                        data-type={attacking}
+                        data-label={entry.label}
+                      >
+                        <span class="study-symbol" aria-hidden="true">
+                          {meta.symbol}
+                        </span>{' '}
+                        <span class="type-badge study-type-chip" data-type={attacking}>
+                          <strong>{attacking}</strong>
+                        </span>{' '}
+                        <span class="study-label">
+                          {meta.text} ({entry.multiplier}×)
+                        </span>{' '}
+                        <span class="study-members">
+                          Members: {entry.members.length > 0 ? entry.members.join(', ') : 'None'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        </section>
+
+        <section
+          class="team-study-section state-panel"
+          aria-labelledby="team-study-offensive-heading"
+        >
+          <div class="panel-heading">
+            <p class="eyebrow">Your coverage</p>
+            <h4 id="team-study-offensive-heading">Offensive type summary</h4>
+            <p class="team-study-intro">
+              Team attack types against each defending type, with super-effective coverage.
+            </p>
+          </div>
+          <ul class="study-defender-list">
+            {offensiveEntries.map(([defending, entry]) => (
+              <li key={defending} class="study-defender" data-defender={defending}>
+                <div class="study-defender-head">
+                  <div class="type-badge study-type-chip" data-type={defending}>
+                    <h5 class="study-defender-name">{defending}</h5>
+                  </div>
+                </div>
+                <p class="study-coverage">
+                  Coverage: {entry.coverage.length > 0 ? entry.coverage.join(', ') : 'None'}
+                </p>
+                {entry.hitBy.length === 0 ? (
+                  <p class="study-empty-note">No team attack types available.</p>
+                ) : (
+                  <ul class="study-hitby-list">
+                    {entry.hitBy.map((hit) => (
+                      <li key={hit.type} data-type={hit.type} data-label={hit.label}>
+                        <span class="study-symbol" aria-hidden="true">
+                          {LABEL_META[hit.label].symbol}
+                        </span>{' '}
+                        <span>
+                          {hit.type}: {LABEL_META[hit.label].text} ({hit.multiplier}×)
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-
-      <section class="team-study-section" aria-labelledby="team-study-defensive-heading">
-        <h4 id="team-study-defensive-heading">Defensive type summary</h4>
-        <p class="team-study-intro">
-          Attacking types grouped by how they affect this team's Pokémon types.
-        </p>
-        {defensiveGroups.map(({ label, meta, entries }) => (
-          <section
-            key={label}
-            class={`study-category study-category-${label}`}
-            aria-labelledby={`study-category-${label}`}
-          >
-            <h5 id={`study-category-${label}`} class="study-category-heading">
-              <span class="study-symbol" aria-hidden="true">
-                {meta.symbol}
-              </span>{' '}
-              {meta.text}
-            </h5>
-            {entries.length === 0 ? (
-              <p class="study-empty-note">No attacking types in this category.</p>
-            ) : (
-              <ul class="study-defensive-list">
-                {entries.map(([attacking, entry]) => (
-                  <li
-                    key={attacking}
-                    class="study-defensive-entry"
-                    data-type={attacking}
-                    data-label={entry.label}
-                  >
-                    <span class="study-symbol" aria-hidden="true">
-                      {meta.symbol}
-                    </span>{' '}
-                    <strong>{attacking}</strong>{' '}
-                    <span class="study-label">
-                      {meta.text} ({entry.multiplier}×)
-                    </span>{' '}
-                    <span class="study-members">
-                      Members: {entry.members.length > 0 ? entry.members.join(', ') : 'None'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </section>
-
-      <section class="team-study-section" aria-labelledby="team-study-offensive-heading">
-        <h4 id="team-study-offensive-heading">Offensive type summary</h4>
-        <p class="team-study-intro">
-          Team attack types against each defending type, with super-effective coverage.
-        </p>
-        <ul class="study-defender-list">
-          {offensiveEntries.map(([defending, entry]) => (
-            <li key={defending} class="study-defender" data-defender={defending}>
-              <h5 class="study-defender-name">{defending}</h5>
-              <p class="study-coverage">
-                Coverage: {entry.coverage.length > 0 ? entry.coverage.join(', ') : 'None'}
-              </p>
-              {entry.hitBy.length === 0 ? (
-                <p class="study-empty-note">No team attack types available.</p>
-              ) : (
-                <ul class="study-hitby-list">
-                  {entry.hitBy.map((hit) => (
-                    <li key={hit.type} data-type={hit.type} data-label={hit.label}>
-                      <span class="study-symbol" aria-hidden="true">
-                        {LABEL_META[hit.label].symbol}
-                      </span>{' '}
-                      <span>
-                        {hit.type}: {LABEL_META[hit.label].text} ({hit.multiplier}×)
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
     </section>
   );
 }

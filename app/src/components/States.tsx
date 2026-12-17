@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
 
+import { Icon } from './Icon';
+
 export interface LoadingStateProps {
   label?: string;
 }
@@ -7,9 +9,7 @@ export interface LoadingStateProps {
 export function LoadingState({ label = 'Loading…' }: LoadingStateProps) {
   return (
     <section class="state-panel state-loading" role="status" aria-live="polite">
-      <p class="state-indicator" aria-hidden="true">
-        ◌
-      </p>
+      <span class="state-indicator spinner" aria-hidden="true" />
       <p>{label}</p>
     </section>
   );
@@ -24,9 +24,12 @@ export interface EmptyStateProps {
 export function EmptyState({ title = 'Nothing here yet', description, children }: EmptyStateProps) {
   return (
     <section class="state-panel state-empty">
+      <span class="state-empty-icon" aria-hidden="true">
+        <Icon name="spark" />
+      </span>
       <h2>{title}</h2>
       {description && <p>{description}</p>}
-      {children}
+      {children && <div class="state-empty-actions">{children}</div>}
     </section>
   );
 }
@@ -44,13 +47,18 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <section class="state-panel state-error" role="alert">
-      <h2>{title}</h2>
-      <p>{message}</p>
-      {onRetry && (
-        <button type="button" class="button" onClick={onRetry}>
-          Try again
-        </button>
-      )}
+      <span class="state-error-icon" aria-hidden="true">
+        <Icon name="alert" />
+      </span>
+      <div class="state-error-body">
+        <h2>{title}</h2>
+        <p>{message}</p>
+        {onRetry && (
+          <button type="button" class="button" onClick={onRetry}>
+            Try again
+          </button>
+        )}
+      </div>
     </section>
   );
 }

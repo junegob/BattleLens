@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { Icon } from '../components/Icon';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
 
@@ -73,19 +74,28 @@ export function TeamList({
 
   return (
     <section class="screen-section team-list-screen" aria-labelledby="team-list-heading">
-      <div class="team-list-toolbar">
-        <h3 id="team-list-heading" class="section-heading">
-          Saved teams
-        </h3>
-        <button
-          type="button"
-          class="button button-primary"
-          disabled={editLocked}
-          onClick={() => run(onCreate)}
-        >
-          Create team
-        </button>
-      </div>
+      <header class="page-heading-row">
+        <div>
+          <p class="eyebrow">Teams · Offline library</p>
+          <h3 id="team-list-heading" class="section-heading">
+            Saved teams
+          </h3>
+          <p class="page-lead">
+            Build a Gen 9 Monotype team offline, then validate it with the server before queueing.
+          </p>
+        </div>
+        <div class="page-actions">
+          <button
+            type="button"
+            class="button button-primary"
+            disabled={editLocked}
+            onClick={() => run(onCreate)}
+          >
+            <Icon name="editor" class="button-icon" />
+            Create team
+          </button>
+        </div>
+      </header>
 
       {editLocked && (
         <section class="state-panel edit-lock-notice" role="status" aria-live="polite">
@@ -105,127 +115,159 @@ export function TeamList({
             const isPreview = team.validation.source === 'local-preview';
             const isRenaming = renamingId === team.id;
             const isDeleting = pendingDeleteId === team.id;
+            const initial = team.sharedType.charAt(0).toUpperCase();
             return (
-              <li key={team.id} class="team-card" data-team-id={team.id}>
-                <div class="team-card-header">
-                  <h4 class="team-card-name">{team.name}</h4>
-                  <div class="team-card-badges">
-                    <span class="badge team-type-badge">{team.sharedType}</span>
-                    <span
-                      class="badge team-validation-badge"
-                      data-source={team.validation.source}
-                      data-verdict={team.validation.verdict}
-                    >
-                      {label}
-                    </span>
-                    {team.draft && (
-                      <span class="badge team-draft-badge">Draft (unsaved edits)</span>
-                    )}
-                    {isPreview && team.validation.verdict === 'accepted' && (
-                      <span class="badge">Not usable for queueing</span>
-                    )}
-                  </div>
-                </div>
-                <p class="team-card-meta">
-                  {team.sets.length} {team.sets.length === 1 ? 'Pokémon' : 'Pokémon'} ·{' '}
-                  {team.format}
-                </p>
+              <li
+                key={team.id}
+                class={`team-card${team.draft ? ' has-draft' : ''}${
+                  isDeleting ? ' is-confirming-delete' : ''
+                }`}
+                data-team-id={team.id}
+                data-type={team.sharedType}
+              >
+                <div class="team-card-main">
+                  <span class="type-emblem" data-type={team.sharedType} aria-hidden="true">
+                    {initial}
+                  </span>
+                  <div class="team-card-body">
+                    <div class="team-card-header">
+                      <h4 class="team-card-name">{team.name}</h4>
+                      <div class="team-card-badges">
+                        <span class="badge type-badge" data-type={team.sharedType}>
+                          {team.sharedType}
+                        </span>
+                        <span
+                          class="badge team-validation-badge"
+                          data-source={team.validation.source}
+                          data-verdict={team.validation.verdict}
+                        >
+                          {label}
+                        </span>
+                        {team.draft && (
+                          <span class="badge team-draft-badge">Draft (unsaved edits)</span>
+                        )}
+                        {isPreview && team.validation.verdict === 'accepted' && (
+                          <span class="badge badge-muted">Not usable for queueing</span>
+                        )}
+                      </div>
+                    </div>
+                    <p class="team-card-meta">
+                      {team.sets.length} {team.sets.length === 1 ? 'Pokémon' : 'Pokémon'} ·{' '}
+                      {team.format}
+                    </p>
+                    <ul class="team-roster-preview" aria-label={`${team.name} Pokémon`}>
+                      {team.sets.map((set, index) => (
+                        <li class="roster-chip" key={`${team.id}-${index}-${set.species}`}>
+                          {set.species}
+                        </li>
+                      ))}
+                    </ul>
 
-                {isRenaming ? (
-                  <div class="inline-form">
-                    <label for={`rename-${team.id}`}>Team name</label>
-                    <input
-                      id={`rename-${team.id}`}
-                      aria-label="Team name"
-                      type="text"
-                      value={renameValue}
-                      onInput={(event) => setRenameValue(event.currentTarget.value)}
-                    />
-                    <button
-                      type="button"
-                      class="button"
-                      disabled={editLocked || renameValue.trim() === ''}
-                      onClick={() => {
-                        const next = renameValue.trim();
-                        if (!next) return;
-                        setRenamingId(null);
-                        run(() => onRename(team.id, next));
-                      }}
-                    >
-                      Save name
-                    </button>
-                    <button type="button" class="button" onClick={() => setRenamingId(null)}>
-                      Cancel rename
-                    </button>
-                  </div>
-                ) : (
-                  <div class="team-card-actions">
-                    <button type="button" class="button" onClick={() => onOpen(team.id)}>
-                      Open
-                    </button>
-                    {onStudy && (
-                      <button
-                        type="button"
-                        class="button"
-                        disabled={editLocked}
-                        onClick={() => onStudy(team.id)}
-                      >
-                        Study
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      class="button"
-                      disabled={editLocked}
-                      onClick={() => run(() => onDuplicate(team.id))}
-                    >
-                      Duplicate
-                    </button>
-                    <button
-                      type="button"
-                      class="button"
-                      disabled={editLocked}
-                      onClick={() => {
-                        setPendingDeleteId(null);
-                        setRenameValue(team.name);
-                        setRenamingId(team.id);
-                      }}
-                    >
-                      Rename
-                    </button>
-                    {isDeleting ? (
-                      <>
+                    {isRenaming ? (
+                      <div class="inline-form rename-form">
+                        <label for={`rename-${team.id}`}>Team name</label>
+                        <input
+                          id={`rename-${team.id}`}
+                          aria-label="Team name"
+                          type="text"
+                          value={renameValue}
+                          onInput={(event) => setRenameValue(event.currentTarget.value)}
+                        />
                         <button
                           type="button"
-                          class="button button-danger"
+                          class="button button-primary button-small"
+                          disabled={editLocked || renameValue.trim() === ''}
+                          onClick={() => {
+                            const next = renameValue.trim();
+                            if (!next) return;
+                            setRenamingId(null);
+                            run(() => onRename(team.id, next));
+                          }}
+                        >
+                          Save name
+                        </button>
+                        <button
+                          type="button"
+                          class="button button-small"
+                          onClick={() => setRenamingId(null)}
+                        >
+                          Cancel rename
+                        </button>
+                      </div>
+                    ) : (
+                      <div class="team-card-actions">
+                        <button
+                          type="button"
+                          class="button button-primary-soft button-small"
+                          onClick={() => onOpen(team.id)}
+                        >
+                          Open
+                        </button>
+                        {onStudy && (
+                          <button
+                            type="button"
+                            class="button button-small"
+                            disabled={editLocked}
+                            onClick={() => onStudy(team.id)}
+                          >
+                            Study
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          class="button button-small"
+                          disabled={editLocked}
+                          onClick={() => run(() => onDuplicate(team.id))}
+                        >
+                          Duplicate
+                        </button>
+                        <button
+                          type="button"
+                          class="button button-small"
                           disabled={editLocked}
                           onClick={() => {
                             setPendingDeleteId(null);
-                            run(() => onDelete(team.id));
+                            setRenameValue(team.name);
+                            setRenamingId(team.id);
                           }}
                         >
-                          Confirm delete
+                          Rename
                         </button>
-                        <button
-                          type="button"
-                          class="button"
-                          onClick={() => setPendingDeleteId(null)}
-                        >
-                          Cancel delete
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        class="button"
-                        disabled={editLocked}
-                        onClick={() => setPendingDeleteId(team.id)}
-                      >
-                        Delete
-                      </button>
+                        {isDeleting ? (
+                          <>
+                            <button
+                              type="button"
+                              class="button button-danger button-small"
+                              disabled={editLocked}
+                              onClick={() => {
+                                setPendingDeleteId(null);
+                                run(() => onDelete(team.id));
+                              }}
+                            >
+                              Confirm delete
+                            </button>
+                            <button
+                              type="button"
+                              class="button button-small"
+                              onClick={() => setPendingDeleteId(null)}
+                            >
+                              Cancel delete
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            class="button button-danger-ghost button-small"
+                            disabled={editLocked}
+                            onClick={() => setPendingDeleteId(team.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
+                </div>
               </li>
             );
           })}

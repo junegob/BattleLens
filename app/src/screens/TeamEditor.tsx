@@ -360,12 +360,25 @@ export function TeamEditor({
 
   return (
     <section class="screen-section team-editor-screen" aria-labelledby="team-editor-heading">
-      <div class="team-editor-header">
-        <div>
-          <h3 id="team-editor-heading" class="section-heading">
-            {draft.name}
-          </h3>
-          <p class="team-editor-meta">Format: {draft.format}</p>
+      <header class="team-editor-header state-panel">
+        <div class="team-editor-title">
+          <span class="type-emblem" data-type={draft.sharedType} aria-hidden="true">
+            {draft.sharedType.charAt(0).toUpperCase()}
+          </span>
+          <div>
+            <p class="eyebrow">Team editor</p>
+            <h3 id="team-editor-heading" class="section-heading">
+              {draft.name}
+            </h3>
+            <p class="team-editor-meta">
+              <span class="badge type-badge" data-type={draft.sharedType}>
+                {draft.sharedType} Monotype
+              </span>
+              <span class="team-editor-format">Format: {draft.format}</span>
+              {dirty && <span class="badge team-draft-badge">Draft (unsaved edits)</span>}
+              {editLocked && <span class="badge badge-muted">Editing locked</span>}
+            </p>
+          </div>
         </div>
         <div class="team-editor-actions">
           <button type="button" class="button" onClick={handleBack}>
@@ -414,7 +427,7 @@ export function TeamEditor({
             Save team
           </button>
         </div>
-      </div>
+      </header>
 
       {editLocked && (
         <section class="state-panel edit-lock-notice" role="status" aria-live="polite">
@@ -465,28 +478,53 @@ export function TeamEditor({
       )}
 
       <div class="team-editor-grid">
-        <section class="team-settings-panel" aria-label="Team settings">
-          <h4>Team settings</h4>
-          <div class="field-row">
-            <label for="team-shared-type">Shared type</label>
-            <select
-              id="team-shared-type"
-              aria-label="Shared type"
-              value={draft.sharedType}
-              disabled={editLocked}
-              onChange={(event) => {
-                if (editLocked) return;
-                const sharedType = event.currentTarget.value;
-                setSpeciesQuery('');
-                publish({ ...draft, sharedType });
-              }}
-            >
-              {MONOTYPE_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
+        <section class="team-settings-panel state-panel" aria-label="Team settings">
+          <div class="roster-top">
+            <div class="panel-heading">
+              <p class="eyebrow">Roster</p>
+              <h4>Team settings</h4>
+            </div>
+            <div class="field-row team-type-field">
+              <label for="team-shared-type">Shared type</label>
+              <select
+                id="team-shared-type"
+                aria-label="Shared type"
+                value={draft.sharedType}
+                disabled={editLocked}
+                onChange={(event) => {
+                  if (editLocked) return;
+                  const sharedType = event.currentTarget.value;
+                  setSpeciesQuery('');
+                  publish({ ...draft, sharedType });
+                }}
+              >
+                {MONOTYPE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="roster-actions">
+              <button
+                type="button"
+                class="button button-small"
+                disabled={editLocked || draft.sets.length >= 6}
+                onClick={handleAddPokemon}
+              >
+                Add Pokémon
+              </button>
+              {selectedSet && (
+                <button
+                  type="button"
+                  class="button button-small"
+                  disabled={editLocked}
+                  onClick={() => handleRemoveSet(selectedSetIndex)}
+                >
+                  Remove selected set
+                </button>
+              )}
+            </div>
           </div>
 
           <div class="set-tabs" role="group" aria-label="Team sets">
@@ -506,31 +544,19 @@ export function TeamEditor({
                     setFieldError(null);
                   }}
                 >
-                  {index + 1}. {set.species || 'Choose Pokémon'}
-                  {!eligible ? ' (ineligible for ' + draft.sharedType + ')' : ''}
+                  <span class="set-tab-index" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span class="set-tab-body">
+                    <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
+                    {!eligible && (
+                      <span class="set-tab-warning"> (ineligible for {draft.sharedType})</span>
+                    )}
+                  </span>
                 </button>
               );
             })}
           </div>
-
-          <button
-            type="button"
-            class="button"
-            disabled={editLocked || draft.sets.length >= 6}
-            onClick={handleAddPokemon}
-          >
-            Add Pokémon
-          </button>
-          {selectedSet && (
-            <button
-              type="button"
-              class="button"
-              disabled={editLocked}
-              onClick={() => handleRemoveSet(selectedSetIndex)}
-            >
-              Remove selected set
-            </button>
-          )}
 
           {selectedSet && !isSpeciesEligibleForType(selectedSet.species, draft.sharedType) && (
             <p class="ineligible-flag" role="alert">
@@ -543,7 +569,7 @@ export function TeamEditor({
           <div class="editor-mode-toggle" role="group" aria-label="Editor mode">
             <button
               type="button"
-              class={`button${editorMode === 'enhanced' ? ' is-active' : ''}`}
+              class={`button button-small${editorMode === 'enhanced' ? ' is-active' : ''}`}
               aria-pressed={editorMode === 'enhanced'}
               onClick={() => setEditorMode('enhanced')}
             >
@@ -551,7 +577,7 @@ export function TeamEditor({
             </button>
             <button
               type="button"
-              class={`button${editorMode === 'showdown' ? ' is-active' : ''}`}
+              class={`button button-small${editorMode === 'showdown' ? ' is-active' : ''}`}
               aria-pressed={editorMode === 'showdown'}
               onClick={() => setEditorMode('showdown')}
             >
@@ -584,10 +610,13 @@ export function TeamEditor({
             />
           ) : (
             <>
-              <h4>
-                Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
-              </h4>
-              <div class="species-picker-section">
+              <div class="set-editor-title">
+                <p class="eyebrow">Set details</p>
+                <h4>
+                  Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
+                </h4>
+              </div>
+              <div class="species-picker-section picker-block">
                 <label for="species-search">Species search</label>
                 <input
                   id="species-search"
@@ -733,7 +762,7 @@ export function TeamEditor({
                 </div>
               </div>
 
-              <div class="item-picker-section">
+              <div class="item-picker-section picker-block">
                 <label for="item-search">Item search</label>
                 <input
                   id="item-search"
@@ -772,7 +801,7 @@ export function TeamEditor({
                 </div>
               </div>
 
-              <div class="moves-section">
+              <div class="moves-section picker-block">
                 <h5>Moves ({selectedSet.moves.length}/4)</h5>
                 <ul class="selected-moves">
                   {selectedSet.moves.map((move) => (
@@ -838,13 +867,21 @@ export function TeamEditor({
                 </select>
               </div>
 
-              <div class="stats-editor">
+              <div class="stats-editor picker-block">
                 <h5>EVs (0-252 each, total 510) and IVs (0-31)</h5>
                 <div class="stat-rows">
+                  <div class="stat-row stat-row-head" aria-hidden="true">
+                    <span class="stat-name">Stat</span>
+                    <span>EV</span>
+                    <span>IV</span>
+                    <span>Result</span>
+                  </div>
                   {STAT_ORDER.map((stat: Stat) => (
                     <div class="stat-row" key={stat}>
                       <span class="stat-name">{STAT_LABELS[stat]}</span>
-                      <label for={`ev-${stat}`}>EV {STAT_LABELS[stat]}</label>
+                      <label for={`ev-${stat}`} class="sr-only">
+                        EV {STAT_LABELS[stat]}
+                      </label>
                       <input
                         id={`ev-${stat}`}
                         aria-label={`EV ${STAT_LABELS[stat]}`}
@@ -858,7 +895,9 @@ export function TeamEditor({
                           updateSelectedSet(() => result.set, result.error);
                         }}
                       />
-                      <label for={`iv-${stat}`}>IV {STAT_LABELS[stat]}</label>
+                      <label for={`iv-${stat}`} class="sr-only">
+                        IV {STAT_LABELS[stat]}
+                      </label>
                       <input
                         id={`iv-${stat}`}
                         aria-label={`IV ${STAT_LABELS[stat]}`}
@@ -873,7 +912,7 @@ export function TeamEditor({
                         }}
                       />
                       <span class="derived-stat" aria-label={`${STAT_LABELS[stat]} stat`}>
-                        {STAT_LABELS[stat]}: {selectedSet.derivedStats[stat]}
+                        {selectedSet.derivedStats[stat]}
                       </span>
                     </div>
                   ))}
@@ -890,32 +929,13 @@ export function TeamEditor({
           )}
         </section>
 
-        <section class="import-export-panel" aria-label="Import and export">
-          <h4>Import and export</h4>
-          <label for="showdown-import">Import Showdown team text</label>
-          <textarea
-            id="showdown-import"
-            aria-label="Showdown import text"
-            rows={6}
-            value={importText}
-            disabled={editLocked}
-            onInput={(event) => setImportText(event.currentTarget.value)}
-          />
-          <button type="button" class="button" disabled={editLocked} onClick={handleImport}>
-            Import team text
-          </button>
-
-          <label for="showdown-export">Showdown export text</label>
-          <textarea
-            id="showdown-export"
-            aria-label="Showdown export text"
-            rows={8}
-            readOnly
-            value={draft.showdownText}
-          />
-
+        <section class="import-export-panel state-panel" aria-label="Import and export">
+          <div class="panel-heading">
+            <p class="eyebrow">Transfer and validation</p>
+            <h4>Import and export</h4>
+          </div>
           <div class="validation-actions">
-            <button type="button" class="button" onClick={handlePreview}>
+            <button type="button" class="button button-primary-soft" onClick={handlePreview}>
               Preview team
             </button>
             <button
@@ -928,17 +948,52 @@ export function TeamEditor({
             >
               Validate with server
             </button>
-            {!onValidateServer && (
-              <p class="picker-note">
-                Sign in to validate with the server. The team builder remains fully usable offline
-                and signed out.
-              </p>
-            )}
+          </div>
+          {!onValidateServer && (
+            <p class="picker-note">
+              Sign in to validate with the server. The team builder remains fully usable offline and
+              signed out.
+            </p>
+          )}
+          <p class="picker-note">
+            Preview is local and never unlocks the queue. Only a server acceptance does.
+          </p>
+
+          <div class="import-block">
+            <label for="showdown-import">Import Showdown team text</label>
+            <textarea
+              id="showdown-import"
+              aria-label="Showdown import text"
+              rows={6}
+              value={importText}
+              disabled={editLocked}
+              onInput={(event) => setImportText(event.currentTarget.value)}
+            />
+            <button
+              type="button"
+              class="button button-small"
+              disabled={editLocked}
+              onClick={handleImport}
+            >
+              Import team text
+            </button>
+          </div>
+
+          <div class="import-block">
+            <label for="showdown-export">Showdown export text</label>
+            <textarea
+              id="showdown-export"
+              aria-label="Showdown export text"
+              rows={8}
+              readOnly
+              value={draft.showdownText}
+            />
           </div>
 
           {previewResult && (
             <section
               class="validation-result validation-preview"
+              data-verdict={previewResult.verdict}
               aria-label="Local preview result"
               aria-live="polite"
             >
@@ -955,6 +1010,7 @@ export function TeamEditor({
           {serverResult && (
             <section
               class="validation-result validation-server"
+              data-verdict={serverResult.verdict}
               aria-label="Server validation result"
               aria-live="polite"
             >

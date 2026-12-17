@@ -212,6 +212,7 @@ export function SettingsAbout({
   return (
     <section class="screen-section settings-about-screen" aria-labelledby="settings-about-heading">
       <header class="settings-about-header">
+        <p class="eyebrow">System · Preferences and attribution</p>
         <h3 id="settings-about-heading" class="section-heading">
           Settings &amp; About
         </h3>

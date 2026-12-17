@@ -88,26 +88,58 @@ export function HistoryList({
   }
 
   const sorted = sortNewestFirst(entries);
+  const wins = sorted.filter((entry) => entry.result === 'win').length;
+  const losses = sorted.filter((entry) => entry.result === 'loss').length;
+  const ties = sorted.filter((entry) => entry.result === 'tie').length;
 
   return (
     <section class="screen-section history-list-screen" aria-labelledby="history-list-heading">
-      <div class="history-list-toolbar">
-        <h3 id="history-list-heading" class="section-heading">
-          Battle history
-        </h3>
-        {sorted.length > 0 && !confirmClear && (
-          <button
-            type="button"
-            class="button button-danger"
-            onClick={() => {
-              setPendingDeleteId(null);
-              setConfirmClear(true);
-            }}
-          >
-            Clear all history
-          </button>
-        )}
-      </div>
+      <header class="page-heading-row">
+        <div>
+          <p class="eyebrow">Review · Offline archive</p>
+          <h3 id="history-list-heading" class="section-heading">
+            Battle history
+          </h3>
+          <p class="page-lead">
+            Completed battles are stored locally with their raw log and coach explanations.
+          </p>
+        </div>
+        <div class="page-actions">
+          {sorted.length > 0 && !confirmClear && (
+            <button
+              type="button"
+              class="button button-danger-ghost button-small"
+              onClick={() => {
+                setPendingDeleteId(null);
+                setConfirmClear(true);
+              }}
+            >
+              Clear all history
+            </button>
+          )}
+        </div>
+      </header>
+
+      {sorted.length > 0 && (
+        <ul class="history-summary-strip" aria-label="Saved battle totals">
+          <li class="history-summary-chip">
+            <span class="history-summary-value">{sorted.length}</span>
+            <span class="history-summary-label">Saved battles</span>
+          </li>
+          <li class="history-summary-chip history-summary-win">
+            <span class="history-summary-value">{wins}</span>
+            <span class="history-summary-label">Wins</span>
+          </li>
+          <li class="history-summary-chip history-summary-loss">
+            <span class="history-summary-value">{losses}</span>
+            <span class="history-summary-label">Losses</span>
+          </li>
+          <li class="history-summary-chip history-summary-tie">
+            <span class="history-summary-value">{ties}</span>
+            <span class="history-summary-label">Ties</span>
+          </li>
+        </ul>
+      )}
 
       {confirmClear && (
         <section
@@ -148,90 +180,119 @@ export function HistoryList({
             const resultMeta = HISTORY_RESULT_META[entry.result];
             const isDeleting = pendingDeleteId === entry.id;
             return (
-              <li key={entry.id} class="history-entry" data-entry-id={entry.id}>
-                <div class="history-entry-header">
-                  <h4 class="history-entry-title">
-                    Battle vs {entry.opponent || 'Unknown opponent'}
-                  </h4>
-                  <span
-                    class={`badge history-result history-result-${entry.result}`}
-                    data-result={entry.result}
-                  >
-                    <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
+              <li
+                key={entry.id}
+                class={`history-entry history-result-${entry.result}`}
+                data-entry-id={entry.id}
+                data-result={entry.result}
+              >
+                <div class="history-entry-main">
+                  <span class="history-result-emblem" aria-hidden="true">
+                    {resultMeta.symbol}
                   </span>
-                </div>
-                <p class="history-entry-meta">
-                  <span>
-                    Date: <time dateTime={entry.date}>{formatDate(entry.date)}</time>
-                  </span>{' '}
-                  ·{' '}
-                  <span>
-                    Format: <strong>{entry.format}</strong>
-                  </span>{' '}
-                  ·{' '}
-                  <span>
-                    Opponent: <strong>{entry.opponent || 'Unknown'}</strong>
-                  </span>{' '}
-                  ·{' '}
-                  <span>
-                    Result:{' '}
-                    <strong>
-                      <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
-                    </strong>
-                  </span>{' '}
-                  ·{' '}
-                  <span>
-                    Team used:{' '}
-                    <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
-                  </span>
-                </p>
-                {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
+                  <div class="history-entry-body">
+                    <div class="history-entry-header">
+                      <h4 class="history-entry-title">
+                        Battle vs {entry.opponent || 'Unknown opponent'}
+                      </h4>
+                      <span
+                        class={`badge history-result history-result-${entry.result}`}
+                        data-result={entry.result}
+                      >
+                        <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
+                      </span>
+                    </div>
+                    <dl class="history-entry-meta-grid">
+                      <div class="history-meta-item">
+                        <dt>Date:</dt>
+                        <dd>
+                          <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                        </dd>
+                      </div>
+                      <div class="history-meta-item">
+                        <dt>Format:</dt>
+                        <dd>
+                          <strong>{entry.format}</strong>
+                        </dd>
+                      </div>
+                      <div class="history-meta-item">
+                        <dt>Opponent:</dt>
+                        <dd>
+                          <strong>{entry.opponent || 'Unknown'}</strong>
+                        </dd>
+                      </div>
+                      <div class="history-meta-item">
+                        <dt>Result:</dt>
+                        <dd>
+                          <strong>
+                            <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
+                          </strong>
+                        </dd>
+                      </div>
+                      <div class="history-meta-item">
+                        <dt>Team used:</dt>
+                        <dd>
+                          <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
+                        </dd>
+                      </div>
+                    </dl>
+                    {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
 
-                <div class="history-entry-actions">
-                  <button type="button" class="button" onClick={() => onOpen(entry.id)}>
-                    Open
-                  </button>
-                  {!isDeleting && (
-                    <button
-                      type="button"
-                      class="button button-danger"
-                      onClick={() => {
-                        setConfirmClear(false);
-                        setPendingDeleteId(entry.id);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-
-                {isDeleting && (
-                  <section
-                    class="state-panel history-confirm"
-                    role="alertdialog"
-                    aria-label={`Confirm delete battle against ${entry.opponent || 'Unknown'}`}
-                  >
-                    <p>
-                      Delete this saved battle against {entry.opponent || 'Unknown opponent'} and
-                      its log? Teams and settings are not changed.
-                    </p>
-                    <div class="inline-actions">
+                    <div class="history-entry-actions">
                       <button
                         type="button"
-                        class="button button-danger"
-                        onClick={() => {
-                          setPendingDeleteId(null);
-                          run(() => onDelete(entry.id));
-                        }}
+                        class="button button-primary-soft button-small"
+                        onClick={() => onOpen(entry.id)}
                       >
-                        Confirm delete
+                        Open
                       </button>
-                      <button type="button" class="button" onClick={() => setPendingDeleteId(null)}>
-                        Cancel delete
-                      </button>
+                      {!isDeleting && (
+                        <button
+                          type="button"
+                          class="button button-danger-ghost button-small"
+                          onClick={() => {
+                            setConfirmClear(false);
+                            setPendingDeleteId(entry.id);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
-                  </section>
-                )}
+
+                    {isDeleting && (
+                      <section
+                        class="state-panel history-confirm"
+                        role="alertdialog"
+                        aria-label={`Confirm delete battle against ${entry.opponent || 'Unknown'}`}
+                      >
+                        <p>
+                          Delete this saved battle against {entry.opponent || 'Unknown opponent'}{' '}
+                          and its log? Teams and settings are not changed.
+                        </p>
+                        <div class="inline-actions">
+                          <button
+                            type="button"
+                            class="button button-danger"
+                            onClick={() => {
+                              setPendingDeleteId(null);
+                              run(() => onDelete(entry.id));
+                            }}
+                          >
+                            Confirm delete
+                          </button>
+                          <button
+                            type="button"
+                            class="button"
+                            onClick={() => setPendingDeleteId(null)}
+                          >
+                            Cancel delete
+                          </button>
+                        </div>
+                      </section>
+                    )}
+                  </div>
+                </div>
               </li>
             );
           })}

@@ -29,6 +29,12 @@ function statusLabel(status: string): string {
   return STATUS_TEXT[status] ?? status;
 }
 
+function hpTone(percent: number): 'high' | 'mid' | 'low' {
+  if (percent > 50) return 'high';
+  if (percent > 20) return 'mid';
+  return 'low';
+}
+
 /** Active Pokémon panel: species, HP bar + %, status, boosts, revealed ability/item, Tera state. */
 export function MonPanel({ side, pokemon }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
@@ -54,57 +60,69 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
     side: side === 'self' ? 'p1' : 'p2',
     fainted: pokemon.fainted,
   });
+  const tone = hpTone(pokemon.hpPercent);
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} state-panel`}
+      class={`mon-panel mon-panel-${side} state-panel${pokemon.fainted ? ' is-fainted' : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
+      data-hp-tone={tone}
     >
       <header class="mon-panel-header">
         <div class="mon-identity">
-          <img
-            class="mon-sprite"
-            src={sprite.url}
-            width={sprite.w}
-            height={sprite.h}
-            alt={`${pokemon.species} sprite`}
-          />
-          <span
-            class="mon-icon"
-            role="img"
-            aria-label={`${pokemon.species} icon`}
-            style={{
-              backgroundImage: `url(${icon.url})`,
-              backgroundPosition: `-${icon.left}px -${icon.top}px`,
-              width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
-              height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
-            }}
-          />
-          <h4>
-            {heading}: {pokemon.species}
-          </h4>
+          <div class="mon-sprite-wrap">
+            <img
+              class="mon-sprite"
+              src={sprite.url}
+              width={sprite.w}
+              height={sprite.h}
+              alt={`${pokemon.species} sprite`}
+            />
+          </div>
+          <div class="mon-title">
+            <span class="mon-side-label">{heading}</span>
+            <h4 class="mon-name">{pokemon.species}</h4>
+            <span
+              class="mon-icon"
+              role="img"
+              aria-label={`${pokemon.species} icon`}
+              style={{
+                backgroundImage: `url(${icon.url})`,
+                backgroundPosition: `-${icon.left}px -${icon.top}px`,
+                width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
+                height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
+              }}
+            />
+          </div>
         </div>
         <span class="mon-badges">
-          {pokemon.level !== null && <span class="badge">Level {pokemon.level}</span>}
+          {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
+          {pokemon.status && (
+            <span class="badge badge-status" data-status={pokemon.status}>
+              {pokemon.status.toUpperCase()}
+            </span>
+          )}
           {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
         </span>
       </header>
 
-      <div
-        class="hp-bar"
-        role="progressbar"
-        aria-label={`${pokemon.species} HP`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pokemon.hpPercent}
-      >
-        <div class="hp-bar-fill" style={{ width: `${pokemon.hpPercent}%` }} />
+      <div class="hp-block">
+        <div
+          class="hp-bar"
+          role="progressbar"
+          aria-label={`${pokemon.species} HP`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pokemon.hpPercent}
+        >
+          <div class="hp-bar-fill" data-tone={tone} style={{ width: `${pokemon.hpPercent}%` }} />
+        </div>
+        <p class="hp-text">
+          HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
+        </p>
       </div>
-      <p class="hp-text">
-        HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
-      </p>
 
       <dl class="mon-details">
         <div class="mon-detail-row">

@@ -15,13 +15,8 @@ import { HistoryList } from './screens/HistoryList';
 import { HistoryViewer } from './screens/HistoryViewer';
 import { SettingsAbout, type SettingsSavePayload } from './screens/SettingsAbout';
 import { ErrorState } from './components/States';
-import {
-  SCREENS,
-  SCREEN_IDS,
-  navigation,
-  type NavigationState,
-  type ScreenId,
-} from './state/navigation';
+import { Icon, type IconName } from './components/Icon';
+import { SCREENS, navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
@@ -111,7 +106,31 @@ interface TeamActions {
   dirtyChange: (dirty: boolean) => void;
 }
 
-const NAV_SCREEN_IDS = SCREEN_IDS.filter((screen) => screen !== 'team-study');
+const NAV_GROUPS: ReadonlyArray<{ id: string; label: string; screens: readonly ScreenId[] }> = [
+  { id: 'play', label: 'Play', screens: ['lobby', 'battle', 'coach-feed'] },
+  { id: 'teams', label: 'Teams', screens: ['team-list', 'team-editor', 'team-study'] },
+  { id: 'review', label: 'Review', screens: ['history-list', 'history-viewer'] },
+  { id: 'account', label: 'Account', screens: ['sign-in', 'settings-about'] },
+];
+
+const NAV_ICONS: Record<ScreenId, IconName> = {
+  'sign-in': 'sign-in',
+  lobby: 'lobby',
+  battle: 'battle',
+  'coach-feed': 'coach',
+  'team-list': 'teams',
+  'team-editor': 'editor',
+  'team-study': 'study',
+  'history-list': 'history',
+  'history-viewer': 'viewer',
+  'settings-about': 'settings',
+};
+
+const CONNECTION_TEXT: Record<AccountSession['connectionState'], string> = {
+  connected: 'Connected',
+  reconnecting: 'Reconnecting…',
+  disconnected: 'Disconnected',
+};
 
 interface ScreenContentProps {
   screen: ScreenId;
@@ -348,13 +367,12 @@ function renderScreen(props: ScreenContentProps) {
   }
   if (screen === 'coach-feed') {
     return (
-      <article class="screen-panel" aria-labelledby={`screen-title-${screen}`}>
-        <h2 id={`screen-title-${screen}`}>{SCREENS[screen].label}</h2>
+      <section class="screen-section coach-feed-screen" aria-label="Coach explanations screen">
         <CoachFeed
           cards={battleSnapshot?.cards ?? []}
           referenceEntries={battleSnapshot?.referenceEntries ?? []}
         />
-      </article>
+      </section>
     );
   }
   if (screen === 'settings-about') {
@@ -1012,108 +1030,163 @@ export function AppShell() {
     navigation.navigate(target);
   };
 
+  const activeGroup = NAV_GROUPS.find((group) => group.screens.includes(state.screen));
+  const groupLabel = activeGroup?.label ?? 'ShowdownEnhanced';
+
   return (
     <div class="app-shell">
       <a class="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <header class="app-header">
+      <aside class="app-sidebar">
         <div class="brand">
-          <h1>ShowdownEnhanced</h1>
-          <p class="brand-tagline">Monotype learning client</p>
+          <span class="brand-mark" aria-hidden="true">
+            <Icon name="battle" />
+          </span>
+          <div class="brand-text">
+            <h1>ShowdownEnhanced</h1>
+            <p class="brand-tagline">Monotype learning client</p>
+          </div>
         </div>
         <nav class="app-nav" aria-label="Screens">
-          <ul class="nav-list">
-            {NAV_SCREEN_IDS.map((screen) => {
-              const screenMeta = SCREENS[screen];
-              const active = state.screen === screen;
-              return (
-                <li key={screen}>
+          {NAV_GROUPS.map((group) => (
+            <div class="nav-group" key={group.id}>
+              <p class="nav-group-label">{group.label}</p>
+              <ul class="nav-list">
+                {group.screens.map((screen) => {
+                  const screenMeta = SCREENS[screen];
+                  const active = state.screen === screen;
+                  const visible =
+                    screen !== 'team-study' || active || state.params.teamId !== undefined;
+                  if (!visible) return null;
+                  const live = screen === 'battle' && inBattle;
+                  const searching = screen === 'lobby' && queued;
+                  return (
+                    <li key={screen}>
+                      <button
+                        type="button"
+                        class={`nav-button${active ? ' is-active' : ''}`}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => navigateWithGuard(screen)}
+                      >
+                        <Icon name={NAV_ICONS[screen]} class="nav-icon" />
+                        <span class="nav-label">{screenMeta.label}</span>
+                        {(live || searching) && (
+                          <span
+                            class="nav-live-dot"
+                            data-live={live ? 'battle' : 'queue'}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div class="sidebar-footer">
+          <span class="sidebar-server" data-server-mode={settings.serverMode}>
+            <span class="sidebar-server-dot" aria-hidden="true" />
+            {settings.serverMode === 'local'
+              ? 'Local server configured'
+              : 'Official Showdown server'}
+          </span>
+          <span class="sidebar-license">AGPL-3.0 · Offline-ready teams</span>
+        </div>
+      </aside>
+      <div class="app-workspace">
+        <header class="app-topbar">
+          <div class="topbar-context">
+            <span class="topbar-group">{groupLabel}</span>
+            <p class="topbar-description">{meta.description}</p>
+          </div>
+          <div class="topbar-status">
+            <span
+              class="status-pill"
+              data-connection-state={session.connectionState}
+              title="Connection status"
+            >
+              <span class="status-dot" aria-hidden="true" />
+              {CONNECTION_TEXT[session.connectionState]}
+            </span>
+            <span class="account-chip" data-signed-in={session.username ? 'true' : 'false'}>
+              <Icon name="user" class="account-icon" />
+              {session.username || 'Not signed in'}
+            </span>
+          </div>
+        </header>
+        <main class="app-main" id="main-content" tabIndex={-1}>
+          <ErrorBoundary>
+            {pendingNavigation && (
+              <section class="state-panel leave-guard" role="dialog" aria-label="Unsaved changes">
+                <h4>Unsaved changes</h4>
+                <p>
+                  Your draft is saved locally and will be restored next time you open this team.
+                </p>
+                <div class="inline-actions">
+                  <button type="button" class="button" onClick={() => setPendingNavigation(null)}>
+                    Stay in editor
+                  </button>
                   <button
                     type="button"
-                    class={`nav-button${active ? ' is-active' : ''}`}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => navigateWithGuard(screen)}
+                    class="button"
+                    onClick={() => {
+                      const target = pendingNavigation;
+                      setPendingNavigation(null);
+                      setEditorDirty(false);
+                      navigation.navigate(target.screen, target.params);
+                    }}
                   >
-                    {screenMeta.label}
+                    Leave (draft kept)
                   </button>
-                </li>
-              );
+                </div>
+              </section>
+            )}
+            {renderScreen({
+              screen: state.screen,
+              studyTeamId: state.params.teamId ?? null,
+              session,
+              teams,
+              teamsLoading,
+              teamsError,
+              teamRecords,
+              teamStoreLoading,
+              teamStoreError,
+              editorTeamId,
+              editorKey,
+              editLocked,
+              lockReason,
+              selectedTeamId,
+              queued,
+              lobbyError,
+              battleSnapshot,
+              historyEntries,
+              historyLoading,
+              historyError,
+              viewerEntry,
+              viewerLog,
+              viewerLoading,
+              viewerError,
+              settings,
+              settingsLoading,
+              settingsError,
+              onRetrySettings,
+              onSaveSettings,
+              onSignIn,
+              onSignOut,
+              onReconnect,
+              onSelectTeam,
+              onJoinQueue,
+              onCancelQueue,
+              battleActions,
+              teamActions,
+              historyActions,
             })}
-          </ul>
-        </nav>
-      </header>
-      <main class="app-main" id="main-content" tabIndex={-1}>
-        <ErrorBoundary>
-          {pendingNavigation && (
-            <section class="state-panel leave-guard" role="dialog" aria-label="Unsaved changes">
-              <h4>Unsaved changes</h4>
-              <p>Your draft is saved locally and will be restored next time you open this team.</p>
-              <div class="inline-actions">
-                <button type="button" class="button" onClick={() => setPendingNavigation(null)}>
-                  Stay in editor
-                </button>
-                <button
-                  type="button"
-                  class="button"
-                  onClick={() => {
-                    const target = pendingNavigation;
-                    setPendingNavigation(null);
-                    setEditorDirty(false);
-                    navigation.navigate(target.screen, target.params);
-                  }}
-                >
-                  Leave (draft kept)
-                </button>
-              </div>
-            </section>
-          )}
-          <header class="screen-header">
-            <h2>{meta.label}</h2>
-            <p>{meta.description}</p>
-          </header>
-          {renderScreen({
-            screen: state.screen,
-            studyTeamId: state.params.teamId ?? null,
-            session,
-            teams,
-            teamsLoading,
-            teamsError,
-            teamRecords,
-            teamStoreLoading,
-            teamStoreError,
-            editorTeamId,
-            editorKey,
-            editLocked,
-            lockReason,
-            selectedTeamId,
-            queued,
-            lobbyError,
-            battleSnapshot,
-            historyEntries,
-            historyLoading,
-            historyError,
-            viewerEntry,
-            viewerLog,
-            viewerLoading,
-            viewerError,
-            settings,
-            settingsLoading,
-            settingsError,
-            onRetrySettings,
-            onSaveSettings,
-            onSignIn,
-            onSignOut,
-            onReconnect,
-            onSelectTeam,
-            onJoinQueue,
-            onCancelQueue,
-            battleActions,
-            teamActions,
-            historyActions,
-          })}
-        </ErrorBoundary>
-      </main>
+          </ErrorBoundary>
+        </main>
+      </div>
     </div>
   );
 }

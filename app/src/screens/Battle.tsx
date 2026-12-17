@@ -2,6 +2,7 @@ import type { SettingsStore } from '../state/settings';
 import type { BattleSnapshot } from '../state/battle';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
+import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
@@ -100,38 +101,58 @@ export function Battle({
 
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
-      <header class="battle-header">
-        <h3 id="battle-heading" class="section-heading">
-          Battle — {fight.format}
-        </h3>
-        <p class="battle-players">
-          You: {fight.players.self.name || 'Unknown'} vs Opponent:{' '}
-          {fight.players.opponent.name || 'Unknown'}
-        </p>
-        {connectionState && (
-          <p class="connection-state" data-connection-state={connectionState}>
-            Connection:{' '}
-            {connectionState === 'connected'
-              ? '● Connected'
-              : connectionState === 'reconnecting'
-                ? '◌ Reconnecting…'
-                : '○ Disconnected'}
+      <header class="battle-header state-panel">
+        <div class="battle-header-main">
+          <p class="eyebrow">Live battle</p>
+          <h3 id="battle-heading" class="section-heading">
+            Battle — {fight.format}
+          </h3>
+          <p class="battle-players">
+            <span class="player-chip player-self">
+              <Icon name="user" class="player-chip-icon" />
+              You: {fight.players.self.name || 'Unknown'}
+            </span>
+            <span class="versus" aria-hidden="true">
+              vs
+            </span>
+            <span class="player-chip player-opponent">
+              Opponent: {fight.players.opponent.name || 'Unknown'}
+            </span>
           </p>
-        )}
-        {connectionState === 'disconnected' && onReconnect && (
-          <section class="state-panel recovery-panel" aria-label="Connection recovery">
-            <p>The connection closed. Reconnect only when you choose to.</p>
-            <button
-              type="button"
-              class="button"
-              disabled={blockedByModeration}
-              onClick={() => invoke(onReconnect)}
-            >
-              Reconnect
-            </button>
-          </section>
-        )}
+        </div>
+        <div class="battle-header-side">
+          {status !== 'ended' && (
+            <span class="battle-turn-chip">
+              {status === 'preview' ? 'Team preview' : `Turn ${fight.turn}`}
+            </span>
+          )}
+          {connectionState && (
+            <p class="connection-state status-pill" data-connection-state={connectionState}>
+              <span class="status-dot" aria-hidden="true" />
+              Connection:{' '}
+              {connectionState === 'connected'
+                ? '● Connected'
+                : connectionState === 'reconnecting'
+                  ? '◌ Reconnecting…'
+                  : '○ Disconnected'}
+            </p>
+          )}
+        </div>
       </header>
+
+      {connectionState === 'disconnected' && onReconnect && (
+        <section class="state-panel recovery-panel" aria-label="Connection recovery">
+          <p>The connection closed. Reconnect only when you choose to.</p>
+          <button
+            type="button"
+            class="button"
+            disabled={blockedByModeration}
+            onClick={() => invoke(onReconnect)}
+          >
+            Reconnect
+          </button>
+        </section>
+      )}
 
       {moderationNotice && (
         <section
@@ -145,19 +166,25 @@ export function Battle({
 
       {status === 'preview' && (
         <section class="team-preview state-panel" aria-label="Team preview">
-          <h4>Team preview</h4>
-          <p>Arrange your order and lead, then confirm before the battle begins.</p>
-          <div class="team-preview-columns">
+          <header class="section-intro">
             <div>
+              <p class="eyebrow">Before turn 1</p>
+              <h4>Team preview</h4>
+              <p>Arrange your order and lead, then confirm before the battle begins.</p>
+            </div>
+          </header>
+          <div class="team-preview-columns">
+            <div class="preview-team-card preview-team-self">
               <h5>Your team (order)</h5>
               <ol class="team-preview-list">
                 {orderedSelf.map((species, position) => (
                   <li key={`${species}-${position}`} class="team-preview-item">
-                    <span>{species}</span>
+                    <span class="preview-slot">{position + 1}</span>
+                    <span class="preview-species">{species}</span>
                     <span class="team-preview-controls">
                       <button
                         type="button"
-                        class="button"
+                        class="button button-small"
                         aria-label={`Move ${species} earlier`}
                         disabled={position === 0 || blockedByModeration}
                         onClick={() => invoke(() => onMovePreview?.(position, -1))}
@@ -166,7 +193,7 @@ export function Battle({
                       </button>
                       <button
                         type="button"
-                        class="button"
+                        class="button button-small"
                         aria-label={`Move ${species} later`}
                         disabled={position === orderedSelf.length - 1 || blockedByModeration}
                         onClick={() => invoke(() => onMovePreview?.(position, 1))}
@@ -178,18 +205,21 @@ export function Battle({
                 ))}
               </ol>
             </div>
-            <div>
+            <div class="preview-team-card preview-team-opponent">
               <h5>Opponent team</h5>
               <ul class="team-preview-list opponent-preview-list">
                 {teamPreview.opponent.map((species, index) => (
-                  <li key={`${species}-${index}`}>{species}</li>
+                  <li key={`${species}-${index}`} class="team-preview-item">
+                    <span class="preview-slot">{index + 1}</span>
+                    <span class="preview-species">{species}</span>
+                  </li>
                 ))}
               </ul>
             </div>
           </div>
           <button
             type="button"
-            class="button button-primary confirm-preview-button"
+            class="button button-primary button-large confirm-preview-button"
             disabled={blockedByModeration}
             onClick={() => invoke(onConfirmPreview)}
           >
@@ -211,36 +241,33 @@ export function Battle({
               remaining={fight.state.remaining}
             />
 
-            <section class="battle-timer state-panel" aria-label="Turn timer">
-              <h4>Timer</h4>
-              {fight.timer ? (
-                <p>
-                  Turn timer: {fight.timer.turnSecondsLeft ?? '—'}s | Total time:{' '}
-                  {fight.timer.totalSecondsLeft ?? '—'}s | Grace period:{' '}
-                  {fight.timer.inGrace ? 'Yes' : 'No'}
-                </p>
-              ) : (
-                <p>Timer: not active</p>
-              )}
-            </section>
-
             {status === 'active' && !request?.teamPreview && (
               <section class="battle-controls state-panel" aria-label="Battle controls">
                 {request?.wait ? (
-                  <p>Waiting for the server…</p>
+                  <div class="battle-waiting">
+                    <span class="waiting-dots" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <p>Waiting for the server…</p>
+                  </div>
                 ) : request && request.moves.length > 0 ? (
                   <div class="move-controls">
                     <h4>Your moves</h4>
-                    <div class="button-row">
+                    <div class="button-row move-grid">
                       {request.moves.map((move, index) => (
                         <button
                           type="button"
-                          class="button battle-move-button"
+                          class="button battle-move-button move-card"
                           key={`${move.id}-${index}`}
                           disabled={move.disabled || blockedByModeration}
                           onClick={() => invoke(() => onChooseMove?.(index + 1))}
                         >
-                          {move.name} (PP {move.pp}/{move.maxpp})
+                          <span class="move-card-name">{move.name}</span>
+                          <span class="move-card-pp">
+                            PP {move.pp}/{move.maxpp}
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -254,15 +281,18 @@ export function Battle({
                       <h4>
                         {request.forceSwitch ? 'Choose a replacement Pokémon' : 'Switch Pokémon'}
                       </h4>
-                      <div class="button-row">
+                      <div class="button-row switch-grid">
                         {request.switches.map((option) => (
                           <button
                             type="button"
-                            class="button battle-switch-button"
+                            class="button battle-switch-button switch-card"
                             key={`${option.slot}-${option.species}`}
                             disabled={blockedByModeration}
                             onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
                           >
+                            <span class="switch-card-icon" aria-hidden="true">
+                              <Icon name="spark" />
+                            </span>
                             Switch to {option.species}
                           </button>
                         ))}
@@ -270,46 +300,35 @@ export function Battle({
                     </div>
                   )}
 
-                {!request && <p>Waiting for the server…</p>}
-              </section>
-            )}
-
-            {status !== 'ended' && (
-              <section class="forfeit-section state-panel" aria-label="Forfeit">
-                {!battle.pendingForfeit ? (
-                  <button
-                    type="button"
-                    class="button"
-                    disabled={blockedByModeration}
-                    onClick={() => onRequestForfeit?.()}
-                  >
-                    Forfeit
-                  </button>
-                ) : (
-                  <div class="forfeit-confirm" role="alertdialog" aria-label="Confirm forfeit">
-                    <p>Forfeit this battle? Your opponent will be awarded the win.</p>
-                    <button
-                      type="button"
-                      class="button button-danger"
-                      disabled={blockedByModeration}
-                      onClick={() => invoke(onConfirmForfeit)}
-                    >
-                      Confirm forfeit
-                    </button>
-                    <button type="button" class="button" onClick={() => onCancelForfeit?.()}>
-                      Cancel
-                    </button>
+                {!request && (
+                  <div class="battle-waiting">
+                    <span class="waiting-dots" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <p>Waiting for the server…</p>
                   </div>
                 )}
               </section>
             )}
 
             {status === 'ended' && (
-              <section class="battle-result state-panel" role="status" aria-label="Battle result">
-                <h4>{resultHeading(fight.result)}</h4>
-                {fight.resultReason && (
-                  <p class="battle-result-reason">Reason: {fight.resultReason}</p>
-                )}
+              <section
+                class="battle-result state-panel"
+                role="status"
+                aria-label="Battle result"
+                data-result={fight.result ?? 'none'}
+              >
+                <span class="battle-result-icon" aria-hidden="true">
+                  <Icon name={fight.result === 'win' ? 'shield' : 'info'} />
+                </span>
+                <div class="battle-result-body">
+                  <h4>{resultHeading(fight.result)}</h4>
+                  {fight.resultReason && (
+                    <p class="battle-result-reason">Reason: {fight.resultReason}</p>
+                  )}
+                </div>
                 <button
                   type="button"
                   class="button button-primary queue-again-button"
@@ -346,25 +365,82 @@ export function Battle({
               </section>
             )}
 
-            {battle.serverMessages.length > 0 && (
-              <section class="state-panel battle-server-messages" aria-label="Battle room messages">
-                <h4>Battle room messages</h4>
-                <ul>
-                  {battle.serverMessages.map((message, index) => (
-                    <li key={`${message}-${index}`}>
-                      <pre class="server-message-raw">{message}</pre>
-                    </li>
-                  ))}
-                </ul>
+            <div class="battle-meta-row">
+              <section class="battle-timer state-panel" aria-label="Turn timer">
+                <h4>Timer</h4>
+                {fight.timer ? (
+                  <p>
+                    Turn timer: {fight.timer.turnSecondsLeft ?? '—'}s | Total time:{' '}
+                    {fight.timer.totalSecondsLeft ?? '—'}s | Grace period:{' '}
+                    {fight.timer.inGrace ? 'Yes' : 'No'}
+                  </p>
+                ) : (
+                  <p>Timer: not active</p>
+                )}
               </section>
-            )}
 
-            <section class="battle-log-section" aria-label="Complete battle log">
-              <h4>Complete battle log</h4>
-              <pre class="battle-log scroll" tabIndex={0} aria-label="Complete battle log">
-                {fight.log}
-              </pre>
-            </section>
+              {status !== 'ended' && (
+                <section class="forfeit-section state-panel" aria-label="Forfeit">
+                  {!battle.pendingForfeit ? (
+                    <button
+                      type="button"
+                      class="button button-danger-ghost"
+                      disabled={blockedByModeration}
+                      onClick={() => onRequestForfeit?.()}
+                    >
+                      Forfeit
+                    </button>
+                  ) : (
+                    <div class="forfeit-confirm" role="alertdialog" aria-label="Confirm forfeit">
+                      <p>Forfeit this battle? Your opponent will be awarded the win.</p>
+                      <div class="inline-actions">
+                        <button
+                          type="button"
+                          class="button button-danger"
+                          disabled={blockedByModeration}
+                          onClick={() => invoke(onConfirmForfeit)}
+                        >
+                          Confirm forfeit
+                        </button>
+                        <button type="button" class="button" onClick={() => onCancelForfeit?.()}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+
+            <details class="battle-raw-details state-panel">
+              <summary>
+                <span class="raw-details-title">Battle log and room messages</span>
+                <span class="raw-details-hint">
+                  {battle.serverMessages.length} room{' '}
+                  {battle.serverMessages.length === 1 ? 'message' : 'messages'} · full Showdown log
+                </span>
+              </summary>
+              <div class="battle-raw-body">
+                {battle.serverMessages.length > 0 && (
+                  <section class="battle-server-messages" aria-label="Battle room messages">
+                    <h4>Battle room messages</h4>
+                    <ul>
+                      {battle.serverMessages.map((message, index) => (
+                        <li key={`${message}-${index}`}>
+                          <pre class="server-message-raw">{message}</pre>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <section class="battle-log-section" aria-label="Complete battle log">
+                  <h4>Complete battle log</h4>
+                  <pre class="battle-log scroll" tabIndex={0} aria-label="Complete battle log">
+                    {fight.log}
+                  </pre>
+                </section>
+              </div>
+            </details>
           </div>
 
           <aside class="battle-coach-column" aria-label="Coach explanations">
