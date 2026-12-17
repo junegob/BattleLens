@@ -1,9 +1,29 @@
 import { useEffect, useState } from 'preact/hooks';
+import { Sprites } from '@pkmn/img';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
+import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
+
+function spriteForSpecies(species: string) {
+  if (!species) return null;
+  try {
+    return Sprites.getPokemon(species, { gen: 9, side: 'p1' });
+  } catch {
+    return null;
+  }
+}
+
+function typesForSpecies(species: string): string[] {
+  if (!species) return [];
+  try {
+    return getSpeciesTypes(species);
+  } catch {
+    return [];
+  }
+}
 
 export interface TeamListProps {
   teams: Team[];
@@ -152,11 +172,30 @@ export function TeamList({
                       {team.format}
                     </p>
                     <ul class="team-roster-preview" aria-label={`${team.name} Pokémon`}>
-                      {team.sets.map((set, index) => (
-                        <li class="roster-chip" key={`${team.id}-${index}-${set.species}`}>
-                          {set.species}
-                        </li>
-                      ))}
+                      {team.sets.map((set, index) => {
+                        const sprite = spriteForSpecies(set.species);
+                        const types = typesForSpecies(set.species);
+                        return (
+                          <li
+                            class="roster-chip"
+                            key={`${team.id}-${index}-${set.species}`}
+                            data-type={types[0] ?? team.sharedType}
+                          >
+                            {sprite && (
+                              <img
+                                class="roster-sprite"
+                                src={sprite.url}
+                                width={sprite.w}
+                                height={sprite.h}
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                              />
+                            )}
+                            <span class="roster-chip-name">{set.species}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
 
                     {isRenaming ? (

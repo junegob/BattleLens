@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Sprites } from '@pkmn/img';
 
-import { getSpecies } from '../../../coach/src/dex';
+import { getMove, getSpecies } from '../../../coach/src/dex';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import {
   MONOTYPE_TYPES,
@@ -45,6 +46,33 @@ export interface TeamEditorProps {
 }
 
 const NATURE_NAMES = getNatureNames();
+
+function spriteForSpecies(species: string) {
+  if (!species) return null;
+  try {
+    return Sprites.getPokemon(species, { gen: 9, side: 'p1' });
+  } catch {
+    return null;
+  }
+}
+
+function typesForSpecies(species: string): string[] {
+  if (!species) return [];
+  try {
+    return getSpeciesTypes(species);
+  } catch {
+    return [];
+  }
+}
+
+function moveTypeFor(moveName: string): string {
+  try {
+    const move = getMove(moveName);
+    return move.exists ? move.type : 'Normal';
+  } catch {
+    return 'Normal';
+  }
+}
 
 function cloneTeam(team: Team): Team {
   return JSON.parse(JSON.stringify(team)) as Team;
@@ -532,13 +560,15 @@ export function TeamEditor({
             {draft.sets.map((set, index) => {
               const eligible =
                 !set.species || isSpeciesEligibleForType(set.species, draft.sharedType);
+              const types = typesForSpecies(set.species);
+              const sprite = spriteForSpecies(set.species);
               return (
                 <button
                   key={`${index}-${set.species}`}
                   type="button"
                   aria-pressed={index === selectedSetIndex}
                   class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
-                  data-type={getSpeciesTypes(set.species)[0] ?? draft.sharedType}
+                  data-type={types[0] ?? draft.sharedType}
                   onClick={() => {
                     setSelectedSetIndex(index);
                     setSpeciesQuery('');
@@ -549,10 +579,27 @@ export function TeamEditor({
                   <span class="set-tab-index" aria-hidden="true">
                     {index + 1}
                   </span>
+                  <span class="set-tab-sprite" aria-hidden="true">
+                    {sprite ? (
+                      <img
+                        src={sprite.url}
+                        width={sprite.w}
+                        height={sprite.h}
+                        alt=""
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span class="set-tab-sprite-fallback">?</span>
+                    )}
+                  </span>
                   <span class="set-tab-body">
                     <span class="set-tab-name">{set.species || 'Choose Pokémon'}</span>
+                    <span class="set-tab-sub">
+                      Lv. {set.level}
+                      {types.length > 0 ? ` · ${types.join(' / ')}` : ''}
+                    </span>
                     {!eligible && (
-                      <span class="set-tab-warning"> (ineligible for {draft.sharedType})</span>
+                      <span class="set-tab-warning">(ineligible for {draft.sharedType})</span>
                     )}
                   </span>
                 </button>
@@ -612,20 +659,48 @@ export function TeamEditor({
             />
           ) : (
             <>
-              <div class="set-editor-title">
-                <div>
-                  <h4>
-                    Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
-                  </h4>
-                </div>
-                <span class="set-editor-types">
-                  {getSpeciesTypes(selectedSet.species).map((type) => (
-                    <span class="type-badge" data-type={type} key={type}>
-                      {type}
-                    </span>
-                  ))}
-                </span>
-              </div>
+              {(() => {
+                const types = typesForSpecies(selectedSet.species);
+                const sprite = spriteForSpecies(selectedSet.species);
+                const primaryType = types[0] ?? draft.sharedType;
+                return (
+                  <div class="set-editor-title" data-type={primaryType}>
+                    <div class="set-editor-portrait" aria-hidden="true">
+                      {sprite ? (
+                        <img
+                          class="set-editor-sprite"
+                          src={sprite.url}
+                          width={sprite.w}
+                          height={sprite.h}
+                          alt=""
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span class="set-editor-sprite-fallback">?</span>
+                      )}
+                    </div>
+                    <div class="set-editor-heading">
+                      <h4>
+                        Editing set {selectedSetIndex + 1}:{' '}
+                        {selectedSet.species || 'Choose a Pokémon'}
+                      </h4>
+                      <div class="set-editor-meta">
+                        <span class="set-editor-types">
+                          {types.map((type) => (
+                            <span class="type-badge" data-type={type} key={type}>
+                              {type}
+                            </span>
+                          ))}
+                        </span>
+                        <span class="set-editor-sub">
+                          Lv. {selectedSet.level} · {selectedSet.ability || 'No ability'} ·{' '}
+                          {selectedSet.nature} Nature
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
               <div class="species-picker-section picker-block">
                 <label for="species-search">Species search</label>
                 <input
@@ -648,7 +723,8 @@ export function TeamEditor({
                     <button
                       key={species.id}
                       type="button"
-                      class="picker-option"
+                      class="picker-option species-option"
+                      data-type={typesForSpecies(species.name)[0] ?? draft.sharedType}
                       disabled={editLocked}
                       onClick={() => handleSpeciesSelect(species.name)}
                     >
@@ -814,19 +890,27 @@ export function TeamEditor({
               <div class="moves-section picker-block">
                 <h5>Moves ({selectedSet.moves.length}/4)</h5>
                 <ul class="selected-moves">
-                  {selectedSet.moves.map((move) => (
-                    <li key={move}>
-                      <span>{move}</span>
-                      <button
-                        type="button"
-                        class="button"
-                        disabled={editLocked}
-                        onClick={() => handleMoveRemove(move)}
-                      >
-                        Remove {move}
-                      </button>
-                    </li>
-                  ))}
+                  {selectedSet.moves.map((move) => {
+                    const moveType = moveTypeFor(move);
+                    return (
+                      <li key={move} class="selected-move" data-type={moveType}>
+                        <span class="selected-move-info">
+                          <span class="selected-move-name">{move}</span>
+                          <span class="type-badge move-type-chip" data-type={moveType}>
+                            {moveType}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          class="button button-small"
+                          disabled={editLocked}
+                          onClick={() => handleMoveRemove(move)}
+                        >
+                          Remove {move}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
                 <label for="move-search">Move search</label>
                 <input
@@ -843,7 +927,8 @@ export function TeamEditor({
                     <button
                       key={move}
                       type="button"
-                      class="picker-option"
+                      class="picker-option move-option"
+                      data-type={moveTypeFor(move)}
                       disabled={editLocked}
                       onClick={() => handleMoveAdd(move)}
                     >
