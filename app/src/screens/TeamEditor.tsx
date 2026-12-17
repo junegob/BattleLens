@@ -1321,7 +1321,7 @@ export function TeamEditor({
                             </span>
                             <button
                               type="button"
-                              class="button button-small button-icon-only"
+                              class="button button-small button-icon-only selected-move-remove"
                               aria-label={`Remove ${move}`}
                               title={`Remove ${move}`}
                               disabled={editLocked}
