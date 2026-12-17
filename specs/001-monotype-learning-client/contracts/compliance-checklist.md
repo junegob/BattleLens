@@ -40,10 +40,9 @@ share one, while export uses Showdown's canonical serializer for pasting back in
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
 rename buttons. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
 left of the box, then the team emblem, always-editable borderless team name and format controls in the same
-box: a searchable format dropdown and, for Monotype, a colour-coded shared-type autocomplete text
-input. After three typed characters it matches type names with typo-tolerant edit distance and,
-when more than one choice remains, shows a compact icon-only suggestion grid with icons from the
-official type set and no horizontal scrollbar. Duplicate format
+box: a searchable format dropdown and, for Monotype, a searchable team-type dropdown. The closed
+team-type dropdown shows only the selected type's official icon; its open menu has a search box
+and type rows with icon + text (typo-tolerant matching included). Duplicate format
 badges/labels and duplicate type badges were removed from the header and roster panel. The header
 also offers a confirmed Delete team action; deleting the open team returns to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
@@ -62,8 +61,9 @@ The editor Pokémon card is an ID-style summary: the sprite, large borderless ni
 (with the species name as placeholder when no nickname is set), species name and types sit at the
 top, with compact app-styled, icon-led controls below instead of native browser chrome: a
 borderless level box, gender dropdown with random/male/female/genderless icon option lines in the
-same single-box style as the ability and nature dropdowns, type-icon Tera dropdown, ability
-dropdown with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
+same single-box style as the ability and nature dropdowns, a searchable Tera type dropdown whose
+rows show icon + text while the closed control shows only the selected type icon (or Tera glyph for
+None), ability dropdown with icon, and a star-icon Shiny toggle, all with custom chevrons; the collapsible Stats &
 Nature panel below has a down-arrow glyph in its header (no nature/EV summary text) and holds a
 leaf-icon nature control, base stats with bars, IV inputs, EV sliders with numeric boxes and result
 stats with bars. Stats raised or lowered by the selected nature are highlighted with +/- marks,

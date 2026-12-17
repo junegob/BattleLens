@@ -361,12 +361,17 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     expect(container.textContent).toContain('Water Squad');
     expect(container.textContent).toContain('Squirtle');
-    const sharedTypeInput = combobox('Shared type');
-    expect(sharedTypeInput.value).toBe('Water');
-    expect(sharedTypeInput.getAttribute('data-value')).toBe('Water');
+    const sharedTypeTrigger = container.querySelector(
+      'button[aria-label="Shared type"]',
+    ) as HTMLButtonElement;
+    expect(sharedTypeTrigger).not.toBeNull();
+    expect(sharedTypeTrigger.getAttribute('role')).toBe('combobox');
+    expect(sharedTypeTrigger.getAttribute('data-value')).toBe('Water');
+    expect(sharedTypeTrigger.querySelector('img.type-icon')).not.toBeNull();
+    expect(container.querySelector('input[aria-label="Shared type"]')).toBeNull();
     expect(combobox('Team format').value).toBe('Gen 9 Monotype');
     expect(combobox('Team format').closest('.team-editor-header')).not.toBeNull();
-    expect(sharedTypeInput.closest('.team-editor-header')).not.toBeNull();
+    expect(sharedTypeTrigger.closest('.team-editor-header')).not.toBeNull();
     // Format and type are not repeated as badges/labels in the header or settings.
     expect(container.querySelector('.team-editor-format')).toBeNull();
     expect(container.querySelector('.team-format-badge')).toBeNull();
@@ -470,11 +475,33 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(teraTrigger.getAttribute('title')).toBeNull();
     expect(teraTrigger.querySelector('img.type-icon')).not.toBeNull();
     await click(teraTrigger);
-    const options = [...container.querySelectorAll('.tera-select-option')];
+    const teraMenu = container.querySelector('.tera-select-menu') as HTMLElement;
+    expect(teraMenu).not.toBeNull();
+    const teraSearch = teraMenu.querySelector(
+      'input[aria-label="Search tera type"]',
+    ) as HTMLInputElement;
+    expect(teraSearch).not.toBeNull();
+    expect(document.activeElement).toBe(teraSearch);
+    const options = [...teraMenu.querySelectorAll('.tera-select-option')];
     expect(options).toHaveLength(19);
     expect(container.querySelector('.tera-select-option[data-value="Dragon"]')).not.toBeNull();
     expect(container.querySelector('.tera-select-option[data-value=""]')).not.toBeNull();
-    await click(container.querySelector('.tera-select-option[data-value="Dragon"]')!);
+    for (const option of options) {
+      expect(option.querySelector('.type-dropdown-option-name')?.textContent).toBeTruthy();
+      if (option.getAttribute('data-value')) {
+        expect(option.querySelector('img.type-icon')).not.toBeNull();
+      }
+    }
+    await act(async () => setInput(teraSearch, 'drag'));
+    await flush();
+    const searchedTeraOptions = [...teraMenu.querySelectorAll('.tera-select-option')];
+    expect(searchedTeraOptions.map((option) => option.getAttribute('data-value'))).toEqual([
+      'Dragon',
+    ]);
+    expect(searchedTeraOptions[0]?.querySelector('img.type-icon')).not.toBeNull();
+    expect(searchedTeraOptions[0]?.textContent).toContain('Dragon');
+    await click(searchedTeraOptions[0]!);
+    expect(container.querySelector('.tera-select-menu')).toBeNull();
     expect(teraTrigger.getAttribute('data-value')).toBe('Dragon');
     expect(teraTrigger.closest('.id-control-tera')?.getAttribute('data-type')).toBe('Dragon');
     await click(teraTrigger);
@@ -1219,33 +1246,40 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).toHaveBeenCalled();
   });
 
-  it('autocompletes the shared type with typo-tolerant icon-only suggestions after three characters', async () => {
+  it('searches the shared type in a dropdown with icon and text options and keeps only the selected icon', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
-    const input = combobox('Shared type');
-    expect(input.value).toBe('Water');
-    expect(input.getAttribute('data-value')).toBe('Water');
-    expect(input.closest('.type-select')?.getAttribute('data-type')).toBe('Water');
+    const trigger = container.querySelector(
+      'button[aria-label="Shared type"]',
+    ) as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('role')).toBe('combobox');
+    expect(trigger.getAttribute('data-value')).toBe('Water');
+    expect(trigger.closest('.type-select')?.getAttribute('data-type')).toBe('Water');
+    expect(trigger.querySelector('img.type-icon')).not.toBeNull();
+    expect(trigger.querySelector('.type-dropdown-option-name')).toBeNull();
 
     expect(matchTypes('fi', MONOTYPE_TYPES)).toEqual([]);
     expect(matchTypes('fie', MONOTYPE_TYPES)).toEqual(['Fighting', 'Fire']);
     expect(matchTypes('watre', MONOTYPE_TYPES)).toContain('Water');
     expect(matchTypes('fyr', MONOTYPE_TYPES)).toEqual(['Fire']);
 
-    await act(async () => {
-      input.click();
-    });
-    await flush();
-    expect(container.querySelector('.type-select-menu')).toBeNull();
-    await act(async () => setInput(input, 'fi'));
-    await flush();
-    expect(container.querySelector('.type-select-menu')).toBeNull();
-
-    await act(async () => setInput(input, 'fie'));
-    await flush();
+    await click(trigger);
     const menu = container.querySelector('.type-select-menu') as HTMLElement;
     expect(menu).not.toBeNull();
-    const options = [...container.querySelectorAll('.type-select-option')];
+    const search = menu.querySelector('input[aria-label="Search shared type"]') as HTMLInputElement;
+    expect(search).not.toBeNull();
+    expect(document.activeElement).toBe(search);
+    const allOptions = [...menu.querySelectorAll('.type-select-option')];
+    expect(allOptions.length).toBeGreaterThan(0);
+    for (const option of allOptions) {
+      expect(option.querySelector('img.type-icon')).not.toBeNull();
+      expect(option.querySelector('.type-dropdown-option-name')?.textContent).toBeTruthy();
+    }
+
+    await act(async () => setInput(search, 'fie'));
+    await flush();
+    const options = [...menu.querySelectorAll('.type-select-option')];
     expect(options.map((option) => option.getAttribute('data-value'))).toEqual([
       'Fighting',
       'Fire',
@@ -1253,27 +1287,35 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     for (const option of options) {
       expect(option.getAttribute('data-type')).toBeTruthy();
       expect(option.querySelector('img.type-icon')).not.toBeNull();
-      expect(option.getAttribute('title')).toBe(option.getAttribute('data-value'));
+      expect(option.querySelector('.type-dropdown-option-name')?.textContent).toBe(
+        option.getAttribute('data-value'),
+      );
     }
-    const fire = container.querySelector(
-      '.type-select-option[data-value="Fire"]',
-    ) as HTMLButtonElement;
+    const fire = menu.querySelector('.type-select-option[data-value="Fire"]') as HTMLButtonElement;
     await click(fire);
-    expect(input.value).toBe('Fire');
-    expect(input.getAttribute('data-value')).toBe('Fire');
-    expect(input.closest('.type-select')?.getAttribute('data-type')).toBe('Fire');
+    expect(container.querySelector('.type-select-menu')).toBeNull();
+    expect(trigger.getAttribute('data-value')).toBe('Fire');
+    expect(trigger.closest('.type-select')?.getAttribute('data-type')).toBe('Fire');
+    expect(trigger.querySelector('img.type-icon')).not.toBeNull();
+    expect(trigger.querySelector('.type-dropdown-option-name')).toBeNull();
     expect(draftChanges).toHaveBeenCalled();
 
-    // A unique typo-tolerant match commits with Enter and does not open a dropdown.
-    await act(async () => setInput(input, 'watre'));
+    // Typo-tolerant search plus Enter selects the matched type.
+    await click(trigger);
+    const reopened = container.querySelector('.type-select-menu') as HTMLElement;
+    const reopenedSearch = reopened.querySelector(
+      'input[aria-label="Search shared type"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(reopenedSearch, 'watre'));
     await flush();
-    expect(container.querySelector('.type-select-menu')).toBeNull();
+    const typoOptions = [...reopened.querySelectorAll('.type-select-option')];
+    expect(typoOptions.map((option) => option.getAttribute('data-value'))).toEqual(['Water']);
     await act(async () => {
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      reopenedSearch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     await flush();
-    expect(input.value).toBe('Water');
-    expect(input.getAttribute('data-value')).toBe('Water');
+    expect(container.querySelector('.type-select-menu')).toBeNull();
+    expect(trigger.getAttribute('data-value')).toBe('Water');
   });
 
   it('builds non-Monotype formats without shared-type filtering and validates with that format', async () => {
@@ -1293,7 +1335,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await chooseSearchable('Team format', 'gen9ou', 'ou');
     expect(combobox('Team format').getAttribute('data-value')).toBe('gen9ou');
     expect(combobox('Team format').value).toBe('OU');
-    expect(container.querySelector('input[aria-label="Shared type"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Shared type"]')).toBeNull();
     expect(container.querySelector('.team-format-badge')).toBeNull();
 
     await click(buttonByLabel(/^add pok/i));
@@ -1433,7 +1475,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       await click(buttonByText(/^team editor$/i));
       expect(container.textContent).toContain('Charizard');
       expect(container.textContent).toContain('Cinderace');
-      expect(combobox('Shared type').getAttribute('data-value')).toBe('Fire');
+      expect(
+        container.querySelector('button[aria-label="Shared type"]')?.getAttribute('data-value'),
+      ).toBe('Fire');
       expect(container.textContent).not.toMatch(/not eligible for Water/i);
       expect(draftChanges).toHaveBeenCalled();
 
