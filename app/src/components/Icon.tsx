@@ -21,7 +21,8 @@ export type IconName =
   | 'sun'
   | 'moon'
   | 'monitor'
-  | 'chevron';
+  | 'chevron'
+  | 'arrow-left';
 
 export interface IconProps {
   name: IconName;
@@ -125,6 +126,12 @@ const PATHS: Record<IconName, JSX.Element> = {
     </>
   ),
   chevron: <path d="M9 6l6 6-6 6" />,
+  'arrow-left': (
+    <>
+      <path d="M19 12H5" />
+      <path d="M11 6l-6 6 6 6" />
+    </>
+  ),
 };
 
 /** Small inline SVG icon set so the UI has no external icon fonts or assets. */

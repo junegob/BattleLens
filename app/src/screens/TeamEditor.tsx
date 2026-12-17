@@ -35,6 +35,7 @@ import {
 } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
+import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { TeamStudy } from './TeamStudy';
@@ -558,6 +559,15 @@ export function TeamEditor({
   return (
     <section class="screen-section team-editor-screen" aria-labelledby="team-editor-heading">
       <header class="team-editor-header state-panel">
+        <button
+          type="button"
+          class="button team-editor-back"
+          aria-label="Back to teams"
+          title="Back to teams"
+          onClick={handleBack}
+        >
+          <Icon name="arrow-left" />
+        </button>
         <div class="team-editor-title">
           <span class="type-emblem" data-type={draft.sharedType || undefined} aria-hidden="true">
             {draft.sharedType ? (
@@ -603,9 +613,6 @@ export function TeamEditor({
           </div>
         </div>
         <div class="team-editor-actions">
-          <button type="button" class="button" onClick={handleBack}>
-            Back to teams
-          </button>
           {onDelete &&
             (confirmingDelete ? (
               <>

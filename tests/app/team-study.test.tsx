@@ -191,7 +191,9 @@ describe('TeamStudy screen (T071, T073, FR-038, FR-045)', () => {
     const onBack = vi.fn();
     await mount(h(TeamStudy, { team: makeTeam(), onBack }));
 
-    const backButton = buttonByText(/back/i);
+    const backButton = container.querySelector(
+      'button[aria-label="Back to teams"]',
+    ) as HTMLButtonElement;
     expect(backButton.tabIndex).toBeGreaterThanOrEqual(0);
     expect(backButton.disabled).toBe(false);
     backButton.focus();

@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
 import { formatLabel } from '../../../coach/src/dex';
@@ -99,6 +100,17 @@ export function TeamStudy({
     >
       {!embedded && (
         <header class="team-study-header state-panel">
+          {onBack && (
+            <button
+              type="button"
+              class="button team-editor-back"
+              aria-label="Back to teams"
+              title="Back to teams"
+              onClick={onBack}
+            >
+              <Icon name="arrow-left" />
+            </button>
+          )}
           <div class="team-editor-title">
             <span class="type-emblem" data-type={team.sharedType || undefined} aria-hidden="true">
               {team.sharedType ? (
@@ -138,11 +150,6 @@ export function TeamStudy({
               </div>
             </div>
           </div>
-          {onBack && (
-            <button type="button" class="button" onClick={onBack}>
-              Back to teams
-            </button>
-          )}
         </header>
       )}
 

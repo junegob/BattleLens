@@ -6763,3 +6763,25 @@ body {
 .team-level-panel.import-export-tab {
   gap: 0.7rem;
 }
+
+/* Icon-only back arrow at the left of editor/study headers */
+
+.team-editor-header,
+.team-study-header {
+  justify-content: flex-start;
+}
+
+.team-editor-actions {
+  margin-left: auto;
+}
+
+.team-editor-back {
+  display: inline-grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0;
+  flex: none;
+  font-size: 1.05rem;
+}

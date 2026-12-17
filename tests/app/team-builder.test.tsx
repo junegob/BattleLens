@@ -767,7 +767,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       (container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement).value,
     ).toBe('Recovered');
 
-    await click(buttonByText(/back to teams/i));
+    await click(container.querySelector('button[aria-label="Back to teams"]')!);
     expect(onBack).not.toHaveBeenCalled();
     expect(container.textContent).toMatch(/unsaved changes/i);
     expect(container.textContent).toMatch(/draft/i);
