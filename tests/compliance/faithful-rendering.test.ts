@@ -198,7 +198,7 @@ describe('compliance: faithful rendering of room, battle, and moderation message
     expect(snapshot.battle.log).toContain(errorLine);
   });
 
-  it('renders moderation notices, room messages, and raw logs in the UI without alteration', async () => {
+  it('renders moderation notices faithfully and omits raw logs and room messages from the battle screen', async () => {
     const storage = memoryStorage();
     const store = new BattleStore({
       send: async () => {},
@@ -237,13 +237,15 @@ describe('compliance: faithful rendering of room, battle, and moderation message
     expect(container.querySelector('[aria-label="Moderation notice"]')?.textContent).toBe(
       moderationNotice,
     );
-    const roomMessages = [...container.querySelectorAll('.server-message-raw')].map(
-      (el) => el.textContent,
-    );
-    expect(roomMessages).toContain(rawBroadcast);
-    expect(roomMessages).toContain(rawChat);
-    const logPre = container.querySelector('.battle-log') as HTMLElement;
-    expect(logPre.textContent).toBe(snapshot.battle.log);
+    // The battle screen no longer renders the raw log or room message panel, but the store keeps
+    // the verbatim lines for saved history and retrospective review.
+    expect(container.querySelector('.battle-raw-details')).toBeNull();
+    expect(container.querySelector('.battle-log')).toBeNull();
+    expect(container.querySelector('.server-message-raw')).toBeNull();
+    expect(snapshot.serverMessages).toContain(rawBroadcast);
+    expect(snapshot.serverMessages).toContain(rawChat);
+    expect(snapshot.battle.log).toContain(rawBroadcast);
+    expect(snapshot.battle.log).toContain(rawChat);
   });
 
   it('renders session conflict and moderation notices faithfully on the SignIn screen', async () => {

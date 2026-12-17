@@ -196,8 +196,7 @@ describe('compliance: accessibility audit evidence and screenshots (T083, FR-045
     expect(coachFeed).toContain('aria-label="Coach feed"');
 
     const battle = readText(resolve('app/src/screens/Battle.tsx'));
-    expect(battle).toContain('tabIndex={0}');
-    expect(battle).toContain('aria-label="Complete battle log"');
+    expect(battle).toContain('aria-label="Battle controls"');
 
     const historyViewer = readText(resolve('app/src/screens/HistoryViewer.tsx'));
     expect(historyViewer).toContain('tabIndex={0}');

@@ -1048,15 +1048,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(text).toContain('90');
     expect(text).toMatch(/grace/i);
     expect(text).toContain('Your move was rejected because the timer expired.');
-    expect(text).toContain('Server broadcast: Please follow the rules.');
-    expect(text).toContain('Welcome to the battle room!');
-    // Complete raw log is available, scrollable, and includes verbatim room messages.
-    const log = container.querySelector('.battle-log') as HTMLElement;
-    expect(log).not.toBeNull();
-    expect(log.textContent).toContain('|raw|Server broadcast: Please follow the rules.');
-    expect(log.textContent).toContain('|move|p2a: Gyarados|Waterfall|p1a: Pikachu');
-    expect(log.className).toMatch(/scroll|overflow/i);
-    expect(log.getAttribute('tabindex')).toBe('0');
+    // Raw battle logs and room messages are not shown on the battle screen.
+    expect(container.querySelector('.battle-raw-details')).toBeNull();
+    expect(container.querySelector('.battle-log')).toBeNull();
+    expect(container.querySelector('.server-message-raw')).toBeNull();
+    expect(text).not.toContain('Server broadcast: Please follow the rules.');
+    expect(text).not.toContain('Welcome to the battle room!');
 
     // Live coach feed integrated and auto-populated, with hide/reopen control.
     expect(container.querySelector('.coach-feed')).not.toBeNull();

@@ -20,8 +20,8 @@ copy. Signed-out users see only a plain username/password form inside a small ce
 sidebar or app navigation; just an icon-only theme toggle in the corner). Signed-in users get the
 sidebar and status bar, with Sign out in an account menu under the username at the top right
 instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
-sprite platforms, type-coloured move/switch command cards and a collapsible raw log; move and
-switch controls sit directly under the arena, while the right side column beside the arena shows
+sprite platforms and type-coloured move/switch command cards; move and switch controls sit
+directly under the arena, while the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,
 screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Coach
 explanations, with no remaining-Pokémon boxes there; revealed ability and item names keep their
@@ -302,9 +302,9 @@ screenshots under `docs/screenshots/` were regenerated from these screens.
   switch/conflict tests; `tests/app/battle.test.ts` blocked actions under moderation;
   `tests/compliance/faithful-rendering.test.ts` — "retains session broadcasts, chat, popups, and
   moderation notices verbatim without filtering", "surfaces kick and concurrent-session notices
-  using the server wording", "renders moderation notices, room messages, and raw logs in the UI
-  without alteration", "renders session conflict and moderation notices faithfully on the SignIn
-  screen"; `tests/app/battle-ui.test.tsx` moderation notice and disabled controls; timer warnings
+  using the server wording", "renders moderation notices faithfully and omits raw logs and
+  room messages from the battle screen", "renders session conflict and moderation notices
+  faithfully on the SignIn screen"; `tests/app/battle-ui.test.tsx` moderation notice and disabled controls; timer warnings
   displayed from `TimerState` only.
 
 - [x] Room/battle messages (including moderation notices/broadcasts) rendered faithfully without
@@ -312,8 +312,10 @@ screenshots under `docs/screenshots/` were regenerated from these screens.
 
   **Evidence:** `tests/compliance/faithful-rendering.test.ts` (all five tests, covering raw
   `<b>`/`&`/quotes/chat/`|raw|`/`|c:|`/`|message|`/`|popup|`/`|error|`/plain text and `<pre>` log
-  equality); `app/src/state/session.ts` and `app/src/state/battle.ts` store raw lines;
-  `app/src/screens/Battle.tsx` renders `serverMessages` verbatim in `<pre>` and the full log.
+  equality); `app/src/state/session.ts` and `app/src/state/battle.ts` store raw lines
+  verbatim; the Battle screen intentionally omits the raw log/room-message panel while still
+  surfacing notices and rejections, and `app/src/screens/HistoryViewer.tsx` renders the saved
+  battle log verbatim in its Raw battle log disclosure.
 
 - [x] Disconnect/session-conflict/server-restart states surfaced plainly with recovery action;
       local data intact; no malformed/repeated requests.

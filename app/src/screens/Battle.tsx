@@ -552,36 +552,6 @@ export function Battle({
                 </section>
               )}
             </div>
-
-            <details class="battle-raw-details state-panel">
-              <summary>
-                <span class="raw-details-title">Battle log and room messages</span>
-                <span class="raw-details-hint">
-                  {battle.serverMessages.length} room{' '}
-                  {battle.serverMessages.length === 1 ? 'message' : 'messages'} · full Showdown log
-                </span>
-              </summary>
-              <div class="battle-raw-body">
-                {battle.serverMessages.length > 0 && (
-                  <section class="battle-server-messages" aria-label="Battle room messages">
-                    <h4>Battle room messages</h4>
-                    <ul>
-                      {battle.serverMessages.map((message, index) => (
-                        <li key={`${message}-${index}`}>
-                          <pre class="server-message-raw">{message}</pre>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-                <section class="battle-log-section" aria-label="Complete battle log">
-                  <h4>Complete battle log</h4>
-                  <pre class="battle-log scroll" tabIndex={0} aria-label="Complete battle log">
-                    {fight.log}
-                  </pre>
-                </section>
-              </div>
-            </details>
           </div>
 
           <aside class="battle-side-column" aria-label="Battle field and coach explanations">

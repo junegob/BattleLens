@@ -2276,39 +2276,19 @@ input[type='checkbox'] {
 }
 
 .battle-notices h4,
-.battle-rejections h4,
-.battle-server-messages h4,
-.battle-log-section h4 {
+.battle-rejections h4 {
   margin: 0 0 0.35rem;
   font-size: 0.88rem;
 }
 
 .battle-notices ul,
-.battle-rejections ul,
-.battle-server-messages ul {
+.battle-rejections ul {
   margin: 0;
   padding-left: 1.15rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.82rem;
-}
-
-.battle-server-messages ul {
-  list-style: none;
-  padding: 0;
-}
-
-.server-message-raw {
-  margin: 0;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 0.55rem;
-  background: var(--surface-inset);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.76rem;
 }
 
 .battle-log {
@@ -2327,18 +2307,12 @@ input[type='checkbox'] {
   line-height: 1.55;
 }
 
-.battle-log.scroll {
-  overflow-y: auto;
-}
-
-.battle-raw-details,
 .history-raw-details {
   padding: 0;
   overflow: hidden;
   background: var(--surface);
 }
 
-.battle-raw-details > summary,
 .history-raw-details > summary {
   display: flex;
   flex-wrap: wrap;
@@ -2352,12 +2326,10 @@ input[type='checkbox'] {
   list-style: none;
 }
 
-.battle-raw-details > summary::-webkit-details-marker,
 .history-raw-details > summary::-webkit-details-marker {
   display: none;
 }
 
-.battle-raw-details > summary:hover,
 .history-raw-details > summary:hover {
   background: var(--surface-muted);
 }
@@ -2375,7 +2347,6 @@ input[type='checkbox'] {
   font-size: 0.85em;
 }
 
-.battle-raw-details[open] .raw-details-title::before,
 .history-raw-details[open] .raw-details-title::before {
   content: '▾';
 }
@@ -2384,13 +2355,6 @@ input[type='checkbox'] {
   color: var(--text-muted);
   font-size: 0.74rem;
   font-weight: 500;
-}
-
-.battle-raw-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  padding: 0 1.05rem 1.05rem;
 }
 
 .team-preview {
