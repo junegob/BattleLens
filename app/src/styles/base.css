@@ -11101,3 +11101,70 @@ button.battle-team-icon.is-clickable:focus-visible {
   color: var(--accent-text);
   font-weight: 700;
 }
+
+/* Grouped battle field panel: everyone / just you / just opponent */
+.field-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.field-group {
+  --group-color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.6rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+}
+
+.field-group-self {
+  --group-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+}
+
+.field-group-opponent {
+  --group-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 26%, var(--border));
+}
+
+.field-group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: color-mix(in srgb, var(--group-color) 72%, var(--text));
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.field-group-title::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--group-color);
+}
+
+.battle-side-column .field-group .field-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field-group .field-tile-wide,
+.field-group .field-tile-tailwind {
+  grid-column: 1 / -1;
+}
+
+.field-group-opponent .field-row[data-active='true'] {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
+  background: var(--danger-soft);
+}
+
+.field-group-opponent .field-row[data-active='true'] dt {
+  color: var(--danger-text);
+}

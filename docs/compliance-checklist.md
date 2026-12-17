@@ -22,7 +22,8 @@ sidebar and status bar, with Sign out in an account menu under the username at t
 instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms, type-coloured move/switch command cards and a collapsible raw log; move and
 switch controls sit directly under the arena, while the right side column beside the arena shows
-field conditions (weather, terrain, field effects, hazards, screens, and Tailwind) above the Coach
+field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,
+screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Coach
 explanations, with no remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; tiny team-icon
 strips mirror each other above the opponent's box and below the player's box with species-specific

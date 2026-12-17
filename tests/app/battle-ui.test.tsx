@@ -948,6 +948,21 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(fieldPanel?.textContent).toContain('Terrain');
     expect(fieldPanel?.textContent).not.toMatch(/remaining/i);
     expect(fieldPanel?.querySelector('.field-tile-wide')).toBeNull();
+    const everyoneGroup = fieldPanel?.querySelector('.field-group-everyone') as HTMLElement;
+    const selfGroup = fieldPanel?.querySelector('.field-group-self') as HTMLElement;
+    const opponentGroup = fieldPanel?.querySelector('.field-group-opponent') as HTMLElement;
+    expect(everyoneGroup?.textContent).toContain('Everyone');
+    expect(everyoneGroup?.textContent).toContain('Weather');
+    expect(everyoneGroup?.textContent).toContain('Terrain');
+    expect(everyoneGroup?.textContent).not.toContain('Stealth Rock');
+    expect(selfGroup?.textContent).toContain('Just you');
+    expect(selfGroup?.textContent).toContain('Reflect');
+    expect(selfGroup?.textContent).toContain('Tailwind');
+    expect(selfGroup?.textContent).toContain('Active');
+    expect(selfGroup?.textContent).not.toContain('Stealth Rock');
+    expect(opponentGroup?.textContent).toContain('Just opponent');
+    expect(opponentGroup?.textContent).toContain('Stealth Rock');
+    expect(opponentGroup?.textContent).not.toContain('Reflect');
     expect(container.querySelector('.battle-coach-column')).toBeNull();
 
     const text = container.textContent ?? '';
