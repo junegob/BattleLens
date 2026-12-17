@@ -12212,3 +12212,15 @@ button.battle-team-icon.is-clickable:focus-visible {
   color: var(--text);
   font-size: 0.84rem;
 }
+
+/* Anchor each bench strip to its own battler side: yours left, opponent right */
+.battle-bench-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.battle-bench-spacer {
+  display: none;
+}
