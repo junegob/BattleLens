@@ -1,11 +1,30 @@
 import type { SettingsStore } from '../state/settings';
 import type { BattleSnapshot } from '../state/battle';
+import { getMove } from '../../../coach/src/dex';
+import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
 import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
+
+function safeTypes(species: string): string[] {
+  try {
+    return getSpeciesTypes(species);
+  } catch {
+    return [];
+  }
+}
+
+function safeMoveType(moveName: string): string {
+  try {
+    const move = getMove(moveName);
+    return move.exists ? move.type : 'Normal';
+  } catch {
+    return 'Normal';
+  }
+}
 
 export interface BattleProps {
   battle: BattleSnapshot | null;
@@ -178,9 +197,20 @@ export function Battle({
               <h5>Your team (order)</h5>
               <ol class="team-preview-list">
                 {orderedSelf.map((species, position) => (
-                  <li key={`${species}-${position}`} class="team-preview-item">
+                  <li
+                    key={`${species}-${position}`}
+                    class="team-preview-item"
+                    data-type={safeTypes(species)[0] ?? 'Normal'}
+                  >
                     <span class="preview-slot">{position + 1}</span>
                     <span class="preview-species">{species}</span>
+                    <span class="preview-types">
+                      {safeTypes(species).map((type) => (
+                        <span class="type-badge mon-type-chip" data-type={type} key={type}>
+                          {type}
+                        </span>
+                      ))}
+                    </span>
                     <span class="team-preview-controls">
                       <button
                         type="button"
@@ -209,9 +239,20 @@ export function Battle({
               <h5>Opponent team</h5>
               <ul class="team-preview-list opponent-preview-list">
                 {teamPreview.opponent.map((species, index) => (
-                  <li key={`${species}-${index}`} class="team-preview-item">
+                  <li
+                    key={`${species}-${index}`}
+                    class="team-preview-item"
+                    data-type={safeTypes(species)[0] ?? 'Normal'}
+                  >
                     <span class="preview-slot">{index + 1}</span>
                     <span class="preview-species">{species}</span>
+                    <span class="preview-types">
+                      {safeTypes(species).map((type) => (
+                        <span class="type-badge mon-type-chip" data-type={type} key={type}>
+                          {type}
+                        </span>
+                      ))}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -231,9 +272,13 @@ export function Battle({
       {status !== 'preview' && (
         <div class="battle-layout">
           <div class="battle-main-column">
-            <div class="battle-actives">
-              <MonPanel side="self" pokemon={fight.state.actives.self} />
+            <div
+              class="battle-actives"
+              data-weather={fight.state.field.weather ?? 'None'}
+              data-terrain={fight.state.field.terrain ?? 'None'}
+            >
               <MonPanel side="opponent" pokemon={fight.state.actives.opponent} />
+              <MonPanel side="self" pokemon={fight.state.actives.self} />
             </div>
             <FieldBar
               field={fight.state.field}
@@ -256,20 +301,29 @@ export function Battle({
                   <div class="move-controls">
                     <h4>Your moves</h4>
                     <div class="button-row move-grid">
-                      {request.moves.map((move, index) => (
-                        <button
-                          type="button"
-                          class="button battle-move-button move-card"
-                          key={`${move.id}-${index}`}
-                          disabled={move.disabled || blockedByModeration}
-                          onClick={() => invoke(() => onChooseMove?.(index + 1))}
-                        >
-                          <span class="move-card-name">{move.name}</span>
-                          <span class="move-card-pp">
-                            PP {move.pp}/{move.maxpp}
-                          </span>
-                        </button>
-                      ))}
+                      {request.moves.map((move, index) => {
+                        const moveType = safeMoveType(move.name);
+                        return (
+                          <button
+                            type="button"
+                            class="button battle-move-button move-card"
+                            key={`${move.id}-${index}`}
+                            data-type={moveType}
+                            disabled={move.disabled || blockedByModeration}
+                            onClick={() => invoke(() => onChooseMove?.(index + 1))}
+                          >
+                            <span class="move-card-name">{move.name}</span>
+                            <span class="move-card-meta">
+                              <span class="move-type-tag" data-type={moveType}>
+                                {moveType}
+                              </span>
+                              <span class="move-card-pp">
+                                PP {move.pp}/{move.maxpp}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : null}
@@ -282,20 +336,35 @@ export function Battle({
                         {request.forceSwitch ? 'Choose a replacement Pokémon' : 'Switch Pokémon'}
                       </h4>
                       <div class="button-row switch-grid">
-                        {request.switches.map((option) => (
-                          <button
-                            type="button"
-                            class="button battle-switch-button switch-card"
-                            key={`${option.slot}-${option.species}`}
-                            disabled={blockedByModeration}
-                            onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
-                          >
-                            <span class="switch-card-icon" aria-hidden="true">
-                              <Icon name="spark" />
-                            </span>
-                            Switch to {option.species}
-                          </button>
-                        ))}
+                        {request.switches.map((option) => {
+                          const types = safeTypes(option.species);
+                          return (
+                            <button
+                              type="button"
+                              class="button battle-switch-button switch-card"
+                              key={`${option.slot}-${option.species}`}
+                              data-type={types[0] ?? 'Normal'}
+                              disabled={blockedByModeration}
+                              onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
+                            >
+                              <span class="switch-card-icon" aria-hidden="true">
+                                <Icon name="spark" />
+                              </span>
+                              <span class="switch-card-label">Switch to {option.species}</span>
+                              <span class="switch-card-types">
+                                {types.map((type) => (
+                                  <span
+                                    class="type-badge mon-type-chip"
+                                    data-type={type}
+                                    key={type}
+                                  >
+                                    {type}
+                                  </span>
+                                ))}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

@@ -11,6 +11,7 @@ vi.mock('../../app/node_modules/@tauri-apps/api/event.js', () => ({
 }));
 
 import { DEFAULT_SETTINGS, SETTINGS_PATH, createSettingsStore } from '../../app/src/state/settings';
+import { applyResolvedTheme, resolveTheme } from '../../app/src/state/theme';
 import { assertConfinedStoragePath } from '../../app/src/net/ipc';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -47,6 +48,7 @@ describe('settings store', () => {
     expect(settings.localServerUrl).toBeNull();
     expect(settings.coachFeedVisible).toBe(true);
     expect(settings.lastTeamId).toBeNull();
+    expect(settings.theme).toBe('system');
     expect(storage.reads).toEqual([SETTINGS_PATH]);
   });
 
@@ -60,9 +62,11 @@ describe('settings store', () => {
       localServerUrl: 'ws://localhost:8000/showdown/websocket',
       coachFeedVisible: false,
       lastTeamId: 'team-1',
+      theme: 'dark',
     });
     expect(updated.serverMode).toBe('local');
     expect(updated.coachFeedVisible).toBe(false);
+    expect(updated.theme).toBe('dark');
     expect(storage.writes).toContain(SETTINGS_PATH);
 
     const saved = JSON.parse(storage.files.get(SETTINGS_PATH)!);
@@ -71,6 +75,7 @@ describe('settings store', () => {
       localServerUrl: 'ws://localhost:8000/showdown/websocket',
       coachFeedVisible: false,
       lastTeamId: 'team-1',
+      theme: 'dark',
     });
 
     const reloaded = createSettingsStore(storage);
@@ -87,6 +92,7 @@ describe('settings store', () => {
         localServerUrl: 42,
         coachFeedVisible: 'yes',
         lastTeamId: 7,
+        theme: 'neon',
       }),
     });
     const settings = await createSettingsStore(invalid).load();
@@ -95,6 +101,7 @@ describe('settings store', () => {
       localServerUrl: null,
       coachFeedVisible: true,
       lastTeamId: null,
+      theme: 'system',
     });
   });
 
@@ -107,6 +114,27 @@ describe('settings store', () => {
     unsubscribe();
     await store.update({ coachFeedVisible: true });
     expect(seen).toEqual([false]);
+  });
+});
+
+describe('theme preference resolution', () => {
+  it('follows the system scheme for system and honours explicit light/dark overrides', () => {
+    expect(resolveTheme('system', true)).toBe('dark');
+    expect(resolveTheme('system', false)).toBe('light');
+    expect(resolveTheme('light', true)).toBe('light');
+    expect(resolveTheme('dark', false)).toBe('dark');
+
+    const fakeDoc = {
+      documentElement: {
+        dataset: {} as Record<string, string>,
+        style: {} as Record<string, string>,
+      },
+    };
+    expect(applyResolvedTheme('dark', false, fakeDoc as unknown as Document)).toBe('dark');
+    expect(fakeDoc.documentElement.dataset.theme).toBe('dark');
+    expect(fakeDoc.documentElement.style.colorScheme).toBe('dark');
+    expect(applyResolvedTheme('light', true, fakeDoc as unknown as Document)).toBe('light');
+    expect(fakeDoc.documentElement.dataset.theme).toBe('light');
   });
 });
 

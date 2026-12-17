@@ -305,4 +305,32 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     const save = buttonByText(/save server settings/i);
     expect(save.type).toBe('submit');
   });
+
+  it('offers System, Light, and Dark appearance choices and persists the selected theme', async () => {
+    const onThemeChange = vi.fn(async () => {});
+    await mount(
+      h(SettingsAbout, {
+        settings: { ...OFFICIAL_SETTINGS, theme: 'system' },
+        onThemeChange,
+      }),
+    );
+    const options = [...container.querySelectorAll<HTMLButtonElement>('.theme-option')];
+    expect(options.map((button) => button.querySelector('strong')?.textContent)).toEqual([
+      'System',
+      'Light',
+      'Dark',
+    ]);
+    expect(options[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(options[1]!.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => {
+      options[2]!.click();
+    });
+    await flush();
+    expect(onThemeChange).toHaveBeenCalledWith('dark');
+    await act(async () => {
+      options[1]!.click();
+    });
+    await flush();
+    expect(onThemeChange).toHaveBeenCalledWith('light');
+  });
 });

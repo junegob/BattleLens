@@ -8,17 +8,22 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 344 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 114 tests,
+`pnpm format:check`, `pnpm test` 52 files / 346 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 116 tests,
 `pnpm test:compliance` 8 files / 38 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
 **UI review (2026-12-17):** the application shell and all ten screens were redesigned (grouped
-sidebar navigation, status topbar, match-readiness checklist, arena-style battle layout with
-collapsible raw log, roster/validation layout for the team editor, structured history and study
-cards), and all 48 UI state screenshots under `docs/screenshots/` were regenerated from the
-redesigned screens.
+sidebar navigation, status topbar, match-readiness checklist, Pokémon-style battle arena with
+opponent/player HUDs, sprite platforms, type-coloured move/switch command cards and collapsible raw
+log, roster/validation layout for the team editor, structured history and study cards). The battle
+HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
+are colour-coded by Pokémon type; weather/terrain tiles are colour-coded by field effect. Theme
+preference is persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark
+mode uses neutral black surfaces with amber chrome accents and light mode uses bright surfaces.
+All 48 UI state screenshots under `docs/screenshots/` were regenerated from the redesigned
+screens.
 
 ## A. Protocol & identity
 

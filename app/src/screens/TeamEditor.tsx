@@ -485,7 +485,10 @@ export function TeamEditor({
               <h4>Team settings</h4>
             </div>
             <div class="field-row team-type-field">
-              <label for="team-shared-type">Shared type</label>
+              <label for="team-shared-type">
+                <span class="type-dot" data-type={draft.sharedType} aria-hidden="true" />
+                Shared type
+              </label>
               <select
                 id="team-shared-type"
                 aria-label="Shared type"
@@ -537,6 +540,7 @@ export function TeamEditor({
                   type="button"
                   aria-pressed={index === selectedSetIndex}
                   class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
+                  data-type={getSpeciesTypes(set.species)[0] ?? draft.sharedType}
                   onClick={() => {
                     setSelectedSetIndex(index);
                     setSpeciesQuery('');
@@ -611,10 +615,19 @@ export function TeamEditor({
           ) : (
             <>
               <div class="set-editor-title">
-                <p class="eyebrow">Set details</p>
-                <h4>
-                  Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
-                </h4>
+                <div>
+                  <p class="eyebrow">Set details</p>
+                  <h4>
+                    Editing set {selectedSetIndex + 1}: {selectedSet.species || 'Choose a Pokémon'}
+                  </h4>
+                </div>
+                <span class="set-editor-types">
+                  {getSpeciesTypes(selectedSet.species).map((type) => (
+                    <span class="type-badge" data-type={type} key={type}>
+                      {type}
+                    </span>
+                  ))}
+                </span>
               </div>
               <div class="species-picker-section picker-block">
                 <label for="species-search">Species search</label>

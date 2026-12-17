@@ -3,12 +3,14 @@
 import { assertConfinedStoragePath, storageRead, storageWrite } from '../net/ipc';
 
 export type SettingsServerMode = 'official' | 'local';
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface Settings {
   serverMode: SettingsServerMode;
   localServerUrl: string | null;
   coachFeedVisible: boolean;
   lastTeamId: string | null;
+  theme: ThemePreference;
 }
 
 export const SETTINGS_PATH = 'settings.json';
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   localServerUrl: null,
   coachFeedVisible: true,
   lastTeamId: null,
+  theme: 'system',
 });
 
 export interface SettingsStorage {
@@ -46,7 +49,9 @@ export function sanitizeSettings(value: unknown): Settings {
       : DEFAULT_SETTINGS.coachFeedVisible;
   const lastTeamId =
     typeof raw.lastTeamId === 'string' && raw.lastTeamId.length > 0 ? raw.lastTeamId : null;
-  return { serverMode, localServerUrl, coachFeedVisible, lastTeamId };
+  const theme: ThemePreference =
+    raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : 'system';
+  return { serverMode, localServerUrl, coachFeedVisible, lastTeamId, theme };
 }
 
 export class SettingsStore {
@@ -89,6 +94,7 @@ export class SettingsStore {
       localServerUrl: this.settings.localServerUrl,
       coachFeedVisible: this.settings.coachFeedVisible,
       lastTeamId: this.settings.lastTeamId,
+      theme: this.settings.theme,
     };
     await this.storage.write(this.path, JSON.stringify(payload, null, 2));
     this.notify();

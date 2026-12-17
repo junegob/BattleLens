@@ -21,7 +21,8 @@ import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
 import { createHistoryStore, type BattleHistoryEntry } from './state/history';
-import { settingsStore, type Settings } from './state/settings';
+import { settingsStore, type Settings, type ThemePreference } from './state/settings';
+import { applyResolvedTheme } from './state/theme';
 import { installCloseRequestedGuard } from './state/close-guard';
 import {
   openExternal,
@@ -132,6 +133,18 @@ const CONNECTION_TEXT: Record<AccountSession['connectionState'], string> = {
   disconnected: 'Disconnected',
 };
 
+const THEME_LABEL: Record<ThemePreference, string> = {
+  system: 'System',
+  light: 'Light',
+  dark: 'Dark',
+};
+
+const THEME_ICON: Record<ThemePreference, IconName> = {
+  system: 'monitor',
+  light: 'sun',
+  dark: 'moon',
+};
+
 interface ScreenContentProps {
   screen: ScreenId;
   studyTeamId: string | null;
@@ -162,6 +175,7 @@ interface ScreenContentProps {
   settingsError: string | null;
   onRetrySettings: () => Promise<void>;
   onSaveSettings: (next: SettingsSavePayload) => Promise<void>;
+  onThemeChange: (theme: ThemePreference) => Promise<void>;
   onSignIn: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onReconnect: () => Promise<void>;
@@ -224,6 +238,7 @@ function renderScreen(props: ScreenContentProps) {
     settingsError,
     onRetrySettings,
     onSaveSettings,
+    onThemeChange,
     onSignIn,
     onSignOut,
     onReconnect,
@@ -383,6 +398,7 @@ function renderScreen(props: ScreenContentProps) {
         error={settingsError}
         onRetry={onRetrySettings}
         onSaveSettings={onSaveSettings}
+        onThemeChange={onThemeChange}
         onOpenExternal={openExternal}
       />
     );
@@ -422,6 +438,24 @@ export function AppShell() {
   const [settings, setSettings] = useState<Settings>(() => settingsStore.get());
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    setSystemDark(media.matches);
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener?.('change', onChange);
+    return () => media.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    applyResolvedTheme(settings.theme, systemDark);
+  }, [settings.theme, systemDark]);
 
   const lobbyRef = useRef<LobbyController | null>(null);
   const battleRef = useRef<BattleStore | null>(null);
@@ -639,6 +673,7 @@ export function AppShell() {
         id: team.id,
         name: team.name,
         validation: team.validation,
+        sharedType: team.sharedType,
         showdownText: team.showdownText,
       }));
       teamsRef.current = lobbyList;
@@ -729,6 +764,19 @@ export function AppShell() {
     sessionStore.setServer({
       mode: updated.serverMode,
       localServerUrl: updated.localServerUrl,
+    });
+  };
+
+  const onThemeChange = async (theme: ThemePreference): Promise<void> => {
+    const updated = await settingsStore.update({ theme });
+    setSettings(updated);
+  };
+
+  const cycleTheme = (): void => {
+    const order: ThemePreference[] = ['system', 'light', 'dark'];
+    const next = order[(order.indexOf(settings.theme) + 1) % order.length] ?? 'system';
+    void onThemeChange(next).catch(() => {
+      // Theme persistence is best-effort; the current appearance stays intact.
     });
   };
 
@@ -839,6 +887,7 @@ export function AppShell() {
           id: team.id,
           name: team.name,
           validation: team.validation,
+          sharedType: team.sharedType,
           showdownText: team.showdownText,
         }));
         teamsRef.current = lobbyList;
@@ -1115,6 +1164,16 @@ export function AppShell() {
               <Icon name="user" class="account-icon" />
               {session.username || 'Not signed in'}
             </span>
+            <button
+              type="button"
+              class="theme-toggle"
+              aria-label={`Color theme: ${THEME_LABEL[settings.theme]}. Switch theme`}
+              title="Switch between system, light, and dark theme"
+              onClick={cycleTheme}
+            >
+              <Icon name={THEME_ICON[settings.theme]} class="theme-toggle-icon" />
+              <span>{THEME_LABEL[settings.theme]}</span>
+            </button>
           </div>
         </header>
         <main class="app-main" id="main-content" tabIndex={-1}>
@@ -1174,6 +1233,7 @@ export function AppShell() {
               settingsError,
               onRetrySettings,
               onSaveSettings,
+              onThemeChange,
               onSignIn,
               onSignOut,
               onReconnect,

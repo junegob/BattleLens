@@ -192,6 +192,7 @@ export function Lobby({
                     const queueable = isTeamQueueable(team.validation);
                     const previewOnly = isLocalPreviewAccepted(team.validation);
                     const selected = team.id === selectedTeamId;
+                    const teamType = team.sharedType;
                     return (
                       <li
                         class={`team-option${selected ? ' is-selected' : ''}${
@@ -199,6 +200,7 @@ export function Lobby({
                         }`}
                         key={team.id}
                         data-selected={selected ? 'true' : 'false'}
+                        data-type={teamType}
                       >
                         <label class="team-option-label">
                           <input
@@ -209,8 +211,24 @@ export function Lobby({
                             onClick={() => onSelectTeam(team.id)}
                             onChange={() => onSelectTeam(team.id)}
                           />
+                          {teamType && (
+                            <span
+                              class="type-emblem type-emblem-small"
+                              data-type={teamType}
+                              aria-hidden="true"
+                            >
+                              {teamType.charAt(0).toUpperCase()}
+                            </span>
+                          )}
                           <span class="team-option-text">
-                            <span class="team-option-name">{team.name}</span>
+                            <span class="team-option-name">
+                              {team.name}
+                              {teamType && (
+                                <span class="type-badge mon-type-chip" data-type={teamType}>
+                                  {teamType}
+                                </span>
+                              )}
+                            </span>
                             <span class="team-option-hint">
                               {queueable
                                 ? 'Ready for matchmaking'

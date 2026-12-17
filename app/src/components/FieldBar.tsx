@@ -21,11 +21,19 @@ export function FieldBar({ field, turn, remaining }: FieldBarProps) {
         </div>
       </header>
       <dl class="field-details">
-        <div class="field-row field-tile" data-active={field.weather ? 'true' : 'false'}>
+        <div
+          class="field-row field-tile field-weather"
+          data-active={field.weather ? 'true' : 'false'}
+          data-value={field.weather ?? 'None'}
+        >
           <dt>Weather</dt>
           <dd>{field.weather ?? 'None'}</dd>
         </div>
-        <div class="field-row field-tile" data-active={field.terrain ? 'true' : 'false'}>
+        <div
+          class="field-row field-tile field-terrain"
+          data-active={field.terrain ? 'true' : 'false'}
+          data-value={field.terrain ?? 'None'}
+        >
           <dt>Terrain</dt>
           <dd>{field.terrain ? `${field.terrain} Terrain` : 'None'}</dd>
         </div>

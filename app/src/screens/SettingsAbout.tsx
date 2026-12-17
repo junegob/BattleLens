@@ -1,11 +1,43 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import { getDataVersion } from '../../../coach/src/dex';
+
+const THEME_OPTIONS: ReadonlyArray<{
+  id: ThemePreference;
+  label: string;
+  description: string;
+  icon: IconName;
+}> = [
+  {
+    id: 'system',
+    label: 'System',
+    description: 'Follow your Windows light or dark setting',
+    icon: 'monitor',
+  },
+  {
+    id: 'light',
+    label: 'Light',
+    description: 'Bright surfaces with type-colour accents',
+    icon: 'sun',
+  },
+  {
+    id: 'dark',
+    label: 'Dark',
+    description: 'Black surfaces with type-colour accents',
+    icon: 'moon',
+  },
+];
 import type { DataVersion } from '../../../coach/src/protocol/types';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { Icon, type IconName } from '../components/Icon';
 import { openExternal as defaultOpenExternal } from '../net/ipc';
 import { CLIENT_NAME, CLIENT_VERSION } from '../net/showdown-client';
-import { settingsStore, type Settings, type SettingsServerMode } from '../state/settings';
+import {
+  settingsStore,
+  type Settings,
+  type SettingsServerMode,
+  type ThemePreference,
+} from '../state/settings';
 
 export const SHOWDOWN_RULES_URL = 'https://pokemonshowdown.com/rules';
 export const SHOWDOWN_ACCOUNT_URL = 'https://pokemonshowdown.com/account';
@@ -25,6 +57,8 @@ export interface SettingsAboutProps {
   onRetry?: () => void;
   /** Persist serverSelection through the settings store; must never reconnect or sign in. */
   onSaveSettings?: (next: SettingsSavePayload) => Promise<void> | void;
+  /** Persist and apply the colour theme preference immediately. */
+  onThemeChange?: (theme: ThemePreference) => Promise<void> | void;
   /** External links are opened only through the allowlisted Rust open_external command. */
   onOpenExternal?: (url: string) => Promise<void> | void;
   /** Canonical DataVersion object; defaults to getDataVersion(). */
@@ -115,6 +149,7 @@ export function SettingsAbout({
   error = null,
   onRetry,
   onSaveSettings,
+  onThemeChange,
   onOpenExternal,
   dataVersion,
   clientVersion = CLIENT_VERSION,
@@ -124,6 +159,7 @@ export function SettingsAbout({
   const [formError, setFormError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [themeError, setThemeError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -177,6 +213,18 @@ export function SettingsAbout({
       setLinkError('Could not open the link. Check that the link is allowed.');
     }
   };
+
+  const changeTheme = async (theme: ThemePreference): Promise<void> => {
+    setThemeError(null);
+    try {
+      if (onThemeChange) await Promise.resolve(onThemeChange(theme));
+      else await settingsStore.update({ theme });
+    } catch {
+      setThemeError('Could not save the theme preference. Try again.');
+    }
+  };
+
+  const activeTheme: ThemePreference = settings.theme ?? 'system';
 
   const handleSubmit = async (event: Event): Promise<void> => {
     event.preventDefault();
@@ -356,6 +404,50 @@ export function SettingsAbout({
         <p class="picker-note">
           Dates and numbers follow your Windows locale; interface and explanation text are in
           English.
+        </p>
+      </section>
+
+      <section class="settings-panel appearance-panel" aria-labelledby="appearance-heading">
+        <div class="panel-heading">
+          <p class="eyebrow">Display</p>
+          <h4 id="appearance-heading">Appearance</h4>
+        </div>
+        <p class="picker-note">
+          Choose how ShowdownEnhanced looks. System follows your Windows light or dark setting;
+          light mode uses bright surfaces and dark mode uses black surfaces with type-colour
+          accents.
+        </p>
+        {themeError && (
+          <p class="field-error" role="alert">
+            {themeError}
+          </p>
+        )}
+        <div class="theme-options" role="group" aria-label="Color theme">
+          {THEME_OPTIONS.map((option) => {
+            const selected = activeTheme === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                class={`theme-option${selected ? ' is-selected' : ''}`}
+                aria-pressed={selected}
+                onClick={() => {
+                  void changeTheme(option.id);
+                }}
+              >
+                <span class="theme-option-icon" aria-hidden="true">
+                  <Icon name={option.icon} />
+                </span>
+                <span class="theme-option-text">
+                  <strong>{option.label}</strong>
+                  <span>{option.description}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p class="picker-note">
+          Tip: the top bar theme button cycles System, Light, and Dark at any time.
         </p>
       </section>
 

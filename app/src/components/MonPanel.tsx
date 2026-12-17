@@ -1,6 +1,7 @@
 import { Icons, Sprites } from '@pkmn/img';
 
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
+import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 
 export interface MonPanelProps {
   side: 'self' | 'opponent';
@@ -35,7 +36,15 @@ function hpTone(percent: number): 'high' | 'mid' | 'low' {
   return 'low';
 }
 
-/** Active Pokémon panel: species, HP bar + %, status, boosts, revealed ability/item, Tera state. */
+function safeSpeciesTypes(species: string): string[] {
+  try {
+    return getSpeciesTypes(species);
+  } catch {
+    return [];
+  }
+}
+
+/** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({ side, pokemon }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   if (!pokemon) {
@@ -61,103 +70,116 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
     fainted: pokemon.fainted,
   });
   const tone = hpTone(pokemon.hpPercent);
+  const types = safeSpeciesTypes(pokemon.species);
+  const primaryType = types[0] ?? 'Normal';
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} state-panel${pokemon.fainted ? ' is-fainted' : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
       data-hp-tone={tone}
+      data-type={primaryType}
     >
-      <header class="mon-panel-header">
-        <div class="mon-identity">
-          <div class="mon-sprite-wrap">
-            <img
-              class="mon-sprite"
-              src={sprite.url}
-              width={sprite.w}
-              height={sprite.h}
-              alt={`${pokemon.species} sprite`}
-            />
-          </div>
+      <div class="mon-info">
+        <header class="mon-panel-header">
           <div class="mon-title">
             <span class="mon-side-label">{heading}</span>
             <h4 class="mon-name">{pokemon.species}</h4>
-            <span
-              class="mon-icon"
-              role="img"
-              aria-label={`${pokemon.species} icon`}
-              style={{
-                backgroundImage: `url(${icon.url})`,
-                backgroundPosition: `-${icon.left}px -${icon.top}px`,
-                width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
-                height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
-              }}
-            />
+            {types.length > 0 && (
+              <span class="mon-type-row">
+                {types.map((type) => (
+                  <span class="type-badge mon-type-chip" data-type={type} key={type}>
+                    {type}
+                  </span>
+                ))}
+              </span>
+            )}
           </div>
-        </div>
-        <span class="mon-badges">
-          {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
-          {pokemon.status && (
-            <span class="badge badge-status" data-status={pokemon.status}>
-              {pokemon.status.toUpperCase()}
-            </span>
-          )}
-          {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
-        </span>
-      </header>
+          <span class="mon-badges">
+            {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
+            {pokemon.status && (
+              <span class="badge badge-status" data-status={pokemon.status}>
+                {pokemon.status.toUpperCase()}
+              </span>
+            )}
+            {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
+          </span>
+        </header>
 
-      <div class="hp-block">
-        <div
-          class="hp-bar"
-          role="progressbar"
-          aria-label={`${pokemon.species} HP`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pokemon.hpPercent}
-        >
-          <div class="hp-bar-fill" data-tone={tone} style={{ width: `${pokemon.hpPercent}%` }} />
+        <div class="hp-block">
+          <div
+            class="hp-bar"
+            role="progressbar"
+            aria-label={`${pokemon.species} HP`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pokemon.hpPercent}
+          >
+            <div class="hp-bar-fill" data-tone={tone} style={{ width: `${pokemon.hpPercent}%` }} />
+          </div>
+          <p class="hp-text">
+            HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
+          </p>
         </div>
-        <p class="hp-text">
-          HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
-        </p>
+
+        <dl class="mon-details">
+          <div class="mon-detail-row">
+            <dt>Status</dt>
+            <dd data-field="status">{pokemon.status ? statusLabel(pokemon.status) : 'None'}</dd>
+          </div>
+          <div class="mon-detail-row">
+            <dt>Stat stages</dt>
+            <dd data-field="boosts">
+              {boosts.length === 0
+                ? 'None'
+                : boosts
+                    .map(({ stat, value }) => `${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`)
+                    .join(', ')}
+            </dd>
+          </div>
+          <div class="mon-detail-row">
+            <dt>Ability</dt>
+            <dd data-field="ability">{pokemon.ability ?? 'Not revealed'}</dd>
+          </div>
+          <div class="mon-detail-row">
+            <dt>Item</dt>
+            <dd data-field="item">{pokemon.item ?? 'Not revealed'}</dd>
+          </div>
+          <div class="mon-detail-row">
+            <dt>Tera</dt>
+            <dd data-field="tera">
+              {pokemon.terastallized
+                ? `${pokemon.teraType ?? 'Unknown'} (Terastallized)`
+                : pokemon.teraType
+                  ? `${pokemon.teraType} (not Terastallized)`
+                  : 'Not revealed'}
+            </dd>
+          </div>
+        </dl>
       </div>
 
-      <dl class="mon-details">
-        <div class="mon-detail-row">
-          <dt>Status</dt>
-          <dd data-field="status">{pokemon.status ? statusLabel(pokemon.status) : 'None'}</dd>
-        </div>
-        <div class="mon-detail-row">
-          <dt>Stat stages</dt>
-          <dd data-field="boosts">
-            {boosts.length === 0
-              ? 'None'
-              : boosts
-                  .map(({ stat, value }) => `${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`)
-                  .join(', ')}
-          </dd>
-        </div>
-        <div class="mon-detail-row">
-          <dt>Ability</dt>
-          <dd data-field="ability">{pokemon.ability ?? 'Not revealed'}</dd>
-        </div>
-        <div class="mon-detail-row">
-          <dt>Item</dt>
-          <dd data-field="item">{pokemon.item ?? 'Not revealed'}</dd>
-        </div>
-        <div class="mon-detail-row">
-          <dt>Tera</dt>
-          <dd data-field="tera">
-            {pokemon.terastallized
-              ? `${pokemon.teraType ?? 'Unknown'} (Terastallized)`
-              : pokemon.teraType
-                ? `${pokemon.teraType} (not Terastallized)`
-                : 'Not revealed'}
-          </dd>
-        </div>
-      </dl>
+      <div class="mon-sprite-wrap" data-type={primaryType}>
+        <img
+          class="mon-sprite"
+          src={sprite.url}
+          width={sprite.w}
+          height={sprite.h}
+          alt={`${pokemon.species} sprite`}
+        />
+        <span
+          class="mon-icon"
+          role="img"
+          aria-label={`${pokemon.species} icon`}
+          style={{
+            backgroundImage: `url(${icon.url})`,
+            backgroundPosition: `-${icon.left}px -${icon.top}px`,
+            width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
+            height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
+          }}
+        />
+      </div>
     </section>
   );
 }
