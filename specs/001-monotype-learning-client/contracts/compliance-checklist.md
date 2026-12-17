@@ -31,7 +31,7 @@ full descriptions out of the battle box and show them only in hover/focus cards;
 strips mirror each other above the opponent's box and below the player's box with species-specific
 menu sprites, show an at-a-glance HP bar and status badge on every icon for the full own party and
 for opponent members whose condition has been revealed (unrevealed opponent bench shows an unknown
-HP bar and no status badge), keep fuller quick info on hover/focus, keep fainted members visible
+HP bar and no status badge), keep fuller quick info on hover/focus, stat stages shown as a full-width row of colored +/- chips instead of a cramped detail cell, keep fainted members visible
 in greyscale with an FNT badge, and clicking an available own bench icon performs the same
 explicit switch action as the switch cards; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, type-coloured projectile/impact burst,

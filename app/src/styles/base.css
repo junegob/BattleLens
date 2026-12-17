@@ -12224,3 +12224,62 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-bench-spacer {
   display: none;
 }
+
+/* Full-width stat stage chips inside the active Pokemon detail grid */
+.mon-panel.game-combatant .mon-detail-row.mon-detail-row-stages {
+  grid-column: 1 / -1;
+}
+
+.mon-boost-empty {
+  color: var(--text-muted);
+}
+
+.mon-boost-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mon-boost-chip {
+  --boost-color: var(--success);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.16rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--boost-color) 42%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--boost-color) 13%, var(--surface));
+  color: var(--success-text);
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-boost-chip[data-direction='up']::before {
+  content: '\25B2';
+  color: var(--boost-color);
+  font-size: 0.52rem;
+}
+
+.mon-boost-chip[data-direction='down'] {
+  --boost-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.mon-boost-chip[data-direction='down']::before {
+  content: '\25BC';
+  color: var(--boost-color);
+  font-size: 0.52rem;
+}
+
+.mon-boost-chip-stat {
+  font-weight: 650;
+  opacity: 0.92;
+}
+
+.mon-boost-chip-value {
+  font-weight: 850;
+}

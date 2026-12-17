@@ -29,6 +29,15 @@ const STAT_LABEL: Record<Stat, string> = {
   spe: 'Speed',
 };
 
+const STAT_SHORT: Record<Stat, string> = {
+  hp: 'HP',
+  atk: 'Atk',
+  def: 'Def',
+  spa: 'Sp. Atk',
+  spd: 'Sp. Def',
+  spe: 'Spe',
+};
+
 const STATUS_TEXT: Record<string, string> = {
   brn: 'brn (Burn)',
   par: 'par (Paralysis)',
@@ -204,16 +213,6 @@ export function MonPanel({
             <dd data-field="status">{pokemon.status ? statusLabel(pokemon.status) : 'None'}</dd>
           </div>
           <div class="mon-detail-row">
-            <dt>Stat stages</dt>
-            <dd data-field="boosts">
-              {boosts.length === 0
-                ? 'None'
-                : boosts
-                    .map(({ stat, value }) => `${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`)
-                    .join(', ')}
-            </dd>
-          </div>
-          <div class="mon-detail-row">
             <dt>Ability</dt>
             <dd data-field="ability" class="mon-hover-field">
               {pokemon.ability ? (
@@ -295,6 +294,32 @@ export function MonPanel({
                 : pokemon.teraType
                   ? `${pokemon.teraType} (not Terastallized)`
                   : 'Not revealed'}
+            </dd>
+          </div>
+          <div class="mon-detail-row mon-detail-row-stages">
+            <dt>Stat stages</dt>
+            <dd data-field="boosts">
+              {boosts.length === 0 ? (
+                <span class="mon-boost-empty">None</span>
+              ) : (
+                <span class="mon-boost-chips">
+                  {boosts.map(({ stat, value }) => (
+                    <span
+                      class="mon-boost-chip"
+                      data-direction={value > 0 ? 'up' : 'down'}
+                      data-stat={stat}
+                      key={stat}
+                      title={`${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`}
+                    >
+                      <span class="mon-boost-chip-stat">{STAT_SHORT[stat]}</span>
+                      <span class="mon-boost-chip-value">
+                        {value > 0 ? '+' : ''}
+                        {value}
+                      </span>
+                    </span>
+                  ))}
+                </span>
+              )}
             </dd>
           </div>
         </dl>

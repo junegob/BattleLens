@@ -997,6 +997,15 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(text).toContain('50%');
     expect(text).toContain('par');
     expect(text).toMatch(/battle bond|\+1|Attack/i);
+    const boostsRow = container.querySelector(
+      '[data-side="opponent"] .mon-detail-row-stages',
+    ) as HTMLElement;
+    expect(boostsRow).not.toBeNull();
+    const boostChips = [...boostsRow.querySelectorAll('.mon-boost-chip')] as HTMLElement[];
+    expect(boostChips).toHaveLength(1);
+    expect(boostChips[0]?.textContent).toContain('Atk');
+    expect(boostChips[0]?.textContent).toContain('+1');
+    expect(boostChips[0]?.getAttribute('data-direction')).toBe('up');
     expect(text).toContain('Intimidate');
     expect(text).toContain('Leftovers');
     const itemIcon = container.querySelector(
