@@ -1111,9 +1111,28 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(panel.querySelector('summary')?.textContent).not.toContain('Serious Nature');
     expect(panel.querySelector('.stats-summary-chevron')).not.toBeNull();
     expect(panel.querySelectorAll('.stat-row[data-nature]')).toHaveLength(0);
-    expect(panel.querySelectorAll('input[type="range"]')).toHaveLength(6);
-    expect(panel.querySelectorAll('.stat-base .stat-bar-fill')).toHaveLength(6);
-    expect(panel.querySelectorAll('.stat-result .stat-bar-fill')).toHaveLength(6);
+    expect(panel.querySelectorAll('input[type="range"]')).toHaveLength(0);
+    expect(panel.querySelectorAll('.stat-base .stat-bar')).toHaveLength(0);
+    expect(panel.querySelectorAll('.stat-result .stat-composite-bar')).toHaveLength(6);
+    expect(panel.querySelectorAll('.stat-composite-bar[role="slider"]')).toHaveLength(6);
+    expect(panel.querySelectorAll('.stat-legend-item')).toHaveLength(5);
+    expect(panel.querySelectorAll('.stat-final-tick')).toHaveLength(0);
+    expect(panel.querySelector('.stat-drag-hint')?.textContent).toContain(
+      'Drag the handle to set EV',
+    );
+    for (const stat of ['hp', 'atk', 'def', 'spa', 'spd', 'spe']) {
+      const bar = panel.querySelector(`[data-stat="${stat}"] .stat-composite-bar`) as HTMLElement;
+      expect(bar.querySelector('.stat-track .stat-segment.is-base')).not.toBeNull();
+      expect(bar.querySelector('.stat-track .stat-segment.is-iv')).not.toBeNull();
+      expect(bar.querySelector('.stat-track .stat-segment.is-ev')).not.toBeNull();
+      expect(bar.querySelector('.stat-track .stat-segment.is-nature-nerf')).toBeNull();
+      expect(bar.querySelector('.stat-track .stat-final-tick')).toBeNull();
+      expect(bar.querySelector('.stat-ev-thumb')).not.toBeNull();
+    }
+    // A stat with no EV has no dark end cap that looks like a tiny EV segment.
+    const noEvBar = panel.querySelector('[data-stat="spa"] .stat-composite-bar') as HTMLElement;
+    expect(noEvBar.querySelector('.stat-final-tick')).toBeNull();
+    expect(noEvBar.querySelector('.stat-ev-thumb')).not.toBeNull();
     expect(panel.querySelector('[data-stat="atk"] .stat-base-value')?.textContent).toBe('48');
     expect(
       panel.querySelector('button[aria-label="Nature"]')?.closest('details.pokemon-stats-panel'),
@@ -1134,12 +1153,87 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(evDef.value).toBe('6');
     expect(container.textContent).toMatch(/510/);
 
-    const evAtkSlider = container.querySelector(
-      'input[aria-label="EV Atk slider"]',
-    ) as HTMLInputElement;
-    await act(async () => setInput(evAtkSlider, '100'));
-    expect(evAtkSlider.value).toBe('100');
-    expect(evAtk.value).toBe('100');
+    const evAtkSlider = panel.querySelector('[data-stat="atk"] .stat-composite-bar') as HTMLElement;
+    const evDefSlider = panel.querySelector('[data-stat="def"] .stat-composite-bar') as HTMLElement;
+    expect(evAtkSlider.getAttribute('role')).toBe('slider');
+    expect(evAtkSlider.getAttribute('aria-valuemax')).toBe('252');
+    expect(evAtkSlider.getAttribute('aria-valuenow')).toBe('252');
+    // The total is maxed, so the only remaining EV movement is down.
+    expect(evDefSlider.getAttribute('aria-valuemax')).toBe('6');
+    expect(evDefSlider.getAttribute('aria-valuenow')).toBe('6');
+    const widthSpy = vi
+      .spyOn(evAtkSlider, 'getBoundingClientRect')
+      .mockReturnValue({ width: 200 } as DOMRect);
+    await act(async () => {
+      evAtkSlider.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: 0,
+        }),
+      );
+      window.dispatchEvent(
+        new MouseEvent('pointermove', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 100,
+        }),
+      );
+      window.dispatchEvent(
+        new MouseEvent('pointerup', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 100,
+        }),
+      );
+    });
+    await flush();
+    expect(evAtk.value).toBe('252');
+    await act(async () => {
+      evAtkSlider.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: 100,
+        }),
+      );
+      window.dispatchEvent(
+        new MouseEvent('pointermove', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 90,
+        }),
+      );
+      window.dispatchEvent(
+        new MouseEvent('pointerup', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 90,
+        }),
+      );
+    });
+    await flush();
+    widthSpy.mockRestore();
+    // Pointer travel matches the thumb's visual movement (4 EV per stat point).
+    expect(evAtk.value).toBe('109');
+    // Freed budget becomes available to the other sliders.
+    expect(
+      (panel.querySelector('[data-stat="def"] .stat-composite-bar') as HTMLElement).getAttribute(
+        'aria-valuemax',
+      ),
+    ).toBe('149');
+    // Keyboard adjustment also respects the remaining budget.
+    const refreshedAtkBar = panel.querySelector(
+      '[data-stat="atk"] .stat-composite-bar',
+    ) as HTMLElement;
+    await act(async () => {
+      refreshedAtkBar.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    });
+    await flush();
+    expect(evAtk.value).toBe('252');
+    expect(evAtkSlider.getAttribute('aria-valuemax')).toBe('252');
 
     const ivAtk = container.querySelector('input[aria-label="IV Atk"]') as HTMLInputElement;
     await act(async () => setInput(ivAtk, '40'));
@@ -1196,6 +1290,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     );
     expect(defRow.hasAttribute('data-nature')).toBe(false);
     expect(defRow.querySelector('.stat-nature-mark')).toBeNull();
+    expect(atkRow.querySelector('.stat-segment.is-nature-buff')).not.toBeNull();
+    expect(spaRow.querySelector('.stat-segment.is-nature-nerf')).not.toBeNull();
+    expect(defRow.querySelector('.stat-segment.is-nature-buff')).toBeNull();
+    expect(defRow.querySelector('.stat-segment.is-nature-nerf')).toBeNull();
     expect(atkRow.querySelector('.stat-result')?.getAttribute('aria-label')).toContain(
       'raised by nature',
     );

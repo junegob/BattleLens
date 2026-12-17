@@ -9421,3 +9421,321 @@ input.stat-iv-number:focus {
 .set-editor-name-meta .set-editor-types .type-badge:has(.type-icon) {
   padding: 0;
 }
+
+/* Composite stat bars: base, IV, EV and nature stops in one bar */
+
+.pokemon-stats-panel {
+  --stat-base-color: #64748b;
+  --stat-iv-color: #0ea5e9;
+  --stat-ev-color: #8b5cf6;
+  --stat-buff-color: var(--success, #22c55e);
+  --stat-nerf-color: var(--danger, #ef4444);
+}
+
+.stats-panel-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+}
+
+.stat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 650;
+}
+
+.stat-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  white-space: nowrap;
+}
+
+.stat-legend-swatch {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: none;
+  border-radius: 2px;
+}
+
+.stat-legend-swatch.is-base {
+  background: var(--stat-base-color);
+}
+
+.stat-legend-swatch.is-iv {
+  background: var(--stat-iv-color);
+}
+
+.stat-legend-swatch.is-ev {
+  background: var(--stat-ev-color);
+}
+
+.stat-legend-swatch.is-nature-buff {
+  background: var(--stat-buff-color);
+}
+
+.stat-legend-swatch.is-nature-nerf {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--stat-nerf-color) 0 2px,
+    color-mix(in srgb, var(--stat-nerf-color) 28%, transparent) 2px 4px
+  );
+}
+
+.pokemon-stats-panel .stat-row-head,
+.pokemon-stats-panel .stat-row {
+  grid-template-columns:
+    3.2rem minmax(3.5rem, 0.6fr) minmax(10rem, 1.4fr) 3.4rem
+    minmax(9rem, 1.6fr);
+}
+
+.stat-result {
+  gap: 0.45rem;
+}
+
+.stat-composite-bar {
+  position: relative;
+  flex: 1;
+  min-width: 5rem;
+  height: 0.58rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.stat-segment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.stat-segment.is-base {
+  background: var(--stat-base-color);
+}
+
+.stat-segment.is-iv {
+  background: var(--stat-iv-color);
+}
+
+.stat-segment.is-ev {
+  background: var(--stat-ev-color);
+}
+
+.stat-segment.is-nature-buff {
+  background: var(--stat-buff-color);
+}
+
+.stat-segment.is-nature-nerf {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--stat-nerf-color) 0 3px,
+    color-mix(in srgb, var(--stat-nerf-color) 28%, transparent) 3px 5px
+  );
+}
+
+.stat-final-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--text);
+  opacity: 0.78;
+}
+
+/* Unified draggable composite stat bar joined to the result value */
+
+.pokemon-stats-panel .stat-row-head,
+.pokemon-stats-panel .stat-row {
+  grid-template-columns:
+    3.2rem minmax(3.5rem, 0.55fr) 4.4rem 3.4rem
+    minmax(14rem, 2.8fr);
+}
+
+.stat-ev-control {
+  display: flex;
+  align-items: center;
+}
+
+.stat-ev-control .stat-ev-number {
+  width: 4.2rem;
+}
+
+.stat-composite-bar {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.stat-composite-bar > * {
+  pointer-events: none;
+}
+
+.stat-composite-bar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stat-composite-bar:hover:not(.is-locked) {
+  filter: brightness(1.08);
+}
+
+.stat-composite-bar.is-locked {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.stat-result strong {
+  text-align: left;
+}
+
+/* Evident EV dragging: handle, drag hint, and clean composite bar without end tick */
+
+.stats-panel-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+}
+
+.stat-drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.14rem 0.5rem 0.14rem 0.42rem;
+  border: 1px solid color-mix(in srgb, var(--stat-ev-color) 38%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stat-ev-color) 11%, transparent);
+  color: color-mix(in srgb, var(--stat-ev-color) 72%, var(--text));
+  font-size: 0.62rem;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.stat-drag-hint-icon {
+  position: relative;
+  display: inline-block;
+  width: 1.05rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 80%, var(--surface));
+}
+
+.stat-drag-hint-thumb {
+  position: absolute;
+  top: 50%;
+  left: 58%;
+  width: 0.62rem;
+  height: 0.62rem;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: var(--stat-ev-color);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+}
+
+.stat-composite-bar {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 5rem;
+  height: 1.15rem;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.stat-track {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 78%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+  transform: translateY(-50%);
+  transition: box-shadow 0.12s ease;
+}
+
+.stat-composite-bar:hover:not(.is-locked) .stat-track,
+.stat-composite-bar:focus-visible .stat-track {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--stat-ev-color) 45%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--stat-ev-color) 14%, transparent);
+}
+
+.stat-ev-thumb {
+  position: absolute;
+  top: 50%;
+  width: 0.95rem;
+  height: 0.95rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--stat-ev-color);
+  box-shadow:
+    0 1px 4px rgba(15, 23, 42, 0.4),
+    0 0 0 1px color-mix(in srgb, var(--stat-ev-color) 78%, #1e1b4b 22%);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
+}
+
+.stat-ev-thumb::before,
+.stat-ev-thumb::after {
+  position: absolute;
+  top: 50%;
+  width: 1.5px;
+  height: 0.38rem;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.92);
+  content: '';
+  transform: translateY(-50%);
+}
+
+.stat-ev-thumb::before {
+  left: calc(50% - 2.5px);
+}
+
+.stat-ev-thumb::after {
+  left: calc(50% + 1px);
+}
+
+.stat-composite-bar:hover:not(.is-locked) .stat-ev-thumb,
+.stat-composite-bar:focus-visible .stat-ev-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow:
+    0 2px 7px rgba(15, 23, 42, 0.45),
+    0 0 0 3px color-mix(in srgb, var(--stat-ev-color) 24%, transparent);
+}
+
+.stat-composite-bar:active:not(.is-locked) {
+  cursor: grabbing;
+}
+
+.stat-composite-bar:active:not(.is-locked) .stat-ev-thumb {
+  transform: translate(-50%, -50%) scale(1.2);
+  filter: brightness(1.08);
+  box-shadow:
+    0 2px 9px rgba(15, 23, 42, 0.5),
+    0 0 0 4px color-mix(in srgb, var(--stat-ev-color) 28%, transparent);
+}
+
+.stat-composite-bar:hover:not(.is-locked) {
+  filter: none;
+}

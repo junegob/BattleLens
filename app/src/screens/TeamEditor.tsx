@@ -77,6 +77,37 @@ function baseStatsForSpecies(species: string): Record<Stat, number> | null {
   }
 }
 
+const STAT_BAR_MAX = 714;
+
+interface StatStops {
+  base: number;
+  iv: number;
+  ev: number;
+  final: number;
+}
+
+function statStopsFor(
+  stat: Stat,
+  base: number,
+  level: number,
+  iv: number,
+  ev: number,
+  final: number,
+): StatStops {
+  if (stat === 'hp' && final === 1) {
+    return { base: 1, iv: 1, ev: 1, final: 1 };
+  }
+  const flatBonus = stat === 'hp' ? level + 10 : 5;
+  const rawAt = (ivValue: number, evValue: number) =>
+    Math.floor(((2 * base + ivValue + Math.floor(evValue / 4)) * level) / 100) + flatBonus;
+  return {
+    base: rawAt(0, 0),
+    iv: rawAt(iv, 0),
+    ev: rawAt(iv, ev),
+    final: Math.max(0, final),
+  };
+}
+
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
   try {
@@ -171,6 +202,7 @@ export function TeamEditor({
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+  const evDragCleanupRef = useRef<(() => void) | null>(null);
   const [addSpeciesQuery, setAddSpeciesQuery] = useState('');
   const [addSpeciesFocused, setAddSpeciesFocused] = useState(false);
   const addPokemonInputRef = useRef<HTMLInputElement | null>(null);
@@ -203,7 +235,13 @@ export function TeamEditor({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [validationOpen]);
 
-  useEffect(() => () => dragCleanupRef.current?.(), []);
+  useEffect(
+    () => () => {
+      dragCleanupRef.current?.();
+      evDragCleanupRef.current?.();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (itemSearchOpen && !editLocked) itemSearchInputRef.current?.focus();
@@ -570,6 +608,58 @@ export function TeamEditor({
     window.addEventListener('pointercancel', onCancel);
     window.addEventListener('blur', onBlur);
     dragCleanupRef.current = cleanup;
+  };
+
+  const startEvDrag = (
+    event: PointerEvent,
+    stat: Stat,
+    startEv: number,
+    maxEv: number,
+    baseSet: PokemonSet,
+  ) => {
+    if (editLocked || event.button !== 0) return;
+    event.preventDefault();
+    evDragCleanupRef.current?.();
+    const pointerId = event.pointerId;
+    const startX = event.clientX;
+    const bar = event.currentTarget as HTMLElement;
+    const width = bar.getBoundingClientRect().width || 1;
+    let lastEv = startEv;
+
+    function apply(clientX: number) {
+      // Each EV adds a quarter of a stat point, so match pointer travel to the
+      // thumb's visual movement along the stat bar.
+      const delta = ((clientX - startX) / width) * STAT_BAR_MAX * 4;
+      const nextEv = Math.max(0, Math.min(maxEv, Math.round(startEv + delta)));
+      if (nextEv === lastEv) return;
+      lastEv = nextEv;
+      const update = updateEv(baseSet, stat, String(nextEv));
+      updateSelectedSet(() => update.set, null);
+    }
+
+    function cleanup() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      evDragCleanupRef.current = null;
+    }
+
+    function onMove(moveEvent: PointerEvent) {
+      if (pointerId !== undefined && moveEvent.pointerId !== pointerId) return;
+      moveEvent.preventDefault();
+      apply(moveEvent.clientX);
+    }
+
+    function onEnd(endEvent: PointerEvent) {
+      if (pointerId !== undefined && endEvent.pointerId !== pointerId) return;
+      apply(endEvent.clientX);
+      cleanup();
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    evDragCleanupRef.current = cleanup;
   };
 
   const openItemSearch = () => {
@@ -1393,6 +1483,15 @@ export function TeamEditor({
                         {(() => {
                           const baseStats = baseStatsForSpecies(selectedSet.species);
                           const natureEffect = getNatureEffect(selectedSet.nature);
+                          const totalEv = STAT_ORDER.reduce(
+                            (total, stat) => total + selectedSet.evs[stat],
+                            0,
+                          );
+                          const remainingEv = Math.max(0, 510 - totalEv);
+                          const level =
+                            Number.isFinite(selectedSet.level) && selectedSet.level > 0
+                              ? Math.trunc(selectedSet.level)
+                              : 100;
                           return (
                             <details class="pokemon-stats-panel">
                               <summary>
@@ -1400,21 +1499,53 @@ export function TeamEditor({
                                 <Icon name="chevron" class="stats-summary-chevron" />
                               </summary>
                               <div class="stats-panel-body">
-                                <NatureControl
-                                  id="set-nature"
-                                  ariaLabel="Nature"
-                                  value={selectedSet.nature}
-                                  options={NATURE_NAMES}
-                                  disabled={editLocked}
-                                  onChange={(nature) => {
-                                    const result = updateNature(selectedSet, nature);
-                                    if (result.error) {
-                                      setFieldError(result.error);
-                                      return;
-                                    }
-                                    updateSelectedSet(() => result.set);
-                                  }}
-                                />
+                                <div class="stats-panel-top">
+                                  <NatureControl
+                                    id="set-nature"
+                                    ariaLabel="Nature"
+                                    value={selectedSet.nature}
+                                    options={NATURE_NAMES}
+                                    disabled={editLocked}
+                                    onChange={(nature) => {
+                                      const result = updateNature(selectedSet, nature);
+                                      if (result.error) {
+                                        setFieldError(result.error);
+                                        return;
+                                      }
+                                      updateSelectedSet(() => result.set);
+                                    }}
+                                  />
+                                  <div class="stats-panel-meta">
+                                    <span class="stat-drag-hint">
+                                      <span class="stat-drag-hint-icon" aria-hidden="true">
+                                        <span class="stat-drag-hint-thumb" />
+                                      </span>
+                                      Drag the handle to set EV
+                                    </span>
+                                    <div class="stat-legend" aria-label="Stat bar colors">
+                                      <span class="stat-legend-item">
+                                        <span class="stat-legend-swatch is-base" />
+                                        Base
+                                      </span>
+                                      <span class="stat-legend-item">
+                                        <span class="stat-legend-swatch is-iv" />
+                                        IV
+                                      </span>
+                                      <span class="stat-legend-item">
+                                        <span class="stat-legend-swatch is-ev" />
+                                        EV
+                                      </span>
+                                      <span class="stat-legend-item">
+                                        <span class="stat-legend-swatch is-nature-buff" />
+                                        Nature +
+                                      </span>
+                                      <span class="stat-legend-item">
+                                        <span class="stat-legend-swatch is-nature-nerf" />
+                                        Nature -
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
                                 <div class="stat-rows">
                                   <div class="stat-row stat-row-head" aria-hidden="true">
                                     <span class="stat-name">Stat</span>
@@ -1435,6 +1566,20 @@ export function TeamEditor({
                                         : natureEffect?.minus === stat
                                           ? 'nerf'
                                           : null;
+                                    const stops = statStopsFor(stat, base, level, iv, ev, result);
+                                    const pct = (value: number) =>
+                                      Math.max(0, Math.min(100, (value / STAT_BAR_MAX) * 100));
+                                    const basePct = pct(stops.base);
+                                    const ivPct = pct(stops.iv);
+                                    const evPct = pct(stops.ev);
+                                    const finalPct = pct(stops.final);
+                                    const natureBar =
+                                      stops.final > stops.ev
+                                        ? 'buff'
+                                        : stops.final < stops.ev
+                                          ? 'nerf'
+                                          : null;
+                                    const maxEv = Math.min(252, ev + remainingEv);
                                     return (
                                       <div
                                         class={`stat-row${
@@ -1464,34 +1609,8 @@ export function TeamEditor({
                                           aria-label={`${label} base stat ${base}`}
                                         >
                                           <span class="stat-base-value">{base}</span>
-                                          <span class="stat-bar" aria-hidden="true">
-                                            <span
-                                              class="stat-bar-fill"
-                                              style={{
-                                                width: `${Math.min(100, (base / 255) * 100)}%`,
-                                              }}
-                                            />
-                                          </span>
                                         </span>
                                         <span class="stat-ev-control">
-                                          <input
-                                            class="stat-ev-slider"
-                                            aria-label={`EV ${label} slider`}
-                                            type="range"
-                                            min={0}
-                                            max={252}
-                                            step={1}
-                                            value={ev}
-                                            disabled={editLocked}
-                                            onInput={(event) => {
-                                              const update = updateEv(
-                                                selectedSet,
-                                                stat,
-                                                event.currentTarget.value,
-                                              );
-                                              updateSelectedSet(() => update.set, update.error);
-                                            }}
-                                          />
                                           <input
                                             id={`ev-${stat}`}
                                             class="stat-ev-number"
@@ -1539,15 +1658,97 @@ export function TeamEditor({
                                                 : ''
                                           }`}
                                         >
-                                          <strong>{result}</strong>
-                                          <span class="stat-bar stat-result-bar" aria-hidden="true">
+                                          <span
+                                            class={`stat-bar stat-composite-bar${
+                                              editLocked ? ' is-locked' : ''
+                                            }`}
+                                            role="slider"
+                                            tabIndex={editLocked ? -1 : 0}
+                                            aria-label={`Adjust EV ${label}`}
+                                            aria-valuemin={0}
+                                            aria-valuemax={maxEv}
+                                            aria-valuenow={ev}
+                                            title="Drag to adjust EV"
+                                            onPointerDown={(event) =>
+                                              startEvDrag(event, stat, ev, maxEv, selectedSet)
+                                            }
+                                            onKeyDown={(event) => {
+                                              if (editLocked) return;
+                                              let next: number | null = null;
+                                              if (
+                                                event.key === 'ArrowLeft' ||
+                                                event.key === 'ArrowDown'
+                                              ) {
+                                                next = ev - 1;
+                                              } else if (
+                                                event.key === 'ArrowRight' ||
+                                                event.key === 'ArrowUp'
+                                              ) {
+                                                next = ev + 1;
+                                              } else if (event.key === 'Home') {
+                                                next = 0;
+                                              } else if (event.key === 'End') {
+                                                next = maxEv;
+                                              }
+                                              if (next === null) return;
+                                              event.preventDefault();
+                                              const clamped = Math.max(0, Math.min(maxEv, next));
+                                              if (clamped === ev) return;
+                                              const update = updateEv(
+                                                selectedSet,
+                                                stat,
+                                                String(clamped),
+                                              );
+                                              updateSelectedSet(() => update.set, update.error);
+                                            }}
+                                          >
+                                            <span class="stat-track" aria-hidden="true">
+                                              <span
+                                                class="stat-segment is-base"
+                                                style={{ left: '0%', width: `${basePct}%` }}
+                                              />
+                                              <span
+                                                class="stat-segment is-iv"
+                                                style={{
+                                                  left: `${basePct}%`,
+                                                  width: `${Math.max(0, ivPct - basePct)}%`,
+                                                }}
+                                              />
+                                              <span
+                                                class="stat-segment is-ev"
+                                                style={{
+                                                  left: `${ivPct}%`,
+                                                  width: `${Math.max(0, evPct - ivPct)}%`,
+                                                }}
+                                              />
+                                              {natureBar === 'buff' && (
+                                                <span
+                                                  class="stat-segment is-nature-buff"
+                                                  style={{
+                                                    left: `${evPct}%`,
+                                                    width: `${Math.max(0, finalPct - evPct)}%`,
+                                                  }}
+                                                />
+                                              )}
+                                              {natureBar === 'nerf' && (
+                                                <span
+                                                  class="stat-segment is-nature-nerf"
+                                                  style={{
+                                                    left: `${finalPct}%`,
+                                                    width: `${Math.max(0, evPct - finalPct)}%`,
+                                                  }}
+                                                />
+                                              )}
+                                            </span>
                                             <span
-                                              class="stat-bar-fill"
+                                              class="stat-ev-thumb"
                                               style={{
-                                                width: `${Math.min(100, (result / 714) * 100)}%`,
+                                                left: `clamp(0.55rem, ${evPct}%, calc(100% - 0.55rem))`,
                                               }}
+                                              aria-hidden="true"
                                             />
                                           </span>
+                                          <strong>{result}</strong>
                                         </span>
                                       </div>
                                     );
