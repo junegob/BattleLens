@@ -433,6 +433,7 @@ export function AppShell() {
   const [settings, setSettings] = useState<Settings>(() => settingsStore.get());
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [launching, setLaunching] = useState(true);
   const [systemDark, setSystemDark] = useState<boolean>(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -591,6 +592,12 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
+    let disposed = false;
+    let startupTasksRemaining = 2;
+    const markStartupTaskDone = () => {
+      startupTasksRemaining -= 1;
+      if (startupTasksRemaining <= 0 && !disposed) setLaunching(false);
+    };
     const unsubscribeSettings = settingsStore.subscribe(setSettings);
     const unsubSession = sessionStore.subscribe(setSession);
 
@@ -717,20 +724,28 @@ export function AppShell() {
 
     void (async () => {
       try {
-        const loaded = await settingsStore.load();
-        setSettings(loaded);
-        setSettingsError(null);
-        sessionStore.setServer({
-          mode: loaded.serverMode,
-          localServerUrl: loaded.localServerUrl,
-        });
-      } catch {
-        // Default official server settings remain in effect.
-        setSettingsError('Could not read saved settings.');
+        try {
+          const loaded = await settingsStore.load();
+          setSettings(loaded);
+          setSettingsError(null);
+          sessionStore.setServer({
+            mode: loaded.serverMode,
+            localServerUrl: loaded.localServerUrl,
+          });
+        } catch {
+          // Default official server settings remain in effect.
+          setSettingsError('Could not read saved settings.');
+        } finally {
+          setSettingsLoading(false);
+        }
+        try {
+          await sessionStore.restoreOnLaunch();
+        } catch {
+          // The session state exposes any restore failure; continue without blocking launch.
+        }
       } finally {
-        setSettingsLoading(false);
+        markStartupTaskDone();
       }
-      await sessionStore.restoreOnLaunch();
     })();
 
     void (async () => {
@@ -767,10 +782,12 @@ export function AppShell() {
       } finally {
         setTeamsLoading(false);
         setTeamStoreLoading(false);
+        markStartupTaskDone();
       }
     })();
 
     return () => {
+      disposed = true;
       unsubscribeSettings();
       unsubSession();
       unsubscribeTeamStore();
@@ -1187,6 +1204,18 @@ export function AppShell() {
       <Icon name={THEME_ICON[settings.theme]} class="theme-toggle-icon" />
     </button>
   );
+
+  if (launching) {
+    return (
+      <div class="launch-shell" role="status" aria-live="polite" aria-label="Loading Battle Lens">
+        <div class="launch-panel">
+          <p class="launch-app-name">Battle Lens</p>
+          <span class="launch-spinner" aria-hidden="true" />
+          <p class="launch-message">Checking your saved session…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!signedIn) {
     return (

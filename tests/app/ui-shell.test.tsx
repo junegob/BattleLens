@@ -66,8 +66,20 @@ describe('application shell and workflow affordances', () => {
     await act(async () => {
       render(h(AppShell, {}), container);
     });
-    await flush();
 
+    // First paint is a neutral loading screen, never a flash of the sign-in buttons.
+    const launch = container.querySelector('.launch-shell');
+    expect(launch).not.toBeNull();
+    expect(launch?.getAttribute('role')).toBe('status');
+    expect(launch?.textContent).toContain('Battle Lens');
+    expect(container.querySelector('.auth-shell')).toBeNull();
+    expect(container.querySelectorAll('button')).toHaveLength(0);
+
+    for (let attempt = 0; attempt < 20 && !container.querySelector('.auth-shell'); attempt += 1) {
+      await flush();
+    }
+
+    expect(container.querySelector('.launch-shell')).toBeNull();
     expect(container.querySelector('.auth-shell')).not.toBeNull();
     expect(container.querySelector('.app-sidebar')).toBeNull();
     expect(container.querySelector('nav')).toBeNull();

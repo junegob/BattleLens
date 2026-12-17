@@ -40,7 +40,9 @@ Showdown set fields (including Happiness and Pokeball when present) and infers t
 all imported Pokémon share one, while export uses Showdown's canonical serializer for pasting back
 into Showdown. Team
 cards on the Teams screen show sprite tiles for each team member. Team names on the Teams list and in the team editor header are always-editable text boxes rather than
-rename buttons. Selected and focused controls across the app use softer, low-contrast borders and thin translucent focus rings instead of heavy solid outlines, while background tinting and text weight continue to mark selection. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
+rename buttons. On launch, while saved settings/teams load and the saved session is restored from the
+server, the window shows a neutral full-screen Battle Lens loading screen with a spinner instead of
+flashing sign-in controls or app chrome. Selected and focused controls across the app use softer, low-contrast borders and thin translucent focus rings instead of heavy solid outlines, while background tinting and text weight continue to mark selection. The team editor header places an icon-only back arrow (aria-label "Back to teams") at the far
 left of the box, then the team emblem, always-editable borderless team name and format controls in the same
 box: a searchable format dropdown and, for Monotype, a searchable team-type dropdown. The closed
 team-type dropdown shows only the selected type's official icon; its open menu has a search box

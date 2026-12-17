@@ -228,8 +228,13 @@ describe('app performance (SC-004, SC-010, 300+ turn responsiveness)', () => {
     root.id = 'app';
     document.body.appendChild(root);
     const start = performance.now();
-    await import('../../app/src/main.tsx');
+    await act(async () => {
+      await import('../../app/src/main.tsx');
+    });
     await flush();
+    for (let attempt = 0; attempt < 20 && !root.querySelector('.auth-shell'); attempt += 1) {
+      await flush();
+    }
     const elapsed = performance.now() - start;
     expect(elapsed, `main window module + first render ${elapsed.toFixed(0)} ms`).toBeLessThan(
       3000,
