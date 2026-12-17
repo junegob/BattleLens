@@ -341,9 +341,11 @@ http://ipc.localhost`; `img-src` remote hosts are exactly `https://play.pokemons
   run):** on this workstation with Rust stable + MSVC, `cargo check --manifest-path desktop/Cargo.toml`,
   `cargo clippy --manifest-path desktop/Cargo.toml --all-targets -- -D warnings`,
   `cargo fmt --manifest-path desktop/Cargo.toml --check`, and
-  `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (12 Rust tests passed). **Pending
-  manual check:** launching the packaged GUI via `pnpm tauri dev` / desktop build smoke check (not
-  automated in this environment).
+  `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (12 Rust tests passed). **Launch
+  smoke PASS (2026-12-17):** with Cargo on PATH, `pnpm tauri dev` from the repository root built the
+  frontend via the `beforeDevCommand` (`pnpm build`, `cwd: ../app`), compiled the desktop crate and
+  launched `showdown-enhanced-desktop.exe` successfully. **Pending manual checks:** interactive GUI
+  walkthrough, Windows system text-size scaling/screen-reader check, and official-server flows.
 
 - [x] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning,
       system text scaling without clipping (FR-045).
@@ -450,6 +452,6 @@ screen-reader verification on the packaged desktop build.
 
 ## Sign-off
 
-| Release                                                                    | Date       | Reviewer                                     | Open findings   | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First milestone (automated gates complete; final release sign-off pending) | 2026-12-17 | Automated gates + developer sign-off pending | 0 code findings | Packaged GUI launch/desktop smoke check via `pnpm tauri dev` or packaged build (cargo check/clippy/fmt/test passed on this workstation); live official-server login/queue/battle and validator parity smoke checks; Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution) |
+| Release                                                                    | Date       | Reviewer                                     | Open findings   | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First milestone (automated gates complete; final release sign-off pending) | 2026-12-17 | Automated gates + developer sign-off pending | 0 code findings | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough, Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); packaged release binary/source-offering verification before distribution (`pnpm tauri dev` launch smoke passed 2026-12-17) |

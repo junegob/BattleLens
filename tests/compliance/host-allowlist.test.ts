@@ -74,6 +74,19 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     expect(findings).toEqual([]);
   });
 
+  it('configures Tauri dev/build hooks to run the app build from the app package directory', () => {
+    const config = JSON.parse(readText(resolve('desktop/tauri.conf.json'))) as {
+      build: {
+        beforeDevCommand?: { script?: string; cwd?: string } | string;
+        beforeBuildCommand?: { script?: string; cwd?: string } | string;
+        frontendDist?: string;
+      };
+    };
+    expect(config.build.beforeDevCommand).toEqual({ script: 'pnpm build', cwd: '../app' });
+    expect(config.build.beforeBuildCommand).toEqual({ script: 'pnpm build', cwd: '../app' });
+    expect(config.build.frontendDist).toBe('../app/dist');
+  });
+
   it('confines the WebView CSP to local assets plus official Showdown image hosts', () => {
     const config = JSON.parse(readText(resolve('desktop/tauri.conf.json'))) as {
       app: { security: { csp: string } };

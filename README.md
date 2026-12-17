@@ -43,10 +43,10 @@ audits and the 50-battle local/mock soak run; `docs/compliance-checklist.md` rec
 and **0 unresolved code findings**, with final release sign-off pending the manual validation items
 below. Manual validation items that require a human or an environment prerequisite remain
 explicitly marked pending there: final official-server login/queue/battle and validator parity
-smoke check, packaged desktop GUI launch smoke check via `pnpm tauri dev`/packaged build (Rust
-`cargo check`, clippy, fmt, and tests pass on this workstation), Windows system text-size/screen-reader
-manual check, and the five first-time-player usability sessions described in
-`docs/usability-validation.md`.
+smoke check, interactive desktop GUI walkthrough and packaged release binary/source-offering
+verification (`pnpm tauri dev` launch smoke, Rust `cargo check`, clippy, fmt, and tests pass on
+this workstation), Windows system text-size/screen-reader manual check, and the five
+first-time-player usability sessions described in `docs/usability-validation.md`.
 
 ## Prerequisites
 
