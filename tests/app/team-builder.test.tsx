@@ -92,17 +92,6 @@ function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string):
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-async function focusAndType(input: HTMLInputElement, value: string): Promise<void> {
-  await act(async () => {
-    input.blur();
-    input.focus();
-    input.dispatchEvent(new Event('focus'));
-  });
-  await flush();
-  await act(async () => setInput(input, value));
-  await flush();
-}
-
 function setSelect(select: HTMLSelectElement, value: string): void {
   select.value = value;
   select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -780,6 +769,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       ],
     });
     await mount(h(TeamEditor, { team, onDraftChange: draftChanges }));
+    expect(container.textContent).not.toContain('Team roster');
+    expect(container.textContent).not.toContain('Drag to reorder');
     const names = () =>
       [...container.querySelectorAll('.set-tab-name')].map((node) => node.textContent);
     expect(names()).toEqual(['Squirtle', 'Pelipper', 'Toxapex']);
@@ -800,36 +791,41 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       'Squirtle',
     );
 
-    const transfer = {
-      data: new Map<string, string>(),
-      setData(type: string, value: string) {
-        this.data.set(type, value);
-      },
-      getData(type: string) {
-        return this.data.get(type) ?? '';
-      },
-      effectAllowed: '',
-      dropEffect: '',
-    };
     const wraps = [...container.querySelectorAll('.set-tab-wrap')] as HTMLElement[];
     await act(async () => {
-      const event = new Event('dragstart', { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'dataTransfer', { value: transfer });
-      wraps[2]!.dispatchEvent(event);
+      wraps[2]!.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: 0,
+          clientY: 0,
+        }),
+      );
+    });
+    await act(async () => {
+      wraps[0]!.dispatchEvent(
+        new MouseEvent('pointermove', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 40,
+          clientY: 0,
+        }),
+      );
     });
     await flush();
     expect(container.querySelector('.set-tab-wrap.is-dragging')).not.toBeNull();
-    await act(async () => {
-      const event = new Event('dragover', { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'dataTransfer', { value: transfer });
-      wraps[0]!.dispatchEvent(event);
-    });
-    await flush();
     expect(container.querySelector('.set-tab-wrap.is-drag-over')).not.toBeNull();
+    expect(container.querySelector('.team-settings-panel.is-reordering')).not.toBeNull();
     await act(async () => {
-      const event = new Event('drop', { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'dataTransfer', { value: transfer });
-      wraps[0]!.dispatchEvent(event);
+      wraps[0]!.dispatchEvent(
+        new MouseEvent('pointerup', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 40,
+          clientY: 0,
+        }),
+      );
     });
     await flush();
     expect(names()).toEqual(['Toxapex', 'Pelipper', 'Squirtle']);
@@ -842,8 +838,38 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const lockedChanges = vi.fn();
     await mount(h(TeamEditor, { team, editLocked: true, onDraftChange: lockedChanges }));
     const lockedWrap = container.querySelector('.set-tab-wrap') as HTMLElement;
-    expect(lockedWrap.getAttribute('draggable')).toBe('false');
+    expect(lockedWrap.classList.contains('is-locked')).toBe(true);
+    expect(lockedWrap.getAttribute('draggable')).toBeNull();
     const lockedTab = container.querySelector('.set-tab') as HTMLButtonElement;
+    await act(async () => {
+      lockedWrap.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: 0,
+          clientY: 0,
+        }),
+      );
+      lockedWrap.dispatchEvent(
+        new MouseEvent('pointermove', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 40,
+          clientY: 0,
+        }),
+      );
+      lockedWrap.dispatchEvent(
+        new MouseEvent('pointerup', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 40,
+          clientY: 0,
+        }),
+      );
+    });
+    await flush();
+    expect(lockedChanges).not.toHaveBeenCalled();
     await act(async () => {
       lockedTab.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }),

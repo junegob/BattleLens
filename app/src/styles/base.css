@@ -3044,22 +3044,6 @@ input[type='checkbox'] {
   padding: 1rem 1.1rem;
 }
 
-.roster-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.7rem 1.25rem;
-}
-
-.roster-top .panel-heading {
-  margin-right: auto;
-}
-
-.roster-top h4 {
-  margin: 0;
-  font-size: 1.02rem;
-}
-
 .roster-actions {
   display: flex;
   flex-wrap: wrap;
@@ -7809,15 +7793,17 @@ select.set-id-select:focus {
 
 /* Drag-and-drop / keyboard reordering for Team roster tiles */
 
-.roster-reorder-hint {
-  margin: 0.2rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 500;
+.set-tab-wrap:not(.is-locked) .set-tab {
+  cursor: grab;
 }
 
-.set-tab-wrap[draggable='true'] .set-tab {
-  cursor: grab;
+.team-settings-panel.is-reordering {
+  user-select: none;
+}
+
+.team-settings-panel.is-reordering .set-tab,
+.team-settings-panel.is-reordering .set-tab-remove {
+  cursor: grabbing;
 }
 
 .set-tab-wrap.is-dragging {

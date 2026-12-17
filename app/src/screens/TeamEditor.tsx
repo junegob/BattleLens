@@ -187,6 +187,7 @@ export function TeamEditor({
   const [addPokemonOpen, setAddPokemonOpen] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
   const [addSpeciesQuery, setAddSpeciesQuery] = useState('');
   const [addSpeciesFocused, setAddSpeciesFocused] = useState(false);
   const addPokemonInputRef = useRef<HTMLInputElement | null>(null);
@@ -218,6 +219,8 @@ export function TeamEditor({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [validationOpen]);
+
+  useEffect(() => () => dragCleanupRef.current?.(), []);
 
   useEffect(() => {
     if (itemSearchOpen && !editLocked) itemSearchInputRef.current?.focus();
@@ -516,6 +519,75 @@ export function TeamEditor({
     setSelectedSetIndex(nextSelected < 0 ? 0 : nextSelected);
     setFieldError(null);
     publish({ ...draft, sets });
+  };
+
+  const startRosterDrag = (event: PointerEvent, fromIndex: number) => {
+    if (editLocked || event.button !== 0) return;
+    const eventTarget = event.target as Element | null;
+    if (eventTarget?.closest('.set-tab-remove')) return;
+    dragCleanupRef.current?.();
+    const pointerId = event.pointerId;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let dragging = false;
+    let hoverIndex: number | null = null;
+
+    function tileIndexAt(target: EventTarget | null): number | null {
+      const element = target as Element | null;
+      const wrap = element?.closest?.('.set-tab-wrap') as HTMLElement | null;
+      if (!wrap) return null;
+      const raw = wrap.dataset.setIndex;
+      if (raw == null) return null;
+      const parsed = Number(raw);
+      return Number.isInteger(parsed) ? parsed : null;
+    }
+
+    function cleanup() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onBlur);
+      dragCleanupRef.current = null;
+      setDragIndex(null);
+      setDragOverIndex(null);
+    }
+
+    function onMove(moveEvent: PointerEvent) {
+      if (pointerId !== undefined && moveEvent.pointerId !== pointerId) return;
+      if (!dragging) {
+        if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 6) return;
+        dragging = true;
+        setDragIndex(fromIndex);
+      }
+      moveEvent.preventDefault();
+      const index = tileIndexAt(moveEvent.target);
+      hoverIndex = index !== null && index !== fromIndex ? index : null;
+      setDragOverIndex((current) => (current === hoverIndex ? current : hoverIndex));
+    }
+
+    function onUp(upEvent: PointerEvent) {
+      if (pointerId !== undefined && upEvent.pointerId !== pointerId) return;
+      if (dragging) {
+        const index = tileIndexAt(upEvent.target) ?? hoverIndex;
+        if (index !== null && index !== fromIndex) handleReorderSet(fromIndex, index);
+      }
+      cleanup();
+    }
+
+    function onCancel(cancelEvent: PointerEvent) {
+      if (pointerId !== undefined && cancelEvent.pointerId !== pointerId) return;
+      cleanup();
+    }
+
+    function onBlur() {
+      cleanup();
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onBlur);
+    dragCleanupRef.current = cleanup;
   };
 
   const openItemSearch = () => {
@@ -1082,14 +1154,10 @@ export function TeamEditor({
           role="tabpanel"
           aria-labelledby="team-panel-tab-team"
         >
-          <section class="team-settings-panel state-panel" aria-label="Team settings">
-            <div class="roster-top">
-              <div class="panel-heading">
-                <h4>Team roster</h4>
-                <p class="roster-reorder-hint">Drag to reorder</p>
-              </div>
-            </div>
-
+          <section
+            class={`team-settings-panel state-panel${dragIndex !== null ? ' is-reordering' : ''}`}
+            aria-label="Team settings"
+          >
             <div class="set-tabs" role="group" aria-label="Team sets">
               {draft.sets.map((set, index) => {
                 const eligible =
@@ -1100,53 +1168,18 @@ export function TeamEditor({
                 return (
                   <div
                     key={`${index}-${set.species}`}
-                    class={`set-tab-wrap${dragIndex === index ? ' is-dragging' : ''}${
-                      dragOverIndex === index && dragIndex !== index ? ' is-drag-over' : ''
-                    }`}
+                    class={`set-tab-wrap${editLocked ? ' is-locked' : ''}${
+                      dragIndex === index ? ' is-dragging' : ''
+                    }${dragOverIndex === index && dragIndex !== index ? ' is-drag-over' : ''}`}
                     data-type={types[0] ?? (draft.sharedType || 'Normal')}
                     data-type2={types[1] ?? undefined}
-                    draggable={!editLocked}
-                    onDragStart={(event) => {
-                      if (editLocked) {
-                        event.preventDefault();
-                        return;
-                      }
-                      setDragIndex(index);
-                      if (event.dataTransfer) {
-                        event.dataTransfer.setData('text/plain', String(index));
-                        event.dataTransfer.effectAllowed = 'move';
-                      }
-                    }}
-                    onDragOver={(event) => {
-                      if (editLocked || dragIndex === null) return;
-                      event.preventDefault();
-                      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-                      if (dragOverIndex !== index) setDragOverIndex(index);
-                    }}
-                    onDragLeave={(event) => {
-                      const related = event.relatedTarget as Node | null;
-                      if (related && event.currentTarget.contains(related)) return;
-                      if (dragOverIndex === index) setDragOverIndex(null);
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      const raw = event.dataTransfer?.getData?.('text/plain');
-                      const parsed = raw ? Number(raw) : dragIndex;
-                      const from = Number.isInteger(parsed) ? parsed : dragIndex;
-                      if (from !== null) handleReorderSet(from, index);
-                      setDragIndex(null);
-                      setDragOverIndex(null);
-                    }}
-                    onDragEnd={() => {
-                      setDragIndex(null);
-                      setDragOverIndex(null);
-                    }}
+                    data-set-index={index}
+                    onPointerDown={(event) => startRosterDrag(event, index)}
                   >
                     <button
                       type="button"
                       aria-pressed={index === selectedSetIndex}
                       aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
-                      title="Drag to reorder, or press Alt+Arrow keys"
                       class={`set-tab${index === selectedSetIndex ? ' is-selected' : ''}`}
                       data-type={types[0] ?? (draft.sharedType || 'Normal')}
                       data-type2={types[1] ?? undefined}

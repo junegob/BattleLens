@@ -72,8 +72,9 @@ fewer than six Pokémon, a dashed-outline add tile with a centered plus icon app
 roster grid alongside the tiles.
 Clicking the add tile opens a modal add-Pokémon popup with species search; choosing a species
 adds the new tile and closes the popup.
-Roster tiles can be reordered by drag-and-drop (or Alt+Arrow keys on a focused tile); the order
-sets the team order and lead. The roster grid auto-fits its columns so names and subtitles wrap
+Roster tiles can be reordered by pointer drag-and-drop (or Alt+Arrow keys on a focused tile); the
+order sets the team order and lead. The roster has no "Team roster" heading or "Drag to reorder"
+hint label above the tiles. The roster grid auto-fits its columns so names and subtitles wrap
 instead of clipping; roster and portrait sprites are constrained inside fixed square frames with
 contain scaling so tall species sprites stay inside their boxes. Picker rows use plain names and
 plain inline stat text without nested inner boxes or chips, Stats & Nature rows are separated by
