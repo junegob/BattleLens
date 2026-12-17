@@ -1317,6 +1317,8 @@ export function TeamEditor({
                               class="set-nickname-input"
                               aria-label="Nickname"
                               type="text"
+                              autoComplete="off"
+                              spellcheck={false}
                               value={selectedSet.nickname}
                               placeholder={placeholderName}
                               style={{ width: `${nameWidth}ch` }}

@@ -387,6 +387,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(nickname).not.toBeNull();
     expect(nickname.value).toBe('');
     expect(nickname.placeholder).toBe('Squirtle');
+    expect(nickname.getAttribute('autocomplete')).toBe('off');
     expect(container.querySelector('.set-species-name')).toBeNull();
     expect(card.querySelector('.set-editor-types')?.textContent).toContain('Water');
     expect(card.querySelector('.set-editor-card-top')?.textContent).not.toMatch(/Editing set/i);
