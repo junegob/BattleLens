@@ -7152,3 +7152,84 @@ input.team-name-input:focus {
   --type-color-2: #dc7fd0;
   --type-soft-2: rgba(220, 127, 208, 0.16);
 }
+
+/* Autocomplete shared-type input and compact icon-only suggestion grid */
+
+.type-select {
+  position: relative;
+  display: inline-flex;
+}
+
+.type-select-input {
+  width: 8.5rem;
+  min-height: 2rem;
+  padding: 0.22rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 60%, transparent);
+  border-radius: 0.45rem;
+  background: var(--type-soft, var(--surface-muted));
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.type-select-input:hover:not(:disabled),
+.type-select-input:focus {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface));
+  box-shadow: none;
+}
+
+.type-select-input:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.type-select-menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 85;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 0.2rem;
+  width: max-content;
+  max-width: none;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: visible;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.type-select-option {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 55%, transparent);
+  border-radius: 0.35rem;
+  background: var(--type-soft, var(--surface-muted));
+  cursor: pointer;
+}
+
+.type-select-option:hover,
+.type-select-option.is-active {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 24%, var(--surface));
+}
+
+.type-select-option.is-selected {
+  outline: 2px solid var(--type-color, var(--accent));
+  outline-offset: 1px;
+}
+
+.type-select-option .type-icon {
+  height: 0.9rem;
+  width: auto;
+}

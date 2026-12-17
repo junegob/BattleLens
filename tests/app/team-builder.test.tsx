@@ -8,6 +8,8 @@ import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs
 import { TeamList } from '../../app/src/screens/TeamList';
 import { TeamEditor } from '../../app/src/screens/TeamEditor';
 import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
+import { matchTypes } from '../../app/src/components/TypeSelect';
+import { MONOTYPE_TYPES } from '../../teambuilder/src/monotype';
 import { getItem, getMove } from '../../coach/src/dex';
 import { createSetForSpecies } from '../../teambuilder/src/set-editor';
 import { serializeShowdownTeam } from '../../teambuilder/src/teams';
@@ -362,13 +364,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     expect(container.textContent).toContain('Water Squad');
     expect(container.textContent).toContain('Squirtle');
-    const sharedTypeTrigger = container.querySelector(
-      'button[aria-label="Shared type"]',
-    ) as HTMLButtonElement;
-    expect(sharedTypeTrigger.getAttribute('data-value')).toBe('Water');
+    const sharedTypeInput = combobox('Shared type');
+    expect(sharedTypeInput.value).toBe('Water');
+    expect(sharedTypeInput.getAttribute('data-value')).toBe('Water');
     expect(combobox('Team format').value).toBe('Gen 9 Monotype');
     expect(combobox('Team format').closest('.team-editor-header')).not.toBeNull();
-    expect(sharedTypeTrigger.closest('.team-editor-header')).not.toBeNull();
+    expect(sharedTypeInput.closest('.team-editor-header')).not.toBeNull();
     // Format and type are not repeated as badges/labels in the header or settings.
     expect(container.querySelector('.team-editor-format')).toBeNull();
     expect(container.querySelector('.team-format-badge')).toBeNull();
@@ -495,30 +496,61 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(draftChanges).toHaveBeenCalled();
   });
 
-  it('uses a color-coded type-icon dropdown for the shared type', async () => {
+  it('autocompletes the shared type with typo-tolerant icon-only suggestions after three characters', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
-    const trigger = container.querySelector(
-      'button[aria-label="Shared type"]',
-    ) as HTMLButtonElement;
-    expect(trigger.getAttribute('role')).toBe('combobox');
-    expect(trigger.getAttribute('data-value')).toBe('Water');
-    expect(trigger.closest('.type-select')?.getAttribute('data-type')).toBe('Water');
-    expect(trigger.querySelector('img.type-icon')).not.toBeNull();
+    const input = combobox('Shared type');
+    expect(input.value).toBe('Water');
+    expect(input.getAttribute('data-value')).toBe('Water');
+    expect(input.closest('.type-select')?.getAttribute('data-type')).toBe('Water');
 
-    await click(trigger);
+    expect(matchTypes('fi', MONOTYPE_TYPES)).toEqual([]);
+    expect(matchTypes('fie', MONOTYPE_TYPES)).toEqual(['Fighting', 'Fire']);
+    expect(matchTypes('watre', MONOTYPE_TYPES)).toContain('Water');
+    expect(matchTypes('fyr', MONOTYPE_TYPES)).toEqual(['Fire']);
+
+    await act(async () => {
+      input.click();
+    });
+    await flush();
+    expect(container.querySelector('.type-select-menu')).toBeNull();
+    await act(async () => setInput(input, 'fi'));
+    await flush();
+    expect(container.querySelector('.type-select-menu')).toBeNull();
+
+    await act(async () => setInput(input, 'fie'));
+    await flush();
+    const menu = container.querySelector('.type-select-menu') as HTMLElement;
+    expect(menu).not.toBeNull();
     const options = [...container.querySelectorAll('.type-select-option')];
-    expect(options).toHaveLength(18);
-    for (const option of options) expect(option.getAttribute('data-type')).toBeTruthy();
+    expect(options.map((option) => option.getAttribute('data-value'))).toEqual([
+      'Fighting',
+      'Fire',
+    ]);
+    for (const option of options) {
+      expect(option.getAttribute('data-type')).toBeTruthy();
+      expect(option.querySelector('img.type-icon')).not.toBeNull();
+      expect(option.getAttribute('title')).toBe(option.getAttribute('data-value'));
+    }
     const fire = container.querySelector(
       '.type-select-option[data-value="Fire"]',
     ) as HTMLButtonElement;
-    expect(fire).not.toBeNull();
-    expect(fire.getAttribute('data-type')).toBe('Fire');
     await click(fire);
-    expect(trigger.getAttribute('data-value')).toBe('Fire');
-    expect(trigger.closest('.type-select')?.getAttribute('data-type')).toBe('Fire');
+    expect(input.value).toBe('Fire');
+    expect(input.getAttribute('data-value')).toBe('Fire');
+    expect(input.closest('.type-select')?.getAttribute('data-type')).toBe('Fire');
     expect(draftChanges).toHaveBeenCalled();
+
+    // A unique typo-tolerant match commits with Enter and does not open a dropdown.
+    await act(async () => setInput(input, 'watre'));
+    await flush();
+    expect(container.querySelector('.type-select-menu')).toBeNull();
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await flush();
+    expect(input.value).toBe('Water');
+    expect(input.getAttribute('data-value')).toBe('Water');
   });
 
   it('builds non-Monotype formats without shared-type filtering and validates with that format', async () => {
@@ -538,7 +570,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await chooseSearchable('Team format', 'gen9ou', 'ou');
     expect(combobox('Team format').getAttribute('data-value')).toBe('gen9ou');
     expect(combobox('Team format').value).toBe('OU');
-    expect(container.querySelector('button[aria-label="Shared type"]')).toBeNull();
+    expect(container.querySelector('input[aria-label="Shared type"]')).toBeNull();
     expect(container.querySelector('.team-format-badge')).toBeNull();
 
     const speciesSearch = container.querySelector(
@@ -670,9 +702,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       await click(buttonByText(/^team editor$/i));
       expect(container.textContent).toContain('Charizard');
       expect(container.textContent).toContain('Cinderace');
-      expect(
-        container.querySelector('button[aria-label="Shared type"]')?.getAttribute('data-value'),
-      ).toBe('Fire');
+      expect(combobox('Shared type').getAttribute('data-value')).toBe('Fire');
       expect(container.textContent).not.toMatch(/not eligible for Water/i);
       expect(draftChanges).toHaveBeenCalled();
 
