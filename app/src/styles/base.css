@@ -4719,7 +4719,7 @@ input[type='checkbox'] {
   min-height: 3.9rem;
   padding: 0.6rem 0.75rem 0.55rem 0.95rem;
   border-width: 2px;
-  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 58%, var(--border));
+  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 36%, var(--border));
   border-radius: 0.85rem;
   background: linear-gradient(
     135deg,
@@ -9951,4 +9951,78 @@ input.stat-iv-number:focus {
     width: 1.1rem;
     height: 1.1rem;
   }
+}
+
+/* Soft focus ring for borderless text boxes (team name and nickname) */
+
+input.team-name-input:focus-visible,
+input.set-nickname-input:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  outline-offset: 1px;
+}
+
+/* Softer selected-state and focus borders across components */
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--focus) 62%, transparent);
+  outline-offset: 2px;
+}
+
+.nav-button.is-active {
+  border-color: color-mix(in srgb, var(--sidebar-active-border) 72%, transparent);
+}
+
+.button.is-active {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+}
+
+.team-option.is-selected,
+.team-option[data-type].is-selected {
+  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 38%, var(--border));
+  box-shadow: none;
+}
+
+.set-tab.is-selected,
+.set-tab[data-type].is-selected {
+  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 36%, var(--border));
+  box-shadow: none;
+}
+
+.editor-mode-toggle .button.is-active {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: none;
+}
+
+.theme-option.is-selected {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  box-shadow: none;
+}
+
+.searchable-select-option.is-selected {
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.type-select-option.is-selected,
+.tera-select-option.is-selected {
+  outline: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 42%, transparent);
+  outline-offset: 0;
+}
+
+.set-id-field.id-control:focus-within {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.type-select.is-open .type-dropdown-trigger,
+.type-dropdown.is-open .type-dropdown-trigger {
+  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 52%, var(--border));
+}
+
+.id-shiny-toggle:has(input:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--focus) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.stat-composite-bar:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--focus) 55%, transparent);
+  outline-offset: 2px;
 }
