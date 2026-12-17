@@ -186,7 +186,7 @@ interface HistoryActions {
 interface BattleActions {
   chooseMove: (index: number) => Promise<void>;
   chooseSwitch: (slot: number) => Promise<void>;
-  movePreview: (index: number, direction: -1 | 1) => Promise<void>;
+  setPreviewLead: (index: number) => Promise<void>;
   confirmPreview: () => Promise<void>;
   requestForfeit: () => void;
   confirmForfeit: () => Promise<void>;
@@ -284,7 +284,7 @@ function renderScreen(props: ScreenContentProps) {
         blocked={session.moderationBlocked}
         onChooseMove={battleActions.chooseMove}
         onChooseSwitch={battleActions.chooseSwitch}
-        onMovePreview={battleActions.movePreview}
+        onSetPreviewLead={battleActions.setPreviewLead}
         onConfirmPreview={battleActions.confirmPreview}
         onRequestForfeit={battleActions.requestForfeit}
         onConfirmForfeit={battleActions.confirmForfeit}
@@ -1098,8 +1098,8 @@ export function AppShell() {
     chooseSwitch: async (slot) => {
       await battleRef.current?.chooseSwitch(slot);
     },
-    movePreview: async (index, direction) => {
-      battleRef.current?.movePreview(index, direction);
+    setPreviewLead: async (index) => {
+      battleRef.current?.setPreviewLead(index);
     },
     confirmPreview: async () => {
       await battleRef.current?.confirmTeamPreview();

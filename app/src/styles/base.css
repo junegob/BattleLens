@@ -10802,3 +10802,28 @@ input.set-nickname-input:focus-visible {
   padding: 0.6rem 0 0.2rem;
   background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
+
+/* Team preview lead selection */
+.team-preview-item.is-lead {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.preview-lead-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.preview-lead-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}

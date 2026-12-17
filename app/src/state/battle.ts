@@ -294,6 +294,21 @@ export class BattleStore {
     this.notify();
   }
 
+  /**
+   * Choose the lead from the previewed team (0-based position in the original team preview).
+   * In singles only the lead matters; the remaining Pokémon keep their relative order.
+   */
+  setPreviewLead(index: number): void {
+    const count = this.previewBySide[this.selfSide].length;
+    if (!Number.isInteger(index) || index < 0 || index >= count) return;
+    const leadSlot = index + 1;
+    const rest = Array.from({ length: count }, (_, slot) => slot + 1).filter(
+      (slot) => slot !== leadSlot,
+    );
+    this.teamPreviewOrder = [leadSlot, ...rest];
+    this.notify();
+  }
+
   async confirmTeamPreview(): Promise<void> {
     if (!this.battleId || this.status !== 'preview' || !this.request?.teamPreview) {
       throw new Error('team_preview_unavailable');

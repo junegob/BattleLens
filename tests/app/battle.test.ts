@@ -399,8 +399,15 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(snapshot.request?.teamPreview).toBe(true);
     expect(sent).toEqual([]);
 
+    // Choosing a lead puts that Pokémon first and keeps the rest in their relative order.
+    store.setPreviewLead(5);
+    expect(store.getSnapshot().teamPreview.order).toEqual([6, 1, 2, 3, 4, 5]);
+    store.setPreviewLead(0);
+    expect(store.getSnapshot().teamPreview.order).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(sent).toEqual([]);
+
     // Explicit ordering moves Charizard to the lead.
-    await store.movePreview(1, -1);
+    store.movePreview(1, -1);
     expect(store.getSnapshot().teamPreview.order).toEqual([2, 1, 3, 4, 5, 6]);
     expect(sent).toEqual([]);
 

@@ -39,6 +39,7 @@ export interface BattleProps {
   onChooseMove?: (moveIndex: number) => Promise<void> | void;
   onChooseSwitch?: (slot: number) => Promise<void> | void;
   onMovePreview?: (index: number, direction: -1 | 1) => Promise<void> | void;
+  onSetPreviewLead?: (index: number) => Promise<void> | void;
   onConfirmPreview?: () => Promise<void> | void;
   onRequestForfeit?: () => void;
   onConfirmForfeit?: () => Promise<void> | void;
@@ -85,7 +86,7 @@ export function Battle({
   blocked = false,
   onChooseMove,
   onChooseSwitch,
-  onMovePreview,
+  onSetPreviewLead,
   onConfirmPreview,
   onRequestForfeit,
   onConfirmForfeit,
@@ -113,16 +114,7 @@ export function Battle({
   const { battle: fight, request, teamPreview } = battle;
   const blockedByModeration = blocked || Boolean(moderationNotice);
   const status = fight.status;
-  const orderedSelf =
-    teamPreview.order.length > 0
-      ? teamPreview.order
-          .map((slot) => teamPreview.self[slot - 1])
-          .filter((species): species is string => Boolean(species))
-      : teamPreview.self;
-  const orderedSelfShiny =
-    teamPreview.order.length > 0
-      ? teamPreview.order.map((slot) => teamPreview.selfShiny?.[slot - 1] === true)
-      : (teamPreview.selfShiny ?? []);
+  const leadSlot = teamPreview.order[0] ?? 1;
 
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
@@ -193,54 +185,55 @@ export function Battle({
           <header class="section-intro">
             <div>
               <h4>Team preview</h4>
-              <p>Arrange your order and lead, then confirm before the battle begins.</p>
+              <p>Choose which Pokémon leads, then confirm before the battle begins.</p>
             </div>
           </header>
           <div class="team-preview-columns">
             <div class="preview-team-card preview-team-self">
-              <h5>Your team (order)</h5>
+              <h5>Your team</h5>
               <ol class="team-preview-list">
-                {orderedSelf.map((species, position) => (
-                  <li
-                    key={`${species}-${position}`}
-                    class="team-preview-item"
-                    data-type={safeTypes(species)[0] ?? 'Normal'}
-                    data-type2={safeTypes(species)[1] ?? undefined}
-                  >
-                    <span class="preview-slot">{position + 1}</span>
-                    <SpeciesSprite
-                      species={species}
-                      shiny={orderedSelfShiny[position] === true}
-                      class="preview-sprite"
-                    />
-                    <span class="preview-species">{species}</span>
-                    <span class="preview-types">
-                      {safeTypes(species).map((type) => (
-                        <TypeBadge type={type} class="mon-type-chip" key={type} />
-                      ))}
-                    </span>
-                    <span class="team-preview-controls">
-                      <button
-                        type="button"
-                        class="button button-small"
-                        aria-label={`Move ${species} earlier`}
-                        disabled={position === 0 || blockedByModeration}
-                        onClick={() => invoke(() => onMovePreview?.(position, -1))}
-                      >
-                        ↑ Earlier
-                      </button>
-                      <button
-                        type="button"
-                        class="button button-small"
-                        aria-label={`Move ${species} later`}
-                        disabled={position === orderedSelf.length - 1 || blockedByModeration}
-                        onClick={() => invoke(() => onMovePreview?.(position, 1))}
-                      >
-                        ↓ Later
-                      </button>
-                    </span>
-                  </li>
-                ))}
+                {teamPreview.self.map((species, index) => {
+                  const isLead = index + 1 === leadSlot;
+                  return (
+                    <li
+                      key={`${species}-${index}`}
+                      class={`team-preview-item${isLead ? ' is-lead' : ''}`}
+                      data-type={safeTypes(species)[0] ?? 'Normal'}
+                      data-type2={safeTypes(species)[1] ?? undefined}
+                    >
+                      <span class="preview-slot">{index + 1}</span>
+                      <SpeciesSprite
+                        species={species}
+                        shiny={teamPreview.selfShiny?.[index] === true}
+                        class="preview-sprite"
+                      />
+                      <span class="preview-species">{species}</span>
+                      <span class="preview-types">
+                        {safeTypes(species).map((type) => (
+                          <TypeBadge type={type} class="mon-type-chip" key={type} />
+                        ))}
+                      </span>
+                      <span class="team-preview-controls">
+                        {isLead ? (
+                          <span class="preview-lead-badge">
+                            <Icon name="check" class="preview-lead-icon" />
+                            Lead
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            class="button button-small preview-lead-button"
+                            aria-label={`Set ${species} as lead`}
+                            disabled={blockedByModeration}
+                            onClick={() => invoke(() => onSetPreviewLead?.(index))}
+                          >
+                            Set as lead
+                          </button>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
             <div class="preview-team-card preview-team-opponent">
@@ -276,7 +269,7 @@ export function Battle({
             disabled={blockedByModeration}
             onClick={() => invoke(onConfirmPreview)}
           >
-            Confirm team order
+            Confirm lead
           </button>
         </section>
       )}

@@ -1041,15 +1041,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await flush();
   });
 
-  it('supports team preview ordering/confirm, switches, forced replacement, and confirmed forfeit', async () => {
+  it('supports team preview lead selection/confirm, switches, forced replacement, and confirmed forfeit', async () => {
     const preview = await createStoreWithStream(PREVIEW_STREAM);
     await mount(
       h(Battle, {
         battle: preview.store.getSnapshot(),
         onChooseMove: async (index: number) => preview.store.chooseMove(index),
         onChooseSwitch: async (slot: number) => preview.store.chooseSwitch(slot),
-        onMovePreview: async (index: number, direction: number) =>
-          preview.store.movePreview(index, direction as -1 | 1),
+        onSetPreviewLead: async (index: number) => preview.store.setPreviewLead(index),
         onConfirmPreview: async () => preview.store.confirmTeamPreview(),
         onRequestForfeit: () => preview.store.requestForfeit(),
         onConfirmForfeit: async () => preview.store.confirmForfeit(),
@@ -1061,6 +1060,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.textContent).toContain('Team preview');
     expect(container.textContent).toContain('Gyarados');
     expect(container.textContent).toContain('Keldeo');
+    expect(container.querySelector('button[aria-label="Move Charizard earlier"]')).toBeNull();
+    const leadItem = [...container.querySelectorAll('.preview-team-self .team-preview-item')].find(
+      (item) => item.classList.contains('is-lead'),
+    );
+    expect(leadItem?.textContent).toContain('Pikachu');
+    expect(leadItem?.textContent).toContain('Lead');
     const previewSprites = [
       ...container.querySelectorAll('.team-preview img.species-sprite'),
     ] as HTMLImageElement[];
@@ -1068,16 +1073,16 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     for (const previewSprite of previewSprites) {
       expect(previewSprite.src).not.toContain('ani-back');
     }
-    const moveEarlier = container.querySelector(
-      'button[aria-label="Move Charizard earlier"]',
+    const setCharizardLead = container.querySelector(
+      'button[aria-label="Set Charizard as lead"]',
     ) as HTMLButtonElement;
-    expect(moveEarlier).not.toBeNull();
+    expect(setCharizardLead).not.toBeNull();
     await act(async () => {
-      moveEarlier.click();
+      setCharizardLead.click();
     });
     await flush();
     const confirm = [...container.querySelectorAll('button')].find((button) =>
-      /confirm team order/i.test(button.textContent ?? ''),
+      /confirm lead/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;
     expect(confirm).not.toBeNull();
     await act(async () => {
