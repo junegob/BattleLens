@@ -52,6 +52,17 @@ describe('team builder pickers (T056, FR-031, FR-036)', () => {
     expect(getLegalAbilities('Not A Real Species')).toEqual([]);
   });
 
+  it('returns every match when no explicit result limit is supplied', async () => {
+    expect(searchSpecies('').length).toBeGreaterThan(50);
+    expect(searchSpecies('', { type: 'Water' }).length).toBeGreaterThan(20);
+    expect(searchItems('').length).toBeGreaterThan(50);
+
+    const moves = await getLearnableMoves('Pikachu');
+    expect(moves.length).toBeGreaterThan(20);
+    expect(await searchMoves('Pikachu')).toEqual(moves);
+    expect(await searchMoves('Pikachu', '', 5)).toHaveLength(5);
+  });
+
   it('offers only format-learnable moves for a species', async () => {
     const moves = await getLearnableMoves('Pikachu');
     expect(moves).toContain('Thunderbolt');

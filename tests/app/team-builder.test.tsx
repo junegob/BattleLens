@@ -11,6 +11,7 @@ import { getItemIcon } from '../../app/src/components/ItemIcon';
 import { getMoveCategoryIcon } from '../../app/src/components/MoveCategoryIcon';
 import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { matchTypes } from '../../app/src/components/TypeSelect';
+import { getLearnableMoves, searchItems, searchSpecies } from '../../teambuilder/src/pickers';
 import { MONOTYPE_TYPES } from '../../teambuilder/src/monotype';
 import { getAbility, getItem, getMove } from '../../coach/src/dex';
 import {
@@ -1011,6 +1012,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(addSearch).not.toBeNull();
     expect(document.activeElement).toBe(addSearch);
     expect(addPopup.querySelector('.species-picker')).not.toBeNull();
+    const allWaterSpecies = searchSpecies('', { type: 'Water' });
+    expect(allWaterSpecies.length).toBeGreaterThan(20);
+    expect(addPopup.querySelectorAll('.species-picker .picker-card')).toHaveLength(
+      allWaterSpecies.length,
+    );
     await act(async () => setInput(addSearch, 'pelipper'));
     await flush();
     const addOptions = [...addPopup.querySelectorAll('.species-picker .picker-card')];
@@ -1079,8 +1085,14 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await click(container.querySelector('.ability-select-option.is-selected') as HTMLButtonElement);
     expect(container.querySelector('.ability-select-menu')).toBeNull();
 
-    // Legal moves only, loaded from shared dex.
+    // Legal moves only, loaded from shared dex with every learnable move listed.
     await click(buttonByLabel(/^add move$/i));
+    await flush();
+    const allSquirtleMoves = await getLearnableMoves('Squirtle');
+    expect(allSquirtleMoves.length).toBeGreaterThan(20);
+    expect(container.querySelectorAll('.move-picker .picker-card')).toHaveLength(
+      allSquirtleMoves.length,
+    );
     const moveSearch = container.querySelector(
       'input[aria-label="Move search"]',
     ) as HTMLInputElement;
@@ -1102,6 +1114,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const itemSearch = itemPopup.querySelector(
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
+    const allItems = searchItems('');
+    expect(allItems.length).toBeGreaterThan(20);
+    expect(itemPopup.querySelectorAll('.item-picker .picker-card')).toHaveLength(allItems.length);
     await act(async () => setInput(itemSearch, 'left'));
     await flush();
     const leftovers = [...itemPopup.querySelectorAll('.item-picker .picker-card')].find(

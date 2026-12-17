@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Sprites } from '@pkmn/img';
 
 import { fetchCachedSprite } from '../net/ipc';
@@ -133,14 +133,46 @@ export function SpeciesSprite({
   shiny = false,
 }: SpeciesSpriteProps) {
   const sprite = getSpeciesSprite(species, { back, shiny });
-  const src = useSpriteSrc(sprite?.url);
+  const spriteUrl = sprite?.url ?? null;
+  const rootRef = useRef<HTMLElement | null>(null);
+  const setRoot = (node: HTMLElement | null) => {
+    rootRef.current = node;
+  };
+  const [shouldLoad, setShouldLoad] = useState(() => typeof IntersectionObserver === 'undefined');
+  const src = useSpriteSrc(shouldLoad ? spriteUrl : null);
+
+  useEffect(() => {
+    if (!spriteUrl) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true);
+      return;
+    }
+    if (shouldLoad) return;
+    const node = rootRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '180px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [spriteUrl, shouldLoad]);
+
   if (!sprite) return null;
   const classes = className ? `species-sprite ${className}` : 'species-sprite';
   if (!src) {
-    return <span class={`${classes} species-sprite-placeholder`} aria-hidden="true" />;
+    return (
+      <span ref={setRoot} class={`${classes} species-sprite-placeholder`} aria-hidden="true" />
+    );
   }
   return (
     <img
+      ref={setRoot}
       class={classes}
       src={src}
       width={sprite.w}

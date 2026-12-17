@@ -369,10 +369,7 @@ export function TeamEditor({
 
   const addSpeciesResults = useMemo(() => {
     if (!draft) return [];
-    return searchSpecies(
-      addSpeciesQuery,
-      monotypeFormat ? { type: draft.sharedType, limit: 20 } : { limit: 20 },
-    );
+    return searchSpecies(addSpeciesQuery, monotypeFormat ? { type: draft.sharedType } : {});
   }, [addSpeciesQuery, draft?.sharedType, draft?.format, monotypeFormat]);
 
   const addIneligibleSpecies = useMemo(() => {
@@ -385,16 +382,11 @@ export function TeamEditor({
     return species;
   }, [addSpeciesQuery, draft?.sharedType, draft?.format, monotypeFormat]);
 
-  const itemResults = useMemo(
-    () => (itemQuery.trim() ? searchItems(itemQuery, 20) : searchItems('', 20)),
-    [itemQuery],
-  );
+  const itemResults = useMemo(() => searchItems(itemQuery.trim()), [itemQuery]);
 
   const filteredMoves = useMemo(() => {
     const needle = moveQuery.trim().toLowerCase();
-    return learnableMoves
-      .filter((move) => !needle || move.toLowerCase().includes(needle))
-      .slice(0, 20);
+    return learnableMoves.filter((move) => !needle || move.toLowerCase().includes(needle));
   }, [learnableMoves, moveQuery]);
 
   if (loading) {

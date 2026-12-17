@@ -20,8 +20,10 @@ export interface SpeciesSearchOptions {
   limit?: number;
 }
 
-function normalizeLimit(limit: number | undefined, fallback = 50): number {
-  if (typeof limit !== 'number' || !Number.isFinite(limit)) return fallback;
+function normalizeLimit(limit: number | undefined, fallback = Number.POSITIVE_INFINITY): number {
+  if (typeof limit !== 'number' || Number.isNaN(limit)) return fallback;
+  if (limit === Number.POSITIVE_INFINITY) return limit;
+  if (!Number.isFinite(limit)) return fallback;
   return Math.max(0, Math.trunc(limit));
 }
 
@@ -45,7 +47,7 @@ export function searchSpecies(query: string, options: SpeciesSearchOptions = {})
   return results.slice(0, limit);
 }
 
-export function searchItems(query: string, limit = 50): ItemOption[] {
+export function searchItems(query: string, limit = Number.POSITIVE_INFINITY): ItemOption[] {
   const needle = String(query ?? '')
     .trim()
     .toLowerCase();
@@ -113,7 +115,11 @@ export function getLearnableMoves(speciesName: string): Promise<string[]> {
   return pending.then((moves) => [...moves]);
 }
 
-export async function searchMoves(speciesName: string, query = '', limit = 50): Promise<string[]> {
+export async function searchMoves(
+  speciesName: string,
+  query = '',
+  limit = Number.POSITIVE_INFINITY,
+): Promise<string[]> {
   const needle = String(query ?? '')
     .trim()
     .toLowerCase();

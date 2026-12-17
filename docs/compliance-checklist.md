@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 388 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 151 tests,
+`pnpm format:check`, `pnpm test` 54 files / 389 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 151 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -53,7 +53,9 @@ are omitted), and clicking the current-item box opens a Replace item popup when 
 Choose an item when empty. Search popups have no close button; Escape, clicking the backdrop, or
 selecting a result closes them. Popup surfaces are translucent with subtle blur and thin
 low-contrast scrollbars. Species, move and item result rows are single full-row buttons, so
-clicking anywhere on a result row selects it and disabled rows are disabled buttons. Moves show a dashed-outline add slot with a centered plus when fewer than four
+clicking anywhere on a result row selects it and disabled rows are disabled buttons. Species, move
+and item popups show every matching result with no page limit inside the scrollable result list,
+and species sprites load only as rows scroll into view. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
 Added move cards show an official category icon followed by power, accuracy, PP, priority and the
 dex effect description inline as plain stats text in the card itself, without boxed stat chips.
