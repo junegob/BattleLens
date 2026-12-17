@@ -1398,24 +1398,26 @@ export function TeamEditor({
                           </li>
                         );
                       })}
+                      {selectedSet.moves.length < 4 && !moveSearchOpen && (
+                        <li class="selected-move-add-item">
+                          <button
+                            type="button"
+                            class="add-move-slot"
+                            aria-label="Add move"
+                            title="Add move"
+                            disabled={editLocked}
+                            onClick={() => {
+                              if (editLocked) return;
+                              setMoveQuery('');
+                              setMoveSearchOpen(true);
+                              setMoveFocused(true);
+                            }}
+                          >
+                            <Icon name="plus" class="button-icon" />
+                          </button>
+                        </li>
+                      )}
                     </ul>
-                    {selectedSet.moves.length < 4 && !moveSearchOpen && (
-                      <button
-                        type="button"
-                        class="add-move-slot"
-                        aria-label="Add move"
-                        title="Add move"
-                        disabled={editLocked}
-                        onClick={() => {
-                          if (editLocked) return;
-                          setMoveQuery('');
-                          setMoveSearchOpen(true);
-                          setMoveFocused(true);
-                        }}
-                      >
-                        <Icon name="plus" class="button-icon" />
-                      </button>
-                    )}
                     {moveSearchOpen && (
                       <div class="move-search-overlay">
                         <button

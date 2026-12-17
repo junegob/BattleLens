@@ -7803,3 +7803,23 @@ select.set-id-select:focus {
 .add-pokemon-search .species-picker {
   max-height: 26rem;
 }
+
+/* Place the dotted add-move slot in the next move grid cell */
+
+.selected-moves li.selected-move-add-item {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.selected-moves li.selected-move-add-item::before {
+  display: none;
+}
+
+.selected-move-add-item .add-move-slot {
+  flex: 1;
+  height: 100%;
+  min-height: 3.9rem;
+  border-radius: 0.5rem;
+}

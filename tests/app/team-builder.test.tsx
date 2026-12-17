@@ -458,6 +458,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelector('.move-picker')).toBeNull();
     const slot = buttonByLabel(/^add move$/i);
     expect(slot.className).toContain('add-move-slot');
+    expect(slot.closest('li.selected-move-add-item')).not.toBeNull();
+    expect(slot.closest('.selected-moves')).not.toBeNull();
     await click(slot);
     const popup = container.querySelector('.move-search-popup') as HTMLElement;
     expect(popup).not.toBeNull();
