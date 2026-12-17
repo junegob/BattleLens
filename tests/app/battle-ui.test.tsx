@@ -718,6 +718,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const sprite = container.querySelector('img.mon-sprite') as HTMLImageElement;
     expect(sprite).not.toBeNull();
     expect(sprite.src).toContain('play.pokemonshowdown.com');
+    const selfSprite = container.querySelector(
+      '[data-side="self"] img.mon-sprite',
+    ) as HTMLImageElement;
+    const opponentSprite = container.querySelector(
+      '[data-side="opponent"] img.mon-sprite',
+    ) as HTMLImageElement;
+    expect(selfSprite.src).toContain('ani-back');
+    expect(opponentSprite.src).not.toContain('ani-back');
     expect(container.querySelector('.mon-icon')).not.toBeNull();
     expect(text).toContain('HP');
     expect(text).toContain('50%');
@@ -804,6 +812,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.textContent).toContain('Team preview');
     expect(container.textContent).toContain('Gyarados');
     expect(container.textContent).toContain('Keldeo');
+    const previewSprites = [
+      ...container.querySelectorAll('.team-preview img.species-sprite'),
+    ] as HTMLImageElement[];
+    expect(previewSprites.length).toBeGreaterThan(0);
+    for (const previewSprite of previewSprites) {
+      expect(previewSprite.src).not.toContain('ani-back');
+    }
     const moveEarlier = container.querySelector(
       'button[aria-label="Move Charizard earlier"]',
     ) as HTMLButtonElement;

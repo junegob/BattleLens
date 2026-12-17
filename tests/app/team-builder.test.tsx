@@ -7,6 +7,7 @@ import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs
 
 import { TeamList } from '../../app/src/screens/TeamList';
 import { TeamEditor } from '../../app/src/screens/TeamEditor';
+import { getSpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { getItem, getMove } from '../../coach/src/dex';
 import { createSetForSpecies } from '../../teambuilder/src/set-editor';
 import { serializeShowdownTeam } from '../../teambuilder/src/teams';
@@ -528,6 +529,40 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(importBox.disabled).toBe(true);
     expect(buttonByText(/add pok/i).disabled).toBe(true);
     expect(buttonByText(/save team/i).disabled).toBe(true);
+  });
+
+  it('uses front sprites in the teams library and team editor, reserving back sprites for the active battle Pokémon', async () => {
+    const front = getSpeciesSprite('Gyarados');
+    const back = getSpeciesSprite('Gyarados', { back: true });
+    expect(front).not.toBeNull();
+    expect(front!.url).not.toContain('ani-back');
+    expect(back!.url).toContain('ani-back');
+
+    await mount(
+      h(TeamList, {
+        teams: [makeTeam()],
+        onOpen: vi.fn(),
+        onCreate: vi.fn(),
+        onDuplicate: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn(),
+        onStudy: vi.fn(),
+      }),
+    );
+    const rosterSprites = [
+      ...container.querySelectorAll('img.roster-sprite'),
+    ] as HTMLImageElement[];
+    expect(rosterSprites.length).toBeGreaterThan(0);
+    for (const sprite of rosterSprites) expect(sprite.src).not.toContain('ani-back');
+
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const editorSprites = [
+      ...container.querySelectorAll(
+        '.set-tab-sprite img, .set-editor-sprite, .species-picker img.picker-sprite',
+      ),
+    ] as HTMLImageElement[];
+    expect(editorSprites.length).toBeGreaterThan(0);
+    for (const sprite of editorSprites) expect(sprite.src).not.toContain('ani-back');
   });
 
   it('always shows base stats, abilities, move stats, and item effects inline in search results', async () => {

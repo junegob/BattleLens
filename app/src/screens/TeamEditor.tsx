@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Sprites } from '@pkmn/img';
 
 import { getMove, getSpecies } from '../../../coach/src/dex';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
@@ -29,6 +28,7 @@ import {
 } from '../../../teambuilder/src/validation';
 import type { PokemonSet, Stat, Team, ValidationResult } from '../../../teambuilder/src/types';
 import { ItemPickerCard, MovePickerCard, SpeciesPickerCard } from '../components/DexPickerCards';
+import { getSpeciesSprite } from '../components/SpeciesSprite';
 import { VendoredTeamEditor } from '../components/VendoredTeamEditor';
 
 export interface TeamEditorProps {
@@ -49,12 +49,8 @@ export interface TeamEditorProps {
 const NATURE_NAMES = getNatureNames();
 
 function spriteForSpecies(species: string) {
-  if (!species) return null;
-  try {
-    return Sprites.getPokemon(species, { gen: 9, side: 'p1' });
-  } catch {
-    return null;
-  }
+  // Team builder and configuration screens always show front sprites.
+  return getSpeciesSprite(species);
 }
 
 function typesForSpecies(species: string): string[] {

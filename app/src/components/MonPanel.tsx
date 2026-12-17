@@ -61,6 +61,7 @@ export function MonPanel({ side, pokemon }: MonPanelProps) {
     .map((stat) => ({ stat, value: pokemon.boosts[stat] ?? 0 }))
     .filter((entry) => entry.value !== 0);
 
+  // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
   const sprite = Sprites.getPokemon(pokemon.species, {
     gen: 9,
     side: side === 'self' ? 'p1' : 'p2',

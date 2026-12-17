@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 52 files / 349 tests, `pnpm build`, `pnpm test:coach` 21 files /
-124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 118 tests,
+`pnpm format:check`, `pnpm test` 52 files / 350 tests, `pnpm build`, `pnpm test:coach` 21 files /
+124 tests, `pnpm test:teambuilder` 8 files / 66 tests, `pnpm test:app` 15 files / 119 tests,
 `pnpm test:compliance` 8 files / 39 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 12/12 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -33,7 +33,9 @@ screen show sprite tiles for each team member. Pokémon sprites also appear in t
 switch cards, remaining-Pokémon lists, the lobby team lead icon, species search results, the study
 team strip and member lists, and species reference cards; every sprite URL is resolved by
 `@pkmn/img` and loaded on demand from the allowlisted Showdown image host (no sprite files are
-bundled or redistributed). Theme preference is
+bundled or redistributed). Back sprites are used only for your own active Pokémon on the battle
+field; opponents and every other screen (team builder, teams list, lobby, team study, reference
+cards, team preview and switch cards) use front sprites. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. All 48 UI
 state screenshots under `docs/screenshots/` were regenerated from these screens.

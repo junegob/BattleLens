@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Sprites } from '@pkmn/img';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
+import { getSpeciesSprite } from '../components/SpeciesSprite';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
 
 function spriteForSpecies(species: string) {
-  if (!species) return null;
-  try {
-    return Sprites.getPokemon(species, { gen: 9, side: 'p1' });
-  } catch {
-    return null;
-  }
+  // The Teams library always shows front sprites.
+  return getSpeciesSprite(species);
 }
 
 function typesForSpecies(species: string): string[] {
