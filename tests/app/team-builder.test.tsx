@@ -488,28 +488,33 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.querySelectorAll('.set-tab-remove')).toHaveLength(6);
   });
 
-  it('removes inline species search and expands item results only while focused', async () => {
+  it('removes inline species and item search boxes and opens item search in a popup', async () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     expect(container.querySelector('input[aria-label="Species search"]')).toBeNull();
+    expect(container.querySelector('input[aria-label="Item search"]')).toBeNull();
     expect(container.querySelector('.species-picker')).toBeNull();
     expect(container.querySelector('.item-picker')).toBeNull();
     expect(container.querySelector('.move-picker')).toBeNull();
 
-    const itemSearch = container.querySelector(
-      'input[aria-label="Item search"]',
-    ) as HTMLInputElement;
-    await act(async () => {
-      itemSearch.focus();
-    });
-    await flush();
-    expect(container.querySelector('.item-picker')).not.toBeNull();
+    const itemSelect = container.querySelector('.current-item-select') as HTMLButtonElement;
+    expect(itemSelect).not.toBeNull();
+    expect(itemSelect.tagName).toBe('BUTTON');
+    await click(itemSelect);
+    const popup = container.querySelector('.item-search-popup') as HTMLElement;
+    expect(popup).not.toBeNull();
+    expect(popup.getAttribute('role')).toBe('dialog');
+    expect(popup.getAttribute('aria-modal')).toBe('true');
+    const itemSearch = popup.querySelector('input[aria-label="Item search"]') as HTMLInputElement;
+    expect(itemSearch).not.toBeNull();
+    expect(document.activeElement).toBe(itemSearch);
+    expect(popup.querySelector('.item-picker')).not.toBeNull();
 
-    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
     await act(async () => {
-      nickname.focus();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     await flush();
-    expect(container.querySelector('.item-picker')).toBeNull();
+    expect(container.querySelector('.item-search-popup')).toBeNull();
+    expect(container.querySelector('input[aria-label="Item search"]')).toBeNull();
   });
 
   it('shows a dashed add-move outline when moves are missing and only reveals move search on click', async () => {
@@ -870,17 +875,23 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await click(surfButton!);
     expect(draftChanges).toHaveBeenCalled();
 
-    // Item search.
-    const itemSearch = container.querySelector(
+    // Item search popup.
+    await click(container.querySelector('.current-item-select') as HTMLButtonElement);
+    const itemPopup = container.querySelector('.item-search-popup') as HTMLElement;
+    expect(itemPopup).not.toBeNull();
+    const itemSearch = itemPopup.querySelector(
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
-    await focusAndType(itemSearch, 'left');
-    const leftovers = [...container.querySelectorAll('.item-picker .picker-card')].find(
+    await act(async () => setInput(itemSearch, 'left'));
+    await flush();
+    const leftovers = [...itemPopup.querySelectorAll('.item-picker .picker-card')].find(
       (card) => card.querySelector('.picker-option-label')?.textContent === 'Leftovers',
     ) as HTMLButtonElement | undefined;
     expect(leftovers).toBeTruthy();
     expect(leftovers!.tagName).toBe('BUTTON');
     await click(leftovers!);
+    expect(container.querySelector('.item-search-popup')).toBeNull();
+    expect(container.querySelector('.current-item')?.textContent).toContain('Leftovers');
   });
 
   it('enforces EV 0-252 / total 510 and IV 0-31 in a collapsible stats panel with bars and EV sliders', async () => {
@@ -1403,12 +1414,13 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(container.textContent).toMatch(/editing is disabled/i);
     expect(container.textContent).toContain('You are in a battle.');
     const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
-    const itemSearch = container.querySelector(
-      'input[aria-label="Item search"]',
-    ) as HTMLInputElement;
     expect(nickname.disabled).toBe(true);
-    expect(itemSearch.disabled).toBe(true);
     expect(container.querySelector('input[aria-label="Species search"]')).toBeNull();
+    expect(container.querySelector('input[aria-label="Item search"]')).toBeNull();
+    expect((container.querySelector('.current-item-select') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(buttonByLabel(/^clear item$/i).disabled).toBe(true);
     expect(buttonByLabel(/^add pok/i).disabled).toBe(true);
     expect((container.querySelector('.set-tab-remove') as HTMLButtonElement).disabled).toBe(true);
     expect(buttonByLabel(/^save team$/i).disabled).toBe(true);
@@ -1527,10 +1539,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(currentIcon.style.backgroundPosition).toBe(`${icon!.left}px ${icon!.top}px`);
     expect(currentIcon.style.imageRendering).toBe('pixelated');
 
+    await click(container.querySelector('.current-item-select') as HTMLButtonElement);
     const itemSearch = container.querySelector(
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
-    await focusAndType(itemSearch, 'left');
+    await act(async () => setInput(itemSearch, 'left'));
+    await flush();
     const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
       (card) => card.querySelector('.picker-option-label')?.textContent === 'Leftovers',
     ) as HTMLElement | undefined;
@@ -1541,6 +1555,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(pickerIcon).not.toBeNull();
     expect(pickerIcon.style.backgroundImage).toContain('itemicons-sheet.png');
     expect(pickerIcon.style.backgroundPosition).toBe(`${icon!.left}px ${icon!.top}px`);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.item-search-popup')).toBeNull();
 
     await click(buttonByLabel(/^clear item$/i));
     expect(container.querySelector('.current-item .item-icon')).toBeNull();
@@ -1644,10 +1663,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(surfText).toContain('Priority');
     expect(surfText).toContain(getMove('Surf').shortDesc || getMove('Surf').desc);
 
+    await click(container.querySelector('.current-item-select') as HTMLButtonElement);
     const itemSearch = container.querySelector(
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
-    await focusAndType(itemSearch, 'left');
+    await act(async () => setInput(itemSearch, 'left'));
+    await flush();
     const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
       (card) => card.querySelector('.picker-option-label')?.textContent === 'Leftovers',
     ) as HTMLButtonElement | undefined;

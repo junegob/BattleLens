@@ -178,7 +178,8 @@ export function TeamEditor({
   const [selectedSetIndex, setSelectedSetIndex] = useState(0);
   const [itemQuery, setItemQuery] = useState('');
   const [moveQuery, setMoveQuery] = useState('');
-  const [itemFocused, setItemFocused] = useState(false);
+  const [itemSearchOpen, setItemSearchOpen] = useState(false);
+  const itemSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [moveFocused, setMoveFocused] = useState(false);
   const [moveSearchOpen, setMoveSearchOpen] = useState(false);
   const moveSearchInputRef = useRef<HTMLInputElement | null>(null);
@@ -216,6 +217,22 @@ export function TeamEditor({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [validationOpen]);
+
+  useEffect(() => {
+    if (itemSearchOpen && !editLocked) itemSearchInputRef.current?.focus();
+  }, [itemSearchOpen, editLocked]);
+
+  useEffect(() => {
+    if (!itemSearchOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setItemSearchOpen(false);
+        setItemQuery('');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [itemSearchOpen]);
 
   useEffect(() => {
     if (moveSearchOpen && !editLocked) moveSearchInputRef.current?.focus();
@@ -268,6 +285,7 @@ export function TeamEditor({
     setRestoredNotice(Boolean(team.draft));
     setSelectedSetIndex(0);
     setItemQuery('');
+    setItemSearchOpen(false);
     setMoveQuery('');
     setMoveFocused(false);
     setMoveSearchOpen(false);
@@ -452,8 +470,8 @@ export function TeamEditor({
     const sets = [...draft.sets, newSet];
     setSelectedSetIndex(sets.length - 1);
     setItemQuery('');
+    setItemSearchOpen(false);
     setMoveQuery('');
-    setItemFocused(false);
     setMoveFocused(false);
     setMoveSearchOpen(false);
     setFieldError(null);
@@ -494,6 +512,23 @@ export function TeamEditor({
     setSelectedSetIndex(nextSelected < 0 ? 0 : nextSelected);
     setFieldError(null);
     publish({ ...draft, sets });
+  };
+
+  const openItemSearch = () => {
+    if (editLocked) return;
+    setItemQuery('');
+    setItemSearchOpen(true);
+  };
+
+  const closeItemSearch = () => {
+    setItemSearchOpen(false);
+    setItemQuery('');
+  };
+
+  const handleItemSelect = (itemName: string) => {
+    if (editLocked) return;
+    updateSelectedSet((set) => ({ ...set, item: itemName }));
+    closeItemSearch();
   };
 
   const handleMoveAdd = (moveName: string) => {
@@ -1093,7 +1128,8 @@ export function TeamEditor({
                       onClick={() => {
                         setSelectedSetIndex(index);
                         setMoveQuery('');
-                        setItemFocused(false);
+                        setItemSearchOpen(false);
+                        setItemQuery('');
                         setMoveFocused(false);
                         setMoveSearchOpen(false);
                         setFieldError(null);
@@ -1476,73 +1512,107 @@ export function TeamEditor({
                     );
                   })()}
                   <div class="item-picker-section picker-block">
-                    <label for="item-search">Item search</label>
-                    <input
-                      id="item-search"
-                      aria-label="Item search"
-                      type="search"
-                      value={itemQuery}
-                      disabled={editLocked}
-                      placeholder="Search items"
-                      onFocus={() => setItemFocused(true)}
-                      onBlur={(event) => {
-                        const next = event.relatedTarget as Node | null;
-                        if (
-                          next &&
-                          event.currentTarget.closest('.item-picker-section')?.contains(next)
-                        ) {
-                          return;
-                        }
-                        setItemFocused(false);
-                      }}
-                      onInput={(event) => setItemQuery(event.currentTarget.value)}
-                    />
                     <div class="current-item">
-                      <div class="current-item-head">
-                        <span class="current-item-label">
-                          {selectedSet.item && (
-                            <ItemIcon item={selectedSet.item} class="current-item-icon" />
-                          )}
-                          Current item: {selectedSet.item || 'None'}
+                      <button
+                        type="button"
+                        class={`current-item-select${selectedSet.item ? ' has-clear' : ''}`}
+                        aria-label={
+                          selectedSet.item
+                            ? `Change item (currently ${selectedSet.item})`
+                            : 'Choose item'
+                        }
+                        title="Choose item"
+                        disabled={editLocked}
+                        onClick={openItemSearch}
+                      >
+                        <span class="current-item-head">
+                          <span class="current-item-label">
+                            {selectedSet.item && (
+                              <ItemIcon item={selectedSet.item} class="current-item-icon" />
+                            )}
+                            Current item: {selectedSet.item || 'None'}
+                          </span>
+                          <Icon name="chevron" class="current-item-chevron" />
                         </span>
-                        {selectedSet.item && (
-                          <button
-                            type="button"
-                            class="button button-icon-only"
-                            aria-label="Clear item"
-                            title="Clear item"
-                            disabled={editLocked}
-                            onClick={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
-                          >
-                            <Icon name="close" class="button-icon" />
-                          </button>
+                        {selectedSet.item && selectedItemDetails && (
+                          <span class="current-item-details">
+                            <span class="current-item-desc">{selectedItemDetails.description}</span>
+                            {selectedItemDetails.flingPower !== null && (
+                              <span class="current-item-fling">
+                                <span>Fling power</span>
+                                <strong>{selectedItemDetails.flingPower}</strong>
+                              </span>
+                            )}
+                          </span>
                         )}
-                      </div>
-                      {selectedSet.item && selectedItemDetails && (
-                        <div class="current-item-details">
-                          <p class="current-item-desc">{selectedItemDetails.description}</p>
-                          {selectedItemDetails.flingPower !== null && (
-                            <span class="current-item-fling">
-                              <span>Fling power</span>
-                              <strong>{selectedItemDetails.flingPower}</strong>
-                            </span>
-                          )}
-                        </div>
+                      </button>
+                      {selectedSet.item && (
+                        <button
+                          type="button"
+                          class="current-item-clear"
+                          aria-label="Clear item"
+                          title="Clear item"
+                          disabled={editLocked}
+                          onClick={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
+                        >
+                          <Icon name="close" class="button-icon" />
+                        </button>
                       )}
                     </div>
-                    {itemFocused && (
-                      <div class="item-picker" role="group" aria-label="Item results">
-                        {itemResults.map((item) => (
-                          <ItemPickerCard
-                            key={item.id}
-                            name={item.name}
-                            disabled={editLocked}
-                            onSelect={(itemName) => {
-                              updateSelectedSet((set) => ({ ...set, item: itemName }));
-                              setItemFocused(false);
-                            }}
-                          />
-                        ))}
+                    {itemSearchOpen && (
+                      <div class="move-search-overlay item-search-overlay">
+                        <button
+                          type="button"
+                          class="move-search-backdrop"
+                          aria-label="Close item search"
+                          tabIndex={-1}
+                          onClick={closeItemSearch}
+                        />
+                        <section
+                          class="move-search-popup item-search-popup state-panel"
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label="Search items"
+                        >
+                          <div class="move-search-popup-head">
+                            <h5>Choose an item</h5>
+                            <button
+                              type="button"
+                              class="button button-small button-icon-only"
+                              aria-label="Close item search"
+                              title="Close item search"
+                              onClick={closeItemSearch}
+                            >
+                              <Icon name="close" class="button-icon" />
+                            </button>
+                          </div>
+                          <div class="item-search-panel">
+                            <input
+                              ref={itemSearchInputRef}
+                              id="item-search"
+                              aria-label="Item search"
+                              type="search"
+                              value={itemQuery}
+                              disabled={editLocked}
+                              placeholder="Search items"
+                              onInput={(event) => setItemQuery(event.currentTarget.value)}
+                            />
+                            {itemResults.length > 0 ? (
+                              <div class="item-picker" role="group" aria-label="Item results">
+                                {itemResults.map((item) => (
+                                  <ItemPickerCard
+                                    key={item.id}
+                                    name={item.name}
+                                    disabled={editLocked}
+                                    onSelect={handleItemSelect}
+                                  />
+                                ))}
+                              </div>
+                            ) : (
+                              <p class="picker-note">No items match that search.</p>
+                            )}
+                          </div>
+                        </section>
                       </div>
                     )}
                   </div>

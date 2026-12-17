@@ -47,10 +47,10 @@ official type set and no horizontal scrollbar. Duplicate format
 badges/labels and duplicate type badges were removed from the header and roster panel. The header
 also offers a confirmed Delete team action; deleting the open team returns to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
-icons with aria-label and title tooltips. Item searches stay compact until their search box is focused and only then expand their results;
-species search lives only in the add-Pokémon popup, with no inline species search box on the main
-editor page. Species, move and item result rows are single full-row buttons, so clicking anywhere
-on a result row selects it and disabled rows are disabled buttons. Moves show a dashed-outline add slot with a centered plus when fewer than four
+icons with aria-label and title tooltips. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
+from the clickable current-item box), with no inline species or item search box on the main editor
+page. Species, move and item result rows are single full-row buttons, so clicking anywhere on a
+result row selects it and disabled rows are disabled buttons. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
 Added move cards show an official category icon followed by power, accuracy, PP, priority and the
 dex effect description inline as plain stats text in the card itself, without boxed stat chips.
