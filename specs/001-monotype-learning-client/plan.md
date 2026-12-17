@@ -136,8 +136,9 @@ specs/001-monotype-learning-client/
 coach/
 ├── package.json                     # @showdown-enhanced/coach, exports core + ./dex
 ├── src/
-│   ├── dex/                         # single shared dex/data access (@pkmn/dex wrapper)
+│   ├── dex/                         # single shared data access (@pkmn/dex game data; @pkmn/sim formats + validator)
 │   ├── protocol/
+│   │   ├── types.ts                 # BattleEvent, SideRef, and shared protocol/battle types
 │   │   ├── stream.ts                # parse server stream via @pkmn/protocol
 │   │   └── battle-tracker.ts        # @pkmn/client wrapper, revealed-info projection
 │   ├── rules/                       # deterministic rule families (moves, abilities, items, field, status, ...)
@@ -151,6 +152,7 @@ coach/
 │   │   └── entries.ts               # Reference Entry builder (tooltips)
 │   ├── study/
 │   │   └── team-study.ts            # static own-team type aggregation
+│   ├── replay.ts                    # headless fixture replay helper
 │   └── index.ts
 └── tests/                           # or root tests/ (see below)
 
@@ -164,6 +166,9 @@ teambuilder/
 │   ├── random-team.ts / sets logic  # set editor data helpers used by the builder
 │   └── ...
 ├── src/
+│   ├── vendor-shims/                # additive shims wiring vendored imports to coach/src/dex
+│   ├── teams.ts                     # Showdown text import/export (vendored parser/serializer)
+│   ├── pickers.ts                   # search/browse species, moves, abilities, items
 │   ├── monotype.ts                  # shared-type selection, eligibility (primary/secondary)
 │   ├── set-editor.ts                # EV/IV/nature/stat computation, limits
 │   ├── validation.ts                # local preview + server validator request flow
@@ -217,7 +222,10 @@ tests/
 └── compliance/                      # host allowlist, no-secrets scan, checklist checks
 
 docs/
-└── compliance-checklist.md          # mapped to Showdown rules & protocol (FR-052), mirrored in specs contracts
+├── compliance-checklist.md          # mapped to Showdown rules & protocol (FR-052), mirrored in specs contracts
+├── protocol-notes.md                # verified M0 protocol details (login, team upload, /utm, handshake)
+├── usability-validation.md          # SC-006 rubric and novice validation results
+└── screenshots/                     # per-screen state screenshots for UI changes
 
 package.json                         # pnpm workspace root scripts
 pnpm-workspace.yaml

@@ -4,8 +4,60 @@
 
 All entities are local TypeScript types; persistence is open JSON/Showdown-text files under the
 app-data directory, except credentials in Windows Credential Manager. Game data (species, moves,
-abilities, items, learnsets, type chart, format rules) is never stored in the data model — it is
-read from the shared pinned dex (`coach/src/dex/`).
+abilities, items, learnsets, type chart) and format rules are never stored in the data model — they
+are read from the shared pinned data wrapper (`coach/src/dex/`: `@pkmn/dex` for game data,
+`@pkmn/sim` for format definitions and the advisory `TeamValidator`).
+
+## Shared Helper Types
+
+Small types referenced by several entities (TypeScript notation; no behaviour of their own):
+
+```ts
+export type Stat = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+export type TypeName = string; // one of the 18 Pokémon type names, from the shared dex type list
+export type AttackingType = TypeName;
+export type DefendingType = TypeName;
+
+export interface SideRef { side: 'self' | 'opponent'; slot?: string }
+
+/** Display name only — no account id, no history, never carried across battles. */
+export interface PlayerInfo { name: string }
+
+/** Server-reported timer/grace state; shown to the player, never acted on automatically. */
+export interface TimerState {
+  turnSecondsLeft: number | null;
+  totalSecondsLeft: number | null;
+  inGrace: boolean;
+}
+
+/** One expandable detail row inside a Coach Card (FR-023). */
+export interface DetailItem {
+  label: string;
+  value: string;
+  kind: 'number' | 'text' | 'formula';
+}
+
+/** Link from a Coach Card to a Reference Entry resolved in CoachResult.referenceEntries. */
+export interface ReferenceEntryRef {
+  kind: ReferenceEntry['kind'];
+  entryId: string;   // ReferenceEntry.id
+  label: string;
+}
+
+/** Live, derived, revealed-only battle state (see "Live Battle State Projection" under Battle).
+ *  Named BattleProjection in contracts/coach-api.md and tasks; alias BattleStateProjection. */
+export type BattleStateProjection = BattleProjection;
+```
+
+`BattleProjection` (the projection produced by `coach/src/protocol/battle-tracker.ts` over
+`@pkmn/client`) has exactly these parts and no fields for unrevealed opponent information:
+
+| Part | Shape | Notes |
+|---|---|---|
+| actives | `{ self: ActivePokemon \| null; opponent: ActivePokemon \| null }` | `ActivePokemon = { species: string; level: number \| null; hp: number; hpMax: number; hpPercent: number; status: string \| null; boosts: Record<Stat, number>; ability: string \| null; item: string \| null; teraType: string \| null; terastallized: boolean; fainted: boolean }` — opponent `ability`/`item`/`level`/`teraType` stay `null` until the stream reveals them |
+| field | `{ weather: string \| null; terrain: string \| null; pseudoWeather: string[]; hazards: { self: string[]; opponent: string[] }; screens: { self: string[]; opponent: string[] }; tailwind: { self: boolean; opponent: boolean } }` | Public effects only |
+| remaining | `{ self: string[]; opponent: string[] }` | Species names only; own team complete, opponent only revealed members |
+| turn, timer, result | `turn: number; timer: TimerState \| null; result: Battle['result']` | Display data |
 
 ## Account Session
 
@@ -59,6 +111,8 @@ flagged so restart restores unsaved edits and leaving prompts confirmation (FR-0
 
 ### PokemonSet
 
+The spec's Key Entity "Pokémon Set"; canonical field name is `PokemonSet`.
+
 | Field | Type | Notes |
 |---|---|---|
 | species | string | Dex id/name; must be in format dex |
@@ -111,9 +165,9 @@ A live or completed Monotype singles battle.
 |---|---|---|
 | id | string | Server room id (e.g., `battle-gen9monotype-123456`) |
 | format | string | `gen9monotype` |
-| players | { self: PlayerInfo; opponent: PlayerInfo } | Names only; no cross-battle profile retained |
-| teamIds / teams | references | Self team snapshot used at queue; opponent team only as revealed in-stream |
-| state | BattleStateProjection (live, derived) | From `@pkmn/client` + revealed projection |
+| players | { self: PlayerInfo; opponent: PlayerInfo } | Display names only; no cross-battle profile retained |
+| teamIds | { self: string } | Id of the player's own saved team used at queue. The opponent has no stored team: their side exists only as revealed state in `state` and `events` |
+| state | BattleProjection (live, derived; alias `BattleStateProjection`) | From `@pkmn/client` + revealed projection; shape in "Shared Helper Types" |
 | events | BattleEvent[] | Ordered parsed events with turn numbers |
 | turn | number | Current turn |
 | timer | TimerState \| null | Server-reported timer/grace info; display only, no manipulation |
@@ -134,6 +188,8 @@ A live or completed Monotype singles battle.
 - Any event the coach cannot classify becomes a generic card; battle state never desyncs (FR-028).
 
 ### Live Battle State Projection (derived from `@pkmn/client`)
+
+Type: `BattleProjection` (defined in "Shared Helper Types"; referenced as `Battle.state`).
 
 - Active Pokémon side state: species, level (if revealed), hp/hpMax + percent, status, boosts (stages
   -6..+6), revealed ability/item, Tera type/state, fainted flag.

@@ -217,7 +217,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 
 - **Account Session**: the signed-in Showdown identity, its connection state, and its stored credential reference; not tied to any team or history data.
 - **Team**: a named Monotype team bound to the current format, with a chosen shared type, one to six Pokémon Sets, its validation status and messages, a draft state, and its Showdown text form.
-- **Pokémon Set**: species, nickname, gender, shininess, level, Tera type, ability, held item, up to four moves, nature, EVs, and IVs, plus derived stat values.
+- **Pokémon Set** (data model: `PokemonSet`): species, nickname, gender, shininess, level, Tera type, ability, held item, up to four moves, nature, EVs, and IVs, plus derived stat values.
 - **Battle**: a live or completed Monotype singles battle: format, both players, both teams, turn-by-turn history, current state, result and reason, and full log.
 - **Battle Event**: one parsed server message with its turn, actor, action, targets, and reported effects; the input to the coach.
 - **Coach Card**: an explanation attached to a battle event: one summary sentence, expandable detail, inferred markers, and links to Reference Entries.
@@ -234,7 +234,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 - **SC-003**: On the same corpus, 100% of factual claims in coach cards (move type, power, category, effectiveness, stat-stage changes, HP deltas) match the battle log.
 - **SC-004**: Coach cards appear within 1 second of the triggering server message for 95% of events during live battles.
 - **SC-005**: For a corpus of at least 30 teams spanning all 18 types, exported team text round-trips through import/export without any loss, and 100% of teams accepted by the app's validation are accepted by the official server (and rejected teams are rejected for the same reasons).
-- **SC-006**: Five first-time Monotype players can each build a legal six-Pokémon team in under 5 minutes without external help, and at least 80% of them correctly answer "what happened and why" after reading a coach card.
+- **SC-006**: Five first-time Monotype players can each build a legal six-Pokémon team in under 5 minutes without external help; after each reads one coach card explaining an opponent action, at least 80% of them correctly answer a fixed three-question comprehension check — what the opponent did, why it had the effect it did, and what changed as a result — scored against the battle log using the rubric recorded in `docs/usability-validation.md`.
 - **SC-007**: Across 50 consecutive battles, the app suffers zero crashes, zero lost teams, and zero lost history entries; a mid-battle disconnect never causes a duplicate or missing history entry.
 - **SC-008**: During a complete journey, zero network requests reach non-Showdown hosts (outside an explicitly configured local server), and zero credentials appear in logs, files, or exports.
 - **SC-009**: A manual and automated audit of the fixture corpus finds zero coach cards that mention information not yet disclosed in the battle.
@@ -260,9 +260,8 @@ Every completed battle is saved locally with its full log. The player can reopen
 ## Out of Scope *(v1)*
 
 - Playing other formats (National Dex Monotype, older generations, doubles, Random Battles, other tiers).
-- Creating Showdown accounts, password recovery, or avatar/profile management.
+- In-app account creation and settings (registration, password recovery, avatar/profile management), which remain on the official website.
 - Chat rooms, private messages, spectating other battles, tournaments, and friend challenges.
 - Automated play of any kind, AI-generated explanations, and every form of decision support or competitive advantage: move or switch recommendations, "best move" advice, damage ranges or speed comparisons for actions being considered, knockout estimates, win probabilities, opponent set/EV prediction, opponent-type inference from team preview, real-time threat alerts, and cross-battle opponent scouting or note-taking.
-- In-app registration, password recovery, account settings, and chat-room participation.
 - Practice or puzzle modes against scripted opponents; these may be proposed as a later feature.
 - macOS, Linux, mobile, and browser-hosted versions; auto-update infrastructure.
