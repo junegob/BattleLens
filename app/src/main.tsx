@@ -383,7 +383,7 @@ function renderScreen(props: ScreenContentProps) {
   }
   if (screen === 'coach-feed') {
     return (
-      <section class="screen-section coach-feed-screen" aria-label="Coach explanations screen">
+      <section class="screen-section coach-feed-screen" aria-label="Battle Log screen">
         <CoachFeed
           cards={battleSnapshot?.cards ?? []}
           referenceEntries={battleSnapshot?.referenceEntries ?? []}

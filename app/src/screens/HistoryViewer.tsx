@@ -93,7 +93,7 @@ export function HistoryViewer({
     return (
       <EmptyState
         title="No battle selected"
-        description="Open a saved battle from History to revisit its coach cards and log offline."
+        description="Open a saved battle from History to revisit its battle log entries and raw log offline."
       />
     );
   }
@@ -209,7 +209,7 @@ export function HistoryViewer({
           <p class="history-turn-status" role="status" aria-live="polite">
             {turnNumbers.length > 0
               ? `Viewing turn ${currentTurn} — ${turnIndex + 1} of ${turnNumbers.length}`
-              : 'No coach turns to step through'}
+              : 'No battle log turns to step through'}
           </p>
           <div class="history-progress-track" aria-hidden="true">
             <div class="history-progress-fill" style={{ width: `${progress}%` }} />

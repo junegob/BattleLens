@@ -293,7 +293,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       }),
     );
     let toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Hide coach feed');
+    expect(toggle.textContent).toBe('Hide battle log');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.coach-card')).not.toBeNull();
 
@@ -302,10 +302,10 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     });
     await flush();
     toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Show coach feed');
+    expect(toggle.textContent).toBe('Show battle log');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(container.querySelector('.coach-card')).toBeNull();
-    expect(container.textContent).toContain('coach feed is hidden');
+    expect(container.textContent).toContain('battle log is hidden');
     expect(JSON.parse(storage.files.get('settings.json')!).coachFeedVisible).toBe(false);
     expect(store.get().coachFeedVisible).toBe(false);
 
@@ -319,7 +319,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       }),
     );
     toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Show coach feed');
+    expect(toggle.textContent).toBe('Show battle log');
     expect(container.querySelector('.coach-card')).toBeNull();
 
     await act(async () => {
@@ -327,7 +327,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     });
     await flush();
     toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Hide coach feed');
+    expect(toggle.textContent).toBe('Hide battle log');
     expect(container.querySelector('.coach-card')).not.toBeNull();
     expect(JSON.parse(storage.files.get('settings.json')!).coachFeedVisible).toBe(true);
     expect(store.get().coachFeedVisible).toBe(true);
@@ -387,7 +387,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const store = createSettingsStore(memoryStorage());
     await store.load();
     await mount(h(CoachFeed, { cards: [], loading: true, settings: store }));
-    expect(container.textContent).toContain('Loading coach feed…');
+    expect(container.textContent).toContain('Loading battle log…');
     expect(container.querySelector('[role="status"]')).not.toBeNull();
 
     const retry = vi.fn();
@@ -406,7 +406,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(retry).toHaveBeenCalledTimes(1);
 
     await mount(h(CoachFeed, { cards: [], settings: store }));
-    expect(container.textContent).toContain('No coach cards yet');
+    expect(container.textContent).toContain('No battle log entries yet');
     expect(container.querySelector('.state-empty')).not.toBeNull();
   });
 });

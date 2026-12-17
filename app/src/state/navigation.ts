@@ -43,7 +43,7 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
   },
   'coach-feed': {
     id: 'coach-feed',
-    label: 'Coach feed',
+    label: 'Battle Log',
     description: 'Retrospective explanations of what already happened in the battle.',
   },
   'team-list': {
@@ -69,7 +69,7 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
   'history-viewer': {
     id: 'history-viewer',
     label: 'History viewer',
-    description: 'Replay a saved battle log with its coach explanations.',
+    description: 'Replay a saved battle log with its turn-by-turn explanations.',
   },
   'settings-about': {
     id: 'settings-about',

@@ -256,7 +256,7 @@ function FeedRowsView({ rows, entriesById, scrollToTurn = null }: FeedRowsViewPr
       data-virtualized="true"
       data-total-rows={rows.length}
       role="region"
-      aria-label="Coach feed cards"
+      aria-label="Battle Log entries"
       ref={scrollRef}
       tabIndex={0}
       style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto', position: 'relative' }}
@@ -334,9 +334,9 @@ export function CoachFeed({
   };
 
   return (
-    <section class="coach-feed" aria-label="Coach feed">
+    <section class="coach-feed" aria-label="Battle Log">
       <header class="coach-feed-header">
-        <h3 class="coach-feed-heading">Coach explanations</h3>
+        <h3 class="coach-feed-heading">Battle Log</h3>
         <button
           type="button"
           class="button coach-feed-toggle"
@@ -344,7 +344,7 @@ export function CoachFeed({
           aria-controls="coach-feed-body"
           onClick={toggleVisible}
         >
-          {visible ? 'Hide coach feed' : 'Show coach feed'}
+          {visible ? 'Hide battle log' : 'Show battle log'}
         </button>
       </header>
 
@@ -353,11 +353,11 @@ export function CoachFeed({
           <p class="state-indicator" aria-hidden="true">
             ◌
           </p>
-          <p>Loading coach feed…</p>
+          <p>Loading battle log…</p>
         </section>
       ) : error ? (
         <section class="state-panel state-error" role="alert">
-          <h3>Coach feed unavailable</h3>
+          <h3>Battle log unavailable</h3>
           <p>{error}</p>
           {onRetry && (
             <button type="button" class="button" onClick={onRetry}>
@@ -367,14 +367,14 @@ export function CoachFeed({
         </section>
       ) : !visible ? (
         <p class="coach-feed-hidden-note">
-          The coach feed is hidden. Use “Show coach feed” to reopen it; explanations are still being
+          The battle log is hidden. Use “Show battle log” to reopen it; explanations are still being
           recorded.
         </p>
       ) : (
         <div id="coach-feed-body" class="coach-feed-body">
           {rows.length === 0 ? (
             <section class="state-panel state-empty">
-              <h3>No coach cards yet</h3>
+              <h3>No battle log entries yet</h3>
               <p>Explanations will appear here automatically as the battle progresses.</p>
             </section>
           ) : (

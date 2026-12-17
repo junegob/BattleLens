@@ -193,7 +193,7 @@ describe('compliance: accessibility audit evidence and screenshots (T083, FR-045
 
     const coachFeed = readText(resolve('app/src/screens/CoachFeed.tsx'));
     expect(coachFeed).toContain('aria-expanded');
-    expect(coachFeed).toContain('aria-label="Coach feed"');
+    expect(coachFeed).toContain('aria-label="Battle Log"');
 
     const battle = readText(resolve('app/src/screens/Battle.tsx'));
     expect(battle).toContain('aria-label="Battle controls"');

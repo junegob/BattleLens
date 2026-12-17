@@ -25,8 +25,7 @@ directly under the arena, a separated Battle chat box below the command deck let
 explicit battle-room chat messages; a spectator counter in the battle header shows the number of
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,
-screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Coach
-explanations, with no remaining-Pokémon boxes there; revealed ability and item names keep their
+screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Battle Log, with no remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; tiny team-icon
 strips mirror each other above the opponent's box and below the player's box with species-specific
 menu sprites, show an at-a-glance HP bar and status badge on every icon for the full own party and
