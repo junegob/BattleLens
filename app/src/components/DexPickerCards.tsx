@@ -68,23 +68,21 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
     : 0;
 
   return (
-    <div
+    <button
+      type="button"
       class="picker-card species-card"
       data-type={primaryType}
       data-type2={types[1] ?? undefined}
+      disabled={disabled}
+      onClick={() => onSelect(name)}
     >
-      <div class="picker-card-head">
+      <span class="picker-card-head">
         <span class="picker-card-sprite" aria-hidden="true">
           <SpeciesSprite species={name} class="picker-sprite" />
         </span>
-        <button
-          type="button"
-          class="picker-option species-option"
-          disabled={disabled}
-          onClick={() => onSelect(name)}
-        >
+        <span class="picker-option species-option">
           <span class="picker-option-label">{name}</span>
-        </button>
+        </span>
         {types.length > 0 && (
           <span class="picker-card-types">
             {types.map((type) => (
@@ -92,10 +90,10 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
             ))}
           </span>
         )}
-      </div>
+      </span>
       {species && (
         <>
-          <div class="picker-stat-row" aria-label={`${name} base stats and base stat total`}>
+          <span class="picker-stat-row" aria-label={`${name} base stats and base stat total`}>
             {STAT_ROWS.map(([key, label]) => (
               <span class="picker-stat" key={key}>
                 <span class="picker-stat-label">{label}</span>
@@ -106,15 +104,15 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
               <span class="picker-stat-label">Base stat total</span>
               <span class="picker-stat-value">{bst}</span>
             </span>
-          </div>
+          </span>
           {abilities.length > 0 && (
-            <p class="picker-card-desc">
+            <span class="picker-card-desc">
               <span class="picker-card-key">Abilities:</span> {abilities.join(', ')}
-            </p>
+            </span>
           )}
         </>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -137,20 +135,21 @@ export function MovePickerCard({ name, disabled = false, onSelect }: PickerCardP
   const description = move?.shortDesc || move?.desc || 'No description available.';
 
   return (
-    <div class="picker-card move-card-option" data-type={moveType}>
-      <div class="picker-card-head">
-        <button
-          type="button"
-          class="picker-option move-option"
-          disabled={disabled}
-          onClick={() => onSelect(name)}
-        >
+    <button
+      type="button"
+      class="picker-card move-card-option"
+      data-type={moveType}
+      disabled={disabled}
+      onClick={() => onSelect(name)}
+    >
+      <span class="picker-card-head">
+        <span class="picker-option move-option">
           <span class="picker-option-label">{name}</span>
-        </button>
+        </span>
         <TypeBadge type={moveType} class="mon-type-chip" />
         {category && <MoveCategoryIcon category={category} />}
-      </div>
-      <div class="picker-stat-row" aria-label={`${name} move stats`}>
+      </span>
+      <span class="picker-stat-row" aria-label={`${name} move stats`}>
         <span class="picker-stat">
           <span class="picker-stat-label">Power</span>
           <span class="picker-stat-value">{power}</span>
@@ -167,9 +166,9 @@ export function MovePickerCard({ name, disabled = false, onSelect }: PickerCardP
           <span class="picker-stat-label">Priority</span>
           <span class="picker-stat-value">{priority}</span>
         </span>
-      </div>
-      <p class="picker-card-desc">{description}</p>
-    </div>
+      </span>
+      <span class="picker-card-desc">{description}</span>
+    </button>
   );
 }
 
@@ -183,27 +182,27 @@ export function ItemPickerCard({ name, disabled = false, onSelect }: PickerCardP
   const flingPower = item && typeof item.fling === 'number' && item.fling > 0 ? item.fling : null;
 
   return (
-    <div class="picker-card item-card">
-      <div class="picker-card-head">
+    <button
+      type="button"
+      class="picker-card item-card"
+      disabled={disabled}
+      onClick={() => onSelect(name)}
+    >
+      <span class="picker-card-head">
         <span class="picker-card-item-icon" aria-hidden="true">
           <ItemIcon item={name} class="picker-item-icon" />
         </span>
-        <button
-          type="button"
-          class="picker-option item-option"
-          disabled={disabled}
-          onClick={() => onSelect(name)}
-        >
+        <span class="picker-option item-option">
           <span class="picker-option-label">{name}</span>
-        </button>
+        </span>
         {flingPower !== null && (
           <span class="picker-stat picker-stat-inline">
             <span class="picker-stat-label">Fling power</span>
             <span class="picker-stat-value">{flingPower}</span>
           </span>
         )}
-      </div>
-      <p class="picker-card-desc">{description}</p>
-    </div>
+      </span>
+      <span class="picker-card-desc">{description}</span>
+    </button>
   );
 }

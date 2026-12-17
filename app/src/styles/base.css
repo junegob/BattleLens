@@ -6103,12 +6103,40 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.65rem;
+  width: 100%;
   min-width: 0;
+  margin: 0;
   padding: 0.45rem 0.6rem;
   border: 1px solid color-mix(in srgb, var(--type-color, var(--border-strong)) 42%, var(--border));
   border-left: 4px solid var(--type-color, var(--border-strong));
   border-radius: 0.45rem;
+  appearance: none;
+  -webkit-appearance: none;
   background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease;
+}
+
+.picker-card:hover:not(:disabled),
+.picker-card:focus-visible {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 8%, var(--surface));
+}
+
+.picker-card:hover:not(:disabled) .picker-option,
+.picker-card:focus-visible .picker-option {
+  border-color: var(--type-color, var(--accent));
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 18%, var(--surface));
+}
+
+.picker-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .picker-card-head {

@@ -538,10 +538,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
 
     await act(async () => setInput(input, 'protect'));
     await flush();
-    const protect = [...container.querySelectorAll('.move-picker button')].find(
-      (button) => button.textContent === 'Protect',
+    const protect = [...container.querySelectorAll('.move-picker .picker-card')].find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Protect',
     ) as HTMLButtonElement;
     expect(protect).toBeTruthy();
+    expect(protect.tagName).toBe('BUTTON');
     await click(protect);
     expect(container.querySelector('.move-search-popup')).toBeNull();
     expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
@@ -792,10 +793,12 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(addPopup.querySelector('.species-picker')).not.toBeNull();
     await act(async () => setInput(addSearch, 'pelipper'));
     await flush();
-    const addOptions = [...addPopup.querySelectorAll('.species-picker button')];
-    const pelipper = addOptions.find((button) => button.textContent === 'Pelipper') as
-      HTMLButtonElement | undefined;
+    const addOptions = [...addPopup.querySelectorAll('.species-picker .picker-card')];
+    const pelipper = addOptions.find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Pelipper',
+    ) as HTMLButtonElement | undefined;
     expect(pelipper).toBeTruthy();
+    expect(pelipper!.tagName).toBe('BUTTON');
     await click(pelipper!);
     expect(container.querySelector('.add-pokemon-popup')).toBeNull();
     expect(draftChanges).toHaveBeenCalled();
@@ -807,14 +810,23 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ) as HTMLInputElement;
     expect(speciesSearch).not.toBeNull();
     await focusAndType(speciesSearch, 'squirtle');
-    const resultButtons = [...container.querySelectorAll('.species-picker button')];
-    expect(resultButtons.map((b) => b.textContent)).toContain('Squirtle');
-    await click(resultButtons.find((b) => b.textContent === 'Squirtle')!);
+    const resultCards = [...container.querySelectorAll('.species-picker .picker-card')];
+    const resultLabels = resultCards.map(
+      (card) => card.querySelector('.picker-option-label')?.textContent,
+    );
+    expect(resultLabels).toContain('Squirtle');
+    const squirtleCard = resultCards.find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Squirtle',
+    ) as HTMLButtonElement;
+    expect(squirtleCard.tagName).toBe('BUTTON');
+    await click(squirtleCard);
 
     // Ineligible species are flagged, not offered.
     await focusAndType(speciesSearch, 'pikachu');
     expect(
-      [...container.querySelectorAll('.species-picker button')].map((b) => b.textContent),
+      [...container.querySelectorAll('.species-picker .picker-option-label')].map(
+        (label) => label.textContent,
+      ),
     ).not.toContain('Pikachu');
     expect(container.textContent).toMatch(/not eligible for Water/i);
 
@@ -834,10 +846,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await act(async () => setInput(moveSearch, 'surf'));
     await flush();
     expect(container.textContent).toMatch(/Surf/);
-    const surfButton = [...container.querySelectorAll('.move-picker button')].find(
-      (b) => b.textContent === 'Surf',
-    );
+    const surfButton = [...container.querySelectorAll('.move-picker .picker-card')].find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Surf',
+    ) as HTMLButtonElement | undefined;
     expect(surfButton).toBeTruthy();
+    expect(surfButton!.tagName).toBe('BUTTON');
     await click(surfButton!);
     expect(draftChanges).toHaveBeenCalled();
 
@@ -846,10 +859,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       'input[aria-label="Item search"]',
     ) as HTMLInputElement;
     await focusAndType(itemSearch, 'left');
-    const leftovers = [...container.querySelectorAll('.item-picker button')].find(
-      (b) => b.textContent === 'Leftovers',
-    );
+    const leftovers = [...container.querySelectorAll('.item-picker .picker-card')].find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Leftovers',
+    ) as HTMLButtonElement | undefined;
     expect(leftovers).toBeTruthy();
+    expect(leftovers!.tagName).toBe('BUTTON');
     await click(leftovers!);
   });
 
@@ -1023,8 +1037,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       'input[aria-label="Species search"]',
     ) as HTMLInputElement;
     await focusAndType(speciesSearch, 'pikachu');
-    const options = [...container.querySelectorAll('.species-picker button')].map(
-      (button) => button.textContent,
+    const options = [...container.querySelectorAll('.species-picker .picker-option-label')].map(
+      (label) => label.textContent,
     );
     expect(options).toContain('Pikachu');
     expect(container.textContent).not.toMatch(/not eligible for/i);
@@ -1495,7 +1509,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ) as HTMLInputElement;
     await focusAndType(itemSearch, 'left');
     const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
-      (card) => card.querySelector('button')?.textContent === 'Leftovers',
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Leftovers',
     ) as HTMLElement | undefined;
     expect(leftoversCard).toBeTruthy();
     const pickerIcon = leftoversCard!.querySelector(
@@ -1555,10 +1569,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await focusAndType(speciesSearch, 'squirtle');
 
     const squirtleCard = [...container.querySelectorAll('.species-picker .picker-card')].find(
-      (card) => card.querySelector('button')?.textContent === 'Squirtle',
-    );
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Squirtle',
+    ) as HTMLButtonElement | undefined;
     expect(squirtleCard).toBeTruthy();
-    expect(squirtleCard!.querySelector('button')?.textContent).toBe('Squirtle');
+    expect(squirtleCard!.tagName).toBe('BUTTON');
+    expect(squirtleCard!.querySelector('.picker-option-label')?.textContent).toBe('Squirtle');
     const squirtleText = squirtleCard!.textContent ?? '';
     expect(squirtleText).toContain('HP');
     expect(squirtleText).toContain('Atk');
@@ -1578,9 +1593,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await act(async () => setInput(moveSearch, 'surf'));
     await flush();
     const surfCard = [...container.querySelectorAll('.move-picker .picker-card')].find(
-      (card) => card.querySelector('button')?.textContent === 'Surf',
-    );
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Surf',
+    ) as HTMLButtonElement | undefined;
     expect(surfCard).toBeTruthy();
+    expect(surfCard!.tagName).toBe('BUTTON');
     const moveCategoryIcon = surfCard!.querySelector('img.move-category-icon') as HTMLImageElement;
     expect(moveCategoryIcon).not.toBeNull();
     expect(moveCategoryIcon.alt).toBe(getMove('Surf').category);
@@ -1603,10 +1619,11 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ) as HTMLInputElement;
     await focusAndType(itemSearch, 'left');
     const leftoversCard = [...container.querySelectorAll('.item-picker .picker-card')].find(
-      (card) => card.querySelector('button')?.textContent === 'Leftovers',
-    );
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Leftovers',
+    ) as HTMLButtonElement | undefined;
     expect(leftoversCard).toBeTruthy();
-    expect(leftoversCard!.querySelector('button')?.textContent).toBe('Leftovers');
+    expect(leftoversCard!.tagName).toBe('BUTTON');
+    expect(leftoversCard!.querySelector('.picker-option-label')?.textContent).toBe('Leftovers');
     expect(leftoversCard!.textContent).toContain(
       getItem('Leftovers').shortDesc || getItem('Leftovers').desc,
     );
