@@ -182,6 +182,7 @@ export function TeamEditor({
   const itemSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [moveFocused, setMoveFocused] = useState(false);
   const [moveSearchOpen, setMoveSearchOpen] = useState(false);
+  const [moveReplaceIndex, setMoveReplaceIndex] = useState<number | null>(null);
   const moveSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [addPokemonOpen, setAddPokemonOpen] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -248,6 +249,7 @@ export function TeamEditor({
       if (event.key === 'Escape') {
         setMoveFocused(false);
         setMoveSearchOpen(false);
+        setMoveReplaceIndex(null);
         setMoveQuery('');
       }
     };
@@ -289,6 +291,7 @@ export function TeamEditor({
     setMoveQuery('');
     setMoveFocused(false);
     setMoveSearchOpen(false);
+    setMoveReplaceIndex(null);
     setAddPokemonOpen(false);
     setAddSpeciesQuery('');
     setAddSpeciesFocused(false);
@@ -474,6 +477,7 @@ export function TeamEditor({
     setMoveQuery('');
     setMoveFocused(false);
     setMoveSearchOpen(false);
+    setMoveReplaceIndex(null);
     setFieldError(null);
     closeAddPokemon();
     publish({ ...draft, sets });
@@ -531,6 +535,21 @@ export function TeamEditor({
     closeItemSearch();
   };
 
+  const openMoveSearch = (replaceIndex: number | null = null) => {
+    if (editLocked) return;
+    setMoveQuery('');
+    setMoveReplaceIndex(replaceIndex);
+    setMoveSearchOpen(true);
+    setMoveFocused(true);
+  };
+
+  const closeMoveSearch = () => {
+    setMoveFocused(false);
+    setMoveSearchOpen(false);
+    setMoveReplaceIndex(null);
+    setMoveQuery('');
+  };
+
   const handleMoveAdd = (moveName: string) => {
     if (editLocked) return;
     updateSelectedSet((set) => {
@@ -539,9 +558,31 @@ export function TeamEditor({
         set.moves.length >= 4 ? [...set.moves.slice(0, 3), moveName] : [...set.moves, moveName];
       return { ...set, moves };
     });
-    setMoveFocused(false);
-    setMoveSearchOpen(false);
-    setMoveQuery('');
+    closeMoveSearch();
+  };
+
+  const handleMoveReplace = (moveName: string, replaceIndex: number) => {
+    if (editLocked) return;
+    updateSelectedSet((set) => {
+      if (replaceIndex < 0 || replaceIndex >= set.moves.length) return set;
+      const moves = [...set.moves];
+      const existingIndex = moves.indexOf(moveName);
+      if (existingIndex === replaceIndex) return set;
+      if (existingIndex >= 0) {
+        const displaced = moves[replaceIndex]!;
+        moves[replaceIndex] = moveName;
+        moves[existingIndex] = displaced;
+      } else {
+        moves[replaceIndex] = moveName;
+      }
+      return { ...set, moves };
+    });
+    closeMoveSearch();
+  };
+
+  const handleMovePick = (moveName: string) => {
+    if (moveReplaceIndex === null) handleMoveAdd(moveName);
+    else handleMoveReplace(moveName, moveReplaceIndex);
   };
 
   const handleMoveRemove = (moveName: string) => {
@@ -1132,6 +1173,7 @@ export function TeamEditor({
                         setItemQuery('');
                         setMoveFocused(false);
                         setMoveSearchOpen(false);
+                        setMoveReplaceIndex(null);
                         setFieldError(null);
                       }}
                     >
@@ -1518,10 +1560,10 @@ export function TeamEditor({
                         class={`current-item-select${selectedSet.item ? ' has-clear' : ''}`}
                         aria-label={
                           selectedSet.item
-                            ? `Change item (currently ${selectedSet.item})`
+                            ? `Replace item (currently ${selectedSet.item})`
                             : 'Choose item'
                         }
-                        title="Choose item"
+                        title={selectedSet.item ? 'Replace item' : 'Choose item'}
                         disabled={editLocked}
                         onClick={openItemSearch}
                       >
@@ -1572,10 +1614,10 @@ export function TeamEditor({
                           class="move-search-popup item-search-popup state-panel"
                           role="dialog"
                           aria-modal="true"
-                          aria-label="Search items"
+                          aria-label={selectedSet.item ? 'Replace item' : 'Search items'}
                         >
                           <div class="move-search-popup-head">
-                            <h5>Choose an item</h5>
+                            <h5>{selectedSet.item ? 'Replace item' : 'Choose an item'}</h5>
                             <button
                               type="button"
                               class="button button-small button-icon-only"
@@ -1620,19 +1662,26 @@ export function TeamEditor({
                   <div class="moves-section picker-block">
                     <h5>Moves ({selectedSet.moves.length}/4)</h5>
                     <ul class="selected-moves">
-                      {selectedSet.moves.map((move) => {
+                      {selectedSet.moves.map((move, index) => {
                         const details = moveDetailsFor(move);
                         return (
                           <li key={move} class="selected-move" data-type={details.type}>
-                            <div class="selected-move-info">
-                              <div class="selected-move-head">
+                            <button
+                              type="button"
+                              class="selected-move-info selected-move-select"
+                              aria-label={`Replace ${move}`}
+                              title={`Replace ${move}`}
+                              disabled={editLocked}
+                              onClick={() => openMoveSearch(index)}
+                            >
+                              <span class="selected-move-head">
                                 <span class="selected-move-name">{move}</span>
                                 <TypeBadge type={details.type} class="move-type-chip" />
                                 {details.category && (
                                   <MoveCategoryIcon category={details.category} />
                                 )}
-                              </div>
-                              <div class="selected-move-stats">
+                              </span>
+                              <span class="selected-move-stats">
                                 <span class="selected-move-stat">
                                   <span>Power</span>
                                   <strong>{details.power}</strong>
@@ -1649,9 +1698,9 @@ export function TeamEditor({
                                   <span>Priority</span>
                                   <strong>{details.priority}</strong>
                                 </span>
-                              </div>
-                              <p class="selected-move-desc">{details.description}</p>
-                            </div>
+                              </span>
+                              <span class="selected-move-desc">{details.description}</span>
+                            </button>
                             <button
                               type="button"
                               class="button button-small button-icon-only selected-move-remove"
@@ -1673,12 +1722,7 @@ export function TeamEditor({
                             aria-label="Add move"
                             title="Add move"
                             disabled={editLocked}
-                            onClick={() => {
-                              if (editLocked) return;
-                              setMoveQuery('');
-                              setMoveSearchOpen(true);
-                              setMoveFocused(true);
-                            }}
+                            onClick={() => openMoveSearch(null)}
                           >
                             <Icon name="plus" class="button-icon" />
                           </button>
@@ -1692,30 +1736,22 @@ export function TeamEditor({
                           class="move-search-backdrop"
                           aria-label="Close move search"
                           tabIndex={-1}
-                          onClick={() => {
-                            setMoveFocused(false);
-                            setMoveSearchOpen(false);
-                            setMoveQuery('');
-                          }}
+                          onClick={closeMoveSearch}
                         />
                         <section
                           class="move-search-popup state-panel"
                           role="dialog"
                           aria-modal="true"
-                          aria-label="Search moves"
+                          aria-label={moveReplaceIndex === null ? 'Search moves' : 'Replace move'}
                         >
                           <div class="move-search-popup-head">
-                            <h5>Add a move</h5>
+                            <h5>{moveReplaceIndex === null ? 'Add a move' : 'Replace move'}</h5>
                             <button
                               type="button"
                               class="button button-small button-icon-only"
                               aria-label="Close move search"
                               title="Close move search"
-                              onClick={() => {
-                                setMoveFocused(false);
-                                setMoveSearchOpen(false);
-                                setMoveQuery('');
-                              }}
+                              onClick={closeMoveSearch}
                             >
                               <Icon name="close" class="button-icon" />
                             </button>
@@ -1744,14 +1780,21 @@ export function TeamEditor({
                             />
                             {moveFocused && (
                               <div class="move-picker" role="group" aria-label="Legal move results">
-                                {filteredMoves.map((move) => (
-                                  <MovePickerCard
-                                    key={move}
-                                    name={move}
-                                    disabled={editLocked}
-                                    onSelect={handleMoveAdd}
-                                  />
-                                ))}
+                                {filteredMoves
+                                  .filter((move) => {
+                                    if (moveReplaceIndex === null) return true;
+                                    const target = selectedSet.moves[moveReplaceIndex];
+                                    if (move === target) return false;
+                                    return !selectedSet.moves.includes(move);
+                                  })
+                                  .map((move) => (
+                                    <MovePickerCard
+                                      key={move}
+                                      name={move}
+                                      disabled={editLocked}
+                                      onSelect={handleMovePick}
+                                    />
+                                  ))}
                               </div>
                             )}
                           </div>

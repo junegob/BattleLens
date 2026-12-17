@@ -504,6 +504,8 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(popup).not.toBeNull();
     expect(popup.getAttribute('role')).toBe('dialog');
     expect(popup.getAttribute('aria-modal')).toBe('true');
+    expect(popup.textContent).toContain('Replace item');
+    expect(popup.getAttribute('aria-label')).toBe('Replace item');
     const itemSearch = popup.querySelector('input[aria-label="Item search"]') as HTMLInputElement;
     expect(itemSearch).not.toBeNull();
     expect(document.activeElement).toBe(itemSearch);
@@ -567,6 +569,67 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await mount(h(TeamEditor, { team: makeTeam() }));
     expect(container.querySelector('.add-move-slot')).toBeNull();
     expect(container.querySelector('input[aria-label="Move search"]')).toBeNull();
+  });
+
+  it('opens replace popups from the selected move and current item boxes', async () => {
+    const draftChanges = vi.fn();
+    await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+
+    const surfCard = [...container.querySelectorAll('.selected-move')].find(
+      (card) => card.querySelector('.selected-move-name')?.textContent === 'Surf',
+    ) as HTMLElement;
+    const surfSelect = surfCard.querySelector('.selected-move-select') as HTMLButtonElement;
+    await click(surfSelect);
+    const movePopup = container.querySelector('.move-search-popup') as HTMLElement;
+    expect(movePopup).not.toBeNull();
+    expect(movePopup.textContent).toContain('Replace move');
+    expect(movePopup.getAttribute('aria-label')).toBe('Replace move');
+    const moveSearch = movePopup.querySelector(
+      'input[aria-label="Move search"]',
+    ) as HTMLInputElement;
+    expect(document.activeElement).toBe(moveSearch);
+    const initialMoveLabels = [...movePopup.querySelectorAll('.picker-option-label')].map(
+      (label) => label.textContent,
+    );
+    expect(initialMoveLabels).not.toContain('Surf');
+    expect(initialMoveLabels).not.toContain('Protect');
+
+    await act(async () => setInput(moveSearch, 'ice beam'));
+    await flush();
+    const iceBeamCard = [...movePopup.querySelectorAll('.move-picker .picker-card')].find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Ice Beam',
+    ) as HTMLButtonElement | undefined;
+    expect(iceBeamCard).toBeTruthy();
+    await click(iceBeamCard!);
+    expect(container.querySelector('.move-search-popup')).toBeNull();
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets[0]!.moves).toEqual([
+      'Ice Beam',
+      'Protect',
+      'Tackle',
+      'Water Gun',
+    ]);
+
+    const itemSelect = container.querySelector('.current-item-select') as HTMLButtonElement;
+    expect(itemSelect.getAttribute('aria-label')).toBe('Replace item (currently Leftovers)');
+    await click(itemSelect);
+    const itemPopup = container.querySelector('.item-search-popup') as HTMLElement;
+    expect(itemPopup).not.toBeNull();
+    expect(itemPopup.textContent).toContain('Replace item');
+    expect(itemPopup.getAttribute('aria-label')).toBe('Replace item');
+    const itemSearch = itemPopup.querySelector(
+      'input[aria-label="Item search"]',
+    ) as HTMLInputElement;
+    await act(async () => setInput(itemSearch, 'choice band'));
+    await flush();
+    const choiceBand = [...itemPopup.querySelectorAll('.item-picker .picker-card')].find(
+      (card) => card.querySelector('.picker-option-label')?.textContent === 'Choice Band',
+    ) as HTMLButtonElement | undefined;
+    expect(choiceBand).toBeTruthy();
+    await click(choiceBand!);
+    expect(container.querySelector('.item-search-popup')).toBeNull();
+    expect(container.querySelector('.current-item')?.textContent).toContain(
+      'Current item: Choice Band',
+    );
   });
 
   it('shows a hover/focus description tooltip for the selected ability', async () => {
@@ -643,6 +706,10 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     const surf = getMove('Surf');
     const surfCard = byName('Surf');
     expect(surfCard).toBeTruthy();
+    const surfSelect = surfCard!.querySelector('.selected-move-select') as HTMLButtonElement;
+    expect(surfSelect).not.toBeNull();
+    expect(surfSelect.tagName).toBe('BUTTON');
+    expect(surfSelect.getAttribute('aria-label')).toBe('Replace Surf');
     const surfText = surfCard!.textContent ?? '';
     expect(surfText).toContain('Surf');
     expect(surfText).toContain('Water');

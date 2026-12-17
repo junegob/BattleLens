@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 386 tests, `pnpm build`, `pnpm test:coach` 21 files /
-126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 149 tests,
+`pnpm format:check`, `pnpm test` 54 files / 387 tests, `pnpm build`, `pnpm test:coach` 21 files /
+126 tests, `pnpm test:teambuilder` 8 files / 70 tests, `pnpm test:app` 17 files / 150 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -49,8 +49,10 @@ also offers a confirmed Delete team action; deleting the open team returns to th
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
 icons with aria-label and title tooltips. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
 from the clickable current-item box), with no inline species or item search box on the main editor
-page. Species, move and item result rows are single full-row buttons, so clicking anywhere on a
-result row selects it and disabled rows are disabled buttons. Moves show a dashed-outline add slot with a centered plus when fewer than four
+page. Clicking a selected move opens a Replace move popup to swap that slot (already-selected moves
+are omitted), and clicking the current-item box opens a Replace item popup when an item is set or
+Choose an item when empty. Species, move and item result rows are single full-row buttons, so
+clicking anywhere on a result row selects it and disabled rows are disabled buttons. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
 Added move cards show an official category icon followed by power, accuracy, PP, priority and the
 dex effect description inline as plain stats text in the card itself, without boxed stat chips.

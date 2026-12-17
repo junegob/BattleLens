@@ -8556,3 +8556,31 @@ input.stat-iv-number:focus {
 .item-search-popup .item-picker {
   max-height: 26rem;
 }
+
+/* Clickable selected moves open the replace-move popup */
+
+.selected-move-select {
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.selected-move:has(.selected-move-select:hover:not(:disabled)) {
+  border-color: var(--type-color, var(--accent));
+}
+
+.selected-move-select:disabled {
+  cursor: default;
+}
+
+.selected-move-desc {
+  display: block;
+}
