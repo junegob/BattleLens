@@ -510,6 +510,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(itemSearch).not.toBeNull();
     expect(document.activeElement).toBe(itemSearch);
     expect(popup.querySelector('.item-picker')).not.toBeNull();
+    expect(popup.querySelector('.move-search-popup-head button')).toBeNull();
 
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -517,6 +518,13 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     await flush();
     expect(container.querySelector('.item-search-popup')).toBeNull();
     expect(container.querySelector('input[aria-label="Item search"]')).toBeNull();
+
+    await click(itemSelect);
+    expect(container.querySelector('.item-search-popup')).not.toBeNull();
+    await click(
+      container.querySelector('.item-search-overlay .move-search-backdrop') as HTMLElement,
+    );
+    expect(container.querySelector('.item-search-popup')).toBeNull();
   });
 
   it('shows a dashed add-move outline when moves are missing and only reveals move search on click', async () => {
@@ -538,6 +546,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(popup.getAttribute('role')).toBe('dialog');
     expect(popup.getAttribute('aria-modal')).toBe('true');
     expect(container.querySelector('.move-search-overlay')).not.toBeNull();
+    expect(popup.querySelector('.move-search-popup-head button')).toBeNull();
     const input = container.querySelector('input[aria-label="Move search"]') as HTMLInputElement;
     expect(input).not.toBeNull();
     expect(document.activeElement).toBe(input);
@@ -858,6 +867,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(addPopup).not.toBeNull();
     expect(addPopup.getAttribute('role')).toBe('dialog');
     expect(addPopup.getAttribute('aria-modal')).toBe('true');
+    expect(addPopup.querySelector('.move-search-popup-head button')).toBeNull();
     const addSearch = addPopup.querySelector(
       'input[aria-label="Pokémon search"]',
     ) as HTMLInputElement;

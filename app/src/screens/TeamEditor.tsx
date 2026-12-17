@@ -1618,15 +1618,6 @@ export function TeamEditor({
                         >
                           <div class="move-search-popup-head">
                             <h5>{selectedSet.item ? 'Replace item' : 'Choose an item'}</h5>
-                            <button
-                              type="button"
-                              class="button button-small button-icon-only"
-                              aria-label="Close item search"
-                              title="Close item search"
-                              onClick={closeItemSearch}
-                            >
-                              <Icon name="close" class="button-icon" />
-                            </button>
                           </div>
                           <div class="item-search-panel">
                             <input
@@ -1746,15 +1737,6 @@ export function TeamEditor({
                         >
                           <div class="move-search-popup-head">
                             <h5>{moveReplaceIndex === null ? 'Add a move' : 'Replace move'}</h5>
-                            <button
-                              type="button"
-                              class="button button-small button-icon-only"
-                              aria-label="Close move search"
-                              title="Close move search"
-                              onClick={closeMoveSearch}
-                            >
-                              <Icon name="close" class="button-icon" />
-                            </button>
                           </div>
                           <div class="move-search-panel">
                             <input
@@ -1820,15 +1802,6 @@ export function TeamEditor({
                       >
                         <div class="move-search-popup-head">
                           <h5>Add a Pokémon</h5>
-                          <button
-                            type="button"
-                            class="button button-small button-icon-only"
-                            aria-label="Close add Pokémon"
-                            title="Close add Pokémon"
-                            onClick={closeAddPokemon}
-                          >
-                            <Icon name="close" class="button-icon" />
-                          </button>
                         </div>
                         <div class="add-pokemon-search">
                           <input

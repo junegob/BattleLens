@@ -51,7 +51,9 @@ icons with aria-label and title tooltips. Species and item searches live in moda
 from the clickable current-item box), with no inline species or item search box on the main editor
 page. Clicking a selected move opens a Replace move popup to swap that slot (already-selected moves
 are omitted), and clicking the current-item box opens a Replace item popup when an item is set or
-Choose an item when empty. Species, move and item result rows are single full-row buttons, so
+Choose an item when empty. Search popups have no close button; Escape, clicking the backdrop, or
+selecting a result closes them. Popup surfaces are translucent with subtle blur and thin
+low-contrast scrollbars. Species, move and item result rows are single full-row buttons, so
 clicking anywhere on a result row selects it and disabled rows are disabled buttons. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
 Added move cards show an official category icon followed by power, accuracy, PP, priority and the
