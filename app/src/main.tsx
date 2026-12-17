@@ -10,6 +10,8 @@ import { Battle } from './screens/Battle';
 import { TeamList } from './screens/TeamList';
 import { TeamEditor } from './screens/TeamEditor';
 import { TeamStudy } from './screens/TeamStudy';
+import { HistoryList } from './screens/HistoryList';
+import { HistoryViewer } from './screens/HistoryViewer';
 import { EmptyState, ErrorState } from './components/States';
 import {
   SCREENS,
@@ -21,6 +23,7 @@ import {
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
+import { createHistoryStore, type BattleHistoryEntry } from './state/history';
 import { settingsStore } from './state/settings';
 import { installCloseRequestedGuard } from './state/close-guard';
 import {
@@ -37,6 +40,15 @@ import { createServerValidator } from '../../teambuilder/src/validation';
 export { EmptyState, ErrorState, LoadingState } from './components/States';
 
 const appTeamStore = createTeamStore({
+  storage: {
+    read: (path) => storageRead(path),
+    write: (path, contents) => storageWrite(path, contents),
+    delete: (path) => storageDelete(path),
+    list: (dir) => storageList(dir),
+  },
+});
+
+const appHistoryStore = createHistoryStore({
   storage: {
     read: (path) => storageRead(path),
     write: (path, contents) => storageWrite(path, contents),
@@ -116,6 +128,13 @@ interface ScreenContentProps {
   queued: boolean;
   lobbyError: string | null;
   battleSnapshot: BattleSnapshot | null;
+  historyEntries: BattleHistoryEntry[];
+  historyLoading: boolean;
+  historyError: string | null;
+  viewerEntry: BattleHistoryEntry | null;
+  viewerLog: string | null;
+  viewerLoading: boolean;
+  viewerError: string | null;
   onSignIn: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onReconnect: () => Promise<void>;
@@ -124,6 +143,16 @@ interface ScreenContentProps {
   onCancelQueue: () => Promise<void>;
   battleActions: BattleActions;
   teamActions: TeamActions;
+  historyActions: HistoryActions;
+}
+
+interface HistoryActions {
+  open: (entryId: string) => void;
+  remove: (entryId: string) => Promise<void>;
+  clearAll: () => Promise<void>;
+  refresh: () => Promise<void>;
+  retryViewer: () => void;
+  exportLog: (entry: BattleHistoryEntry, logText: string) => Promise<void>;
 }
 
 interface BattleActions {
@@ -156,6 +185,13 @@ function renderScreen(props: ScreenContentProps) {
     queued,
     lobbyError,
     battleSnapshot,
+    historyEntries,
+    historyLoading,
+    historyError,
+    viewerEntry,
+    viewerLog,
+    viewerLoading,
+    viewerError,
     onSignIn,
     onSignOut,
     onReconnect,
@@ -164,6 +200,7 @@ function renderScreen(props: ScreenContentProps) {
     onCancelQueue,
     battleActions,
     teamActions,
+    historyActions,
   } = props;
 
   const battleActive = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
@@ -270,6 +307,32 @@ function renderScreen(props: ScreenContentProps) {
       />
     );
   }
+  if (screen === 'history-list') {
+    return (
+      <HistoryList
+        entries={historyEntries}
+        loading={historyLoading}
+        error={historyError}
+        onOpen={historyActions.open}
+        onDelete={historyActions.remove}
+        onClearAll={historyActions.clearAll}
+        onRefresh={historyActions.refresh}
+      />
+    );
+  }
+  if (screen === 'history-viewer') {
+    return (
+      <HistoryViewer
+        entry={viewerEntry}
+        log={viewerLog}
+        loading={viewerLoading}
+        error={viewerError}
+        onBack={() => navigation.navigate('history-list')}
+        onRetry={historyActions.retryViewer}
+        onExport={historyActions.exportLog}
+      />
+    );
+  }
   if (screen === 'coach-feed') {
     return (
       <article class="screen-panel" aria-labelledby={`screen-title-${screen}`}>
@@ -315,6 +378,14 @@ export function AppShell() {
   const [queued, setQueued] = useState(false);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
+  const [historyEntries, setHistoryEntries] = useState<BattleHistoryEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [viewerEntry, setViewerEntry] = useState<BattleHistoryEntry | null>(null);
+  const [viewerLog, setViewerLog] = useState<string | null>(null);
+  const [viewerLoading, setViewerLoading] = useState(false);
+  const [viewerError, setViewerError] = useState<string | null>(null);
+  const [viewerReload, setViewerReload] = useState(0);
 
   const lobbyRef = useRef<LobbyController | null>(null);
   const battleRef = useRef<BattleStore | null>(null);
@@ -331,6 +402,75 @@ export function AppShell() {
     const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
     appTeamStore.setEditLock({ queued, inBattle });
   }, [queued, battleSnapshot?.battle.status]);
+
+  useEffect(() => {
+    if (state.screen !== 'history-list') return;
+    let cancelled = false;
+    setHistoryLoading(true);
+    void appHistoryStore
+      .list()
+      .then((entries) => {
+        if (cancelled) return;
+        setHistoryEntries(entries);
+        setHistoryError(null);
+      })
+      .catch(() => {
+        if (!cancelled) setHistoryError('Could not read saved battle history.');
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.screen]);
+
+  useEffect(() => {
+    if (state.screen !== 'history-viewer') return;
+    const entryId = state.params.entryId;
+    if (!entryId) {
+      setViewerEntry(null);
+      setViewerLog(null);
+      setViewerError(null);
+      setViewerLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setViewerLoading(true);
+    setViewerError(null);
+    setViewerLog(null);
+    void (async () => {
+      try {
+        const entry = await appHistoryStore.get(entryId);
+        if (cancelled) return;
+        setViewerEntry(entry);
+        if (!entry) {
+          setViewerError('Saved battle entry not found.');
+          return;
+        }
+        const log = await appHistoryStore.loadLog(entryId);
+        if (cancelled) return;
+        if (log === null) {
+          setViewerLog(null);
+          setViewerError('Saved battle log file is missing.');
+        } else {
+          setViewerLog(log);
+          setViewerError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setViewerEntry(null);
+          setViewerLog(null);
+          setViewerError('Could not load saved battle log.');
+        }
+      } finally {
+        if (!cancelled) setViewerLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [state.screen, state.params.entryId, viewerReload]);
 
   useEffect(() => {
     let disposed = false;
@@ -751,6 +891,56 @@ export function AppShell() {
     },
   };
 
+  const historyActions: HistoryActions = {
+    open: (entryId) => {
+      navigation.navigate('history-viewer', { entryId });
+    },
+    remove: async (entryId) => {
+      try {
+        await appHistoryStore.deleteEntry(entryId, { confirmed: true });
+        setHistoryError(null);
+        const entries = await appHistoryStore.list();
+        setHistoryEntries(entries);
+      } catch {
+        setHistoryError('Could not delete the saved battle.');
+      }
+    },
+    clearAll: async () => {
+      try {
+        await appHistoryStore.clearAll({ confirmed: true });
+        setHistoryError(null);
+        setHistoryEntries([]);
+      } catch {
+        setHistoryError('Could not clear saved battle history.');
+      }
+    },
+    refresh: async () => {
+      setHistoryLoading(true);
+      try {
+        const entries = await appHistoryStore.list();
+        setHistoryEntries(entries);
+        setHistoryError(null);
+      } catch {
+        setHistoryError('Could not read saved battle history.');
+      } finally {
+        setHistoryLoading(false);
+      }
+    },
+    retryViewer: () => setViewerReload((value) => value + 1),
+    exportLog: async (entry, logText) => {
+      if (typeof document === 'undefined') return;
+      const blob = new Blob([logText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${entry.id}.log`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    },
+  };
+
   const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
   const editLocked = queued || inBattle;
   const lockReason = queued
@@ -842,6 +1032,13 @@ export function AppShell() {
             queued,
             lobbyError,
             battleSnapshot,
+            historyEntries,
+            historyLoading,
+            historyError,
+            viewerEntry,
+            viewerLog,
+            viewerLoading,
+            viewerError,
             onSignIn,
             onSignOut,
             onReconnect,
@@ -850,6 +1047,7 @@ export function AppShell() {
             onCancelQueue,
             battleActions,
             teamActions,
+            historyActions,
           })}
         </ErrorBoundary>
       </main>

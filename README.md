@@ -11,7 +11,7 @@ automated actions.
 
 ## Status
 
-Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2 foundation, Phase 3 (US1 retrospective coach engine, rule families, reference entries, coach feed UI), Phase 4 (US2 account session, lobby queue, battle screen/store, history), Phase 5 (US3 offline vendored team builder, golden import/export corpus, Monotype pickers/validation, drafts, TeamList/TeamEditor screens wrapping the official Showdown editor UI), and Phase 6 (US4 static own-team type-chart study view reachable only from TeamList/TeamEditor) complete:
+Spec-driven development (SDD), in progress - Phase 1 workspace scaffold, Phase 2 foundation, Phase 3 (US1 retrospective coach engine, rule families, reference entries, coach feed UI), Phase 4 (US2 account session, lobby queue, battle screen/store, history), Phase 5 (US3 offline vendored team builder, golden import/export corpus, Monotype pickers/validation, drafts, TeamList/TeamEditor screens wrapping the official Showdown editor UI), Phase 6 (US4 static own-team type-chart study view reachable only from TeamList/TeamEditor), and Phase 7 (US5 offline battle history store, HistoryList, and HistoryViewer with identical turn-grouped coach replay and standard Showdown log export) complete:
 
 - Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
 - Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)

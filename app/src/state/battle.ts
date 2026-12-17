@@ -20,24 +20,12 @@ import {
   buildTeamChoiceMessage,
   SUPPORTED_FORMAT,
 } from '../net/showdown-client';
+import { createHistoryStore, type BattleHistoryEntry, type HistoryStorage } from './history';
 
-export const HISTORY_INDEX_PATH = 'history/index.json';
+export { HISTORY_INDEX_PATH } from './history';
+export type { BattleHistoryEntry } from './history';
 
-export interface BattleHistoryStorage {
-  read(path: string): Promise<string | null>;
-  write(path: string, contents: string): Promise<void>;
-}
-
-export interface BattleHistoryEntry {
-  id: string;
-  date: string;
-  format: string;
-  opponent: string;
-  result: 'win' | 'loss' | 'tie';
-  reason: string | null;
-  teamUsed: { id: string; name: string };
-  logPath: string;
-}
+export type BattleHistoryStorage = HistoryStorage;
 
 export interface BattleRequestMove {
   name: string;
@@ -556,23 +544,8 @@ export class BattleStore {
       logPath,
     };
     try {
-      const rawLog = snapshot.battle.log;
-      const existingLog = await this.storage.read(logPath);
-      if (existingLog === null) await this.storage.write(logPath, rawLog);
-      const indexRaw = await this.storage.read(HISTORY_INDEX_PATH);
-      let entries: BattleHistoryEntry[] = [];
-      if (indexRaw) {
-        try {
-          const parsed = JSON.parse(indexRaw) as unknown;
-          if (Array.isArray(parsed)) entries = parsed as BattleHistoryEntry[];
-        } catch {
-          entries = [];
-        }
-      }
-      if (!entries.some((candidate) => candidate.id === entry.id)) {
-        entries.push(entry);
-        await this.storage.write(HISTORY_INDEX_PATH, JSON.stringify(entries, null, 2));
-      }
+      const history = createHistoryStore({ storage: this.storage });
+      await history.saveEntry(entry, snapshot.battle.log);
     } catch {
       // Storage failures leave local gameplay intact; history can be retried on later end events.
       this.historyFinalized = false;

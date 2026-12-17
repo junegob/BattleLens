@@ -1,0 +1,469 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
+import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
+
+const invokeMock = vi.fn();
+const listenMock = vi.fn();
+
+vi.mock('../../app/node_modules/@tauri-apps/api/core.js', () => ({
+  invoke: (...args: unknown[]) => invokeMock(...args),
+}));
+vi.mock('../../app/node_modules/@tauri-apps/api/event.js', () => ({
+  listen: (...args: unknown[]) => listenMock(...args),
+}));
+
+import { HistoryList } from '../../app/src/screens/HistoryList';
+import { HistoryViewer } from '../../app/src/screens/HistoryViewer';
+import { createSettingsStore } from '../../app/src/state/settings';
+import { historyLogPath, type BattleHistoryEntry } from '../../app/src/state/history';
+import { explainBattle } from '../../coach/src/index';
+import { basicBattle } from '../coach/fixtures/logs';
+
+const SAMPLE_LOG = basicBattle(
+  [
+    '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+    '|-damage|p1a: Pikachu|50/100',
+    '|-ability|p2a: Gyarados|Intimidate|boost',
+    '|-unboost|p1a: Pikachu|atk|1',
+    '|upkeep',
+    '|turn|2',
+    '|move|p2a: Gyarados|Dual Wingbeat|p1a: Pikachu',
+    '|-damage|p1a: Pikachu|35/100',
+    '|-damage|p1a: Pikachu|20/100',
+    '|-hitcount|p1a: Pikachu|2',
+    '|totallyunknown|raw-unknown-line',
+  ].join('\n'),
+);
+
+function makeEntry(id: string, overrides: Partial<BattleHistoryEntry> = {}): BattleHistoryEntry {
+  return {
+    id,
+    date: '2026-12-17T12:00:00.000Z',
+    format: 'gen9monotype',
+    opponent: 'Bob',
+    result: 'win',
+    reason: null,
+    teamUsed: { id: 'team-1', name: 'Water Squad' },
+    logPath: historyLogPath(id),
+    ...overrides,
+  };
+}
+
+function memoryStorage() {
+  const files = new Map<string, string>();
+  return {
+    files,
+    async read(path: string) {
+      return files.get(path) ?? null;
+    },
+    async write(path: string, contents: string) {
+      files.set(path, contents);
+    },
+  };
+}
+
+function expectedDate(iso: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso));
+}
+
+let container: HTMLElement;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  invokeMock.mockReset();
+  listenMock.mockReset();
+});
+
+afterEach(() => {
+  render(null, container);
+  container.remove();
+  document.body.innerHTML = '';
+});
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+async function mount(node: ReturnType<typeof h>): Promise<void> {
+  await act(async () => {
+    render(node, container);
+  });
+  await flush();
+}
+
+async function click(element: Element): Promise<void> {
+  await act(async () => {
+    (element as HTMLElement).click();
+  });
+  await flush();
+}
+
+function buttonByText(pattern: RegExp, root: ParentNode = container): HTMLButtonElement {
+  const button = [...root.querySelectorAll('button')].find((candidate) =>
+    pattern.test(candidate.textContent ?? ''),
+  ) as HTMLButtonElement | undefined;
+  if (!button) throw new Error(`button matching ${pattern} not found`);
+  return button;
+}
+
+describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
+  it('renders loading, empty, error, and populated states', async () => {
+    await mount(
+      h(HistoryList, {
+        entries: [],
+        loading: true,
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(
+      /loading battle history/i,
+    );
+
+    await mount(
+      h(HistoryList, {
+        entries: [],
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('.state-empty')?.textContent).toMatch(/no saved battles/i);
+
+    const retry = vi.fn();
+    await mount(
+      h(HistoryList, {
+        entries: [],
+        error: 'Could not read saved battle history.',
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+        onRefresh: retry,
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not read saved battle history.',
+    );
+    await click(buttonByText(/try again/i));
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    const entry = makeEntry('battle-gen9monotype-8001', {
+      opponent: 'Carol',
+      result: 'loss',
+      reason: 'Carol won',
+    });
+    await mount(
+      h(HistoryList, {
+        entries: [entry],
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Battle history');
+    expect(text).toContain(expectedDate(entry.date));
+    expect(text).toContain('gen9monotype');
+    expect(text).toContain('Carol');
+    expect(text).toContain('Water Squad');
+    expect(text).toContain('Carol won');
+    expect(text).toMatch(/Loss/);
+  });
+
+  it('lists entries chronologically (newest first) with locale date and text/symbol metadata', async () => {
+    const older = makeEntry('battle-old', {
+      date: '2026-12-16T08:30:00.000Z',
+      opponent: 'Alice',
+      result: 'tie',
+      reason: null,
+    });
+    const newer = makeEntry('battle-new', {
+      date: '2026-12-17T12:00:00.000Z',
+      opponent: 'Bob',
+      result: 'win',
+    });
+    const onOpen = vi.fn();
+    await mount(
+      h(HistoryList, {
+        entries: [older, newer],
+        onOpen,
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+
+    const items = [...container.querySelectorAll('[data-entry-id]')];
+    expect(items.map((item) => item.getAttribute('data-entry-id'))).toEqual([newer.id, older.id]);
+    const newest = items[0] as HTMLElement;
+    const oldest = items[1] as HTMLElement;
+    expect(newest.textContent).toContain(expectedDate(newer.date));
+    expect(newest.textContent).toContain(newer.format);
+    expect(newest.textContent).toContain('Bob');
+    expect(newest.textContent).toContain('Water Squad');
+    expect(newest.textContent).toMatch(/✓\s*Win/);
+    expect(oldest.textContent).toMatch(/—\s*Tie/);
+    // The date is rendered in a semantic <time> element with the ISO value preserved.
+    expect(newest.querySelector('time')?.getAttribute('datetime')).toBe(newer.date);
+
+    await click(buttonByText(/open/i, oldest));
+    expect(onOpen).toHaveBeenCalledWith(older.id);
+  });
+
+  it('confirms per-entry delete and clear-all before calling actions', async () => {
+    const entry = makeEntry('battle-gen9monotype-8101', { opponent: 'Bob' });
+    const onDelete = vi.fn();
+    const onClearAll = vi.fn();
+    await mount(
+      h(HistoryList, {
+        entries: [entry],
+        onOpen: vi.fn(),
+        onDelete,
+        onClearAll,
+      }),
+    );
+
+    const entryEl = container.querySelector(`[data-entry-id="${entry.id}"]`)!;
+    await click(buttonByText(/^delete$/i, entryEl));
+    expect(onDelete).not.toHaveBeenCalled();
+    const confirmDialog = container.querySelector('[role="alertdialog"]');
+    expect(confirmDialog?.textContent).toMatch(/delete/i);
+    expect(confirmDialog?.textContent).toContain('Bob');
+    expect(container.querySelector('.history-entry')).not.toBeNull();
+
+    await click(buttonByText(/cancel delete/i));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alertdialog"]')).toBeNull();
+
+    await click(buttonByText(/^delete$/i, entryEl));
+    await click(buttonByText(/confirm delete/i));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete).toHaveBeenCalledWith(entry.id);
+
+    await click(buttonByText(/clear all history/i));
+    expect(onClearAll).not.toHaveBeenCalled();
+    const clearDialog = container.querySelector('[role="alertdialog"]');
+    expect(clearDialog?.textContent).toMatch(/clear all/i);
+    expect(clearDialog?.textContent).toMatch(/teams and settings/i);
+    await click(buttonByText(/cancel clear all/i));
+    expect(onClearAll).not.toHaveBeenCalled();
+
+    await click(buttonByText(/clear all history/i));
+    await click(buttonByText(/confirm clear all/i));
+    expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('is keyboard operable with focusable controls, visible focus CSS, and text/symbol meaning', async () => {
+    const entry = makeEntry('battle-gen9monotype-8201', {
+      opponent: 'Bob',
+      result: 'loss',
+    });
+    await mount(
+      h(HistoryList, {
+        entries: [entry],
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+
+    const focusable = [
+      ...container.querySelectorAll('button, a, input, select, textarea, [tabindex]'),
+    ];
+    expect(focusable.length).toBeGreaterThan(2);
+    for (const control of focusable) {
+      expect((control as HTMLElement).tabIndex).toBeGreaterThanOrEqual(0);
+    }
+    const open = buttonByText(/open/i);
+    open.focus();
+    expect(document.activeElement).toBe(open);
+
+    const text = container.textContent ?? '';
+    expect(text).toMatch(/✕\s*Loss/);
+    expect(text).toContain('Format:');
+    expect(text).toContain('Opponent:');
+    expect(text).toContain('Team used:');
+  });
+});
+
+describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
+  it('renders loading, empty, error, and populated states', async () => {
+    await mount(
+      h(HistoryViewer, {
+        entry: null,
+        log: null,
+        loading: true,
+        onBack: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(
+      /loading saved battle log/i,
+    );
+
+    await mount(
+      h(HistoryViewer, {
+        entry: null,
+        log: null,
+        onBack: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('.state-empty')?.textContent).toMatch(/no battle selected/i);
+
+    const entry = makeEntry('battle-gen9monotype-9001', {
+      opponent: 'Carol',
+      result: 'win',
+    });
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: null,
+        onBack: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('.state-empty')?.textContent).toMatch(/no battle log saved/i);
+
+    const retry = vi.fn();
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: null,
+        error: 'Could not load saved battle log.',
+        onBack: vi.fn(),
+        onRetry: retry,
+      }),
+    );
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load saved battle log.',
+    );
+    await click(buttonByText(/try again/i));
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    const onBack = vi.fn();
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: SAMPLE_LOG,
+        onBack,
+        settings,
+      }),
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Carol');
+    expect(text).toContain(expectedDate(entry.date));
+    expect(text).toContain('gen9monotype');
+    expect(text).toContain('Water Squad');
+    expect(text).toMatch(/✓\s*Win/);
+    expect(container.querySelector('.history-raw-log')?.textContent).toBe(SAMPLE_LOG);
+    expect(container.querySelector('.coach-feed')).not.toBeNull();
+    await click(buttonByText(/back to history/i));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('offline replay shows the same coach cards grouped by turn as explainBattle and exports the raw log', async () => {
+    const entry = makeEntry('battle-gen9monotype-9101', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    const onExport = vi.fn();
+    const expected = explainBattle({ log: SAMPLE_LOG, format: 'gen9monotype' });
+
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: SAMPLE_LOG,
+        onExport,
+        settings,
+      }),
+    );
+
+    const renderedCards = [...container.querySelectorAll('[data-card-id]')];
+    expect(renderedCards.map((card) => card.getAttribute('data-card-id'))).toEqual(
+      expected.cards.map((card) => card.id),
+    );
+    expect(renderedCards).toHaveLength(expected.cards.length);
+    const headings = [...container.querySelectorAll('.coach-turn-heading')].map(
+      (heading) => heading.textContent,
+    );
+    expect(headings).toEqual(
+      expected.turns.map((group) => (group.turn === 0 ? 'Start of battle' : `Turn ${group.turn}`)),
+    );
+    for (const card of expected.cards) {
+      const el = container.querySelector(`[data-card-id="${card.id}"]`)!;
+      expect(el.querySelector('.coach-card-summary')?.textContent).toBe(card.summary);
+      expect(el.querySelector('.coach-card-title')?.textContent).toBe(card.title);
+    }
+
+    await click(buttonByText(/export log/i));
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(onExport).toHaveBeenCalledWith(entry, SAMPLE_LOG);
+  });
+
+  it('steps through turns, scrolls to turn groups, and is keyboard accessible', async () => {
+    const entry = makeEntry('battle-gen9monotype-9201');
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    const scrollMock = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: scrollMock,
+    });
+
+    try {
+      await mount(
+        h(HistoryViewer, {
+          entry,
+          log: SAMPLE_LOG,
+          settings,
+        }),
+      );
+
+      const previous = buttonByText(/previous turn/i);
+      const next = buttonByText(/next turn/i);
+      expect(previous.disabled).toBe(true);
+      expect(next.disabled).toBe(false);
+      expect(container.textContent).toMatch(/Viewing turn 0/);
+
+      next.focus();
+      expect(document.activeElement).toBe(next);
+      await click(next);
+      expect(container.textContent).toMatch(/Viewing turn 1/);
+      expect(scrollMock).toHaveBeenCalled();
+      expect(previous.disabled).toBe(false);
+
+      await click(next);
+      expect(container.textContent).toMatch(/Viewing turn 2/);
+      expect(next.disabled).toBe(true);
+
+      await click(previous);
+      expect(container.textContent).toMatch(/Viewing turn 1/);
+
+      const focusable = [
+        ...container.querySelectorAll('button, a, input, select, textarea, [tabindex]'),
+      ];
+      for (const control of focusable) {
+        expect((control as HTMLElement).tabIndex).toBeGreaterThanOrEqual(0);
+      }
+    } finally {
+      Object.defineProperty(Element.prototype, 'scrollIntoView', {
+        configurable: true,
+        writable: true,
+        value: originalScrollIntoView,
+      });
+    }
+  });
+});

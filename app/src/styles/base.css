@@ -1312,3 +1312,106 @@ input[type='checkbox'] {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Battle history: HistoryList and HistoryViewer (FR-039-FR-041, FR-045) */
+.history-list-screen,
+.history-viewer-screen {
+  gap: 1rem;
+}
+
+.history-list-toolbar,
+.history-viewer-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.history-list-toolbar .section-heading,
+.history-viewer-header .section-heading {
+  margin: 0;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.history-entry {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.75rem;
+}
+
+.history-entry-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.history-entry-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.history-entry-meta,
+.history-entry-reason {
+  color: var(--text-muted);
+  margin: 0.35rem 0;
+}
+
+.history-entry-actions,
+.history-viewer-actions,
+.history-turn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.history-turn-controls {
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-muted);
+}
+
+.history-turn-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.history-confirm {
+  margin-top: 0.5rem;
+}
+
+.history-confirm p {
+  margin-top: 0;
+}
+
+.history-viewer-feed {
+  min-width: 0;
+}
+
+.history-raw-log-section {
+  min-width: 0;
+}
+
+.history-raw-log {
+  max-height: 28rem;
+}
+
+.history-viewer-screen :focus-visible,
+.history-list-screen :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
