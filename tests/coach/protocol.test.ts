@@ -161,6 +161,39 @@ describe('revealed-only battle projection boundary', () => {
     expect(projection.result).toBeNull();
   });
 
+  it('projects the active Pokemon after switching when the request lists actives at party index', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2|',
+        '|teamsize|p2|1|',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p1|Charizard, M|',
+        '|poke|p2|Gyarados, M|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+        '|switch|p1a: Charizard|Charizard, M|100/100',
+        '|request|{"side":{"id":"p1","name":"Alice","pokemon":[' +
+          '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":false},' +
+          '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":true}' +
+          ']},"active":[{"moves":[{"move":"Flamethrower","id":"flamethrower","pp":20,"maxpp":20}]}]}',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self?.species).toBe('Charizard');
+    const party = projection.party.self;
+    expect(party.find((member) => member.species === 'Charizard')?.active).toBe(true);
+    expect(party.find((member) => member.species === 'Pikachu')?.active).toBe(false);
+  });
+
   it('excludes fainted own members from the remaining list when ownTeam is supplied', () => {
     const ownTeam = [
       { name: 'Pikachu', species: 'Pikachu' },

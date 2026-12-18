@@ -330,7 +330,9 @@ export class BattleTracker {
 
   private activeProjection(sideId: SideId, isSelf: boolean): ActivePokemon | null {
     const side = this.side(sideId);
-    const pokemon = side.active[0] ?? null;
+    // Some request payloads can place the active slot at its party index instead of slot 0;
+    // find the first real active entry rather than assuming index 0.
+    const pokemon = side.active.find((candidate) => Boolean(candidate)) ?? null;
     if (!pokemon) return null;
 
     const species = pokemon.speciesForme;

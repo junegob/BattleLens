@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 411 tests, `pnpm build`, `pnpm test:coach` 21 files /
-128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 171 tests,
+`pnpm format:check`, `pnpm test` 54 files / 412 tests, `pnpm build`, `pnpm test:coach` 21 files /
+129 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 171 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
