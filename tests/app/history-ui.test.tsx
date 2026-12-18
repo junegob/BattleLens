@@ -398,18 +398,22 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       }),
     );
 
+    const visibleExpectedCards = expected.cards.filter(
+      (card) => !(card.category === 'turn' && /^Turn \d+$/.test(card.title)),
+    );
     const renderedCards = [...container.querySelectorAll('[data-card-id]')];
     expect(renderedCards.map((card) => card.getAttribute('data-card-id'))).toEqual(
-      expected.cards.map((card) => card.id),
+      visibleExpectedCards.map((card) => card.id),
     );
-    expect(renderedCards).toHaveLength(expected.cards.length);
+    expect(renderedCards).toHaveLength(visibleExpectedCards.length);
+    expect(container.textContent).not.toContain('A new turn begins.');
     const headings = [...container.querySelectorAll('.coach-turn-heading')].map(
       (heading) => heading.textContent,
     );
     expect(headings).toEqual(
       expected.turns.map((group) => (group.turn === 0 ? 'Start of battle' : `Turn ${group.turn}`)),
     );
-    for (const card of expected.cards) {
+    for (const card of visibleExpectedCards) {
       const el = container.querySelector(`[data-card-id="${card.id}"]`)!;
       expect(el.querySelector('.coach-card-summary')?.textContent).toBe(card.summary);
       expect(el.querySelector('.coach-card-title')?.textContent).toBe(card.title);

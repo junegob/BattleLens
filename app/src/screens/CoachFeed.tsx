@@ -103,6 +103,14 @@ function groupCardsByTurn(cards: readonly CoachCard[]): TurnCardGroup[] {
   return groups;
 }
 
+function isTurnStartCard(card: CoachCard): boolean {
+  return card.category === 'turn' && /^Turn \d+$/.test(card.title);
+}
+
+function visibleBattleLogCards(cards: readonly CoachCard[]): CoachCard[] {
+  return cards.filter((card) => !isTurnStartCard(card));
+}
+
 interface CoachCardViewProps {
   card: CoachCard;
   entriesById: Map<string, ReferenceEntry>;
@@ -390,14 +398,15 @@ export function CoachFeed({
   autoFollow = true,
 }: CoachFeedProps) {
   const [visible, setVisible] = useState<boolean>(() => settings.get().coachFeedVisible);
-  const groups = useMemo(() => groupCardsByTurn(cards), [cards]);
+  const displayCards = useMemo(() => visibleBattleLogCards(cards), [cards]);
+  const groups = useMemo(() => groupCardsByTurn(displayCards), [displayCards]);
   const [viewMode, setViewMode] = useState<CoachFeedViewMode>(defaultViewMode);
   const [pageIndex, setPageIndex] = useState(() => Math.max(0, groups.length - 1));
   const pagedScrollRef = useRef<HTMLDivElement>(null);
   const followScrollRef = useRef(false);
   const latestSignature =
-    cards.length > 0
-      ? `${cards.length}:${cards[cards.length - 1]!.id}:${cards[cards.length - 1]!.turn}`
+    displayCards.length > 0
+      ? `${displayCards.length}:${displayCards[displayCards.length - 1]!.id}:${displayCards[displayCards.length - 1]!.turn}`
       : '';
 
   useEffect(() => {
@@ -433,7 +442,7 @@ export function CoachFeed({
     return map;
   }, [referenceEntries]);
 
-  const rows = useMemo(() => buildFeedRows(cards), [cards]);
+  const rows = useMemo(() => buildFeedRows(displayCards), [displayCards]);
 
   const toggleVisible = () => {
     const next = !visible;

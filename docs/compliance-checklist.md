@@ -36,8 +36,9 @@ inline links with the same hover/focus reference cards instead of a separate Ref
 Pokémon tooltips show base stats, base stat total, and possible abilities including hidden
 abilities); the
 Battle Log defaults to turn pages with Previous/Next page controls, automatically advances to the
-last page when new entries arrive (or scrolls to the bottom in scrollable mode), and has a
-Scrollable view toggle for the continuous list;
+last page when new entries arrive (or scrolls to the bottom in scrollable mode), has a
+Scrollable view toggle for the continuous list, and shows turns as group headings without separate
+"A new turn begins." turn-marker cards;
 active Pokémon status conditions appear as color-coded abbreviation icons beside the HP bar
 (BRN/PSN/TOX/PAR/SLP/FRZ/CNF, no separate Status label row) with hover/focus explanations including
 their percentage effects; tiny team-icon

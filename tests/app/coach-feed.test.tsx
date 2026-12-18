@@ -102,6 +102,11 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     );
     expect(headings).toEqual(['Start of battle', 'Turn 1', 'Turn 2']);
     expect(container.querySelectorAll('.coach-turn-group')).toHaveLength(3);
+    expect(container.textContent).not.toContain('A new turn begins.');
+    expect(container.querySelectorAll('.coach-card')).toHaveLength(
+      result.cards.filter((card) => !(card.category === 'turn' && /^Turn \d+$/.test(card.title)))
+        .length,
+    );
 
     const moveCard = result.cards.find((c) => c.category === 'move' && c.title === 'Waterfall')!;
     const cardEl = container.querySelector(`[data-card-id="${moveCard.id}"]`) as HTMLElement;
