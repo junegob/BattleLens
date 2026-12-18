@@ -6,7 +6,6 @@ import {
   getMove,
   getSpecies,
   isMonotypeFormat,
-  listGameFormats,
 } from '../../../coach/src/dex';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import {
@@ -44,7 +43,8 @@ import { Icon } from '../components/Icon';
 import { ItemControl } from '../components/ItemControl';
 import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
 import { NatureControl } from '../components/NatureControl';
-import { SearchableSelect } from '../components/SearchableSelect';
+import { SearchableSelect, type SearchableSelectOption } from '../components/SearchableSelect';
+import { teamFormatOptionsWith } from '../state/format-options';
 import { SearchFilterInput } from '../components/SearchFilterInput';
 import { TypeSelect } from '../components/TypeSelect';
 import { AbilityControl } from '../components/AbilityControl';
@@ -60,6 +60,7 @@ export interface TeamEditorProps {
   error?: string | null;
   editLocked?: boolean;
   lockReason?: string | null;
+  additionalFormats?: readonly SearchableSelectOption[];
   onSave?: (team: Team) => void | Promise<void>;
   onDraftChange?: (team: Team) => void | Promise<void>;
   onDiscardDraft?: (teamId: string) => void | Promise<void>;
@@ -70,12 +71,6 @@ export interface TeamEditorProps {
 }
 
 const NATURE_NAMES = getNatureNames();
-const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
-const TEAM_FORMAT_OPTIONS = TEAM_FORMATS.map((format) => ({
-  value: format.id,
-  label: format.label,
-}));
-
 function baseStatsForSpecies(species: string): Record<Stat, number> | null {
   if (!species) return null;
   try {
@@ -194,6 +189,7 @@ export function TeamEditor({
   error = null,
   editLocked = false,
   lockReason = null,
+  additionalFormats,
   onSave,
   onDraftChange,
   onDiscardDraft,
@@ -202,6 +198,10 @@ export function TeamEditor({
   onValidateServer,
   onDirtyChange,
 }: TeamEditorProps) {
+  const formatOptions = useMemo(
+    () => teamFormatOptionsWith(additionalFormats),
+    [additionalFormats],
+  );
   const [draft, setDraft] = useState<Team | null>(() => (team ? cloneTeam(team) : null));
   const [dirty, setDirty] = useState<boolean>(() => Boolean(team?.draft));
   const [restoredNotice, setRestoredNotice] = useState<boolean>(() => Boolean(team?.draft));
@@ -867,7 +867,7 @@ export function TeamEditor({
   };
 
   const handleFormatChange = (formatId: string) => {
-    if (editLocked || !getGameFormat(formatId)) return;
+    if (editLocked || !formatOptions.some((option) => option.value === formatId)) return;
     const nextMonotype = isMonotypeFormat(formatId);
     const sharedType = nextMonotype
       ? inferSharedType(draft.sets, draft.sharedType || 'Normal')
@@ -1042,12 +1042,9 @@ export function TeamEditor({
                 ariaLabel="Team format"
                 value={draft.format}
                 options={
-                  draft.format && !TEAM_FORMATS.some((format) => format.id === draft.format)
-                    ? [
-                        ...TEAM_FORMAT_OPTIONS,
-                        { value: draft.format, label: formatLabel(draft.format) },
-                      ]
-                    : TEAM_FORMAT_OPTIONS
+                  draft.format && !formatOptions.some((option) => option.value === draft.format)
+                    ? [...formatOptions, { value: draft.format, label: formatLabel(draft.format) }]
+                    : formatOptions
                 }
                 placeholder="Select format"
                 disabled={editLocked}

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 
-import { listGameFormats } from '../../../coach/src/dex';
+import { formatLabel, listGameFormats } from '../../../coach/src/dex';
 import { Icon } from './Icon';
 import type { ScreenId } from '../state/navigation';
 
-const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
+const TEAM_FORMATS = listGameFormats().filter((format) => format.isTeambuilderFormat);
 
 export interface SidebarTeam {
   id: string;
@@ -63,10 +63,16 @@ export function SidebarNav({
   const playLabel = inBattle ? 'Battle' : 'Play';
   const playLive = inBattle ? 'battle' : queued ? 'queue' : null;
   const settingsActive = displayScreen === 'settings-about';
-  const modeGroups = TEAM_FORMATS.map((format) => ({
-    format,
-    teams: teams.filter((team) => (team.format || 'gen9monotype') === format.id),
-  })).filter((group) => group.teams.length > 0);
+  const teamFormatIds = [...new Set(teams.map((team) => team.format || 'gen9monotype'))];
+  const modeGroups = teamFormatIds
+    .map((formatId) => {
+      const known = TEAM_FORMATS.find((format) => format.id === formatId);
+      return {
+        format: known ?? { id: formatId, label: formatLabel(formatId) },
+        teams: teams.filter((team) => (team.format || 'gen9monotype') === formatId),
+      };
+    })
+    .filter((group) => group.teams.length > 0);
 
   return (
     <>

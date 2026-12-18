@@ -1,21 +1,16 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
-import { SearchableSelect } from '../components/SearchableSelect';
+import { SearchableSelect, type SearchableSelectOption } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeLabel } from '../components/TypeIcon';
 import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
-import { formatLabel, listGameFormats } from '../../../coach/src/dex';
+import { formatLabel } from '../../../coach/src/dex';
+import { teamFormatOptionsWith } from '../state/format-options';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
-
-const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
-const TEAM_FORMAT_OPTIONS = TEAM_FORMATS.map((format) => ({
-  value: format.id,
-  label: format.label,
-}));
 
 function typesForSpecies(species: string): string[] {
   if (!species) return [];
@@ -31,6 +26,7 @@ export interface TeamListProps {
   loading?: boolean;
   error?: string | null;
   formatFilter?: string | null;
+  additionalFormats?: readonly SearchableSelectOption[];
   onClearFormatFilter?: () => void;
   editLocked?: boolean;
   lockReason?: string | null;
@@ -109,6 +105,7 @@ export function TeamList({
   loading = false,
   error = null,
   formatFilter = null,
+  additionalFormats,
   onClearFormatFilter,
   editLocked = false,
   lockReason = null,
@@ -121,16 +118,20 @@ export function TeamList({
   onRefresh,
 }: TeamListProps) {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const formatOptions = useMemo(
+    () => teamFormatOptionsWith(additionalFormats),
+    [additionalFormats],
+  );
   const activeFormat = formatFilter
-    ? (TEAM_FORMATS.find((format) => format.id === formatFilter) ?? null)
+    ? (formatOptions.find((format) => format.value === formatFilter) ?? null)
     : null;
-  const [newTeamFormat, setNewTeamFormat] = useState(activeFormat?.id ?? 'gen9monotype');
+  const [newTeamFormat, setNewTeamFormat] = useState(activeFormat?.value ?? 'gen9monotype');
 
   useEffect(() => {
-    if (activeFormat && activeFormat.id !== newTeamFormat) {
-      setNewTeamFormat(activeFormat.id);
+    if (activeFormat && activeFormat.value !== newTeamFormat) {
+      setNewTeamFormat(activeFormat.value);
     }
-  }, [activeFormat?.id]);
+  }, [activeFormat?.value]);
 
   useEffect(() => {
     if (pendingDeleteId && !teams.some((team) => team.id === pendingDeleteId)) {
@@ -152,7 +153,7 @@ export function TeamList({
   }
 
   const visibleTeams = activeFormat
-    ? teams.filter((team) => (team.format || 'gen9monotype') === activeFormat.id)
+    ? teams.filter((team) => (team.format || 'gen9monotype') === activeFormat.value)
     : teams;
 
   return (
@@ -168,7 +169,7 @@ export function TeamList({
             id="new-team-format"
             ariaLabel="New team format"
             value={newTeamFormat}
-            options={TEAM_FORMAT_OPTIONS}
+            options={formatOptions}
             placeholder="Select format"
             disabled={editLocked}
             class="team-create-format"

@@ -5,6 +5,14 @@ import { Icon } from './Icon';
 export interface SearchableSelectOption {
   value: string;
   label: string;
+  /** Extra searchable text (official name, flags, category, etc.). */
+  searchText?: string;
+  /** Section heading shown above this option in the grouped picker. */
+  section?: string;
+  /** Server-provided column number; options in the same column render together. */
+  column?: number;
+  /** Generation tab filter (for example 9, 8, ... 1). */
+  generation?: number | null;
 }
 
 export interface SearchableSelectProps {
@@ -18,9 +26,49 @@ export interface SearchableSelectProps {
   onChange: (value: string) => void;
 }
 
+interface OptionGroup {
+  section: string;
+  options: SearchableSelectOption[];
+}
+
+interface OptionColumn {
+  column: number;
+  groups: OptionGroup[];
+}
+
+function buildColumns(options: readonly SearchableSelectOption[]): {
+  columns: OptionColumn[];
+  flat: SearchableSelectOption[];
+} {
+  const byColumn = new Map<number, OptionColumn>();
+  for (const option of options) {
+    const columnNumber = option.column ?? 1;
+    let column = byColumn.get(columnNumber);
+    if (!column) {
+      column = { column: columnNumber, groups: [] };
+      byColumn.set(columnNumber, column);
+    }
+    const section = option.section ?? '';
+    let group = column.groups.find((candidate) => candidate.section === section);
+    if (!group) {
+      group = { section, options: [] };
+      column.groups.push(group);
+    }
+    group.options.push(option);
+  }
+  const columns = [...byColumn.values()].sort((left, right) => left.column - right.column);
+  const flat = columns.flatMap((column) => column.groups.flatMap((group) => group.options));
+  return { columns, flat };
+}
+
+function normalizeQuery(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 /**
- * Searchable dropdown: an always-editable text input that filters the option list while typing.
- * The chosen value is shown as the input text; a placeholder is shown only when nothing matches.
+ * Grouped, searchable format picker (overhauled from the simple flat searchable dropdown): supports
+ * Showdown's server-provided format sections and columns, generation tabs, keyboard selection, and
+ * arbitrarily large mode lists (including all @pkmn/sim formats and server-only modes).
  */
 export function SearchableSelect({
   id,
@@ -35,25 +83,53 @@ export function SearchableSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [generation, setGeneration] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const selected = options.find((option) => option.value === value) ?? null;
   const listId = `${id ?? `searchable-${ariaLabel.replace(/\s+/g, '-').toLowerCase()}`}-options`;
 
+  const generations = useMemo(
+    () =>
+      [
+        ...new Set(
+          options
+            .map((option) => option.generation)
+            .filter((gen): gen is number => typeof gen === 'number'),
+        ),
+      ].sort((left, right) => right - left),
+    [options],
+  );
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return options;
-    return options.filter(
-      (option) =>
-        option.label.toLowerCase().includes(needle) || option.value.toLowerCase().includes(needle),
-    );
-  }, [options, query]);
+    const needleId = normalizeQuery(query);
+    return options.filter((option) => {
+      if (generation !== null && option.generation !== generation) return false;
+      if (!needle) return true;
+      const haystack = [option.label, option.value, option.searchText, option.section]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (haystack.includes(needle)) return true;
+      return needleId.length > 0 && normalizeQuery(haystack).includes(needleId);
+    });
+  }, [generation, options, query]);
+
+  const { columns, flat } = useMemo(() => buildColumns(filtered), [filtered]);
+
+  const closeMenu = () => {
+    setOpen(false);
+    setQuery('');
+    setGeneration(null);
+  };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const handleOutside = (event: Event) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
         setOpen(false);
         setQuery('');
+        setGeneration(null);
       }
     };
     document.addEventListener('pointerdown', handleOutside);
@@ -65,14 +141,15 @@ export function SearchableSelect({
   }, [open]);
 
   useEffect(() => {
-    if (activeIndex >= filtered.length) setActiveIndex(0);
-  }, [filtered.length, activeIndex]);
+    if (activeIndex >= flat.length) setActiveIndex(0);
+  }, [flat.length, activeIndex]);
 
   const openMenu = () => {
     if (disabled) return;
     if (!open) {
       setOpen(true);
       setQuery('');
+      setGeneration(null);
       setActiveIndex(
         Math.max(
           0,
@@ -84,12 +161,11 @@ export function SearchableSelect({
 
   const selectOption = (option: SearchableSelectOption) => {
     onChange(option.value);
-    setOpen(false);
-    setQuery('');
+    closeMenu();
   };
 
   return (
-    <div class={`searchable-select${className ? ` ${className}` : ''}`} ref={rootRef}>
+    <div class={`searchable-select format-picker${className ? ` ${className}` : ''}`} ref={rootRef}>
       <div class="searchable-select-control">
         <input
           id={id}
@@ -103,7 +179,7 @@ export function SearchableSelect({
           autoComplete="off"
           data-value={value}
           value={open ? query : (selected?.label ?? '')}
-          placeholder={selected?.label ?? placeholder}
+          placeholder={open ? 'Search formats...' : (selected?.label ?? placeholder)}
           disabled={disabled}
           onFocus={openMenu}
           onClick={openMenu}
@@ -114,19 +190,18 @@ export function SearchableSelect({
           }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
-              setOpen(false);
-              setQuery('');
+              closeMenu();
             } else if (event.key === 'ArrowDown') {
               event.preventDefault();
               if (!open) openMenu();
-              else setActiveIndex((index) => Math.min(filtered.length - 1, index + 1));
+              else setActiveIndex((index) => Math.min(Math.max(0, flat.length - 1), index + 1));
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
               setActiveIndex((index) => Math.max(0, index - 1));
             } else if (event.key === 'Enter') {
-              if (open && filtered[activeIndex]) {
+              if (open && flat[activeIndex]) {
                 event.preventDefault();
-                selectOption(filtered[activeIndex]!);
+                selectOption(flat[activeIndex]!);
               }
             }
           }}
@@ -139,36 +214,90 @@ export function SearchableSelect({
           disabled={disabled}
           onClick={() => {
             if (disabled) return;
-            if (open) {
-              setOpen(false);
-              setQuery('');
-            } else {
-              openMenu();
-            }
+            if (open) closeMenu();
+            else openMenu();
           }}
         >
           <Icon name="chevron" class={`nav-chevron${open ? ' is-open' : ''}`} />
         </button>
       </div>
       {open && (
-        <div class="searchable-select-menu" id={listId}>
-          {filtered.length === 0 ? (
-            <p class="searchable-select-empty">No matching options.</p>
-          ) : (
-            filtered.map((option, index) => (
+        <div class="searchable-select-menu format-picker-menu" id={listId} role="group">
+          {generations.length > 0 && (
+            <div
+              class="format-picker-generations"
+              role="group"
+              aria-label="Filter formats by generation"
+            >
               <button
                 type="button"
-                key={option.value}
-                data-value={option.value}
-                class={`searchable-select-option${
-                  option.value === value ? ' is-selected' : ''
-                }${index === activeIndex ? ' is-active' : ''}`}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => selectOption(option)}
+                class={`format-picker-gen-button${generation === null ? ' is-active' : ''}`}
+                aria-pressed={generation === null}
+                onClick={() => {
+                  setGeneration(null);
+                  setActiveIndex(0);
+                }}
               >
-                {option.label}
+                All
               </button>
-            ))
+              {generations.map((gen) => (
+                <button
+                  key={gen}
+                  type="button"
+                  class={`format-picker-gen-button${generation === gen ? ' is-active' : ''}`}
+                  aria-pressed={generation === gen}
+                  onClick={() => {
+                    setGeneration((current) => (current === gen ? null : gen));
+                    setActiveIndex(0);
+                  }}
+                >
+                  Gen {gen}
+                </button>
+              ))}
+            </div>
+          )}
+          {flat.length === 0 ? (
+            <p class="searchable-select-empty">No matching formats.</p>
+          ) : (
+            <div class="format-picker-columns">
+              {columns.map((column) => (
+                <div class="format-picker-column" key={column.column}>
+                  {column.groups.map((group) => (
+                    <section
+                      class="format-picker-section"
+                      key={`${column.column}:${group.section}`}
+                    >
+                      {group.section && (
+                        <h5 class="format-picker-section-title">{group.section}</h5>
+                      )}
+                      <ul class="format-picker-list">
+                        {group.options.map((option) => {
+                          const flatIndex = flat.indexOf(option);
+                          return (
+                            <li key={option.value}>
+                              <button
+                                id={`${listId}-option-${flatIndex}`}
+                                type="button"
+                                data-value={option.value}
+                                data-generation={option.generation ?? undefined}
+                                data-section={option.section ?? undefined}
+                                class={`searchable-select-option format-picker-option${
+                                  option.value === value ? ' is-selected' : ''
+                                }${flatIndex === activeIndex ? ' is-active' : ''}`}
+                                onMouseEnter={() => setActiveIndex(flatIndex)}
+                                onClick={() => selectOption(option)}
+                              >
+                                {option.label}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

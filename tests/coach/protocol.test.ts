@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   extractAdvertisedFormatIds,
+  extractAdvertisedFormats,
   isFormatAdvertised,
+  parseAdvertisedFormats,
   splitServerStream,
 } from '../../coach/src/protocol/stream';
 import { BattleTracker } from '../../coach/src/protocol/battle-tracker';
@@ -84,6 +86,59 @@ describe('protocol stream splitter', () => {
       'anythinggoes',
     ]);
     expect(isFormatAdvertised(STREAM, 'gen9monotype')).toBe(true);
+  });
+
+  it('parses server sections, columns, and flags into structured advertised formats', () => {
+    const payload = [
+      ',1',
+      'Featured Tiers',
+      '[Gen 9] OU',
+      '[Gen 9] Random Battle,#',
+      ',2',
+      'Other Formats',
+      '[Gen 8] OU,e',
+      '[Champions] Custom Team,,',
+      '[Gen 9] Hidden,0',
+      ',LL',
+    ].join('|');
+    const formats = parseAdvertisedFormats(payload);
+    expect(formats.map((format) => format.id)).toEqual([
+      'gen9ou',
+      'gen9randombattle',
+      'gen8ou',
+      'championscustomteam',
+      'gen9hidden',
+    ]);
+    expect(formats[0]).toMatchObject({
+      name: '[Gen 9] OU',
+      section: 'Featured Tiers',
+      column: 1,
+      flags: { preset: false, searchShow: true, challengeShow: true, tournamentShow: true },
+    });
+    expect(formats[1]).toMatchObject({
+      name: '[Gen 9] Random Battle',
+      section: 'Featured Tiers',
+      column: 1,
+      flags: { preset: true, searchShow: true, challengeShow: true },
+    });
+    expect(formats[2]).toMatchObject({
+      section: 'Other Formats',
+      column: 2,
+      flags: { preset: false, searchShow: true, challengeShow: true, tournamentShow: true },
+    });
+    expect(formats[3]).toMatchObject({
+      section: 'Other Formats',
+      column: 2,
+      flags: { preset: false, searchShow: true, challengeShow: false, tournamentShow: true },
+    });
+    expect(formats[4].flags).toMatchObject({
+      preset: false,
+      searchShow: false,
+      challengeShow: false,
+      tournamentShow: false,
+    });
+    const extracted = extractAdvertisedFormats(['>lobby', `|formats|${payload}`].join('\n'));
+    expect(extracted.map((format) => format.id)).toEqual(formats.map((format) => format.id));
   });
 
   it('reports gen9monotype as unavailable when absent from the server-advertised format list', () => {

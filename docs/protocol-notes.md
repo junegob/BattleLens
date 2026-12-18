@@ -83,8 +83,11 @@
   - `,#` = random/preset teams
   - `,,` = search-only
   - `,` = challenge-only
-  - newer encoding uses a trailing `,<hex-code>` (for example `[Gen 9] Monotype,0`); the official
-    client strips the trailing comma code before deriving the format id.
+  - newer encoding uses a trailing `,<hex-code>` bitmask (for example `[Gen 9] Monotype,0`, where
+    bit 1 = preset/random teams, bit 2 = searchable, bit 4 = challengeable, bit 8 = tournament,
+    bit 16 = level 50, bit 32 = partner, bit 64 = best-of default, bit 128 = Tera preview default,
+    and bit 256 = item clause default); the official client strips the trailing comma code before
+    deriving the format id.
   - `,LL` marks a local-ladder server and is not a format.
 - Sections are introduced by a token `,<column-number>` (or an empty token) followed by the section
   title token, which is not a format (for example `,1|Ladders|`).
@@ -92,9 +95,11 @@
   characters (`[Gen 9] Monotype` -> `gen9monotype`). The server's advertised list is the sole source
   of live format availability; the local `@pkmn/sim` format definition is only a pinned advisory
   definition.
-- The raw `|formats|` message is preserved by `coach/src/protocol/stream.ts` while
-  `extractAdvertisedFormatIds` returns normalized ids; if `gen9monotype` is absent from the list the
-  app must show format unavailable and must not queue for any other format.
+- The raw `|formats|` message is preserved by `coach/src/protocol/stream.ts`;
+  `parseAdvertisedFormats`/`extractAdvertisedFormats` return normalized entries with names,
+  sections, columns, and flags, while `extractAdvertisedFormatIds` returns normalized ids. If the
+  currently selected format is absent from the list the app shows it unavailable and disables
+  queueing; the player can explicitly choose another advertised format.
 
 ## Timer and battle lifecycle messages
 

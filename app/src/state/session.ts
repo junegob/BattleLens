@@ -5,7 +5,10 @@
 // storage, error text, or logs. Credentials live only in the OS credential store via the Rust
 // credentials commands.
 
-import { extractAdvertisedFormatIds } from '../../../coach/src/protocol/stream';
+import {
+  extractAdvertisedFormats,
+  type AdvertisedFormat,
+} from '../../../coach/src/protocol/stream';
 import {
   credentialsDelete,
   credentialsLoad,
@@ -44,6 +47,8 @@ export interface AccountSession {
   moderationNotice: string | null;
   moderationBlocked: boolean;
   advertisedFormatIds: string[];
+  /** Structured server format list with section, column, and display flags when received. */
+  advertisedFormats?: AdvertisedFormat[];
   serverMessages: string[];
 }
 
@@ -221,6 +226,7 @@ function initialSessionState(server: ResolvedServer): AccountSession {
     moderationNotice: null,
     moderationBlocked: false,
     advertisedFormatIds: [],
+    advertisedFormats: [],
     serverMessages: [],
   };
 }
@@ -250,6 +256,10 @@ export class SessionStore {
     return {
       ...this.state,
       advertisedFormatIds: [...this.state.advertisedFormatIds],
+      advertisedFormats: (this.state.advertisedFormats ?? []).map((format) => ({
+        ...format,
+        flags: { ...format.flags },
+      })),
       serverMessages: [...this.state.serverMessages],
     };
   }
@@ -481,8 +491,12 @@ export class SessionStore {
       if (cmd === 'formats') {
         // A `|formats|` line carries the server's current complete format list; replace it so
         // removed formats (including gen9monotype) stop being advertised.
-        const ids = extractAdvertisedFormatIds(line);
-        this.state = { ...this.state, advertisedFormatIds: ids };
+        const formats = extractAdvertisedFormats(line);
+        this.state = {
+          ...this.state,
+          advertisedFormatIds: formats.map((format) => format.id),
+          advertisedFormats: formats,
+        };
         this.notify();
         continue;
       }
@@ -522,6 +536,7 @@ export class SessionStore {
       serverUrl: this.server.wsUrl,
       serverMode: this.server.mode,
       advertisedFormatIds: [],
+      advertisedFormats: [],
     };
     this.notify();
 

@@ -155,13 +155,15 @@ standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For 
   (AGPL-3.0) with an additive shared-dex shim.
 - **Pinned data version**: surfaced in the Settings & About screen from the canonical
   `DataVersion` object (`getDataVersion()`).
-- **Game formats**: team building and battling support the Gen 9 singles formats from the pinned
-  `@pkmn/sim` format set advertised by the server - including OU, UU, RU, NU, PU, ZU, Ubers/Ubers
-  UU, LC/LC UU, Anything Goes, National Dex variants, CAP, Balanced/Pure Hackmons, BSS Reg I, and
-  Random Battle singles. Teams carry their own format, local/server validation uses that format
-  (`/vtm <format>`), and the Lobby queues any format the server advertises (random formats queue
-  without a team). The coach is format-generic retrospective explanation; no format-specific coach
-  rules are written yet.
+- **Game formats**: format selection, team building, and queueing cover the full Showdown mode
+  list. Pinned `@pkmn/sim` definitions supply all Gen 1-9 formats (singles, doubles, randomized and
+  factory modes, National Dex, 1v1/2v2, Free-For-All, unofficial metagames, and more), while the
+  Lobby picker is driven by the live server `|formats|` message with its sections, columns, flags,
+  search, and generation tabs - including server-only modes such as Champions or Pet Mods. Teams
+  carry their own format, local/server validation uses that format (`/vtm <format>`), and the Lobby
+  queues any format the server advertises (random formats queue without a team; server validation
+  stays authoritative for server-only modes). The coach is format-generic retrospective
+  explanation; no format-specific coach rules are written yet.
 
 ## Privacy and local data
 
@@ -216,7 +218,7 @@ clean checkout.
 `tools/practice-server.mjs` is a development-only, loopback-only mock Showdown server for trying
 the Lobby, Team Preview, Battle, Coach, and History screens without contacting the official server
 or queueing against a real player. It accepts any non-empty username/password, accepts uploaded
-teams, advertises the supported Gen 9 formats, and answers queue search with a scripted battle
+teams, advertises its supported formats, and answers queue search with a scripted battle
 against a local Practice Bot that uses your uploaded team's nicknames, species, and moves (falling
 back to Struggle if all move PP is spent) so a battle can be played through to its result.
 

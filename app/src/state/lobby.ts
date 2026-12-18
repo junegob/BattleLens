@@ -4,13 +4,12 @@
 // acceptance is advisory and never enables queueing. Format availability comes only from the
 // server-advertised format id list and never queues another format.
 
+import { formatLabel, packTeamText, type ValidationResult } from '../../../coach/src/dex';
 import {
-  formatLabel,
-  getGameFormat,
-  packTeamText,
-  type ValidationResult,
-} from '../../../coach/src/dex';
-import { extractAdvertisedFormatIds } from '../../../coach/src/protocol/stream';
+  extractAdvertisedFormats,
+  type AdvertisedFormat,
+} from '../../../coach/src/protocol/stream';
+import { resolveFormatInfo } from './format-options';
 import { ShowdownProtocolClient, SUPPORTED_FORMAT } from '../net/showdown-client';
 
 export interface LobbyTeam {
@@ -36,6 +35,7 @@ export interface LobbyControllerOptions {
   send: (message: string) => Promise<void>;
   canAct?: () => boolean;
   advertisedFormatIds?: readonly string[];
+  advertisedFormats?: readonly AdvertisedFormat[];
   formatId?: string;
 }
 
@@ -85,6 +85,7 @@ export class LobbyController {
   private readonly client: ShowdownProtocolClient;
   private readonly canAct: () => boolean;
   private advertisedFormatIds: string[];
+  private advertisedFormats: AdvertisedFormat[];
   private formatId: string;
   private queued = false;
   private selectedTeamId: string | null = null;
@@ -92,7 +93,13 @@ export class LobbyController {
   constructor(options: LobbyControllerOptions) {
     this.canAct = options.canAct ?? (() => true);
     this.client = new ShowdownProtocolClient(options.send, this.canAct);
-    this.advertisedFormatIds = [...(options.advertisedFormatIds ?? [])];
+    this.advertisedFormats = (options.advertisedFormats ?? []).map((format) => ({
+      ...format,
+      flags: { ...format.flags },
+    }));
+    this.advertisedFormatIds = options.advertisedFormatIds
+      ? [...options.advertisedFormatIds]
+      : this.advertisedFormats.map((format) => format.id);
     this.formatId = (options.formatId ?? SUPPORTED_FORMAT).trim().toLowerCase();
   }
 
@@ -100,8 +107,23 @@ export class LobbyController {
     this.advertisedFormatIds = [...ids];
   }
 
+  setAdvertisedFormats(formats: readonly AdvertisedFormat[]): void {
+    this.advertisedFormats = formats.map((format) => ({
+      ...format,
+      flags: { ...format.flags },
+    }));
+    this.advertisedFormatIds = formats.map((format) => format.id);
+  }
+
   getAdvertisedFormatIds(): string[] {
     return [...this.advertisedFormatIds];
+  }
+
+  getAdvertisedFormats(): AdvertisedFormat[] {
+    return this.advertisedFormats.map((format) => ({
+      ...format,
+      flags: { ...format.flags },
+    }));
   }
 
   setFormat(formatId: string): void {
@@ -152,7 +174,7 @@ export class LobbyController {
       if (!trimmed) continue;
       if (trimmed.startsWith('|formats|')) {
         // The server's current complete format list replaces any previous list.
-        this.setAdvertisedFormatIds(extractAdvertisedFormatIds(trimmed));
+        this.setAdvertisedFormats(extractAdvertisedFormats(trimmed));
       } else if (trimmed.startsWith('|updatesearch|')) {
         const payload = trimmed.slice('|updatesearch|'.length);
         try {
@@ -176,7 +198,7 @@ export class LobbyController {
         error: 'Action blocked: not connected or blocked by moderation.',
       };
     }
-    const formatInfo = getGameFormat(formatId);
+    const formatInfo = resolveFormatInfo(formatId, this.advertisedFormats);
     if (!formatInfo) {
       return {
         ok: false,
@@ -188,7 +210,7 @@ export class LobbyController {
       return {
         ok: false,
         reason: 'format-unavailable',
-        error: `${formatLabel(formatInfo.id)} is not available on this server.`,
+        error: `${formatInfo.label} is not available on this server.`,
       };
     }
     if (formatInfo.teamMode === 'random') {
@@ -209,7 +231,7 @@ export class LobbyController {
       return {
         ok: false,
         reason: 'team-required',
-        error: `Select a ${formatLabel(formatInfo.id)} team before joining the queue.`,
+        error: `Select a ${formatInfo.label} team before joining the queue.`,
       };
     }
     const teamFormat = (team.format ?? SUPPORTED_FORMAT).toLowerCase();
@@ -217,7 +239,7 @@ export class LobbyController {
       return {
         ok: false,
         reason: 'team-format-mismatch',
-        error: `This team is built for ${formatLabel(teamFormat)}. Pick a ${formatLabel(formatInfo.id)} team.`,
+        error: `This team is built for ${resolveFormatInfo(teamFormat, this.advertisedFormats)?.label ?? formatLabel(teamFormat)}. Pick a ${formatInfo.label} team.`,
       };
     }
     if (!isTeamQueueable(team.validation)) {

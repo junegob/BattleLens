@@ -2,7 +2,12 @@
 // Local preview is advisory and explicitly labelled "Preview (not final)". Only a server-sourced
 // acceptance can satisfy the queue gate (`verdict === 'accepted' && source === 'server'`).
 
-import { getGameFormat, packTeamText, previewValidateTeam } from '@battle-lens/coach/dex';
+import {
+  getGameFormat,
+  packTeamText,
+  previewValidateTeam,
+  type GameFormatInfo,
+} from '@battle-lens/coach/dex';
 import type { ValidationResult } from './types';
 
 export type { ValidationResult } from './types';
@@ -50,6 +55,8 @@ export interface ServerValidatorOptions {
   isBlocked?: () => boolean;
   now?: () => string;
   responseTimeoutMs?: number;
+  /** Resolve server-advertised formats that are not in the local pinned @pkmn/sim catalog. */
+  getFormatInfo?: (formatId: string) => GameFormatInfo | null;
 }
 
 function cleanPopupLines(text: string): string[] {
@@ -89,7 +96,8 @@ export class ServerTeamValidator {
     teamText: string,
     formatId: string = 'gen9monotype',
   ): Promise<ValidationResult> {
-    const formatInfo = getGameFormat(formatId);
+    const resolveFormat = this.options.getFormatInfo ?? getGameFormat;
+    const formatInfo = resolveFormat(formatId);
     if (!formatInfo || formatInfo.teamMode === 'random') {
       return this.errorResult(`Server validation unavailable: unsupported format ${formatId}.`);
     }

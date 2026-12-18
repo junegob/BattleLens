@@ -481,19 +481,45 @@ describe('server format updates and moderation filtering', () => {
     const { session } = createHarness();
     await signInViaChallstr(session, 'Alice', 'pw');
 
-    await session.handleServerMessage('|formats|[Gen 9] OU|,1|Ladders|[Gen 9] Monotype,0|');
-    expect(session.get().advertisedFormatIds).toEqual(
-      expect.arrayContaining(['gen9ou', 'gen9monotype']),
+    await session.handleServerMessage(
+      '|formats|,1|Ladders|[Gen 9] OU|[Gen 9] Monotype,0|,2|Other Formats|[Gen 8] OU,f|',
     );
+    expect(session.get().advertisedFormatIds).toEqual(
+      expect.arrayContaining(['gen9ou', 'gen9monotype', 'gen8ou']),
+    );
+    expect(session.get().advertisedFormats).toEqual([
+      expect.objectContaining({
+        id: 'gen9ou',
+        name: '[Gen 9] OU',
+        section: 'Ladders',
+        column: 1,
+        flags: expect.objectContaining({ searchShow: true, challengeShow: true }),
+      }),
+      expect.objectContaining({
+        id: 'gen9monotype',
+        section: 'Ladders',
+        column: 1,
+        flags: expect.objectContaining({ searchShow: false, challengeShow: false }),
+      }),
+      expect.objectContaining({
+        id: 'gen8ou',
+        name: '[Gen 8] OU',
+        section: 'Other Formats',
+        column: 2,
+        flags: expect.objectContaining({ searchShow: true, challengeShow: true }),
+      }),
+    ]);
 
     // A later server list without Monotype replaces the previous list instead of merging into it.
     await session.handleServerMessage('|formats|[Gen 9] OU|,1|Ladders|');
     expect(session.get().advertisedFormatIds).toEqual(['gen9ou']);
     expect(session.get().advertisedFormatIds).not.toContain('gen9monotype');
+    expect(session.get().advertisedFormats?.map((format) => format.id)).toEqual(['gen9ou']);
 
     // A valid empty format list clears availability entirely.
     await session.handleServerMessage('|formats|');
     expect(session.get().advertisedFormatIds).toEqual([]);
+    expect(session.get().advertisedFormats).toEqual([]);
   });
 
   it('does not treat ordinary rejections, chat, or broadcasts as account moderation', async () => {

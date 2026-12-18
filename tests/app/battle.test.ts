@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
 import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/src/state/lobby';
+import { parseAdvertisedFormats } from '../../coach/src/protocol/stream';
 import { loadLobbyTeams } from '../../app/src/state/teams';
 import {
   activeShinyBefore,
@@ -279,6 +280,39 @@ describe('queueing and format availability (FR-007, FR-014, FR-034)', () => {
     const unavailable = await lobby.joinQueue(ouTeam);
     expect(unavailable.reason).toBe('format-unavailable');
     expect(unavailable.error).toMatch(/UU is not available/i);
+  });
+
+  it('queues server-advertised modes that are not in the local @pkmn/sim catalog', async () => {
+    const sent: string[] = [];
+    const advertisedFormats = parseAdvertisedFormats(
+      ',1|Champions|[Champions] Random Battle,#|[Champions] OU,,',
+    );
+    const lobby = new LobbyController({
+      send: async (message) => {
+        sent.push(message);
+      },
+      advertisedFormats,
+    });
+    expect(lobby.getAdvertisedFormatIds()).toEqual(['championsrandombattle', 'championsou']);
+    lobby.setFormat('championsrandombattle');
+    expect((await lobby.joinQueue(null)).ok).toBe(true);
+    expect(sent).toEqual(['|/utm null', '|/search championsrandombattle']);
+    await lobby.cancelQueue();
+
+    lobby.setFormat('championsou');
+    expect(lobby.isFormatAvailable()).toBe(true);
+    const noTeam = await lobby.joinQueue(null);
+    expect(noTeam.reason).toBe('team-required');
+    expect(noTeam.error).toContain('[Champions] OU team');
+    const joined = await lobby.joinQueue({
+      id: 't-champions',
+      name: 'Champions Team',
+      format: 'championsou',
+      validation: SERVER_TEAM,
+      packedTeam: 'CHAMPIONSPACKED',
+    });
+    expect(joined.ok).toBe(true);
+    expect(sent.slice(-2)).toEqual(['|/utm CHAMPIONSPACKED', '|/search championsou']);
   });
 
   it('replaces format availability on server updates and clears it on an empty format list', async () => {

@@ -2,7 +2,7 @@
 // are implemented by the team-builder story; this reader consumes the documented on-disk shape
 // (`teams/index.json` metadata plus `teams/<id>.txt` Showdown text) without a queue gate bypass.
 
-import { getGameFormat, type ValidationResult } from '../../../coach/src/dex';
+import type { ValidationResult } from '../../../coach/src/dex';
 import { parseShowdownTeam } from '../../../teambuilder/src/teams';
 import type { LobbyTeam } from './lobby';
 
@@ -65,11 +65,13 @@ export async function loadLobbyTeams(
     if (!record || typeof record.id !== 'string' || typeof record.name !== 'string') continue;
     if (
       record.format !== undefined &&
-      (typeof record.format !== 'string' || !getGameFormat(record.format))
+      (typeof record.format !== 'string' ||
+        !/^[a-z0-9]{2,80}$/.test(record.format.trim().toLowerCase()))
     ) {
       continue;
     }
-    const format = typeof record.format === 'string' ? record.format.toLowerCase() : 'gen9monotype';
+    const format =
+      typeof record.format === 'string' ? record.format.trim().toLowerCase() : 'gen9monotype';
     const packedTeam = typeof record.packedTeam === 'string' ? record.packedTeam : undefined;
     let showdownText = typeof record.showdownText === 'string' ? record.showdownText : undefined;
     if (!packedTeam && !showdownText) {

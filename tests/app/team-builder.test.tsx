@@ -1633,6 +1633,56 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ).not.toBeNull();
   });
 
+  it('shows the grouped all-generation format picker in the team editor', async () => {
+    await mount(h(TeamEditor, { team: makeTeam() }));
+    const input = combobox('Team format');
+    await act(async () => {
+      input.click();
+    });
+    await flush();
+    expect(container.querySelectorAll('.format-picker-column')).toHaveLength(3);
+    const sectionTitles = [...container.querySelectorAll('.format-picker-section-title')].map(
+      (heading) => heading.textContent,
+    );
+    expect(sectionTitles).toEqual(
+      expect.arrayContaining(['Singles', 'Doubles', 'Other Metagames']),
+    );
+    const optionValues = () =>
+      [...container.querySelectorAll('.searchable-select-option')].map((option) =>
+        option.getAttribute('data-value'),
+      );
+    expect(optionValues()).toEqual(
+      expect.arrayContaining(['gen9monotype', 'gen9ou', 'gen9doublesou', 'gen8ou', 'gen1ou']),
+    );
+    expect(optionValues()).not.toContain('gen9randombattle');
+    const generationButtons = [...container.querySelectorAll('.format-picker-gen-button')].map(
+      (button) => button.textContent?.trim(),
+    );
+    expect(generationButtons).toEqual(expect.arrayContaining(['All', 'Gen 9', 'Gen 8', 'Gen 1']));
+    const gen8Button = [...container.querySelectorAll('.format-picker-gen-button')].find(
+      (button) => button.textContent?.trim() === 'Gen 8',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      gen8Button.click();
+    });
+    await flush();
+    expect(optionValues()).toContain('gen8ou');
+    expect(optionValues()).not.toContain('gen9doublesou');
+    expect(optionValues()).not.toContain('gen1ou');
+    const allButton = [...container.querySelectorAll('.format-picker-gen-button')].find(
+      (button) => button.textContent?.trim() === 'All',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      allButton.click();
+    });
+    await flush();
+    expect(optionValues()).toContain('gen9doublesou');
+    await act(async () => setInput(input, 'doubles ou'));
+    await flush();
+    expect(optionValues()).toEqual(expect.arrayContaining(['gen9doublesou']));
+    expect(optionValues()).not.toContain('gen9ou');
+  });
+
   it('edits the team name in an always-visible text box and keeps it in drafts and saves', async () => {
     const draftChanges = vi.fn();
     const onSave = vi.fn(async () => {});

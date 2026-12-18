@@ -5,7 +5,9 @@ import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
-import { formatLabel, getGameFormat, listGameFormats } from '../../../coach/src/dex';
+import { formatLabel } from '../../../coach/src/dex';
+import type { AdvertisedFormat } from '../../../coach/src/protocol/stream';
+import { advertisedFormatOptions, resolveFormatInfo } from '../state/format-options';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
   isFormatAvailable,
@@ -20,6 +22,7 @@ export interface LobbyProps {
   session: AccountSession;
   teams: LobbyTeam[];
   advertisedFormatIds: readonly string[];
+  advertisedFormats?: readonly AdvertisedFormat[];
   selectedFormatId?: string;
   selectedTeamId: string | null;
   queued: boolean;
@@ -42,6 +45,7 @@ export function Lobby({
   session,
   teams,
   advertisedFormatIds,
+  advertisedFormats = [],
   selectedFormatId,
   selectedTeamId,
   queued,
@@ -60,13 +64,24 @@ export function Lobby({
   }, [selectedFormatId]);
 
   const activeFormatId = selectedFormatId ?? localFormatId;
-  const activeFormat = getGameFormat(activeFormatId);
+  const activeFormat = resolveFormatInfo(activeFormatId, advertisedFormats);
   const isRandomFormat = activeFormat?.teamMode === 'random';
-  const queueName = formatLabel(activeFormatId);
+  const queueName = activeFormat?.label ?? formatLabel(activeFormatId);
   const formatAvailable = isFormatAvailable(advertisedFormatIds, activeFormatId);
-  const advertisedFormats = listGameFormats().filter((format) =>
-    advertisedFormatIds.includes(format.id),
-  );
+  const advertisedOptions = advertisedFormatOptions(advertisedFormats, advertisedFormatIds);
+  const pickerOptions = advertisedOptions.some((option) => option.value === activeFormatId)
+    ? advertisedOptions
+    : [
+        ...advertisedOptions,
+        {
+          value: activeFormatId,
+          label: queueName,
+          section: activeFormat?.category ?? 'Other Formats',
+          column: 1,
+          generation: activeFormat?.generation ?? null,
+          searchText: `${formatLabel(activeFormatId)} ${activeFormat?.name ?? ''}`,
+        },
+      ];
   const matchingTeams = isRandomFormat
     ? []
     : teams.filter((team) => (team.format ?? 'gen9monotype') === activeFormatId);
@@ -128,26 +143,23 @@ export function Lobby({
               </p>
             ) : (
               <>
-                {advertisedFormats.length > 0 && (
+                {advertisedOptions.length > 0 && (
                   <div class="state-panel format-selector">
                     <SearchableSelect
                       id="lobby-format"
                       ariaLabel="Game format"
                       value={activeFormatId}
-                      options={[
-                        ...advertisedFormats.map((format) => ({
-                          value: format.id,
-                          label: format.label,
-                        })),
-                        ...(!advertisedFormats.some((format) => format.id === activeFormatId)
-                          ? [{ value: activeFormatId, label: queueName }]
-                          : []),
-                      ]}
+                      options={pickerOptions}
                       placeholder="Select format"
-                      disabled={queued || advertisedFormats.length <= 1}
+                      disabled={queued || advertisedOptions.length <= 1}
                       onChange={chooseFormat}
                     />
                   </div>
+                )}
+                {advertisedOptions.length === 0 && (
+                  <p class="state-panel format-note">
+                    This server is not advertising any searchable battle formats.
+                  </p>
                 )}
                 {!formatAvailable && (
                   <section class="state-panel state-error format-unavailable" role="alert">

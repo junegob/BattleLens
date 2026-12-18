@@ -40,7 +40,8 @@ import {
 } from './net/ipc';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
-import { getGameFormat, isMonotypeFormat } from '../../coach/src/dex';
+import { isMonotypeFormat } from '../../coach/src/dex';
+import { advertisedFormatOptions, resolveFormatInfo } from './state/format-options';
 
 export { EmptyState, ErrorState, LoadingState } from './components/States';
 
@@ -243,6 +244,11 @@ function renderScreen(props: ScreenContentProps) {
   } = props;
 
   const battleActive = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+  const serverTeamFormats = advertisedFormatOptions(
+    session.advertisedFormats,
+    session.advertisedFormatIds,
+    { teamBuilderOnly: true },
+  );
 
   if (screen === 'sign-in') {
     return (
@@ -260,6 +266,7 @@ function renderScreen(props: ScreenContentProps) {
         session={session}
         teams={teams}
         advertisedFormatIds={session.advertisedFormatIds}
+        advertisedFormats={session.advertisedFormats}
         selectedFormatId={selectedFormatId}
         selectedTeamId={selectedTeamId}
         queued={queued}
@@ -305,6 +312,7 @@ function renderScreen(props: ScreenContentProps) {
         loading={teamStoreLoading && teamRecords.length === 0}
         error={teamStoreError}
         formatFilter={teamListFormat}
+        additionalFormats={serverTeamFormats}
         onClearFormatFilter={onClearTeamFilter}
         editLocked={editLocked}
         lockReason={lockReason}
@@ -328,6 +336,7 @@ function renderScreen(props: ScreenContentProps) {
         error={teamStoreError}
         editLocked={editLocked}
         lockReason={lockReason}
+        additionalFormats={serverTeamFormats}
         onSave={teamActions.save}
         onDraftChange={teamActions.draftChange}
         onDiscardDraft={teamActions.discardDraft}
@@ -490,13 +499,13 @@ export function AppShell({
   const editorTeamIdRef = useRef<string | null>(null);
 
   const pickTeamForFormat = (formatId: string): LobbyTeam | null => {
-    const info = getGameFormat(formatId);
+    const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
     if (!info || info.teamMode === 'random') return null;
     return teamsRef.current.find((team) => (team.format ?? 'gen9monotype') === formatId) ?? null;
   };
 
   const applyFormat = (formatId: string): void => {
-    const info = getGameFormat(formatId);
+    const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
     if (!info) return;
     selectedFormatRef.current = info.id;
     setSelectedFormatId(info.id);
@@ -636,6 +645,7 @@ export function AppShell({
         return current.connectionState === 'connected' && !sessionStore.isActionBlocked();
       },
       advertisedFormatIds: sessionStore.get().advertisedFormatIds,
+      advertisedFormats: sessionStore.get().advertisedFormats ?? [],
     });
     lobbyRef.current = controller;
     serverValidatorRef.current = createServerValidator({
@@ -646,6 +656,8 @@ export function AppShell({
       },
       isConnected: () => sessionStore.get().connectionState === 'connected',
       isBlocked: () => sessionStore.isActionBlocked(),
+      getFormatInfo: (formatId) =>
+        resolveFormatInfo(formatId, sessionStore.get().advertisedFormats),
     });
 
     let unlisten: (() => void) | undefined;
@@ -657,14 +669,17 @@ export function AppShell({
     };
 
     const refreshLobbyFromSession = () => {
-      const advertised = sessionStore.get().advertisedFormatIds;
-      controller.setAdvertisedFormatIds(advertised);
+      const currentSession = sessionStore.get();
+      const advertised = currentSession.advertisedFormatIds;
+      const advertisedFormats = currentSession.advertisedFormats ?? [];
+      if (advertisedFormats.length > 0) controller.setAdvertisedFormats(advertisedFormats);
+      else controller.setAdvertisedFormatIds(advertised);
       if (
         !controller.isQueued() &&
         advertised.length > 0 &&
         !advertised.includes(selectedFormatRef.current)
       ) {
-        const supported = advertised.filter((id) => getGameFormat(id));
+        const supported = advertised.filter((id) => resolveFormatInfo(id, advertisedFormats));
         const next = supported.includes('gen9monotype') ? 'gen9monotype' : supported[0];
         if (next) applyFormat(next);
       }
@@ -918,7 +933,7 @@ export function AppShell({
   };
 
   const onSelectFormat = (formatId: string): void => {
-    if (!getGameFormat(formatId)) return;
+    if (!resolveFormatInfo(formatId, sessionStore.get().advertisedFormats)) return;
     applyFormat(formatId);
   };
 
@@ -956,7 +971,10 @@ export function AppShell({
     },
     create: async (format?: string) => {
       try {
-        const formatId = format && getGameFormat(format) ? format : 'gen9monotype';
+        const formatId =
+          format && resolveFormatInfo(format, sessionStore.get().advertisedFormats)
+            ? format
+            : 'gen9monotype';
         const team = await appTeamStore.createTeam({
           name: 'New Team',
           format: formatId,
@@ -1251,7 +1269,7 @@ export function AppShell({
   const teamListFormat =
     displayScreen === 'team-list' &&
     state.params.format &&
-    getGameFormat(state.params.format)?.teamMode === 'team'
+    resolveFormatInfo(state.params.format, session.advertisedFormats)?.teamMode === 'team'
       ? state.params.format
       : null;
   const activeTeamId =

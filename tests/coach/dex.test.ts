@@ -80,7 +80,7 @@ describe('shared dex wrapper', () => {
     expect(format.ruleset).toContain('Same Type Clause');
   });
 
-  it('lists supported Gen 9 singles formats for team building and battling', () => {
+  it('lists Showdown formats across generations and modes for team building and battling', () => {
     const formats = listGameFormats();
     const ids = formats.map((format) => format.id);
     expect(ids).toEqual(
@@ -90,16 +90,44 @@ describe('shared dex wrapper', () => {
         'gen9uu',
         'gen9nationaldex',
         'gen9randombattle',
+        'gen9doublesou',
+        'gen9vgc2025regi',
+        'gen9bssfactory',
+        'gen9freeforall',
+        'gen8ou',
+        'gen1ou',
       ]),
     );
-    expect(formats.every((format) => format.gameType === 'singles')).toBe(true);
-    expect(getGameFormat('gen9monotype')).toMatchObject({ teamMode: 'team', isMonotype: true });
+    expect(formats.length).toBeGreaterThan(100);
+    expect(getGameFormat('gen9monotype')).toMatchObject({
+      teamMode: 'team',
+      isMonotype: true,
+      generation: 9,
+      category: 'Singles',
+      isTeambuilderFormat: true,
+    });
     expect(getGameFormat('gen9ou')).toMatchObject({
       teamMode: 'team',
       isMonotype: false,
       label: 'OU',
     });
-    expect(getGameFormat('gen9randombattle')).toMatchObject({ teamMode: 'random' });
+    expect(getGameFormat('gen9randombattle')).toMatchObject({
+      teamMode: 'random',
+      category: 'Randomized Metas',
+      isTeambuilderFormat: false,
+    });
+    expect(getGameFormat('gen9bssfactory')).toMatchObject({ teamMode: 'random' });
+    expect(getGameFormat('gen9doublesou')).toMatchObject({
+      gameType: 'doubles',
+      category: 'Doubles',
+      isTeambuilderFormat: true,
+    });
+    expect(getGameFormat('gen8ou')).toMatchObject({
+      generation: 8,
+      label: '[Gen 8] OU',
+      isTeambuilderFormat: true,
+    });
+    expect(getGameFormat('gen9customgame')?.isTeambuilderFormat).toBe(false);
     expect(getGameFormat('not-a-format')).toBeNull();
     expect(formatLabel('gen9monotype')).toBe('Gen 9 Monotype');
     expect(formatLabel('gen9ou')).toBe('OU');

@@ -57,43 +57,39 @@ export interface GameFormatInfo {
   isMonotype: boolean;
   /** False when the format's resolved rule table includes Terastal Clause. */
   teraAllowed: boolean;
+  generation: number | null;
+  category: string;
+  /** Custom-team formats offered by the Showdown teambuilder (excludes generated teams/Custom Game). */
+  isTeambuilderFormat: boolean;
 }
 
-// Gen 9 singles formats compatible with this client's battle UI (one active Pokémon per side).
-// Custom-team modes can be built and validated in the team builder; random modes queue without a team.
-const GAME_FORMAT_IDS = [
-  'gen9monotype',
-  'gen9ou',
-  'gen9uu',
-  'gen9ru',
-  'gen9nu',
-  'gen9pu',
-  'gen9zu',
-  'gen9ubers',
-  'gen9ubersuu',
-  'gen9lc',
-  'gen9lcuu',
-  'gen9anythinggoes',
-  'gen9nationaldex',
-  'gen9nationaldexubers',
-  'gen9nationaldexuu',
-  'gen9nationaldexru',
-  'gen9nationaldexlc',
-  'gen9nationaldexmonotype',
-  'gen9nationaldexag',
-  'gen9balancedhackmons',
-  'gen9purehackmons',
-  'gen9cap',
-  'gen9bssregi',
-  'gen9randombattle',
-  'gen9randombattleblitz',
-  'gen9unratedrandombattle',
-  'gen9monotyperandombattle',
-] as const;
+function formatGeneration(id: string, officialName: string): number | null {
+  const fromId = /^gen(\d+)/i.exec(id)?.[1];
+  if (fromId) {
+    const gen = Number.parseInt(fromId, 10);
+    if (Number.isFinite(gen)) return gen;
+  }
+  const fromName = /^\[Gen (\d+)/i.exec(officialName)?.[1];
+  if (fromName) {
+    const gen = Number.parseInt(fromName, 10);
+    if (Number.isFinite(gen)) return gen;
+  }
+  return null;
+}
+
+function formatCategory(teamMode: GameFormatMode, gameType: string): string {
+  if (teamMode === 'random') return 'Randomized Metas';
+  if (gameType === 'doubles') return 'Doubles';
+  if (gameType !== 'singles') return 'Other Metagames';
+  return 'Singles';
+}
 
 function shortFormatLabel(id: string, officialName: string): string {
   if (id === 'gen9monotype') return 'Gen 9 Monotype';
-  return officialName.replace(/^\[Gen 9\]\s*/i, '').trim() || id;
+  if (/^\[Gen 9\]\s*/i.test(officialName)) {
+    return officialName.replace(/^\[Gen 9\]\s*/i, '').trim() || id;
+  }
+  return officialName.trim() || id;
 }
 
 let cachedGameFormats: readonly GameFormatInfo[] | null = null;
@@ -101,19 +97,31 @@ let cachedGameFormats: readonly GameFormatInfo[] | null = null;
 export function listGameFormats(): readonly GameFormatInfo[] {
   if (cachedGameFormats) return cachedGameFormats;
   const formats: GameFormatInfo[] = [];
-  for (const id of GAME_FORMAT_IDS) {
-    const format = SimDex.formats.get(id, true) as Format & { exists?: boolean };
-    if (!format || format.exists === false) continue;
+  for (const rawFormat of SimDex.formats.all()) {
+    const format = rawFormat as Format & { exists?: boolean };
+    if (!format || format.exists === false || !format.id) continue;
+    const id = format.id.toLowerCase();
     const name = format.name || id;
-    const isRandom = format.team === 'random' || format.team === 'randomFFA';
+    const isRandom = Boolean(format.team);
+    const teamMode: GameFormatMode = isRandom ? 'random' : 'team';
+    const gameType = format.gameType ?? 'singles';
+    let teraAllowed = false;
+    try {
+      teraAllowed = !SimDex.formats.getRuleTable(format).has('terastalclause');
+    } catch {
+      teraAllowed = false;
+    }
     formats.push({
       id,
       name,
       label: shortFormatLabel(id, name),
-      gameType: format.gameType ?? 'singles',
-      teamMode: isRandom ? 'random' : 'team',
+      gameType,
+      teamMode,
       isMonotype: /monotype/i.test(id) || /monotype/i.test(name),
-      teraAllowed: !SimDex.formats.getRuleTable(format).has('terastalclause'),
+      teraAllowed,
+      generation: formatGeneration(id, name),
+      category: formatCategory(teamMode, gameType),
+      isTeambuilderFormat: teamMode === 'team' && !/Custom Game$/i.test(name),
     });
   }
   cachedGameFormats = Object.freeze(formats);

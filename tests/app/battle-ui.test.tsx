@@ -6,6 +6,7 @@ import { createElement as h, render } from '../../app/node_modules/preact/dist/p
 import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
 
 import { getAbility, getItem, getMove } from '../../coach/src/dex';
+import { parseAdvertisedFormats } from '../../coach/src/protocol/stream';
 import {
   createSetForSpecies,
   updateEv,
@@ -587,6 +588,111 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     });
     await flush();
     expect(onJoinQueue).toHaveBeenLastCalledWith(null);
+  });
+
+  it('groups advertised modes by server section and generation, including server-only modes', async () => {
+    const advertisedFormats = parseAdvertisedFormats(
+      [
+        ',1',
+        'Featured Tiers',
+        '[Gen 9] Monotype',
+        '[Gen 9] OU',
+        ',1',
+        'S/V Singles',
+        '[Gen 9] Random Battle,#',
+        ',2',
+        'S/V Doubles',
+        '[Gen 9] Doubles OU',
+        ',2',
+        'Past Gens OU',
+        '[Gen 8] OU',
+        ',3',
+        'Champions',
+        '[Champions] Random Battle,#',
+      ].join('|'),
+    );
+    const advertisedFormatIds = advertisedFormats.map((format) => format.id);
+    const onSelectFormat = vi.fn();
+    const onJoinQueue = vi.fn(async () => {});
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds,
+        advertisedFormats,
+        selectedFormatId: 'championsrandombattle',
+        teams: [],
+        selectedTeamId: null,
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onSelectFormat,
+        onJoinQueue,
+        onCancelQueue: vi.fn(async () => {}),
+      }),
+    );
+    expect(container.textContent).toContain('Queue for [Champions] Random Battle');
+    expect(container.textContent).toMatch(/random format/i);
+    const start = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Start queue',
+    ) as HTMLButtonElement;
+    expect(start.disabled).toBe(false);
+    await act(async () => {
+      start.click();
+    });
+    await flush();
+    expect(onJoinQueue).toHaveBeenLastCalledWith(null);
+
+    const formatInput = container.querySelector(
+      'input[role="combobox"][aria-label="Game format"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      formatInput.click();
+    });
+    await flush();
+    expect(container.querySelectorAll('.format-picker-column')).toHaveLength(3);
+    expect(
+      [...container.querySelectorAll('.format-picker-section-title')].map(
+        (heading) => heading.textContent,
+      ),
+    ).toEqual(['Featured Tiers', 'S/V Singles', 'S/V Doubles', 'Past Gens OU', 'Champions']);
+    const optionValues = () =>
+      [...container.querySelectorAll('.searchable-select-option')].map((option) =>
+        option.getAttribute('data-value'),
+      );
+    expect(optionValues()).toEqual([
+      'gen9monotype',
+      'gen9ou',
+      'gen9randombattle',
+      'gen9doublesou',
+      'gen8ou',
+      'championsrandombattle',
+    ]);
+
+    const gen9Button = [...container.querySelectorAll('.format-picker-gen-button')].find(
+      (button) => button.textContent?.trim() === 'Gen 9',
+    ) as HTMLButtonElement;
+    expect(gen9Button).toBeTruthy();
+    await act(async () => {
+      gen9Button.click();
+    });
+    await flush();
+    expect(optionValues()).toEqual(['gen9monotype', 'gen9ou', 'gen9randombattle', 'gen9doublesou']);
+    await act(async () => {
+      gen9Button.click();
+    });
+    await flush();
+    expect(optionValues()).toHaveLength(6);
+
+    await act(async () => setInputValue(formatInput, 'past gens'));
+    await flush();
+    expect(optionValues()).toEqual(['gen8ou']);
+    const gen8Option = container.querySelector(
+      '.searchable-select-option[data-value="gen8ou"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      gen8Option.click();
+    });
+    await flush();
+    expect(onSelectFormat).toHaveBeenCalledWith('gen8ou');
   });
 
   it('shows format unavailable from the advertised list without queueing another format, and surfaces moderation', async () => {

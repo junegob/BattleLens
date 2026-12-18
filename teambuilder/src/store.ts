@@ -3,12 +3,7 @@
 // Drafts autosave in teams/drafts/<id>.json and restore on load; edits are locked while
 // queued or in battle.
 
-import {
-  computeTeamStudy,
-  getGameFormat,
-  isMonotypeFormat,
-  packTeamText,
-} from '@battle-lens/coach/dex';
+import { computeTeamStudy, isMonotypeFormat, packTeamText } from '@battle-lens/coach/dex';
 import { parseShowdownTeam, serializeShowdownTeam } from './teams';
 import type { PokemonSet, Team, ValidationResult } from './types';
 
@@ -110,9 +105,13 @@ function tryPack(showdownText: string): string | undefined {
   }
 }
 
-function normalizeFormatId(format: unknown, fallback = 'gen9monotype'): string {
+function cleanFormatId(format: unknown): string {
   const id = typeof format === 'string' ? format.trim().toLowerCase() : '';
-  return getGameFormat(id) ? id : fallback;
+  return /^[a-z0-9]{2,80}$/.test(id) ? id : '';
+}
+
+function normalizeFormatId(format: unknown, fallback = 'gen9monotype'): string {
+  return cleanFormatId(format) || fallback;
 }
 
 export class TeamStore {
@@ -161,10 +160,7 @@ export class TeamStore {
             typeof parsed.showdownText === 'string'
               ? parsed.showdownText
               : serializeShowdownTeam(draftSets);
-          const draftFormat =
-            typeof parsed.format === 'string' && getGameFormat(parsed.format)
-              ? parsed.format.toLowerCase()
-              : record.format;
+          const draftFormat = cleanFormatId(parsed.format) || record.format;
           team = {
             id: record.id,
             name: typeof parsed.name === 'string' ? parsed.name : record.name,
@@ -287,10 +283,7 @@ export class TeamStore {
     }
     if (sets.length > 6) throw new Error('A team can have at most 6 Pokémon sets.');
 
-    const nextFormat =
-      typeof changes.format === 'string' && getGameFormat(changes.format)
-        ? changes.format.toLowerCase()
-        : current.format;
+    const nextFormat = cleanFormatId(changes.format) || current.format;
     let nextSharedType =
       typeof changes.sharedType === 'string' ? changes.sharedType.trim() : current.sharedType;
     if (isMonotypeFormat(nextFormat)) {
@@ -485,7 +478,7 @@ export class TeamStore {
       const rawRecord = candidate as Record<string, unknown>;
       if (typeof rawRecord.id !== 'string' || typeof rawRecord.name !== 'string') continue;
       const rawFormat = rawRecord.format;
-      if (rawFormat !== undefined && (typeof rawFormat !== 'string' || !getGameFormat(rawFormat))) {
+      if (rawFormat !== undefined && (typeof rawFormat !== 'string' || !cleanFormatId(rawFormat))) {
         continue;
       }
       const format = normalizeFormatId(rawFormat);
