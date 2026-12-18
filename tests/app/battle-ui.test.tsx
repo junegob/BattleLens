@@ -916,6 +916,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const battleBox = mainColumn.querySelector('.battle-actives') as HTMLElement;
     expect(battleBox.querySelector('.battle-controls')).not.toBeNull();
     expect(battleBox.querySelector('.move-grid')).not.toBeNull();
+    expect(
+      /\.move-grid\s*\{[^}]*grid-auto-rows:\s*1fr[^}]*\}/s.test(
+        readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8'),
+      ),
+    ).toBe(true);
     expect(container.textContent).not.toContain('Your moves');
     const sideColumn = container.querySelector('.battle-side-column') as HTMLElement;
     expect(sideColumn).not.toBeNull();
