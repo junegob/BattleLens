@@ -1409,16 +1409,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const selfPanel = container.querySelector('[data-side="self"]') as HTMLElement;
     const selfHpRow = selfPanel.querySelector('.hp-bar-row') as HTMLElement;
     expect(selfHpRow).not.toBeNull();
-    expect(selfHpRow.querySelectorAll('.mon-status-icon')).toHaveLength(0);
+    expect(selfHpRow.querySelectorAll('.mon-status-icon')).toHaveLength(2);
     const selfHeaderSide = selfPanel.querySelector('.mon-self-header-side') as HTMLElement;
     expect(selfHeaderSide).not.toBeNull();
     const selfHeaderKids = [...selfHeaderSide.children].map((child) => child.className);
     expect(selfHeaderKids[0]).toContain('badge-level');
-    expect(selfHeaderKids[1]).toContain('mon-status-list');
+    expect(selfHeaderSide.querySelector('.mon-status-list')).toBeNull();
     expect(selfHeaderSide.querySelector('.badge-level')?.textContent).toBe('Level 100');
-    const statusIcons = [
-      ...selfHeaderSide.querySelectorAll('.mon-status-icon'),
-    ] as HTMLButtonElement[];
+    const statusIcons = [...selfHpRow.querySelectorAll('.mon-status-icon')] as HTMLButtonElement[];
     expect(statusIcons.map((icon) => icon.textContent)).toEqual(['PAR', 'CNF']);
     expect(container.querySelector('[data-side="self"] [data-field="status"]')).toBeNull();
     expect(container.querySelector('[data-side="self"] .mon-badges .badge-status')).toBeNull();
@@ -1428,7 +1426,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       parIcon.focus();
     });
     await flush();
-    const parTip = selfHeaderSide.querySelector('[role="tooltip"]') as HTMLElement;
+    const parTip = selfHpRow.querySelector('[role="tooltip"]') as HTMLElement;
     expect(parTip).not.toBeNull();
     expect(parTip.textContent).toContain('Paralysis');
     expect(parTip.textContent).toContain('50%');
@@ -1438,13 +1436,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       parIcon.blur();
     });
     await flush();
-    expect(selfHeaderSide.querySelector('[role="tooltip"]')).toBeNull();
+    expect(selfHpRow.querySelector('[role="tooltip"]')).toBeNull();
     const cnfIcon = statusIcons[1]!;
     await act(async () => {
       cnfIcon.focus();
     });
     await flush();
-    const cnfTip = selfHeaderSide.querySelector('[role="tooltip"]') as HTMLElement;
+    const cnfTip = selfHpRow.querySelector('[role="tooltip"]') as HTMLElement;
     expect(cnfTip).not.toBeNull();
     expect(cnfTip.textContent).toContain('Confusion');
     expect(cnfTip.textContent).toContain('33%');

@@ -1362,6 +1362,7 @@ export function Battle({
                           <MonPanel
                             key={`opponent-${panel?.species ?? 'empty'}-${panelIndex}`}
                             side="opponent"
+                            doublesLayout
                             pokemon={panel}
                             teraAllowed={teraAllowed}
                             fxClass={panelFxClassForSlot(fx, 'opponent', panelIndex)}
@@ -1424,6 +1425,7 @@ export function Battle({
                           <MonPanel
                             key={`self-${panel?.species ?? 'empty'}-${panelIndex}`}
                             side="self"
+                            doublesLayout
                             pokemon={panel}
                             pokemonSet={findOwnTeamSet(ownTeamSets, panel)}
                             teraAllowed={teraAllowed}

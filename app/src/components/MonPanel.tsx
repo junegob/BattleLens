@@ -55,6 +55,8 @@ export interface MonPanelProps {
   actorSelected?: boolean;
   actorActionLabel?: string;
   onActorSelect?: () => void;
+  /** Doubles layout keeps own status icons under the level badge instead of beside the HP bar. */
+  doublesLayout?: boolean;
   /** Whether this own active Pokemon may Terastallize and the inline Tera control toggles it. */
   teraActionable?: boolean;
   teraPlanned?: boolean;
@@ -214,6 +216,7 @@ export function MonPanel({
   actorSelected = false,
   actorActionLabel,
   onActorSelect,
+  doublesLayout = false,
   teraActionable = false,
   teraPlanned = false,
   onToggleTera,
@@ -369,6 +372,8 @@ export function MonPanel({
     onBlur: () => setOpenTip((current) => (current === kind ? null : current)),
   });
 
+  const statusBesideHp = !doublesLayout || side !== 'self';
+
   const renderStatusList = () =>
     statusEntries.length > 0 ? (
       <span class="mon-status-list" aria-label="Status conditions">
@@ -451,7 +456,7 @@ export function MonPanel({
         {pokemon.level !== null && (
           <span class="badge badge-level mon-level-badge">Level {pokemon.level}</span>
         )}
-        {side === 'self' && renderStatusList()}
+        {side === 'self' && !statusBesideHp && renderStatusList()}
         <span class="mon-badges">
           {pokemon.substitute && !pokemon.fainted && (
             <span class="badge badge-substitute" title="Substitute is in place">
@@ -554,7 +559,7 @@ export function MonPanel({
                 style={{ width: `${pokemon.hpPercent}%` }}
               />
             </div>
-            {side !== 'self' && renderStatusList()}{' '}
+            {statusBesideHp && renderStatusList()}{' '}
           </div>
           <p class="hp-text">
             {pokemon.hpMaxKnown
