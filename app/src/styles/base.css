@@ -1089,6 +1089,136 @@ button.update-available-pill:hover {
   white-space: nowrap;
 }
 
+.type-matchup-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.type-matchup-trigger {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: inherit;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+.type-matchup-trigger:hover .type-badge,
+.type-matchup-trigger:focus-visible .type-badge {
+  filter: brightness(1.08);
+}
+
+.type-matchup-trigger:focus-visible {
+  outline-offset: 2px;
+}
+
+.type-matchup-card {
+  position: fixed;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: calc(100vw - 1rem);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.65rem;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-align: left;
+  pointer-events: none;
+}
+
+.type-matchup-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.5rem;
+}
+
+.type-matchup-card-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.type-matchup-card-title {
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.type-matchup-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  margin: 0;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+}
+
+.type-matchup-row {
+  display: grid;
+  grid-template-columns: 5.8rem minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: start;
+}
+
+.type-matchup-row dt {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.type-matchup-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.3rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.type-matchup-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.type-matchup-entry .type-matchup-badge {
+  padding: 0.01rem 0.16rem;
+  font-size: 0.62rem;
+}
+
+.type-matchup-entry .type-matchup-badge .type-icon {
+  height: 0.76rem;
+}
+
+.type-matchup-multiplier {
+  color: var(--text);
+  font-size: 0.64rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-matchup-none {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
 .type-emblem {
   width: 2.65rem;
   height: 2.65rem;

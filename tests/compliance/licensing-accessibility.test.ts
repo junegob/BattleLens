@@ -182,6 +182,11 @@ describe('compliance: accessibility audit evidence and screenshots (T083, FR-045
     expect(tooltip).toContain("event.key === 'Escape'");
     const referenceCard = readText(resolve('app/src/components/ReferenceCard.tsx'));
     expect(referenceCard).toContain('role="tooltip"');
+    const typeMatchups = readText(resolve('app/src/components/TypeMatchupBadges.tsx'));
+    expect(typeMatchups).toContain('role="tooltip"');
+    expect(typeMatchups).toContain('onFocus');
+    expect(typeMatchups).toContain('onBlur');
+    expect(typeMatchups).toContain("event.key === 'Escape'");
 
     const coachFeed = readText(resolve('app/src/screens/CoachFeed.tsx'));
     expect(coachFeed).toContain('aria-expanded');

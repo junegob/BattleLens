@@ -4,7 +4,8 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
-import { TypeBadge, TypeLabel } from '../components/TypeIcon';
+import { TypeLabel } from '../components/TypeIcon';
+import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { formatLabel, listGameFormats } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
@@ -249,7 +250,12 @@ export function TeamList({
                       <TeamNameInput team={team} editLocked={editLocked} onRename={onRename} />
                       <div class="team-card-badges">
                         <span class="badge team-format-badge">{formatLabel(team.format)}</span>
-                        {team.sharedType && <TypeBadge type={team.sharedType} />}
+                        {team.sharedType && (
+                          <TypeMatchupBadges
+                            types={[team.sharedType]}
+                            id={`team-shared-type-tip-${team.id}`}
+                          />
+                        )}
                         <span
                           class="badge team-validation-badge"
                           data-source={team.validation.source}

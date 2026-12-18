@@ -20,7 +20,7 @@ import {
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
 import { useFloatingTooltipPosition } from './Tooltip';
-import { TypeBadge } from './TypeIcon';
+import { TypeMatchupBadges } from './TypeMatchupBadges';
 
 export interface MonPanelProps {
   side: 'self' | 'opponent';
@@ -360,22 +360,21 @@ export function MonPanel({
             <h4 class="mon-name">{displayName}</h4>
             {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
             {types.length > 0 && (
-              <span class="mon-type-row">
-                {teraActive && (
-                  <span
-                    class="mon-tera-crystal mon-tera-header-crystal"
-                    aria-hidden="true"
-                    title="Terastallized"
-                  />
-                )}
-                {types.map((type) => (
-                  <TypeBadge
-                    type={type}
-                    class={`mon-type-chip${teraActive ? ' is-tera-type' : ''}`}
-                    key={type}
-                  />
-                ))}
-              </span>
+              <TypeMatchupBadges
+                types={types}
+                class="mon-type-row"
+                badgeClass={`mon-type-chip${teraActive ? ' is-tera-type' : ''}`}
+                id={`battle-type-tip-${side}`}
+                leading={
+                  teraActive ? (
+                    <span
+                      class="mon-tera-crystal mon-tera-header-crystal"
+                      aria-hidden="true"
+                      title="Terastallized"
+                    />
+                  ) : null
+                }
+              />
             )}
           </div>
           <span class="mon-badges">
@@ -552,10 +551,18 @@ export function MonPanel({
                     title={`Terastallized: ${teraType} type`}
                   >
                     <span class="mon-tera-crystal" aria-hidden="true" />
-                    <TypeBadge type={teraType} class="mon-tera-type-chip" />
+                    <TypeMatchupBadges
+                      types={[teraType]}
+                      badgeClass="mon-tera-type-chip"
+                      id={`battle-tera-type-tip-${side}`}
+                    />
                   </span>
                 ) : pokemon.teraType ? (
-                  <TypeBadge type={pokemon.teraType} class="mon-tera-type-chip is-pending" />
+                  <TypeMatchupBadges
+                    types={[pokemon.teraType]}
+                    badgeClass="mon-tera-type-chip is-pending"
+                    id={`battle-tera-type-tip-${side}`}
+                  />
                 ) : (
                   'Not revealed'
                 )}

@@ -44,6 +44,7 @@ import { TypeSelect } from '../components/TypeSelect';
 import { AbilityControl } from '../components/AbilityControl';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
+import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { TeraTypeSelect } from '../components/TeraTypeSelect';
 import { TeamStudy } from './TeamStudy';
 
@@ -1410,11 +1411,11 @@ export function TeamEditor({
                               {hasNickname && selectedSet.species && (
                                 <span class="set-species-name">{selectedSet.species}</span>
                               )}
-                              <span class="set-editor-types">
-                                {types.map((type) => (
-                                  <TypeBadge type={type} key={type} />
-                                ))}
-                              </span>
+                              <TypeMatchupBadges
+                                types={types}
+                                class="set-editor-types"
+                                id="set-editor-type-tip"
+                              />
                             </div>
                           </div>
                         </div>

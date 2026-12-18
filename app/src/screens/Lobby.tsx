@@ -4,7 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
-import { TypeBadge } from '../components/TypeIcon';
+import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { formatLabel, getGameFormat, listGameFormats } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
@@ -257,7 +257,14 @@ export function Lobby({
                           <span class="team-option-text">
                             <span class="team-option-name">
                               {team.name}
-                              {teamType && <TypeBadge type={teamType} class="mon-type-chip" />}
+                              {teamType && (
+                                <TypeMatchupBadges
+                                  types={[teamType]}
+                                  badgeClass="mon-type-chip"
+                                  id={`lobby-team-type-tip-${team.id}`}
+                                  interactive={false}
+                                />
+                              )}
                             </span>
                             <span class="team-option-hint">
                               {queueable

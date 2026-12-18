@@ -3,6 +3,7 @@ import { ItemIcon } from './ItemIcon';
 import { MoveCategoryIcon } from './MoveCategoryIcon';
 import { SpeciesSprite } from './SpeciesSprite';
 import { TypeBadge } from './TypeIcon';
+import { TypeMatchupBadges } from './TypeMatchupBadges';
 
 const STAT_ROWS = [
   ['hp', 'HP'],
@@ -84,11 +85,13 @@ export function SpeciesPickerCard({ name, disabled = false, onSelect }: PickerCa
           <span class="picker-option-label">{name}</span>
         </span>
         {types.length > 0 && (
-          <span class="picker-card-types">
-            {types.map((type) => (
-              <TypeBadge type={type} class="mon-type-chip" key={type} />
-            ))}
-          </span>
+          <TypeMatchupBadges
+            types={types}
+            class="picker-card-types"
+            badgeClass="mon-type-chip"
+            id={`species-picker-type-tip-${name.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`}
+            interactive={false}
+          />
         )}
       </span>
       {species && (

@@ -35,6 +35,7 @@ import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
 import { ReferenceCard } from '../components/ReferenceCard';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge } from '../components/TypeIcon';
+import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { useReferenceTooltipPosition } from '../components/Tooltip';
 import { CoachFeed } from './CoachFeed';
@@ -737,12 +738,13 @@ export function Battle({
                   const isLead = index + 1 === leadSlot;
                   const nickname = previewNickname('self', species, index);
                   const displayName = nickname ?? species;
+                  const types = safeTypes(species);
                   return (
                     <li
                       key={`${species}-${index}`}
                       class={`team-preview-item${isLead ? ' is-lead' : ''}`}
-                      data-type={safeTypes(species)[0] ?? 'Normal'}
-                      data-type2={safeTypes(species)[1] ?? undefined}
+                      data-type={types[0] ?? 'Normal'}
+                      data-type2={types[1] ?? undefined}
                     >
                       <span class="preview-slot">{index + 1}</span>
                       <SpeciesSprite
@@ -754,11 +756,12 @@ export function Battle({
                         <span class="preview-species">{displayName}</span>
                         {nickname && <span class="preview-species-sub">{species}</span>}
                       </span>
-                      <span class="preview-types">
-                        {safeTypes(species).map((type) => (
-                          <TypeBadge type={type} class="mon-type-chip" key={type} />
-                        ))}
-                      </span>
+                      <TypeMatchupBadges
+                        types={types}
+                        class="preview-types"
+                        badgeClass="mon-type-chip"
+                        id={`battle-preview-type-tip-self-${index}`}
+                      />
                       <span class="team-preview-controls">
                         {isLead ? (
                           <span class="preview-lead-badge">
@@ -788,12 +791,13 @@ export function Battle({
                 {teamPreview.opponent.map((species, index) => {
                   const nickname = previewNickname('opponent', species, index);
                   const displayName = nickname ?? species;
+                  const types = safeTypes(species);
                   return (
                     <li
                       key={`${species}-${index}`}
                       class="team-preview-item"
-                      data-type={safeTypes(species)[0] ?? 'Normal'}
-                      data-type2={safeTypes(species)[1] ?? undefined}
+                      data-type={types[0] ?? 'Normal'}
+                      data-type2={types[1] ?? undefined}
                     >
                       <span class="preview-slot">{index + 1}</span>
                       <SpeciesSprite
@@ -805,11 +809,12 @@ export function Battle({
                         <span class="preview-species">{displayName}</span>
                         {nickname && <span class="preview-species-sub">{species}</span>}
                       </span>
-                      <span class="preview-types">
-                        {safeTypes(species).map((type) => (
-                          <TypeBadge type={type} class="mon-type-chip" key={type} />
-                        ))}
-                      </span>
+                      <TypeMatchupBadges
+                        types={types}
+                        class="preview-types"
+                        badgeClass="mon-type-chip"
+                        id={`battle-preview-type-tip-opponent-${index}`}
+                      />
                     </li>
                   );
                 })}

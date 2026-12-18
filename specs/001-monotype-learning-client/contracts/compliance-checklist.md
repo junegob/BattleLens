@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 502 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 246 tests,
+`pnpm format:check`, `pnpm test` 60 files / 506 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 250 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -252,7 +252,15 @@ team strip and member lists, and species reference cards; every sprite URL is re
 app-data `sprite-cache` folder for reuse (no sprite files are bundled or redistributed). Official
 Showdown type icons (`Icons.getType`, `/sprites/types/<Type>.png`) are used for type badges,
 emblems, shared-type labels and move-type tags through the same on-demand cache path (text
-fallbacks remain while an icon is loading), and no icon files are bundled. Back
+fallbacks remain while an icon is loading), and no icon files are bundled. Hovering or
+keyboard-focusing a Pokémon's type badge group (active battle panels and History viewer,
+team preview, team editor set card, Teams list shared type, and Analyze member cards) opens a
+body-level fixed tooltip card showing the combined type-combo Weak to (with 2×/4× multipliers),
+Resists (with 0.25×/0.5× multipliers), Immune to, and Strong against matchups from the pinned
+dex chart; the same card opens on pointer hover over type badges in species picker cards and
+lobby team options (hover-only span triggers so buttons are never nested inside buttons or
+labels); the card is keyboard accessible, clamps inside the viewport, is not clipped by battle
+scroll containers, and closes on pointer leave, blur, or Escape. Back
 sprites are used only for your own active Pokémon on the battle
 field; opponents and every other screen (team builder, teams list, lobby, team analysis, reference
 cards, team preview and switch cards) use front sprites. Sets marked Shiny use Showdown's shiny
@@ -678,7 +686,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 502 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 506 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

@@ -922,6 +922,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       ),
     ).toEqual(['Steel']);
     expect(opponentPanel.querySelector('.mon-type-row .mon-tera-crystal')).not.toBeNull();
+    expect(
+      opponentPanel
+        .querySelector('.mon-type-row .type-matchup-trigger')
+        ?.getAttribute('aria-label'),
+    ).toBe('Steel type matchups');
 
     const teraRow = opponentPanel.querySelector('.mon-detail-row-tera') as HTMLElement;
     expect(teraRow).not.toBeNull();
@@ -1678,6 +1683,85 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const fallbackSelf = container.querySelector('[data-side="self"]') as HTMLElement;
     expect(fallbackSelf.querySelector('.mon-name')?.textContent).toBe('Pika');
     expect(fallbackSelf.querySelector('.mon-species-sub')?.textContent).toBe('Pikachu');
+  });
+
+  it('shows combined type matchup tooltips when hovering or focusing active Pokemon types', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentPanel = container.querySelector('[data-side="opponent"]') as HTMLElement;
+    const opponentTrigger = opponentPanel.querySelector(
+      '.mon-type-row .type-matchup-trigger',
+    ) as HTMLButtonElement;
+    expect(opponentTrigger).not.toBeNull();
+    expect(opponentTrigger.getAttribute('aria-label')).toBe('Water / Flying type matchups');
+    expect(opponentTrigger.querySelectorAll('.type-badge')).toHaveLength(2);
+
+    await act(async () => {
+      opponentTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const opponentTip = document.querySelector('#battle-type-tip-opponent') as HTMLElement;
+    expect(opponentTip).not.toBeNull();
+    expect(opponentTip.getAttribute('role')).toBe('tooltip');
+    expect(opponentTrigger.getAttribute('aria-describedby')).toBe('battle-type-tip-opponent');
+    expect(
+      opponentTip
+        .querySelector('[data-matchup="weak"] [data-type="Electric"]')
+        ?.getAttribute('data-multiplier'),
+    ).toBe('4');
+    expect(
+      opponentTip
+        .querySelector('[data-matchup="weak"] [data-type="Rock"]')
+        ?.getAttribute('data-multiplier'),
+    ).toBe('2');
+    expect(opponentTip.querySelector('[data-matchup="resist"]')?.textContent).toContain('Fire');
+    expect(opponentTip.querySelector('[data-matchup="immune"]')?.textContent).toContain('Ground');
+    expect(opponentTip.querySelector('[data-matchup="strong"]')?.textContent).toContain('Grass');
+    expect(document.body.contains(opponentTip)).toBe(true);
+    expect(opponentPanel.contains(opponentTip)).toBe(false);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(document.querySelector('#battle-type-tip-opponent')).toBeNull();
+
+    const selfPanel = container.querySelector('[data-side="self"]') as HTMLElement;
+    const selfTrigger = selfPanel.querySelector(
+      '.mon-type-row .type-matchup-trigger',
+    ) as HTMLButtonElement;
+    expect(selfTrigger.getAttribute('aria-label')).toBe('Electric type matchups');
+    await act(async () => {
+      selfTrigger.focus();
+    });
+    await flush();
+    const selfTip = document.querySelector('#battle-type-tip-self') as HTMLElement;
+    expect(selfTip).not.toBeNull();
+    expect(
+      selfTip
+        .querySelector('[data-matchup="weak"] [data-type="Ground"]')
+        ?.getAttribute('data-multiplier'),
+    ).toBe('2');
+    expect(selfTip.querySelector('[data-matchup="resist"]')?.textContent).toContain('Flying');
+    expect(selfTip.querySelector('[data-matchup="immune"]')?.textContent).toContain('None');
+    expect(selfTip.querySelector('[data-matchup="strong"]')?.textContent).toContain('Water');
+  });
+
+  it('shows type matchup tooltips for team preview types', async () => {
+    const preview = await createStoreWithStream(PREVIEW_STREAM);
+    await mount(h(Battle, { battle: preview.store.getSnapshot() }));
+    const trigger = container.querySelector(
+      '.preview-types .type-matchup-trigger',
+    ) as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toBe('Electric type matchups');
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tip = document.querySelector('#battle-preview-type-tip-self-0') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(tip.querySelector('[data-matchup="weak"]')?.textContent).toContain('Ground');
+    expect(tip.querySelector('[data-matchup="strong"]')?.textContent).toContain('Water');
   });
 
   it('shows hover/focus tooltips for every field condition row', async () => {

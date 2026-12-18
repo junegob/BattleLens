@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge, TypeLabel } from '../components/TypeIcon';
+import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { formatLabel, getTypeChart } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
@@ -248,7 +249,9 @@ export function TeamStudy({
               </h3>
               <p class="team-study-meta">
                 <span class="badge team-format-badge">{formatLabel(team.format)}</span>
-                {team.sharedType && <TypeBadge type={team.sharedType} />}
+                {team.sharedType && (
+                  <TypeMatchupBadges types={[team.sharedType]} id="study-shared-type-tip" />
+                )}
                 <span>
                   {team.sharedType ? (
                     <>
@@ -466,11 +469,12 @@ export function TeamStudy({
                     {profile.nickname && profile.species && (
                       <span class="study-pokemon-species">{profile.species}</span>
                     )}
-                    <span class="study-pokemon-types">
-                      {profile.types.map((type) => (
-                        <TypeBadge type={type} key={type} class="study-pokemon-type" />
-                      ))}
-                    </span>
+                    <TypeMatchupBadges
+                      types={profile.types}
+                      class="study-pokemon-types"
+                      badgeClass="study-pokemon-type"
+                      id={`study-pokemon-type-tip-${profile.key}`}
+                    />
                   </div>
                 </header>
                 <div class="study-profile-rows">

@@ -10,6 +10,11 @@ vi.mock('../../app/node_modules/@tauri-apps/api/core.js', () => ({
 }));
 
 import { TypeBadge, TypeIcon, TypeLabel, getTypeIcon } from '../../app/src/components/TypeIcon';
+import { TypeMatchupBadges } from '../../app/src/components/TypeMatchupBadges';
+import {
+  computeTypeComboMatchups,
+  formatTypeMultiplier,
+} from '../../coach/src/rules/type-matchups';
 
 let container: HTMLElement;
 
@@ -106,6 +111,161 @@ describe('official type icons (loaded on demand and cached, never bundled)', () 
       URL.createObjectURL = originalCreate;
       URL.revokeObjectURL = originalRevoke;
     }
+  });
+
+  it('computes combined defensive and offensive matchups for single and dual type combos', () => {
+    const charizard = computeTypeComboMatchups(['fire', 'Flying', 'Fire']);
+    expect(charizard).not.toBeNull();
+    expect(charizard!.types).toEqual(['Fire', 'Flying']);
+    expect(charizard!.weakTo).toEqual([
+      { type: 'Rock', multiplier: 4 },
+      { type: 'Electric', multiplier: 2 },
+      { type: 'Water', multiplier: 2 },
+    ]);
+    expect(charizard!.resists).toEqual([
+      { type: 'Bug', multiplier: 0.25 },
+      { type: 'Grass', multiplier: 0.25 },
+      { type: 'Fairy', multiplier: 0.5 },
+      { type: 'Fighting', multiplier: 0.5 },
+      { type: 'Fire', multiplier: 0.5 },
+      { type: 'Steel', multiplier: 0.5 },
+    ]);
+    expect(charizard!.immuneTo).toEqual([{ type: 'Ground', multiplier: 0 }]);
+    expect(charizard!.strongAgainst).toEqual(['Bug', 'Fighting', 'Grass', 'Ice', 'Steel']);
+
+    const pikachu = computeTypeComboMatchups(['electric']);
+    expect(pikachu).toMatchObject({
+      types: ['Electric'],
+      weakTo: [{ type: 'Ground', multiplier: 2 }],
+      resists: [
+        { type: 'Electric', multiplier: 0.5 },
+        { type: 'Flying', multiplier: 0.5 },
+        { type: 'Steel', multiplier: 0.5 },
+      ],
+      immuneTo: [],
+      strongAgainst: ['Flying', 'Water'],
+    });
+
+    expect(computeTypeComboMatchups(['Stellar'])).toBeNull();
+    expect(computeTypeComboMatchups(['NotAType'])).toBeNull();
+    expect(computeTypeComboMatchups([])).toBeNull();
+    expect(formatTypeMultiplier(4)).toBe('4×');
+    expect(formatTypeMultiplier(0.25)).toBe('0.25×');
+    expect(formatTypeMultiplier(0)).toBe('0×');
+  });
+
+  it('shows a keyboard-accessible type matchup card on hover, focus, click, and Escape', async () => {
+    await act(async () => {
+      render(
+        h(TypeMatchupBadges, {
+          types: ['Fire', 'Flying'],
+          badgeClass: 'mon-type-chip',
+          id: 'test-type-tip',
+        }),
+        container,
+      );
+    });
+    await flush();
+    const trigger = container.querySelector('.type-matchup-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toBe('Fire / Flying type matchups');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      [...trigger.querySelectorAll('.type-badge')].map((badge) => badge.getAttribute('data-type')),
+    ).toEqual(['Fire', 'Flying']);
+    expect(document.querySelector('.type-matchup-card')).toBeNull();
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tip = document.querySelector('#test-type-tip') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(tip.getAttribute('role')).toBe('tooltip');
+    expect(trigger.getAttribute('aria-describedby')).toBe('test-type-tip');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(tip.style.left).toMatch(/px$/);
+    expect(tip.style.top).toMatch(/px$/);
+    expect(tip.textContent).toContain('Type matchups');
+    expect(
+      tip
+        .querySelector('[data-matchup="weak"] [data-type="Rock"]')
+        ?.getAttribute('data-multiplier'),
+    ).toBe('4');
+    expect(tip.querySelector('[data-matchup="weak"]')?.textContent).toContain('4×');
+    expect(tip.querySelector('[data-matchup="resist"]')?.textContent).toContain('Bug');
+    expect(tip.querySelector('[data-matchup="resist"]')?.textContent).toContain('0.25×');
+    expect(tip.querySelector('[data-matchup="immune"]')?.textContent).toContain('Ground');
+    expect(tip.querySelector('[data-matchup="strong"]')?.textContent).toContain('Fighting');
+    expect(container.contains(tip)).toBe(false);
+    expect(document.body.contains(tip)).toBe(true);
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(document.querySelector('#test-type-tip')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    await act(async () => {
+      trigger.focus();
+    });
+    await flush();
+    expect(document.querySelector('#test-type-tip')).not.toBeNull();
+    await act(async () => {
+      trigger.blur();
+    });
+    await flush();
+    expect(document.querySelector('#test-type-tip')).toBeNull();
+
+    await act(async () => {
+      trigger.click();
+    });
+    await flush();
+    expect(document.querySelector('#test-type-tip')).not.toBeNull();
+    await act(async () => {
+      trigger.click();
+    });
+    await flush();
+    expect(document.querySelector('#test-type-tip')).toBeNull();
+
+    // Inside another button or label, the trigger is a hover-only span instead of a nested button.
+    await act(async () => {
+      render(
+        h(TypeMatchupBadges, {
+          types: ['Water', 'Flying'],
+          id: 'static-type-tip',
+          interactive: false,
+        }),
+        container,
+      );
+    });
+    await flush();
+    const staticTrigger = container.querySelector('.type-matchup-trigger') as HTMLElement;
+    expect(staticTrigger.tagName).toBe('SPAN');
+    expect(container.querySelector('button.type-matchup-trigger')).toBeNull();
+    await act(async () => {
+      staticTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const staticTip = document.querySelector('#static-type-tip') as HTMLElement;
+    expect(staticTip).not.toBeNull();
+    expect(staticTip.querySelector('[data-matchup="weak"]')?.textContent).toContain('Electric');
+    await act(async () => {
+      staticTrigger.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(document.querySelector('#static-type-tip')).toBeNull();
+
+    // Stellar-only badges still render without a chart tooltip.
+    await act(async () => {
+      render(h(TypeMatchupBadges, { types: ['Stellar'], badgeClass: 'mon-type-chip' }), container);
+    });
+    await flush();
+    expect(container.querySelector('.type-matchup-trigger')).toBeNull();
+    expect(container.querySelector('.type-badge')?.textContent).toBe('Stellar');
   });
 
   it('falls back to the allowlisted remote type icon URL when the cache IPC fails', async () => {
