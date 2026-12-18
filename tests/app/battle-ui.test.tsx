@@ -1121,6 +1121,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(parTip.textContent).toContain('Paralysis');
     expect(parTip.textContent).toContain('50%');
     expect(parTip.textContent).toContain('25%');
+    expect(parTip.querySelector('.mon-status-tick')).toBeNull();
     await act(async () => {
       parIcon.blur();
     });
@@ -1136,6 +1137,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(cnfTip.textContent).toContain('Confusion');
     expect(cnfTip.textContent).toContain('33%');
     expect(cnfTip.textContent).toContain('40-power');
+    expect(cnfTip.querySelector('.mon-status-tick')).toBeNull();
     await act(async () => {
       cnfIcon.blur();
     });

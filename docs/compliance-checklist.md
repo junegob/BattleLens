@@ -88,8 +88,10 @@ shows turns as group headings without separate
 active Pokémon status conditions appear as color-coded abbreviation icons beside the HP bar
 (BRN/PSN/TOX/PAR/SLP/FRZ/CNF, no separate Status label row) with hover/focus explanations including
 their percentage effects plus the next end-of-turn tick's HP damage or heal derived from the visible
-max HP (with toxic stage tracked from logged poison ticks and revealed or own abilities such as
-Magic Guard, Poison Heal and Heatproof reflected without inferring unrevealed abilities); tiny team-icon
+max HP for Burn, Poison and Badly Poisoned (omitting the next-tick line for statuses with no tick
+damage such as sleep, paralysis, freeze and confusion, with toxic stage tracked from logged poison
+ticks and revealed or own abilities such as Magic Guard, Poison Heal and Heatproof reflected without
+inferring unrevealed abilities); tiny team-icon
 strips mirror each other above the opponent's box and below the player's box with species-specific
 menu sprites, show an at-a-glance HP bar and status badge on every icon for the full own party and
 for opponent members whose condition has been revealed (unrevealed opponent bench shows an unknown

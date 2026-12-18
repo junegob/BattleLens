@@ -38,11 +38,11 @@ describe('status next-tick helpers', () => {
     expect(statusNextTickText('brn', 100, { ability: null })).toBe('Next tick: 6 HP (1/16 max HP)');
   });
 
-  it('reports no tick damage for non-damaging status conditions', () => {
-    expect(statusNextTickText('par', 100)).toBe('Next tick: no damage');
-    expect(statusNextTickText('slp', 100)).toBe('Next tick: no damage');
-    expect(statusNextTickText('frz', 100)).toBe('Next tick: no damage');
-    expect(statusNextTickText('confusion', 100)).toBe('Next tick: no damage');
+  it('omits the tick line for non-damaging status conditions', () => {
+    expect(statusNextTickText('par', 100)).toBeNull();
+    expect(statusNextTickText('slp', 100)).toBeNull();
+    expect(statusNextTickText('frz', 100)).toBeNull();
+    expect(statusNextTickText('confusion', 100)).toBeNull();
     expect(statusNextTickText('unknown', 100)).toBeNull();
   });
 

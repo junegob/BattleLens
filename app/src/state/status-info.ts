@@ -140,9 +140,6 @@ export function statusNextTickText(
     return `Next tick: ${base * stage} HP (${fraction} max HP${stageNote})`;
   }
 
-  if (key === 'par' || key === 'slp' || key === 'frz' || key === 'confusion') {
-    return 'Next tick: no damage';
-  }
   return null;
 }
 
