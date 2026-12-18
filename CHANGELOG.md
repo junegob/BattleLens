@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Locked move, target, and Tera selection until queued battle animations finish, so actions cannot be chosen while the turn is still animating.
 - Moved the Cancel move/switch/choice button directly below the selected move summary while waiting for the server instead of beside it.
 - Aligned doubles battle animations to the acting and targeted left/right active slots, with spread/cleave moves showing impacts across every hit slot instead of a single middle hit.
 - Fixed doubles battles where an opponent Pokémon changing form in place (such as Minior-Meteor) could leave an empty "No active Pokémon" panel and hide that Pokémon from the party strip.

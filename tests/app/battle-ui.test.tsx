@@ -2847,6 +2847,67 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     }
   });
 
+  it('keeps move selection locked until queued animations finish', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7835'),
+    );
+    const onChooseMove = vi.fn();
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onChooseMove }));
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7835',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|40/100',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-damage|p1a: Pikachu|50/100',
+        '|turn|2',
+        ACTIVE_REQUEST.replace('|request|{', '|request|{"rqid":2,'),
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onChooseMove }));
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    const controls = container.querySelector('.battle-controls') as HTMLElement;
+    expect(controls.getAttribute('aria-busy')).toBe('true');
+    expect(controls.className).toContain('is-locked');
+    const moveButton = () =>
+      [...container.querySelectorAll('.battle-move-button')].find((button) =>
+        /Thunderbolt/.test(button.textContent ?? ''),
+      ) as HTMLButtonElement;
+    expect(moveButton().disabled).toBe(true);
+    await act(async () => {
+      moveButton().click();
+    });
+    await flush();
+    expect(onChooseMove).not.toHaveBeenCalled();
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(moveButton().disabled).toBe(true);
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    const unlockedControls = container.querySelector('.battle-controls') as HTMLElement;
+    expect(unlockedControls.getAttribute('aria-busy')).toBeNull();
+    expect(unlockedControls.className).not.toContain('is-locked');
+    expect(moveButton().disabled).toBe(false);
+    await act(async () => {
+      moveButton().click();
+    });
+    await flush();
+    expect(onChooseMove).toHaveBeenCalledWith(1);
+  });
+
   it('shows next tick damage in active status hover tooltips', async () => {
     const active = await createStoreWithStream(
       battleStream(

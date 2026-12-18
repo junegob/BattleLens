@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { settingsStore, type SettingsStore } from '../state/settings';
 import { toxicStageForSide } from '../state/status-info';
@@ -625,7 +625,7 @@ export function Battle({
     displayedActives.opponent?.species ?? null,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!animationsEnabled) {
       clearFxQueue();
       const snapshot = snapshotActivesRef.current;
@@ -762,6 +762,8 @@ export function Battle({
   const opponentToxicStage = toxicStageForSide(fight.events, 'opponent');
   const teraAllowed = isTeraAllowedInFormat(fight.format);
   const blockedByModeration = blocked || Boolean(moderationNotice);
+  const movesLocked = fx !== null;
+  const selectionBlocked = blockedByModeration || movesLocked;
   const status = fight.status;
   const doublesFormat =
     getGameFormat(fight.format)?.gameType === 'doubles' ||
@@ -925,14 +927,14 @@ export function Battle({
     ? targetCandidatesFor(targetPrompt.slot, targetPrompt.move)
     : [];
   const targetPickFor = (side: 'self' | 'opponent', slotIndex: number): (() => void) | null => {
-    if (!targetPrompt) return null;
+    if (!targetPrompt || selectionBlocked) return null;
     const sideKey = side === 'opponent' ? 'foe' : 'ally';
     const candidate = targetPromptCandidates.find(
       (entry) => entry.side === sideKey && entry.slotIndex === slotIndex,
     );
     if (!candidate) return null;
     return () => {
-      if (blockedByModeration) return;
+      if (selectionBlocked) return;
       const prompt = targetPrompt;
       setTargetPrompt(null);
       setSelectedControlSlot(null);
@@ -980,6 +982,7 @@ export function Battle({
     moveIndex: number,
     move: BattleRequestMove,
   ): void => {
+    if (selectionBlocked) return;
     if (
       isDoublesTurn &&
       new Set(['normal', 'any', 'adjacentally', 'adjacentallyorself', 'adjacentfoe']).has(
@@ -1022,7 +1025,7 @@ export function Battle({
   const actorPickFor = (
     slotIndex: number,
   ): { selectable: boolean; selected: boolean; actionLabel?: string; onSelect?: () => void } => {
-    if (!isDoublesTurn || !request || request.teamPreview) {
+    if (!isDoublesTurn || !request || request.teamPreview || selectionBlocked) {
       return { selectable: false, selected: false };
     }
     if (!controlSlotIndices.includes(slotIndex)) return { selectable: false, selected: false };
@@ -1044,6 +1047,7 @@ export function Battle({
       selected,
       actionLabel: `${request.forceSwitch ? 'Choose replacement for' : 'Choose moves for'} ${activeSlotLabel(slotIndex)}`,
       onSelect: () => {
+        if (selectionBlocked) return;
         setSelectedControlSlot(slotIndex);
         setTargetPrompt(null);
       },
@@ -1058,7 +1062,8 @@ export function Battle({
       status !== 'active' ||
       request.wait ||
       request.forceSwitch ||
-      request.teamPreview
+      request.teamPreview ||
+      selectionBlocked
     ) {
       return { actionable: false, planned: false };
     }
@@ -1070,7 +1075,7 @@ export function Battle({
       actionable: true,
       planned,
       onToggle: () => {
-        if (blockedByModeration) return;
+        if (selectionBlocked) return;
         setSelectedControlSlot(slotIndex);
         setTargetPrompt(null);
         invoke(() => onToggleTera?.(slotIndex));
@@ -1407,8 +1412,7 @@ export function Battle({
                               toxicStage={opponentToxicStage}
                               targetPreview={previewTargetKeys.has(`opponent:${panelIndex}`)}
                               targetable={
-                                !blockedByModeration &&
-                                Boolean(targetPickFor('opponent', panelIndex))
+                                !selectionBlocked && Boolean(targetPickFor('opponent', panelIndex))
                               }
                               onTargetSelect={targetPickFor('opponent', panelIndex) ?? undefined}
                             />
@@ -1435,7 +1439,7 @@ export function Battle({
                         fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
                         toxicStage={opponentToxicStage}
                         targetPreview={previewTargetKeys.has('opponent:0')}
-                        targetable={!blockedByModeration && Boolean(targetPickFor('opponent', 0))}
+                        targetable={!selectionBlocked && Boolean(targetPickFor('opponent', 0))}
                         onTargetSelect={targetPickFor('opponent', 0) ?? undefined}
                       />
                     )}
@@ -1472,7 +1476,7 @@ export function Battle({
                               toxicStage={selfToxicStage}
                               targetPreview={previewTargetKeys.has(`self:${panelIndex}`)}
                               targetable={
-                                !blockedByModeration && Boolean(targetPickFor('self', panelIndex))
+                                !selectionBlocked && Boolean(targetPickFor('self', panelIndex))
                               }
                               onTargetSelect={targetPickFor('self', panelIndex) ?? undefined}
                               actorSelectable={actor.selectable}
@@ -1507,7 +1511,7 @@ export function Battle({
                         fxSubstituteNotice={fx?.self.substituteNotice ?? null}
                         toxicStage={selfToxicStage}
                         targetPreview={previewTargetKeys.has('self:0')}
-                        targetable={!blockedByModeration && Boolean(targetPickFor('self', 0))}
+                        targetable={!selectionBlocked && Boolean(targetPickFor('self', 0))}
                         onTargetSelect={targetPickFor('self', 0) ?? undefined}
                         actorSelectable={selfActorSingle.selectable}
                         actorSelected={selfActorSingle.selected}
@@ -1592,7 +1596,11 @@ export function Battle({
                 />
               </div>
               {status === 'active' && !request?.teamPreview && (
-                <section class="battle-controls" aria-label="Battle controls">
+                <section
+                  class={`battle-controls${movesLocked ? ' is-locked' : ''}`}
+                  aria-label="Battle controls"
+                  aria-busy={movesLocked ? 'true' : undefined}
+                >
                   {request?.wait ? (
                     <div class="battle-waiting">
                       <span class="waiting-dots" aria-hidden="true">
@@ -1616,8 +1624,11 @@ export function Battle({
                             <button
                               type="button"
                               class="button button-small"
-                              disabled={blockedByModeration}
-                              onClick={() => invoke(() => onClearSlotChoice?.())}
+                              disabled={selectionBlocked}
+                              onClick={() => {
+                                if (selectionBlocked) return;
+                                invoke(() => onClearSlotChoice?.());
+                              }}
                             >
                               Clear choices
                             </button>
@@ -1645,11 +1656,12 @@ export function Battle({
                                         selected={
                                           chosen?.kind === 'move' && chosen.moveIndex === index + 1
                                         }
-                                        blocked={blockedByModeration}
+                                        blocked={selectionBlocked}
                                         defenders={defenders}
-                                        onChooseMove={(moveIndex) =>
-                                          chooseMoveForSlot(slotIndex, moveIndex, move)
-                                        }
+                                        onChooseMove={(moveIndex) => {
+                                          if (selectionBlocked) return;
+                                          chooseMoveForSlot(slotIndex, moveIndex, move);
+                                        }}
                                         onTargetPreviewHover={(active) =>
                                           setHoveredMovePreview((previous) => {
                                             if (active) {
@@ -1685,9 +1697,9 @@ export function Battle({
                               key={`${move.id}-${index}`}
                               move={move}
                               index={index}
-                              blocked={blockedByModeration}
+                              blocked={selectionBlocked}
                               defenders={defenders}
-                              onChooseMove={onChooseMove}
+                              onChooseMove={selectionBlocked ? undefined : onChooseMove}
                             />
                           ))}
                         </div>

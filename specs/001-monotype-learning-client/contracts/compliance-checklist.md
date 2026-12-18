@@ -140,7 +140,7 @@ and restores the previous choice controls after the `/undo` command; in doubles,
 choices can be cleared before all active slots are chosen, then both actions are sent together, active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the
 status tint is timed to the effect's impact rather than the start of the step, with
-animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
+move, target, and Tera selection controls remain locked (disabled, with the battle-controls region marked aria-busy) while queued animations are still playing and unlock only after the final animationend step (or immediately when animations are disabled or reduced motion is preferred); animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
 Battle animations toggle in Settings & About disables them and prefers-reduced-motion always
 disables them; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
