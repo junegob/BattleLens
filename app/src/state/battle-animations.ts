@@ -346,19 +346,54 @@ function normalizeCategory(category: unknown): 'Physical' | 'Special' | 'Status'
   return 'Status';
 }
 
-function moveFxInfo(name: string): { type: string; category: 'Physical' | 'Special' | 'Status' } {
+function moveFxInfo(name: string): {
+  type: string;
+  category: 'Physical' | 'Special' | 'Status';
+  target: string;
+} {
   try {
     const move = getMove(name);
     if (move?.exists) {
       return {
         type: move.type || 'Normal',
         category: normalizeCategory((move as { category?: string }).category),
+        target: typeof move.target === 'string' ? move.target : '',
       };
     }
   } catch {
     // Fall back to neutral defaults for unknown move names.
   }
-  return { type: 'Normal', category: 'Physical' };
+  return { type: 'Normal', category: 'Physical', target: '' };
+}
+
+function moveTargetSide(
+  actorSide: BattleFxSide,
+  info: ReturnType<typeof moveFxInfo>,
+): BattleFxSide {
+  const target = info.target.trim().toLowerCase();
+  if (
+    target === 'allyside' ||
+    target === 'adjacentally' ||
+    target === 'adjacentallyorself' ||
+    target === 'allyteam' ||
+    target === 'self' ||
+    target === 'all'
+  ) {
+    return actorSide;
+  }
+  if (
+    target === 'foeside' ||
+    target === 'adjacentfoe' ||
+    target === 'normal' ||
+    target === 'any' ||
+    target === 'randomnormal' ||
+    target === 'alladjacent' ||
+    target === 'alladjacentfoes' ||
+    target === 'scripted'
+  ) {
+    return otherSide(actorSide);
+  }
+  return info.category === 'Status' ? actorSide : otherSide(actorSide);
 }
 
 export function formatBoostLabel(boost: PanelBoostFx): string {
@@ -398,8 +433,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
     if (actorSide) {
       const info = moveFxInfo(event.parsed.name);
       const explicitTarget = event.parsed.target as SideRef | undefined;
-      const targetSide =
-        explicitTarget?.side ?? (info.category === 'Status' ? actorSide : otherSide(actorSide));
+      const targetSide = explicitTarget?.side ?? moveTargetSide(actorSide, info);
       const actorPanel = fx[actorSide];
       actorPanel.moveName = event.parsed.name;
       actorPanel.moveType = info.type;

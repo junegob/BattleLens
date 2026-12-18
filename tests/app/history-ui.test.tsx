@@ -640,6 +640,47 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(selfPanel.className).not.toMatch(/fx-hit/);
   });
 
+  it('animates field moves without a logged target toward the correct side', async () => {
+    const entry = makeEntry('battle-gen9monotype-9463', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p2a: Gyarados|Spikes|p1a: Pikachu',
+        '|-sidestart|p1: PlayerA|Spikes',
+        '|move|p1a: Pikachu|Stealth Rock||[still]',
+        '|-fail|p1a: Pikachu',
+      ].join('\n'),
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    await click(buttonByText(/next turn/i));
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    const spikesField = container.querySelector('.battle-fx-field') as HTMLElement;
+    expect(spikesField.getAttribute('data-kind')).toBe('hazard');
+    expect(spikesField.getAttribute('data-side')).toBe('self');
+    expect(spikesField.querySelector('.battle-fx-field-label')?.textContent).toBe('Spikes');
+    await advance();
+
+    expect(container.querySelector('.battle-fx-field')).toBeNull();
+    const stealthRockLabel = container.querySelector('.battle-fx-layer .battle-fx-move-label');
+    expect(stealthRockLabel?.textContent).toBe('Stealth Rock');
+    expect(stealthRockLabel?.className).toContain('is-target-opponent');
+    expect(container.querySelector('.battle-fx-projectile')?.className).toContain(
+      'is-self-to-opponent',
+    );
+  });
+
   it('plays the selected turn animations when stepping through history turns', async () => {
     const entry = makeEntry('battle-gen9monotype-9451', {
       opponent: 'Bob',

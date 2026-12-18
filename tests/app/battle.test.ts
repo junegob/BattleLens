@@ -831,6 +831,27 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(fx!.opponent.animation).toBe('hit');
   });
 
+  it('infers opponent-side targets for field moves with an omitted target', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [ACTIVE_REQUEST, '|move|p1a: Pikachu|Stealth Rock||[still]', '|-fail|p1a: Pikachu'].join(
+          '\n',
+        ),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const fx = deriveBattleFx(events.slice(moveIndex), 14);
+    expect(fx!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Rock',
+      category: 'Status',
+      sameSide: false,
+    });
+  });
+
   it('stages status cues on the same step as the move and clears them on cure steps', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(
