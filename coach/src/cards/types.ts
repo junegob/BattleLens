@@ -18,6 +18,7 @@ export type CardCategory =
   | 'faint'
   | 'turn'
   | 'end'
+  | 'notice'
   | 'generic';
 
 export type ClaimGrounding = 'server' | 'dex' | 'inferred';

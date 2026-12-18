@@ -1047,17 +1047,6 @@ export function Battle({
                 </ul>
               </section>
             )}
-
-            {battle.notices.length > 0 && (
-              <section class="state-panel battle-notices" aria-label="Server notices">
-                <h4>Server notices</h4>
-                <ul>
-                  {battle.notices.map((notice, index) => (
-                    <li key={`${notice}-${index}`}>{notice}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
           </div>
 
           <aside class="battle-side-column" aria-label="Battle field and battle log">

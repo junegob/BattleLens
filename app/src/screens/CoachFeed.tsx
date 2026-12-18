@@ -46,6 +46,7 @@ const CATEGORY_LABEL: Record<CardCategory, string> = {
   faint: 'Faint',
   turn: 'Turn',
   end: 'Battle end',
+  notice: 'Notice',
   generic: 'Unclassified',
 };
 
@@ -125,6 +126,11 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
   const detailItems = card.detail.filter(
     (item) => item.label !== 'Server message' && !isRawServerLine(item.value),
   );
+  const noticeText =
+    card.category === 'notice'
+      ? (card.claims.find((claim) => claim.groundedIn === 'server' && claim.detail)?.detail ??
+        card.summary)
+      : card.summary;
   const hasSecondary = detailItems.length > 0 || card.claims.length > 0;
   const titleId = `${card.id}-title`;
   const inlineRefProps = {
@@ -155,7 +161,7 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
       </header>
       <p class="coach-card-summary">
         <InlineReferenceText
-          text={card.summary}
+          text={noticeText}
           idPrefix={`${card.id}-summary`}
           {...inlineRefProps}
         />

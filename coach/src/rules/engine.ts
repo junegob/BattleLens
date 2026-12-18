@@ -730,7 +730,7 @@ export class CoachEngine implements RuleContext {
     const event = this.buildEvent(line, this.eventKindFor(cmd));
     this.currentEventInternal = event;
 
-    if (cmd === '-message') {
+    if (cmd === '-message' || cmd === 'message') {
       if (this.handleMessageLine(line, event)) return;
       // Fall through: unrecognised message becomes generic.
       this.emitGeneric();
@@ -1495,13 +1495,33 @@ export class CoachEngine implements RuleContext {
 
   private handleMessageLine(line: LineData, event: BattleEvent): boolean {
     const text = (line.args[0] ?? '').trim();
-    if (/forfeit/i.test(text)) {
-      this.pendingReasonValue = text;
+    if (!text) {
       this.consumedLine = true;
       return true;
     }
-    if (/inactiv|time|timed out|ran out|disconnect|lost due/i.test(text)) {
+    const endMessage = line.cmd === '-message';
+    if (endMessage) {
       this.pendingReasonValue = text;
+    }
+    // Server notices belong in the Battle Log as visible notice cards.
+    const notice = this.createCard({
+      ruleId: null,
+      key: 'notice',
+      category: 'notice',
+      side: 'field',
+      title: 'Server notice',
+      summaryBase: text,
+      eventIds: [event.id],
+      rawMessage: line.raw,
+    });
+    notice.addDetail({ label: 'Server message', value: text, kind: 'text' });
+    notice.addClaim({
+      text: 'The server sent this notice',
+      groundedIn: 'server',
+      sourceEventIds: [event.id],
+      detail: text,
+    });
+    if (endMessage && /inactiv|timed out|ran out|disconnect|lost due/i.test(text)) {
       const draft = this.createCard({
         ruleId: null,
         key: 'timeout',
@@ -1521,10 +1541,9 @@ export class CoachEngine implements RuleContext {
         sourceEventIds: [event.id],
         detail: text,
       });
-      this.consumedLine = true;
-      return true;
     }
-    return false;
+    this.consumedLine = true;
+    return true;
   }
 
   /** Resolve a delayed attack line (`-end|target|move: Future Sight`) into a move card. */

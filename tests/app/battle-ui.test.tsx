@@ -1171,6 +1171,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(text).toContain('Your move was rejected because the timer expired.');
+    // Server notices live in the Battle Log, not in a separate notices box.
+    expect(container.querySelector('.battle-notices')).toBeNull();
+    expect(
+      [...container.querySelectorAll('.coach-card-notice')].some((card) =>
+        card.textContent?.includes('Your move was rejected because the timer expired.'),
+      ),
+    ).toBe(true);
     // Raw battle logs are not shown; room chat appears in the collapsible floating widget.
     expect(container.querySelector('.battle-raw-details')).toBeNull();
     expect(container.querySelector('.battle-log')).toBeNull();
@@ -2875,6 +2882,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const text = container.textContent ?? '';
     expect(text).toMatch(/victory|you won/i);
     expect(text).toContain('Bob forfeited.');
+    expect(container.querySelector('.battle-notices')).toBeNull();
+    expect(container.querySelector('.coach-card-notice')?.textContent).toContain('Bob forfeited.');
     const queueAgain = [...container.querySelectorAll('button')].find((button) =>
       /queue again/i.test(button.textContent ?? ''),
     ) as HTMLButtonElement;

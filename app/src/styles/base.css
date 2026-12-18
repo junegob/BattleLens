@@ -2381,18 +2381,15 @@ input[type='checkbox'] {
   margin-left: auto;
 }
 
-.battle-notices,
 .battle-rejections {
   padding: 0.85rem 1rem;
 }
 
-.battle-notices h4,
 .battle-rejections h4 {
   margin: 0 0 0.35rem;
   font-size: 0.88rem;
 }
 
-.battle-notices ul,
 .battle-rejections ul {
   margin: 0;
   padding-left: 1.15rem;
@@ -2641,6 +2638,9 @@ input[type='checkbox'] {
 }
 .coach-card[data-category='end'] {
   --coach-accent: #34c27a;
+}
+.coach-card[data-category='notice'] {
+  --coach-accent: #e0a63a;
 }
 
 .coach-card.is-inferred {

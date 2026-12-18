@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 57 files / 491 tests, `pnpm build`, `pnpm test:coach` 21 files /
-137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 19 files / 239 tests,
+`pnpm format:check`, `pnpm test` 58 files / 493 tests, `pnpm build`, `pnpm test:coach` 22 files /
+139 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 19 files / 239 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -433,7 +433,10 @@ removed from the committed repository.
   equality); `app/src/state/session.ts` and `app/src/state/battle.ts` store raw lines
   verbatim; the Battle screen intentionally omits the raw log panel, displays battle-room chat
   in the collapsible floating Battle chat widget (with explicit user-submitted chat lines), and
-  still surfaces notices and rejections. The Battle history list exports each saved battle's full
+  surfaces server notices as notice cards in the Battle Log (`app/src/screens/CoachFeed.tsx`,
+  `coach/src/rules/engine.ts`, `tests/coach/rules/notice.test.ts`) while rejections remain in the
+  Server response panel; there is no separate Server notices box. The Battle history list exports
+  each saved battle's full
   stored server log as standard Showdown text; neither the History viewer nor the Battle screen
   displays the raw log in-app. `app/src/screens/HistoryViewer.tsx` reuses the Battle view provider
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
@@ -665,7 +668,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 57 test files passed, 491 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 58 test files passed, 493 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;
