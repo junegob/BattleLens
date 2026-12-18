@@ -55,6 +55,8 @@ export interface GameFormatInfo {
   gameType: string;
   teamMode: GameFormatMode;
   isMonotype: boolean;
+  /** False when the format's resolved rule table includes Terastal Clause. */
+  teraAllowed: boolean;
 }
 
 // Gen 9 singles formats compatible with this client's battle UI (one active Pokémon per side).
@@ -111,6 +113,7 @@ export function listGameFormats(): readonly GameFormatInfo[] {
       gameType: format.gameType ?? 'singles',
       teamMode: isRandom ? 'random' : 'team',
       isMonotype: /monotype/i.test(id) || /monotype/i.test(name),
+      teraAllowed: !SimDex.formats.getRuleTable(format).has('terastalclause'),
     });
   }
   cachedGameFormats = Object.freeze(formats);
@@ -131,6 +134,23 @@ export function isSupportedFormat(formatId: string): boolean {
 
 export function isMonotypeFormat(formatId: string): boolean {
   return getGameFormat(formatId)?.isMonotype ?? formatId === 'gen9monotype';
+}
+
+/** Whether Terastallization is legal in a format (false when Terastal Clause is active). */
+export function isTeraAllowedInFormat(formatId: string): boolean {
+  const info = getGameFormat(formatId);
+  if (info) return info.teraAllowed;
+  const id = String(formatId ?? '')
+    .trim()
+    .toLowerCase();
+  if (!id) return false;
+  try {
+    const format = SimDex.formats.get(id, true) as Format & { exists?: boolean };
+    if (!format || format.exists === false) return false;
+    return !SimDex.formats.getRuleTable(format).has('terastalclause');
+  } catch {
+    return false;
+  }
 }
 
 export function formatLabel(formatId: string): string {

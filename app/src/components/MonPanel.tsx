@@ -20,6 +20,8 @@ export interface MonPanelProps {
   pokemon: ActivePokemon | null;
   /** The matching own-team set, used to compute this Pokémon's actual stats on hover/focus. */
   pokemonSet?: PokemonSet | null;
+  /** Whether the current format allows Terastallization; hides the Tera row when false. */
+  teraAllowed?: boolean;
   /** Transient animation class (lunge/hit/faint) derived from newly logged events. */
   fxClass?: string;
   /** Token used to restart transient overlays on repeated events. */
@@ -134,6 +136,7 @@ export function MonPanel({
   side,
   pokemon,
   pokemonSet = null,
+  teraAllowed = true,
   fxClass,
   fxToken = 0,
   fxStatus,
@@ -411,16 +414,18 @@ export function MonPanel({
               )}
             </dd>
           </div>
-          <div class="mon-detail-row">
-            <dt>Tera</dt>
-            <dd data-field="tera">
-              {pokemon.terastallized
-                ? `${pokemon.teraType ?? 'Unknown'} (Terastallized)`
-                : pokemon.teraType
-                  ? `${pokemon.teraType} (not Terastallized)`
-                  : 'Not revealed'}
-            </dd>
-          </div>
+          {teraAllowed && (
+            <div class="mon-detail-row">
+              <dt>Tera</dt>
+              <dd data-field="tera">
+                {pokemon.terastallized
+                  ? `${pokemon.teraType ?? 'Unknown'} (Terastallized)`
+                  : pokemon.teraType
+                    ? `${pokemon.teraType} (not Terastallized)`
+                    : 'Not revealed'}
+              </dd>
+            </div>
+          )}
           <div class="mon-detail-row mon-detail-row-stages">
             <dt>Stat stages</dt>
             <dd data-field="boosts">

@@ -890,6 +890,20 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.switch-card')).toBeNull();
   });
 
+  it('hides the Tera row in formats without Terastallization and shows it when allowed', async () => {
+    const monotype = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: monotype.store.getSnapshot() }));
+    expect(container.querySelectorAll('[data-field="tera"]')).toHaveLength(0);
+    expect(container.querySelector('.mon-details')?.textContent).not.toMatch(/Tera/);
+
+    const ou = await createStoreWithStream(battleStream(ACTIVE_REQUEST, 'battle-gen9ou-1234'));
+    await mount(h(Battle, { battle: ou.store.getSnapshot() }));
+    const teraFields = [...container.querySelectorAll('[data-field="tera"]')];
+    expect(teraFields).toHaveLength(2);
+    expect(teraFields[0]?.textContent).toBe('Not revealed');
+    expect(container.querySelector('[data-side="self"] .mon-details')?.textContent).toMatch(/Tera/);
+  });
+
   it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
     const { store } = await createStoreWithStream(
       battleStream(
@@ -1097,7 +1111,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await flush();
     expect(container.querySelector('[data-side="self"] .mon-name')?.textContent).toBe('Pikachu');
     expect(container.querySelector('[data-side="self"] .mon-species-sub')).toBeNull();
-    expect(text).toMatch(/Tera|Electric/i);
+    expect(container.querySelector('[data-field="tera"]')).toBeNull();
+    expect(text).toMatch(/Electric/i);
     expect(text).toMatch(/turn 1/i);
     expect(text).toMatch(/RainDance|rain/i);
     expect(text).toContain('Electric Terrain');

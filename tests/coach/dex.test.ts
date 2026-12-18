@@ -12,6 +12,7 @@ import {
   getSpecies,
   getSpeciesFlavorGenerations,
   getTypeChart,
+  isTeraAllowedInFormat,
   listGameFormats,
   previewValidateTeam,
 } from '../../coach/src/dex';
@@ -102,6 +103,12 @@ describe('shared dex wrapper', () => {
     expect(getGameFormat('not-a-format')).toBeNull();
     expect(formatLabel('gen9monotype')).toBe('Gen 9 Monotype');
     expect(formatLabel('gen9ou')).toBe('OU');
+    expect(getGameFormat('gen9monotype')?.teraAllowed).toBe(false);
+    expect(getGameFormat('gen9ou')?.teraAllowed).toBe(true);
+    expect(isTeraAllowedInFormat('gen9monotype')).toBe(false);
+    expect(isTeraAllowedInFormat('gen9nationaldex')).toBe(false);
+    expect(isTeraAllowedInFormat('gen9ou')).toBe(true);
+    expect(isTeraAllowedInFormat('not-a-format')).toBe(false);
   });
 
   it('returns the type chart multipliers from dex data', () => {

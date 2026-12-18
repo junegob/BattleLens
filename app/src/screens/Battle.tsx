@@ -8,7 +8,7 @@ import {
   type BattleFxState,
 } from '../state/battle-animations';
 import type { BattleRequestMove, BattleSnapshot } from '../state/battle';
-import { formatLabel, getMove } from '../../../coach/src/dex';
+import { formatLabel, getMove, isTeraAllowedInFormat } from '../../../coach/src/dex';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
 import { effectivenessDisplay, moveTypeMultiplier } from '../../../coach/src/rules/effectiveness';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
@@ -356,6 +356,7 @@ export function Battle({
   }
 
   const { battle: fight, request, teamPreview } = battle;
+  const teraAllowed = isTeraAllowedInFormat(fight.format);
   const blockedByModeration = blocked || Boolean(moderationNotice);
   const status = fight.status;
   const leadSlot = teamPreview.order[0] ?? 1;
@@ -586,6 +587,7 @@ export function Battle({
                   <MonPanel
                     side="opponent"
                     pokemon={fight.state.actives.opponent}
+                    teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'opponent')}
                     fxToken={fx?.token ?? 0}
                     fxStatus={fx?.opponent.status ?? null}
@@ -599,6 +601,7 @@ export function Battle({
                     side="self"
                     pokemon={fight.state.actives.self}
                     pokemonSet={selfSet}
+                    teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'self')}
                     fxToken={fx?.token ?? 0}
                     fxStatus={fx?.self.status ?? null}
