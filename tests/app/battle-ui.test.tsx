@@ -2869,6 +2869,85 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentHp()).toBe('HP 100%');
   });
 
+  it('orders live multi-frame knockouts through move, faint, switch, and the next turn move', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7802'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponent = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    const opponentName = () => opponent().querySelector('.mon-name')?.textContent;
+    const opponentHp = () => opponent().querySelector('.hp-text')?.textContent;
+    const ingest = async (line: string) => {
+      await active.store.ingestServerStream(['>battle-gen9monotype-7802', line].join('\n'));
+      await mount(h(Battle, { battle: active.store.getSnapshot() }));
+      await flush();
+    };
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    await ingest('|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados');
+    await ingest('|-damage|p2a: Gyarados|0 fnt');
+    await ingest('|faint|p2a: Gyarados');
+    await ingest('|upkeep');
+    await ingest('|switch|p2a: Vaporeon|Vaporeon, M|100/100');
+    await ingest('|turn|2');
+    await ingest('|move|p1a: Pikachu|Thunderbolt|p2a: Vaporeon');
+    await ingest('|-damage|p2a: Vaporeon|40/100');
+
+    // Still the original target and move animation while the earlier frames are queued.
+    expect(opponentName()).toBe('Gyarados');
+    expect(opponentHp()).toBe('HP 100%');
+    expect(opponent().className).toMatch(/fx-hit/);
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+
+    await advance();
+    // Separate damage frame queues its own hit step before the faint.
+    expect(opponentName()).toBe('Gyarados');
+    expect(opponentHp()).toBe('HP 100%');
+    expect(opponent().className).toMatch(/fx-hit/);
+    expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+
+    await advance();
+    expect(opponentName()).toBe('Gyarados');
+    expect(opponentHp()).toBe('HP 0%');
+    expect(opponent().className).toMatch(/fx-faint/);
+    expect(opponent().className).toContain('is-fainted');
+
+    await advance();
+    // Only after the faint does the queued replacement switch in.
+    expect(opponentName()).toBe('Vaporeon');
+    expect(opponentHp()).toBe('HP 100%');
+    expect(opponent().className).toMatch(/fx-switch-in/);
+
+    await advance();
+    // The next turn's move hits the replacement at its switch-in HP, after its switch animation.
+    expect(opponentName()).toBe('Vaporeon');
+    expect(opponentHp()).toBe('HP 100%');
+    expect(opponent().className).toMatch(/fx-hit/);
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+
+    await advance();
+    expect(opponentName()).toBe('Vaporeon');
+    expect(opponentHp()).toBe('HP 100%');
+    expect(opponent().className).toMatch(/fx-hit/);
+    expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(opponentName()).toBe('Vaporeon');
+    expect(opponentHp()).toBe('HP 40%');
+  });
+
   it('applies status icons contextually with the move/effect animation that changed them', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7790'),

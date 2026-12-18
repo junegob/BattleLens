@@ -85,6 +85,10 @@ export interface PanelFx {
   item: PanelItemFx | null;
   /** Incoming switch banner, e.g. "Garchomp switched in". */
   switchLabel: string | null;
+  /** Species entering on a switch step; used to stage the displayed active until this step. */
+  switchSpecies: string | null;
+  /** HP condition reported on the switch line, before later steps change it. */
+  switchHp: { hp: number; hpMax: number } | null;
   /** Outgoing species shown briefly before the incoming Pokémon enters. */
   switchOut: string | null;
   switchOutLabel: string | null;
@@ -167,6 +171,8 @@ function emptyPanelFx(): PanelFx {
     protect: null,
     item: null,
     switchLabel: null,
+    switchSpecies: null,
+    switchHp: null,
     switchOut: null,
     switchOutLabel: null,
     switchOutShiny: false,
@@ -269,6 +275,17 @@ function isDeferredEvent(event: BattleEvent): boolean {
 function switchShinyFromEvent(event: BattleEvent): boolean {
   const details = /^\|(?:switch|drag|replace)\|[^|]*\|([^|]*)/i.exec(event.rawMessage)?.[1] ?? '';
   return /(?:^|,)\s*shiny\s*(?:,|$)/i.test(details);
+}
+
+function switchHpFromEvent(event: BattleEvent): { hp: number; hpMax: number } | null {
+  const condition =
+    /^\|(?:switch|drag|replace)\|[^|]*\|[^|]*\|([^|]*)/i.exec(event.rawMessage)?.[1] ?? '';
+  const match = /^(\d+)\/(\d+)/.exec(condition.trim());
+  if (!match) return null;
+  const hp = Number.parseInt(match[1] ?? '', 10);
+  const hpMax = Number.parseInt(match[2] ?? '', 10);
+  if (!Number.isFinite(hp) || !Number.isFinite(hpMax) || hpMax <= 0) return null;
+  return { hp: Math.max(0, hp), hpMax };
 }
 
 /** Species active on each side just before the event with sequence number `beforeSeq`. */
@@ -617,6 +634,8 @@ function applyEventFx(
       const panel = fx[side];
       panel.animation = 'switch-in';
       panel.switchLabel = switchLabel;
+      panel.switchSpecies = species;
+      panel.switchHp = switchHpFromEvent(event);
       const outgoing =
         command === 'replace'
           ? null

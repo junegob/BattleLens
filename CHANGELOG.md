@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fixed live battle animation ordering when a knockout arrives in separate server frames: the move and hit/damage animations now finish before the faint animation, and a queued replacement switch and next-turn moves wait for their own steps instead of showing the replacement early or playing the faint animation on it.
+
 ## [0.1.2] - 2026-12-18
 
 - Removed the unused vendored Showdown team editor, picker, tooltip, search, and panel modules along with their editor-only shims, bridge, wrapper, browser-global polyfill, and CSS; only the unmodified `battle-teams.ts` Showdown text parser/serializer and its minimal shared-dex shims remain vendored.

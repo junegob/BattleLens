@@ -958,6 +958,8 @@ describe('lightweight retrospective battle animation cues', () => {
     });
     expect(steps.map((step) => step.opponent.animation)).toEqual(['hit', 'faint', 'switch-in']);
     expect(steps[2]!.opponent.switchOut).toBe('Gyarados');
+    expect(steps[2]!.opponent.switchSpecies).toBe('Vaporeon');
+    expect(steps[2]!.opponent.switchHp).toEqual({ hp: 100, hpMax: 100 });
     expect(steps[0]!.opponent.hp?.fainted).toBe(true);
   });
 

@@ -9,11 +9,13 @@ import {
   alignDisplayedHpWithActives,
   deriveBattleFxSequence,
   displayedHpAfterFx,
+  displayedHpFromActive,
   panelFxClass,
   prefersReducedMotion,
   syncDisplayedHp,
   type BattleFxSide,
   type BattleFxState,
+  type DisplayedHp,
   type DisplayedHpState,
 } from '../state/battle-animations';
 import type { BattleRequestMove, BattleSnapshot } from '../state/battle';
@@ -299,6 +301,26 @@ function resultHeading(result: 'win' | 'loss' | 'tie' | null): string {
   return 'Battle ended';
 }
 
+function switchInDisplayedHp(
+  active: ActivePokemon,
+  switchHp: { hp: number; hpMax: number } | null,
+): DisplayedHp {
+  const fallback = displayedHpFromActive(active)!;
+  if (!switchHp) return fallback;
+  const percent = Math.max(0, Math.min(100, Math.round((switchHp.hp / switchHp.hpMax) * 100)));
+  if (active.hpMaxKnown && active.hpMax > 0) {
+    const hp = Math.max(0, Math.min(active.hpMax, Math.round((percent / 100) * active.hpMax)));
+    return { ...fallback, hp, hpMax: active.hpMax, hpMaxKnown: true, fainted: hp <= 0 };
+  }
+  return {
+    ...fallback,
+    hp: Math.max(0, Math.min(switchHp.hpMax, switchHp.hp)),
+    hpMax: switchHp.hpMax,
+    hpMaxKnown: false,
+    fainted: switchHp.hp <= 0,
+  };
+}
+
 /** Safely dispatch a user-action callback without unhandled promise rejections. */
 function invoke(action: (() => Promise<void> | void) | undefined): void {
   if (!action) return;
@@ -370,16 +392,38 @@ export function Battle({
   const pendingFxRef = useRef<BattleFxState[]>([]);
   const displayedActivesRef = useRef(displayedActives);
   displayedActivesRef.current = displayedActives;
+  const knownActivesRef = useRef<Record<string, ActivePokemon>>({});
+  for (const active of [snapshotActives.self, snapshotActives.opponent]) {
+    if (active) knownActivesRef.current[speciesKey(active.species)] = active;
+  }
 
   const activateDisplayedSwitches = (step: BattleFxState | null): void => {
     if (!step) return;
     const snapshot = snapshotActivesRef.current;
-    const switchSelf = step.self.animation === 'switch-in';
-    const switchOpponent = step.opponent.animation === 'switch-in';
+    const resolveSwitch = (side: BattleFxSide): ActivePokemon | null => {
+      const panel = step[side];
+      if (panel.animation !== 'switch-in') return null;
+      const incoming = snapshot[side] ?? null;
+      const wanted = panel.switchSpecies;
+      if (wanted) {
+        if (incoming && speciesKey(incoming.species) === speciesKey(wanted)) return incoming;
+        const known = knownActivesRef.current[speciesKey(wanted)];
+        if (known) return known;
+      }
+      return incoming;
+    };
+    const switchSelf = resolveSwitch('self');
+    const switchOpponent = resolveSwitch('opponent');
     if (!switchSelf && !switchOpponent) return;
     setDisplayedActives((previous) => ({
-      self: switchSelf ? (snapshot.self ?? null) : previous.self,
-      opponent: switchOpponent ? (snapshot.opponent ?? null) : previous.opponent,
+      self: switchSelf ?? previous.self,
+      opponent: switchOpponent ?? previous.opponent,
+    }));
+    setDisplayedHp((previous) => ({
+      self: switchSelf ? switchInDisplayedHp(switchSelf, step.self.switchHp) : previous.self,
+      opponent: switchOpponent
+        ? switchInDisplayedHp(switchOpponent, step.opponent.switchHp)
+        : previous.opponent,
     }));
   };
 
@@ -410,11 +454,14 @@ export function Battle({
     } else {
       setFx(null);
       const snapshot = snapshotActivesRef.current;
-      setDisplayedActives({
-        self: snapshot.self ?? null,
-        opponent: snapshot.opponent ?? null,
-      });
-      setDisplayedHp(syncDisplayedHp(snapshot));
+      setDisplayedActives((previous) => ({
+        self: snapshot.self ?? previous.self,
+        opponent: snapshot.opponent ?? previous.opponent,
+      }));
+      setDisplayedHp((previous) => ({
+        self: snapshot.self ? displayedHpFromActive(snapshot.self) : previous.self,
+        opponent: snapshot.opponent ? displayedHpFromActive(snapshot.opponent) : previous.opponent,
+      }));
     }
   };
 
@@ -506,6 +553,7 @@ export function Battle({
     }
     const snapshot = snapshotActivesRef.current;
     const currentDisplayed = displayedActivesRef.current;
+    const hadPendingFx = activeFxRef.current !== null || pendingFxRef.current.length > 0;
     const twoSides: Array<BattleFxSide> = ['self', 'opponent'];
     const nextDisplayed = { ...currentDisplayed };
     for (const side of twoSides) {
@@ -515,8 +563,17 @@ export function Battle({
       const speciesChanged =
         (shown?.species ?? '').toLowerCase() !== (incoming?.species ?? '').toLowerCase();
       // A replacement switch is staged until its own switch-in step so the previous Pok�mon
-      // remains visible through its hit/faint steps instead of the incoming one fainting.
-      nextDisplayed[side] = shown && hasSwitchStep && speciesChanged ? shown : incoming;
+      // remains visible through its hit/faint steps instead of the incoming one fainting. Keep
+      // a fainted active on screen too when the server clears the active slot before the switch.
+      if (!incoming) {
+        nextDisplayed[side] = shown;
+      } else if (shown && speciesChanged && (hadPendingFx || hasSwitchStep)) {
+        nextDisplayed[side] = shown;
+      } else if (hasSwitchStep && !shown) {
+        nextDisplayed[side] = shown;
+      } else {
+        nextDisplayed[side] = incoming;
+      }
     }
     if (
       nextDisplayed.self !== currentDisplayed.self ||
