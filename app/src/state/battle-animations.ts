@@ -771,7 +771,14 @@ export function deriveBattleFxSequence(
     const isSwitch = event.parsed.type === 'switch';
     if (isMove || isSwitch) {
       currentPrimary = createFxStep();
-      primary.push(currentPrimary);
+      if (isSwitch && trailing.length > 0) {
+        // Post-upkeep replacement switches happen after residual effects in the log.
+        trailing.push(currentPrimary);
+        currentTrailing = null;
+        trailingKey = null;
+      } else {
+        primary.push(currentPrimary);
+      }
       currentMoveEvent = isMove ? event : null;
       currentHitResolved = false;
     } else if (currentPrimary && currentMoveEvent && currentHitResolved) {

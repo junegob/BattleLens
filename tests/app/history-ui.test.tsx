@@ -18,7 +18,7 @@ import { HistoryViewer } from '../../app/src/screens/HistoryViewer';
 import { createSettingsStore } from '../../app/src/state/settings';
 import { historyLogPath, type BattleHistoryEntry } from '../../app/src/state/history';
 import { explainBattle } from '../../coach/src/index';
-import { basicBattle } from '../coach/fixtures/logs';
+import { basicBattle, withLeads } from '../coach/fixtures/logs';
 import { buildStressLog } from '../coach/fixtures/stress';
 
 const SAMPLE_LOG = basicBattle(
@@ -482,7 +482,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(opponentAbility().textContent).toBe('Immunity');
   });
 
-  it('plays a post-upkeep replacement switch at the start of the next viewed turn', async () => {
+  it('plays a post-upkeep replacement switch at the end of its own turn', async () => {
     const entry = makeEntry('battle-gen9monotype-9403', {
       opponent: 'Bob',
       format: 'gen9monotype',
@@ -523,30 +523,30 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.textContent).toMatch(/Viewing turn 1\b/);
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
     expect(container.querySelector('.battle-fx-switch-overlay')).toBeNull();
-    while (container.querySelector('.battle-fx-lifecycle')) await advanceFx();
+
+    await advanceFx();
+    const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Vaporeon');
+    expect(opponentPanel().className).toMatch(/fx-switch-in/);
+    expect(opponentPanel().querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
+      'Gyarados switched out',
+    );
+    expect(opponentPanel().querySelector('.battle-fx-switch-chip.is-in')?.textContent).toBe(
+      'Vaporeon switched in',
+    );
+    expect(opponentPanel().querySelector('.battle-fx-switch-out img.mon-sprite')).not.toBeNull();
+    await advanceFx();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Vaporeon');
 
     for (let step = 0; step < 6; step += 1) {
       if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
       await advance();
     }
     expect(container.textContent).toMatch(/Viewing turn 2\b/);
-    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
-    expect(opponentPanel.querySelector('.mon-name')?.textContent).toBe('Vaporeon');
-    expect(opponentPanel.className).toMatch(/fx-switch-in/);
-    expect(opponentPanel.querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
-      'Gyarados switched out',
-    );
-    expect(opponentPanel.querySelector('.battle-fx-switch-chip.is-in')?.textContent).toBe(
-      'Vaporeon switched in',
-    );
-    expect(opponentPanel.querySelector('.battle-fx-switch-out img.mon-sprite')).not.toBeNull();
-
-    await advanceFx();
+    expect(container.querySelector('.battle-fx-switch-overlay')).toBeNull();
     expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
       'Electric',
-    );
-    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).not.toMatch(
-      /fx-switch-in/,
     );
   });
 
@@ -752,32 +752,121 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     await mount(h(HistoryViewer, { entry, log, settings }));
     const next = buttonByText(/next turn/i);
     const opponentHp = () => container.querySelector('.mon-panel-opponent .hp-text')?.textContent;
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    await advanceFx();
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Vaporeon');
+    expect(container.querySelector('.battle-fx-switch-overlay')).not.toBeNull();
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+    await advanceFx();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+
     for (let step = 0; step < 6; step += 1) {
       if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
       await click(next);
     }
     expect(container.textContent).toMatch(/Viewing turn 2\b/);
-    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Vaporeon');
-    expect(container.querySelector('.battle-fx-switch-overlay')).not.toBeNull();
-    expect(opponentHp()).toBe('HP 100% (100/100)');
-
-    await act(async () => {
-      container
-        .querySelector('.battle-fx-lifecycle')!
-        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
-    });
-    await flush();
     expect(opponentHp()).toBe('HP 100% (100/100)');
     expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
       'Electric',
     );
-    await act(async () => {
-      container
-        .querySelector('.battle-fx-lifecycle')!
-        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
-    });
-    await flush();
+    await advanceFx();
     expect(opponentHp()).toBe('HP 50% (50/100)');
+  });
+
+  it('ends a turn with its post-upkeep switch for the logged faint without reviving the fainted Pokemon', async () => {
+    const entry = makeEntry('battle-gen9monotype-9406', {
+      opponent: 'junegob',
+      format: 'gen9monotype',
+    });
+    const log = withLeads(
+      ['|switch|p1a: Gligar|Gligar, M|100/100', '|switch|p2a: Amoonguss|Amoonguss, F|100/100'],
+      [
+        '|move|p2a: Amoonguss|Energy Ball|p1a: Gligar',
+        '|-damage|p1a: Gligar|5/100',
+        '|upkeep',
+        '|turn|2',
+        '|move|p1a: Gligar|Dual Wingbeat|p2a: Amoonguss',
+        '|-supereffective|p2a: Amoonguss',
+        '|-damage|p2a: Amoonguss|263/432',
+        '|-supereffective|p2a: Amoonguss',
+        '|-damage|p2a: Amoonguss|173/432',
+        '|-hitcount|p2a: Amoonguss|2',
+        '|move|p2a: Amoonguss|Energy Ball|p1a: Gligar',
+        '|-damage|p1a: Gligar|0 fnt',
+        '|faint|p1a: Gligar',
+        '|',
+        '|-heal|p2a: Amoonguss|200/432|[from] item: Leftovers',
+        '|upkeep',
+        '|',
+        '|switch|p1a: Landorus|Landorus-Therian, M|100/100',
+        '|-damage|p1a: Landorus|88/100|[from] Stealth Rock',
+        '|-ability|p1a: Landorus|Intimidate|boost',
+        '|-unboost|p2a: Amoonguss|atk|1',
+      ].join('\n'),
+      {
+        p1Team: ['Gligar, M', 'Landorus-Therian, M'],
+        p2Team: ['Amoonguss, F'],
+      },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    const panel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const board = () => ({
+      name: panel().querySelector('.mon-name')?.textContent,
+      hp: panel().querySelector('.hp-text')?.textContent,
+      className: panel().className,
+      lifecycle: container.querySelector('.battle-fx-lifecycle') !== null,
+    });
+    const seen: Array<{ name?: string; hp?: string; className: string; lifecycle: boolean }> = [];
+    for (let step = 0; step < 12; step += 1) {
+      const current = board();
+      seen.push(current);
+      if (!current.lifecycle) break;
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    }
+    // While the turn plays out, Gligar never regains HP after fainting.
+    let sawFaintedGligar = false;
+    for (const step of seen) {
+      if (step.name === 'Gligar' && step.hp === 'HP 0% (0/100)') sawFaintedGligar = true;
+      if (sawFaintedGligar && step.name === 'Gligar') {
+        expect(step.hp).toBe('HP 0% (0/100)');
+      }
+    }
+    expect(sawFaintedGligar).toBe(true);
+    expect(seen.some((step) => step.name === 'Landorus')).toBe(true);
+    expect(
+      seen.some((step) => step.name === 'Landorus' && step.className.includes('fx-switch-in')),
+    ).toBe(true);
+    const final = board();
+    expect(final.name).toBe('Landorus');
+    expect(final.hp).toBe('HP 88% (88/100)');
+    expect(container.querySelector('.mon-panel-opponent .hp-text')?.textContent).toBe(
+      'HP 46% (200/432)',
+    );
   });
 
   it('applies status icons only when the turn animation step that changed them finishes', async () => {

@@ -108,9 +108,10 @@ so each move in a turn plays in order one step at a time rather than simultaneou
 moves repeat the move animation once per hit with each hit's HP change applied after its own
 step), switches show the outgoing Pokémon sliding out with a "switched out" label and the
 incoming Pokémon entering with a "switched in" label (preserving the logged shiny state of both
-the outgoing and incoming sprites, including drag/replace wording and
-post-upkeep replacement switches at the start of the next viewed History turn; initial lead
-switches do not animate), with
+the outgoing and incoming sprites, including drag/replace wording, and playing post-upkeep
+replacement switches at the end of their own History turn after that turn's residual effects,
+with the fainted Pokémon kept on stage until the switch step and the replacement entering at its
+switch-in HP before entry effects; initial lead switches do not animate), with
 item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
 after both moves resolve (with their HP changes applied when those steps complete), and active HP
 held until the step's hit animation completes (for both live and history playback), active status
@@ -417,8 +418,9 @@ and expands it again. All 48 UI state screenshots under
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
   without the move controls or chat; stepping turns replays the stored log so the board reflects
   that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state
-  (player side is identified from the saved opponent name), excluding post-upkeep replacement
-  switches that belong to the next turn, and the Battle Log fills the available
+  (player side is identified from the saved opponent name), ending the turn with its logged
+  post-upkeep replacement switch and entry effects while keeping the turn's own active Pokémon
+  staged until the switch step so a fainted Pokémon never regains HP, and the Battle Log fills the available
   viewport height beside the board; the History viewer's Battle Log also defaults to turn pages
   synced to the selected turn, with the same pager and view toggle; moving to a turn also queues and plays that turn's battle
   animations sequentially (respecting the animations toggle and reduced-motion preference),

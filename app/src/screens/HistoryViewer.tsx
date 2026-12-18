@@ -19,7 +19,6 @@ import {
   activeShinyBefore,
   activeSpeciesBefore,
   activeWithDisplayedHp,
-  alignDisplayedHpWithActives,
   deriveBattleFxSequence,
   displayedHpAfterFx,
   displayedHpFromActive,
@@ -78,9 +77,8 @@ interface DisplayedEventPosition {
 }
 
 /**
- * Map each event to the turn whose board it affects and its raw log line: post-upkeep
- * replacement switches and their entry effects belong to the next turn rather than the turn that
- * just ended.
+ * Map each event to the logged turn (matching the Battle Log cards) and its raw log line.
+ * Post-upkeep replacement switches stay on the turn that just ended, after its residual effects.
  */
 function displayedEventsForLog(
   log: string,
@@ -90,25 +88,17 @@ function displayedEventsForLog(
   const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   let eventIndex = 0;
   let currentTurn = 0;
-  let afterUpkeep = false;
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const line = lines[lineIndex] ?? '';
     const turnMatch = /^\|turn\|(\d+)/.exec(line);
     if (turnMatch) {
       const parsedTurn = Number.parseInt(turnMatch[1] ?? '', 10);
-      if (Number.isFinite(parsedTurn)) {
-        currentTurn = parsedTurn;
-        afterUpkeep = false;
-      }
+      if (Number.isFinite(parsedTurn)) currentTurn = parsedTurn;
     }
-    if (/^\|upkeep(?:\||$)/.test(line)) afterUpkeep = true;
     const event = events[eventIndex];
     if (!event || event.rawMessage !== line) continue;
     eventIndex += 1;
-    positions.set(event.seq, {
-      turn: afterUpkeep ? currentTurn + 1 : currentTurn,
-      lineIndex,
-    });
+    positions.set(event.seq, { turn: currentTurn, lineIndex });
   }
   return positions;
 }
@@ -187,6 +177,55 @@ function initialDisplayedHpForTurn(
   }
 }
 
+/** Switch-in HP/status for Pokémon that enter during the selected turn. */
+function switchInDisplayedHpForTurn(
+  log: string,
+  player: 'p1' | 'p2',
+  turnEvents: readonly BattleEvent[],
+  displayedEvents: ReadonlyMap<number, DisplayedEventPosition>,
+  targetActives: {
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  },
+): DisplayedHpState {
+  const empty: DisplayedHpState = { self: null, opponent: null };
+  if (turnEvents.length === 0) return empty;
+  const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const cutForSide = (side: 'self' | 'opponent'): number => {
+    const target = targetActives[side];
+    if (!target) return -1;
+    let lastSwitch: BattleEvent | null = null;
+    for (const event of turnEvents) {
+      if (event.parsed.type !== 'switch' || event.actor?.side !== side) continue;
+      if (speciesKey(event.parsed.species) === speciesKey(target.species)) {
+        lastSwitch = event;
+      }
+    }
+    if (!lastSwitch) return -1;
+    return displayedEvents.get(lastSwitch.seq)?.lineIndex ?? -1;
+  };
+  const selfCut = cutForSide('self');
+  const opponentCut = cutForSide('opponent');
+  const maxCut = Math.max(selfCut, opponentCut);
+  if (maxCut < 0) return empty;
+  try {
+    const tracker = new BattleTracker({ player });
+    let selfActive: ActivePokemon | null | undefined = null;
+    let opponentActive: ActivePokemon | null | undefined = null;
+    for (let index = 0; index <= maxCut; index += 1) {
+      tracker.add(lines[index] ?? '');
+      if (index === selfCut) selfActive = tracker.getProjection().actives.self;
+      if (index === opponentCut) opponentActive = tracker.getProjection().actives.opponent;
+    }
+    return {
+      self: displayedHpFromActive(selfActive),
+      opponent: displayedHpFromActive(opponentActive),
+    };
+  } catch {
+    return empty;
+  }
+}
+
 /** Determine which side the player was on by matching the saved opponent name. */
 function detectSelfSide(log: string, opponent: string): 'p1' | 'p2' {
   const names: Record<'p1' | 'p2', string> = { p1: '', p2: '' };
@@ -202,36 +241,10 @@ function detectSelfSide(log: string, opponent: string): 'p1' | 'p2' {
   return 'p1';
 }
 
-/**
- * Replay the saved log through the selected turn's upkeep so the board reflects that turn
- * without including the post-upkeep replacement switches that belong to the next turn.
- */
-function projectionAtTurn(log: string, turn: number, player: 'p1' | 'p2'): BattleProjection | null {
-  const prefix: string[] = [];
-  let inSelectedTurn = false;
-  let selectedTurnDone = false;
-  for (const line of log.split(/\r?\n/)) {
-    const match = /^\|turn\|(\d+)/.exec(line);
-    if (match) {
-      const parsedTurn = Number.parseInt(match[1] ?? '', 10);
-      if (Number.isFinite(parsedTurn)) {
-        if (parsedTurn > turn) break;
-        if (parsedTurn === turn && turn > 0) {
-          inSelectedTurn = true;
-          selectedTurnDone = false;
-          prefix.push(line);
-          continue;
-        }
-      }
-    }
-    if (inSelectedTurn) {
-      if (selectedTurnDone) continue;
-      prefix.push(line);
-      if (/^\|upkeep(?:\||$)/.test(line)) selectedTurnDone = true;
-      continue;
-    }
-    prefix.push(line);
-  }
+function replayPrefixProjection(
+  prefix: readonly string[],
+  player: 'p1' | 'p2',
+): BattleProjection | null {
   try {
     const tracker = new BattleTracker({ player });
     tracker.add(prefix.join('\n'));
@@ -268,6 +281,60 @@ function projectionAtTurn(log: string, turn: number, player: 'p1' | 'p2'): Battl
   } catch {
     return null;
   }
+}
+
+/**
+ * Replay the saved log through all events logged on the selected turn, including post-upkeep
+ * replacement switches and their entry effects before the next turn marker.
+ */
+function projectionAtTurn(log: string, turn: number, player: 'p1' | 'p2'): BattleProjection | null {
+  const prefix: string[] = [];
+  for (const line of log.split(/\r?\n/)) {
+    const match = /^\|turn\|(\d+)/.exec(line);
+    if (match) {
+      const parsedTurn = Number.parseInt(match[1] ?? '', 10);
+      if (Number.isFinite(parsedTurn) && parsedTurn > turn) break;
+    }
+    prefix.push(line);
+  }
+  return replayPrefixProjection(prefix, player);
+}
+
+/**
+ * Replay through the selected turn's upkeep so the board reflects the turn's own active Pokémon
+ * before any post-upkeep replacement switch and its entry effects.
+ */
+function projectionThroughUpkeep(
+  log: string,
+  turn: number,
+  player: 'p1' | 'p2',
+): BattleProjection | null {
+  const prefix: string[] = [];
+  let inSelectedTurn = false;
+  let selectedTurnDone = false;
+  for (const line of log.split(/\r?\n/)) {
+    const match = /^\|turn\|(\d+)/.exec(line);
+    if (match) {
+      const parsedTurn = Number.parseInt(match[1] ?? '', 10);
+      if (Number.isFinite(parsedTurn)) {
+        if (parsedTurn > turn) break;
+        if (parsedTurn === turn && turn > 0) {
+          inSelectedTurn = true;
+          selectedTurnDone = false;
+          prefix.push(line);
+          continue;
+        }
+      }
+    }
+    if (inSelectedTurn) {
+      if (selectedTurnDone) continue;
+      prefix.push(line);
+      if (/^\|upkeep(?:\||$)/.test(line)) selectedTurnDone = true;
+      continue;
+    }
+    prefix.push(line);
+  }
+  return replayPrefixProjection(prefix, player);
 }
 
 function findOwnTeamSet(
@@ -311,6 +378,12 @@ export function HistoryViewer({
     () => fxSettings.get().battleAnimations !== false,
   );
   const [fx, setFx] = useState<BattleFxState | null>(null);
+  const [activePlaybackKey, setActivePlaybackKey] = useState('');
+  const [playedSwitch, setPlayedSwitch] = useState<{
+    key: string;
+    self: boolean;
+    opponent: boolean;
+  }>({ key: '', self: false, opponent: false });
   const [displayedHp, setDisplayedHp] = useState<DisplayedHpState>({
     self: null,
     opponent: null,
@@ -320,15 +393,48 @@ export function HistoryViewer({
   const pendingFxRef = useRef<BattleFxState[]>([]);
   const fxKeyRef = useRef<string | null>(null);
   const displayedEntryRef = useRef<string | null | undefined>(undefined);
+  const turnKeyRef = useRef('');
+  const preActivesRef = useRef<{
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  }>({ self: null, opponent: null });
+  const finalActivesRef = useRef<{
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  }>({ self: null, opponent: null });
+  const switchInHpRef = useRef<DisplayedHpState>({ self: null, opponent: null });
   const snapshotActivesRef = useRef<{
     self: ActivePokemon | null | undefined;
     opponent: ActivePokemon | null | undefined;
   }>({ self: null, opponent: null });
 
-  const showNextFx = (): void => {
-    const next = pendingFxRef.current.shift() ?? null;
+  const activateFx = (next: BattleFxState | null): void => {
     activeFxRef.current = next;
+    if (next) {
+      const key = turnKeyRef.current;
+      const selfSwitch = next.self.animation === 'switch-in';
+      const opponentSwitch = next.opponent.animation === 'switch-in';
+      if (selfSwitch || opponentSwitch) {
+        setPlayedSwitch((previous) => ({
+          key,
+          self: previous.key === key ? previous.self || selfSwitch : selfSwitch,
+          opponent: previous.key === key ? previous.opponent || opponentSwitch : opponentSwitch,
+        }));
+        setDisplayedHp((previous) => ({
+          self:
+            selfSwitch && switchInHpRef.current.self ? switchInHpRef.current.self : previous.self,
+          opponent:
+            opponentSwitch && switchInHpRef.current.opponent
+              ? switchInHpRef.current.opponent
+              : previous.opponent,
+        }));
+      }
+    }
     setFx(next);
+  };
+
+  const showNextFx = (): void => {
+    activateFx(pendingFxRef.current.shift() ?? null);
   };
 
   const clearFxQueue = (): void => {
@@ -344,12 +450,11 @@ export function HistoryViewer({
       displayedHpAfterFx(previous, completed, snapshotActivesRef.current),
     );
     const next = pendingFxRef.current.shift() ?? null;
-    activeFxRef.current = next;
     if (next) {
-      setFx(next);
+      activateFx(next);
     } else {
-      setFx(null);
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      activateFx(null);
+      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
     }
   };
 
@@ -383,19 +488,68 @@ export function HistoryViewer({
   );
 
   const currentTurn = turnNumbers[turnIndex] ?? 0;
-  const turnProjection = useMemo(() => {
-    if (!entry || typeof log !== 'string' || !replay.result) return null;
-    return projectionAtTurn(log, currentTurn, selfSide) ?? replay.result.battle;
-  }, [entry, log, replay.result, currentTurn, selfSide]);
-  const currentProjection = turnProjection ?? replay.result?.battle ?? null;
-  const snapshotActives = currentProjection?.actives ?? { self: null, opponent: null };
-  snapshotActivesRef.current = snapshotActives;
   const displayedEvents = useMemo(() => {
     if (!replay.result || typeof log !== 'string' || log.trim() === '') {
       return new Map<number, DisplayedEventPosition>();
     }
     return displayedEventsForLog(log, replay.result.events);
   }, [log, replay.result]);
+  const turnProjection = useMemo(() => {
+    if (!entry || typeof log !== 'string' || !replay.result) return null;
+    return projectionAtTurn(log, currentTurn, selfSide) ?? replay.result.battle;
+  }, [entry, log, replay.result, currentTurn, selfSide]);
+  const preEndProjection = useMemo(() => {
+    if (!entry || typeof log !== 'string' || !replay.result) return null;
+    return (
+      projectionThroughUpkeep(log, currentTurn, selfSide) ??
+      projectionAtTurn(log, currentTurn, selfSide) ??
+      replay.result.battle
+    );
+  }, [entry, log, replay.result, currentTurn, selfSide]);
+  const currentProjection = turnProjection ?? replay.result?.battle ?? null;
+  const preProjection = preEndProjection ?? currentProjection;
+  const finalActives = currentProjection?.actives ?? { self: null, opponent: null };
+  const preActives = preProjection?.actives ?? { self: null, opponent: null };
+  const postSwitchPending = {
+    self: Boolean(
+      finalActives.self &&
+      (!preActives.self ||
+        speciesKey(finalActives.self.species) !== speciesKey(preActives.self.species)),
+    ),
+    opponent: Boolean(
+      finalActives.opponent &&
+      (!preActives.opponent ||
+        speciesKey(finalActives.opponent.species) !== speciesKey(preActives.opponent.species)),
+    ),
+  };
+  const turnKey = `${entry?.id ?? ''}|${currentTurn}|${typeof log === 'string' ? log.length : 0}`;
+  const playbackStarted = activePlaybackKey === turnKey;
+  const playbackIdle = playbackStarted && fx === null;
+  const showFinalSelf =
+    !postSwitchPending.self ||
+    playbackIdle ||
+    (playedSwitch.key === turnKey && playedSwitch.self) ||
+    (playbackStarted && fx?.self.animation === 'switch-in');
+  const showFinalOpponent =
+    !postSwitchPending.opponent ||
+    playbackIdle ||
+    (playedSwitch.key === turnKey && playedSwitch.opponent) ||
+    (playbackStarted && fx?.opponent.animation === 'switch-in');
+  const showFinalBoard =
+    (!postSwitchPending.self && !postSwitchPending.opponent) ||
+    playbackIdle ||
+    ((!postSwitchPending.self || showFinalSelf) &&
+      (!postSwitchPending.opponent || showFinalOpponent));
+  const stagedActives = {
+    self: showFinalSelf ? finalActives.self : preActives.self,
+    opponent: showFinalOpponent ? finalActives.opponent : preActives.opponent,
+  };
+  const baseProjection = showFinalBoard ? currentProjection : preProjection;
+  const stagedProjection = baseProjection ? { ...baseProjection, actives: stagedActives } : null;
+  snapshotActivesRef.current = stagedActives;
+  turnKeyRef.current = turnKey;
+  preActivesRef.current = preActives;
+  finalActivesRef.current = finalActives;
 
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
@@ -404,32 +558,32 @@ export function HistoryViewer({
 
   useEffect(() => {
     const entryId = entry?.id ?? null;
-    setDisplayedHp((previous) => {
-      if (displayedEntryRef.current !== entryId) {
-        displayedEntryRef.current = entryId;
-        return syncDisplayedHp(snapshotActivesRef.current);
-      }
-      return alignDisplayedHpWithActives(previous, snapshotActivesRef.current);
-    });
-  }, [entry?.id, snapshotActives.self?.species ?? null, snapshotActives.opponent?.species ?? null]);
+    if (displayedEntryRef.current === entryId) return;
+    displayedEntryRef.current = entryId;
+    setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+  }, [entry?.id]);
 
   useEffect(() => {
     setTurnIndex(0);
   }, [entry?.id, log]);
 
   useEffect(() => {
+    const key = turnKey;
     if (!animationsEnabled) {
       fxKeyRef.current = null;
       clearFxQueue();
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      setActivePlaybackKey(key);
+      setPlayedSwitch({ key, self: false, opponent: false });
+      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
       return;
     }
-    const key = `${entry?.id ?? ''}|${currentTurn}|${typeof log === 'string' ? log.length : 0}`;
     if (fxKeyRef.current === key) return;
     fxKeyRef.current = key;
     clearFxQueue();
+    setActivePlaybackKey(key);
+    setPlayedSwitch({ key, self: false, opponent: false });
     if (!replay.result || prefersReducedMotion()) {
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
       return;
     }
     const turnEvents = eventsForDisplayedTurn(replay.result.events, displayedEvents, currentTurn);
@@ -444,7 +598,7 @@ export function HistoryViewer({
       initialShiny,
     });
     if (steps.length === 0) {
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
       return;
     }
     const initialHp =
@@ -454,14 +608,34 @@ export function HistoryViewer({
             selfSide,
             turnEvents,
             displayedEvents,
-            snapshotActivesRef.current,
+            preActivesRef.current,
           )
         : null;
+    const switchInHp =
+      typeof log === 'string'
+        ? switchInDisplayedHpForTurn(
+            log,
+            selfSide,
+            turnEvents,
+            displayedEvents,
+            finalActivesRef.current,
+          )
+        : { self: null, opponent: null };
+    switchInHpRef.current = switchInHp;
     if (initialHp) setDisplayedHp(initialHp);
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
     if (!activeFxRef.current) showNextFx();
-  }, [entry?.id, currentTurn, log, replay.result, displayedEvents, selfSide, animationsEnabled]);
+  }, [
+    entry?.id,
+    currentTurn,
+    log,
+    replay.result,
+    displayedEvents,
+    selfSide,
+    animationsEnabled,
+    turnKey,
+  ]);
 
   if (loading) {
     return <LoadingState label="Loading saved battle log." />;
@@ -502,7 +676,7 @@ export function HistoryViewer({
   }
 
   const result = replay.result;
-  const projection = turnProjection ?? result.battle;
+  const projection = stagedProjection ?? result.battle;
   const stageEvents = result.events.filter(
     (event) => (displayedEvents.get(event.seq)?.turn ?? -1) <= currentTurn,
   );
