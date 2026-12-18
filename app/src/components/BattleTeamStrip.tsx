@@ -7,6 +7,8 @@ import { TypeBadge } from './TypeIcon';
 
 export interface TeamStripMember {
   species: string;
+  /** Placeholder for an unrevealed opponent team slot. */
+  unknown?: boolean;
   /** Revealed or own-side nickname when it differs from the species name. */
   nickname?: string | null;
   shiny?: boolean;
@@ -26,6 +28,8 @@ export interface TeamStripMember {
 export interface BattleTeamStripProps {
   side: 'self' | 'opponent';
   members: readonly TeamStripMember[];
+  /** Expected party size; opponent slots beyond known members render as ? sprites. */
+  totalSlots?: number;
   disabled?: boolean;
   onChooseSwitch?: (slot: number) => void;
 }
@@ -88,6 +92,13 @@ function iconDimensions(icon: { css?: Record<string, string | number> }): {
 }
 
 function TeamIconArt({ side, member }: { side: 'self' | 'opponent'; member: TeamStripMember }) {
+  if (member.unknown) {
+    return (
+      <span class="battle-team-icon-art battle-team-icon-unknown" aria-hidden="true">
+        ?
+      </span>
+    );
+  }
   const icon = Icons.getPokemon(member.species, {
     side: side === 'self' ? 'p1' : 'p2',
     fainted: member.fainted === true,
@@ -119,6 +130,7 @@ function TeamIconArt({ side, member }: { side: 'self' | 'opponent'; member: Team
 export function BattleTeamStrip({
   side,
   members,
+  totalSlots,
   disabled = false,
   onChooseSwitch,
 }: BattleTeamStripProps) {
@@ -136,31 +148,40 @@ export function BattleTeamStrip({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [openIndex]);
 
-  if (members.length === 0) return null;
+  const visibleMembers: TeamStripMember[] = [...members];
+  if (side === 'opponent' && typeof totalSlots === 'number') {
+    const slots = Math.max(0, Math.floor(totalSlots));
+    while (visibleMembers.length < slots) {
+      visibleMembers.push({ species: '', unknown: true, healthKnown: false });
+    }
+  }
+  if (visibleMembers.length === 0) return null;
 
   const label = side === 'self' ? 'Your team' : 'Opponent team';
 
   return (
     <div class={`battle-team-strip battle-team-strip-${side}`} role="group" aria-label={label}>
-      {members.map((member, index) => {
+      {visibleMembers.map((member, index) => {
         const open = openIndex === index;
         const tipId = `battle-${side}-team-tip-${index}`;
-        const types = safeTypes(member.species);
-        const displayName = memberDisplayName(member);
-        const hasNickname = displayName !== member.species;
+        const types = member.unknown ? [] : safeTypes(member.species);
+        const displayName = member.unknown ? 'Unknown' : memberDisplayName(member);
+        const hasNickname = !member.unknown && displayName !== member.species;
         const clickable =
           side === 'self' &&
           !disabled &&
           !member.fainted &&
           !member.active &&
           typeof member.switchSlot === 'number';
-        const stateLabel = member.fainted
-          ? 'Fainted'
-          : member.active
-            ? 'Active'
-            : clickable
-              ? 'Ready'
-              : 'On bench';
+        const stateLabel = member.unknown
+          ? 'Unknown'
+          : member.fainted
+            ? 'Fainted'
+            : member.active
+              ? 'Active'
+              : clickable
+                ? 'Ready'
+                : 'On bench';
         const statusKey = member.status ? member.status.toLowerCase() : null;
         const statusText = member.status ? (STATUS_LABEL[statusKey ?? ''] ?? member.status) : null;
         const showMeta = Boolean(member.hpLabel) || member.healthKnown === true;
@@ -177,6 +198,7 @@ export function BattleTeamStrip({
             : null;
         const classes = [
           'battle-team-icon',
+          member.unknown ? 'is-unknown' : '',
           member.active ? 'is-active' : '',
           member.fainted ? 'is-fainted' : '',
           clickable ? 'is-clickable' : '',
@@ -201,19 +223,21 @@ export function BattleTeamStrip({
           <span class="battle-team-tooltip" role="tooltip" id={tipId}>
             <span class="battle-team-tooltip-head">
               <span class="battle-team-tooltip-name">
-                <strong>{displayName}</strong>
+                <strong>{member.unknown ? 'Unknown Pokémon' : displayName}</strong>
                 {hasNickname && <span class="battle-team-tooltip-species">{member.species}</span>}
               </span>
               <span
                 class="battle-team-tooltip-state"
                 data-state={
-                  member.fainted
-                    ? 'fainted'
-                    : member.active
-                      ? 'active'
-                      : clickable
-                        ? 'ready'
-                        : 'bench'
+                  member.unknown
+                    ? 'unknown'
+                    : member.fainted
+                      ? 'fainted'
+                      : member.active
+                        ? 'active'
+                        : clickable
+                          ? 'ready'
+                          : 'bench'
                 }
               >
                 {stateLabel}
@@ -267,7 +291,7 @@ export function BattleTeamStrip({
               <span
                 class={classes}
                 tabIndex={0}
-                aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${displayName} (${stateLabel})`}
+                aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${member.unknown ? 'unknown Pokémon' : displayName} (${stateLabel})`}
                 aria-describedby={open ? tipId : undefined}
                 {...handlers}
               >

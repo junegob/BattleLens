@@ -2159,6 +2159,27 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
   });
 
+  it('shows ? placeholder sprites for unrevealed opponent team slots', async () => {
+    const stream = battleStream(ACTIVE_REQUEST)
+      .split('\n')
+      .filter((line) => !line.startsWith('|poke|p2|'))
+      .join('\n');
+    const { store } = await createStoreWithStream(stream);
+    await mount(h(Battle, { battle: store.getSnapshot() }));
+    const opponentStrip = container.querySelector('.battle-team-strip-opponent') as HTMLElement;
+    expect(opponentStrip).not.toBeNull();
+    expect(opponentStrip.querySelectorAll('.battle-team-slot')).toHaveLength(6);
+    const unknownIcons = [...opponentStrip.querySelectorAll('.battle-team-icon.is-unknown')];
+    expect(unknownIcons).toHaveLength(5);
+    for (const icon of unknownIcons) {
+      expect(icon.textContent?.trim()).toBe('?');
+      expect(icon.getAttribute('aria-label')).toContain('unknown Pokémon');
+      expect(icon.querySelector('.battle-team-icon-unknown')?.textContent?.trim()).toBe('?');
+      expect(icon.querySelector('.battle-team-hp.is-unknown')).not.toBeNull();
+    }
+    expect(opponentStrip.querySelector('[aria-label*="Gyarados"]')).not.toBeNull();
+  });
+
   it('shows exact HP only when the total is known and percentages otherwise', async () => {
     const request = ACTIVE_REQUEST.replace(
       '"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100"',

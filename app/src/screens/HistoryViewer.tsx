@@ -731,6 +731,11 @@ export function HistoryViewer({
     healthKnown: member.healthKnown,
     switchSlot: null,
   }));
+  const opponentSlotCount = Math.max(
+    ownMembers.length,
+    opponentMembers.length,
+    entry.teamUsed.pokemon.length,
+  );
 
   const goToTurn = (nextIndex: number): void => {
     if (nextIndex < 0 || nextIndex >= turnNumbers.length) return;
@@ -842,8 +847,12 @@ export function HistoryViewer({
               <div class="battle-arena-combatant battle-arena-combatant-opponent">
                 <div class="battle-bench-row battle-bench-row-opponent">
                   <span class="battle-arena-aside battle-arena-aside-timer" aria-hidden="true" />
-                  {opponentMembers.length > 0 && (
-                    <BattleTeamStrip side="opponent" members={opponentMembers} />
+                  {opponentSlotCount > 0 && (
+                    <BattleTeamStrip
+                      side="opponent"
+                      members={opponentMembers}
+                      totalSlots={opponentSlotCount}
+                    />
                   )}
                   <span class="battle-bench-spacer" aria-hidden="true" />
                 </div>

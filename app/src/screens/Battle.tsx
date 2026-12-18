@@ -1093,6 +1093,11 @@ export function Battle({
     healthKnown: member.healthKnown,
     switchSlot: null,
   }));
+  const opponentSlotCount = Math.max(
+    ownMembers.length,
+    opponentMembers.length,
+    teamPreview.opponent.length,
+  );
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
       <header class="battle-header state-panel">
@@ -1301,8 +1306,12 @@ export function Battle({
                     <div class="battle-arena-aside battle-arena-aside-timer">
                       <BattleTimer timer={fight.timer} />
                     </div>
-                    {opponentMembers.length > 0 && (
-                      <BattleTeamStrip side="opponent" members={opponentMembers} />
+                    {opponentSlotCount > 0 && (
+                      <BattleTeamStrip
+                        side="opponent"
+                        members={opponentMembers}
+                        totalSlots={opponentSlotCount}
+                      />
                     )}
                     <span class="battle-bench-spacer" aria-hidden="true" />
                   </div>
