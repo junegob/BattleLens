@@ -904,6 +904,45 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('[data-side="self"] .mon-details')?.textContent).toMatch(/Tera/);
   });
 
+  it('shows Terastallization graphically, highlights the Tera box, and changes the active type and panel colors', async () => {
+    const active = await createStoreWithStream(
+      battleStream(
+        [ACTIVE_REQUEST, '|-terastallize|p2a: Gyarados|Steel'].join('\n'),
+        'battle-gen9ou-1250',
+      ),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentPanel = container.querySelector('[data-side="opponent"]') as HTMLElement;
+    expect(opponentPanel.className).toContain('is-terastallized');
+    expect(opponentPanel.getAttribute('data-type')).toBe('Steel');
+    expect(opponentPanel.getAttribute('data-type2')).toBeNull();
+    expect(
+      [...opponentPanel.querySelectorAll('.mon-type-row .type-badge')].map((badge) =>
+        badge.getAttribute('data-type'),
+      ),
+    ).toEqual(['Steel']);
+    expect(opponentPanel.querySelector('.mon-type-row .mon-tera-crystal')).not.toBeNull();
+
+    const teraRow = opponentPanel.querySelector('.mon-detail-row-tera') as HTMLElement;
+    expect(teraRow).not.toBeNull();
+    expect(teraRow.className).toContain('is-terastallized');
+    expect(teraRow.getAttribute('data-terastallized')).toBe('true');
+    expect(teraRow.getAttribute('data-type')).toBe('Steel');
+    expect(teraRow.querySelector('.mon-tera-crystal')).not.toBeNull();
+    expect(
+      teraRow.querySelector('[data-field="tera"] .type-badge')?.getAttribute('data-type'),
+    ).toBe('Steel');
+    expect(teraRow.textContent).not.toContain('(Terastallized)');
+    expect(teraRow.textContent).not.toContain('(not Terastallized)');
+
+    const selfPanel = container.querySelector('[data-side="self"]') as HTMLElement;
+    expect(selfPanel.getAttribute('data-type')).toBe('Electric');
+    expect(selfPanel.className).not.toContain('is-terastallized');
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(/\.mon-panel\.is-terastallized\s*\{/);
+    expect(css).toMatch(/\.mon-detail-row-tera\.is-terastallized\s*\{/);
+  });
+
   it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
     const { store } = await createStoreWithStream(
       battleStream(

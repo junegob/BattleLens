@@ -298,7 +298,9 @@ export function MonPanel({
     .map((stat) => ({ stat, value: pokemon.boosts[stat] ?? 0 }))
     .filter((entry) => entry.value !== 0);
   const tone = hpTone(pokemon.hpPercent);
-  const types = safeSpeciesTypes(pokemon.species);
+  const teraType = pokemon.terastallized && pokemon.teraType ? pokemon.teraType : null;
+  const teraActive = teraType !== null;
+  const types = teraActive ? [teraType] : safeSpeciesTypes(pokemon.species);
   const primaryType = types[0] ?? 'Normal';
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
   const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
@@ -344,7 +346,7 @@ export function MonPanel({
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${showSubstitute ? ' has-substitute' : ''}${fxClass ? ` ${fxClass}` : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
@@ -359,8 +361,19 @@ export function MonPanel({
             {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
             {types.length > 0 && (
               <span class="mon-type-row">
+                {teraActive && (
+                  <span
+                    class="mon-tera-crystal mon-tera-header-crystal"
+                    aria-hidden="true"
+                    title="Terastallized"
+                  />
+                )}
                 {types.map((type) => (
-                  <TypeBadge type={type} class="mon-type-chip" key={type} />
+                  <TypeBadge
+                    type={type}
+                    class={`mon-type-chip${teraActive ? ' is-tera-type' : ''}`}
+                    key={type}
+                  />
                 ))}
               </span>
             )}
@@ -525,14 +538,27 @@ export function MonPanel({
             </dd>
           </div>
           {teraAllowed && (
-            <div class="mon-detail-row">
+            <div
+              class={`mon-detail-row mon-detail-row-tera${teraActive ? ' is-terastallized' : ''}`}
+              data-type={teraType ?? undefined}
+              data-terastallized={teraActive ? 'true' : 'false'}
+            >
               <dt>Tera</dt>
               <dd data-field="tera">
-                {pokemon.terastallized
-                  ? `${pokemon.teraType ?? 'Unknown'} (Terastallized)`
-                  : pokemon.teraType
-                    ? `${pokemon.teraType} (not Terastallized)`
-                    : 'Not revealed'}
+                {teraActive ? (
+                  <span
+                    class="mon-tera-active"
+                    aria-label={`Terastallized: ${teraType} type`}
+                    title={`Terastallized: ${teraType} type`}
+                  >
+                    <span class="mon-tera-crystal" aria-hidden="true" />
+                    <TypeBadge type={teraType} class="mon-tera-type-chip" />
+                  </span>
+                ) : pokemon.teraType ? (
+                  <TypeBadge type={pokemon.teraType} class="mon-tera-type-chip is-pending" />
+                ) : (
+                  'Not revealed'
+                )}
               </dd>
             </div>
           )}

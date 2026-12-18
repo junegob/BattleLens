@@ -5193,6 +5193,81 @@ input[type='checkbox'] {
   background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
+.mon-panel.is-terastallized {
+  border-color: var(--type-color, var(--accent));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--type-color, var(--accent)) 62%, transparent),
+    0 0 28px -10px var(--type-color, var(--accent)),
+    0 12px 26px -20px rgba(0, 0, 0, 0.7);
+}
+
+.mon-panel.game-combatant .mon-detail-row-tera.is-terastallized {
+  border-color: var(--type-color, var(--accent));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--type-color, var(--accent)) 34%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color, var(--accent)) 16%, var(--surface)) 58%,
+    color-mix(in srgb, var(--surface) 88%, var(--type-color, var(--accent))) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #ffffff 26%, transparent),
+    0 0 16px -4px color-mix(in srgb, var(--type-color, var(--accent)) 75%, transparent);
+}
+
+.mon-tera-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mon-tera-crystal {
+  position: relative;
+  display: inline-block;
+  width: 0.86rem;
+  height: 0.86rem;
+  flex: none;
+  transform: rotate(45deg);
+  border: 1px solid color-mix(in srgb, #ffffff 75%, var(--type-color, var(--accent)));
+  border-radius: 0.16rem;
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    color-mix(in srgb, var(--type-color, var(--accent)) 48%, #ffffff) 36%,
+    var(--type-color, var(--accent)) 64%,
+    color-mix(in srgb, var(--type-color, var(--accent)) 62%, #000000) 100%
+  );
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--type-color, var(--accent)) 70%, transparent),
+    inset 0 0 2px rgba(255, 255, 255, 0.75);
+}
+
+.mon-tera-crystal::after {
+  position: absolute;
+  top: 15%;
+  left: 15%;
+  width: 38%;
+  height: 38%;
+  border-radius: 0.08rem;
+  background: rgba(255, 255, 255, 0.7);
+  content: '';
+}
+
+.mon-tera-header-crystal {
+  width: 0.72rem;
+  height: 0.72rem;
+  margin-right: 0.12rem;
+}
+
+.mon-tera-active .mon-tera-type-chip {
+  border-color: color-mix(in srgb, #ffffff 30%, var(--type-color, var(--accent)));
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--type-color, var(--accent)) 60%, transparent);
+}
+
+.mon-tera-type-chip.is-pending {
+  opacity: 0.68;
+  filter: saturate(0.72);
+}
+
 /* Give held item names enough room to stay on one line. */
 .mon-panel.game-combatant .mon-detail-row.mon-detail-row-item {
   grid-column: span 2;
