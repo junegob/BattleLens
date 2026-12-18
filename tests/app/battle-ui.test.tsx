@@ -1124,6 +1124,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     expect(css).toMatch(/\.mon-sprite-wrap\s*\{[^}]*align-self:\s*flex-start/s);
     expect(css).toMatch(/\.mon-panel-opponent \.mon-sprite-wrap\s*\{[^}]*align-self:\s*flex-end/s);
+    expect(css).toMatch(/\.mon-panel\.is-fainted\s*\{[^}]*filter:\s*grayscale\(1\)/s);
+    expect(css).toMatch(
+      /\.mon-panel\.is-fainted:not\(\.fx-faint\)[^{]*\{[^}]*animation:\s*none\s*!important/s,
+    );
     expect(selfPanel.querySelector('.mon-panel-header')).toBeNull();
     expect(selfPanel.querySelector('.mon-title')?.parentElement).toBe(selfPanel);
     expect(selfPanel.querySelector('.mon-header-side')?.parentElement).toBe(selfPanel);
@@ -3081,6 +3085,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponent().className).toContain('is-fainted');
     expect(opponentHp()).toBe('HP 0%');
     expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+    const faintedSprite = opponent().querySelector('img.mon-sprite') as HTMLImageElement;
+    expect(faintedSprite.getAttribute('src')).toContain('/sprites/gen5/gyarados.png');
+    expect(faintedSprite.getAttribute('src')).not.toContain('.gif');
 
     await advance();
     // Only after fainting does the replacement switch in.
@@ -3872,6 +3879,20 @@ describe('doubles battle UI and team preview', () => {
     ) as HTMLElement;
     expect(selectedActor?.getAttribute('data-species')).toBe('Pikachu');
     expect(selectedActor?.querySelector('.mon-actor-badge')).toBeNull();
+    const selfPanels = [...container.querySelectorAll('.mon-panel-self')] as HTMLElement[];
+    const faintedCharizard = selfPanels.find(
+      (panel) => panel.getAttribute('data-species') === 'Charizard',
+    ) as HTMLElement;
+    expect(faintedCharizard.className).toContain('is-fainted');
+    expect(faintedCharizard.querySelector('img.mon-sprite')?.getAttribute('src')).toContain(
+      '/sprites/gen5-back/charizard.png',
+    );
+    const livingPikachu = selfPanels.find(
+      (panel) => panel.getAttribute('data-species') === 'Pikachu',
+    ) as HTMLElement;
+    expect(livingPikachu.querySelector('img.mon-sprite')?.getAttribute('src')).toContain(
+      '/sprites/ani-back/pikachu.gif',
+    );
     expect(
       container.querySelector('.mon-actor-pick[aria-label="Choose moves for Charizard"]'),
     ).toBeNull();

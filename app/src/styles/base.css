@@ -2031,6 +2031,15 @@ input[type='checkbox'] {
 
 .mon-panel.is-fainted {
   opacity: 0.78;
+  filter: grayscale(1);
+}
+
+.mon-panel.is-fainted:not(.fx-faint),
+.mon-panel.is-fainted:not(.fx-faint) .mon-sprite-wrap,
+.mon-panel.is-fainted:not(.fx-faint) .mon-sprite-wrap .mon-stats-trigger,
+.mon-panel.is-fainted:not(.fx-faint) .mon-sprite-wrap > .mon-sprite,
+.mon-panel.is-fainted:not(.fx-faint) .mon-info {
+  animation: none !important;
 }
 
 .mon-identity {

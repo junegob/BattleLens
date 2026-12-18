@@ -220,9 +220,10 @@ export function MonPanel({
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
+  // Fainted actives use the static gen-5 PNG so their animated sprite freezes until they are swapped.
   const sprite = pokemon
     ? Sprites.getPokemon(pokemon.species, {
-        gen: 9,
+        gen: pokemon.fainted ? 5 : 9,
         side: side === 'self' ? 'p1' : 'p2',
         shiny: pokemon.shiny,
       })

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fainted active Pokémon boxes now stay greyscale and their animated sprites freeze on a static frame until the Pokémon is swapped out.
 - Rearranged battle HUD headers: own sprites anchor top left and opponent sprites top right, level badges sit on the opposite horizontal side, names/types are centered between them, and long names truncate with ellipses.
 - Removed the "Choosing moves" / "Choosing replacement" badge box from the selected own Pokemon panel (the panel highlight remains).
 - Removed the doubles forced-replacement helper lines ("Choose a replacement for each fainted active slot." and "Click a team sprite above to send in a replacement.").
