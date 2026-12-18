@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed the Stat Stages card overlapping the Ability and Item cards by removing its leftover full-row grid span.
 - Aligned status condition icons with the HP bar for both sides in singles battles (doubles keeps own status icons under the level badge).
 - Arranged the Stat Stages, Ability, and Item boxes into one aligned bottom details row in singles battle panels (mirrored to keep Stat Stages under the opponent sprite, and stacked appropriately in doubles).
 - Fixed singles active panels occasionally showing the player's and opponent's Pokémon swapped when Pokémon are sent out: the player side is now identified from the signed-in username on player lines before the first request, late side discovery remaps prior events, and displayed actives resync to the corrected snapshot.

@@ -15290,11 +15290,6 @@ button.battle-team-icon.is-clickable:focus-visible {
   display: none;
 }
 
-/* Full-width stat stage chips inside the active Pokemon detail grid */
-.mon-panel.game-combatant .mon-detail-row.mon-detail-row-stages {
-  grid-column: 1 / -1;
-}
-
 .mon-boost-empty {
   color: var(--text-muted);
 }

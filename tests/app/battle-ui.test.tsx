@@ -1319,6 +1319,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(battleCssForItem).toMatch(
       /\.mon-battle-details \.mon-detail-row-stages\s*\{[^}]*grid-area:\s*stats/s,
     );
+    expect(battleCssForItem).not.toMatch(
+      /\.mon-detail-row\.mon-detail-row-stages\s*\{[^}]*grid-column:\s*1 \/ -1/s,
+    );
     expect(battleCssForItem).toMatch(
       /\.mon-battle-details \.mon-detail-row-ability\s*\{[^}]*grid-area:\s*ability/s,
     );
