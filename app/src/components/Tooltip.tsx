@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
 import { ReferenceCard } from './ReferenceCard';
@@ -16,9 +16,8 @@ export interface TooltipProps {
 const VIEWPORT_MARGIN = 8;
 const TOOLTIP_GAP = 6;
 const MAX_TOOLTIP_WIDTH_REM = 26;
-const MAX_TOOLTIP_HEIGHT_REM = 24;
 
-function computeTooltipStyle(trigger: HTMLElement): JSX.CSSProperties {
+function computeTooltipStyle(trigger: HTMLElement, cardHeight: number | null): JSX.CSSProperties {
   const viewportWidth = document.documentElement.clientWidth || window.innerWidth || 1024;
   const viewportHeight = document.documentElement.clientHeight || window.innerHeight || 768;
   const rootFontSize =
@@ -31,31 +30,46 @@ function computeTooltipStyle(trigger: HTMLElement): JSX.CSSProperties {
     VIEWPORT_MARGIN,
     Math.min(rect.left, viewportWidth - VIEWPORT_MARGIN - width),
   );
-  const maxAvailableHeight = Math.min(
-    MAX_TOOLTIP_HEIGHT_REM * rootFontSize,
-    Math.max(120, viewportHeight - VIEWPORT_MARGIN * 2),
-  );
-  const spaceBelow = viewportHeight - VIEWPORT_MARGIN - (rect.bottom + TOOLTIP_GAP);
-  const spaceAbove = rect.top - TOOLTIP_GAP - VIEWPORT_MARGIN;
-  const placeBelow = spaceBelow >= Math.min(maxAvailableHeight, 220) || spaceBelow >= spaceAbove;
-  if (placeBelow) {
-    return {
-      top: `${rect.bottom + TOOLTIP_GAP}px`,
-      bottom: 'auto',
-      left: `${left}px`,
-      width: `${width}px`,
-      maxHeight: `${Math.min(maxAvailableHeight, Math.max(80, spaceBelow))}px`,
-    };
+  const estimatedHeight = cardHeight ?? 240;
+  const topBelow = rect.bottom + TOOLTIP_GAP;
+  const topAbove = rect.top - TOOLTIP_GAP - estimatedHeight;
+  let top: number;
+  if (cardHeight !== null) {
+    const fitsBelow = topBelow + cardHeight <= viewportHeight - VIEWPORT_MARGIN;
+    const fitsAbove = topAbove >= VIEWPORT_MARGIN;
+    if (fitsBelow) {
+      top = topBelow;
+    } else if (fitsAbove) {
+      top = topAbove;
+    } else if (cardHeight <= viewportHeight - VIEWPORT_MARGIN * 2) {
+      top = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(topBelow, viewportHeight - VIEWPORT_MARGIN - cardHeight),
+      );
+    } else {
+      top = VIEWPORT_MARGIN;
+    }
+  } else {
+    const spaceBelow = viewportHeight - VIEWPORT_MARGIN - topBelow;
+    const spaceAbove = rect.top - TOOLTIP_GAP - VIEWPORT_MARGIN;
+    top = spaceBelow >= 240 || spaceBelow >= spaceAbove ? topBelow : topAbove;
+    top = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(
+        top,
+        viewportHeight -
+          VIEWPORT_MARGIN -
+          Math.min(estimatedHeight, viewportHeight - VIEWPORT_MARGIN * 2),
+      ),
+    );
   }
   return {
-    top: 'auto',
-    bottom: `${viewportHeight - rect.top + TOOLTIP_GAP}px`,
+    top: `${top}px`,
+    bottom: 'auto',
     left: `${left}px`,
     width: `${width}px`,
-    maxHeight: `${Math.min(maxAvailableHeight, Math.max(80, spaceAbove))}px`,
   };
 }
-
 /**
  * Hover/focus reference tooltip (FR-026, FR-045):
  * - opens on pointer hover or keyboard focus,
@@ -67,6 +81,7 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<JSX.CSSProperties | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const tipId = id ?? `reference-tip-${(entry?.id ?? label).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
   useEffect(() => {
@@ -81,19 +96,21 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  useEffect(() => {
+  const updatePosition = () => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const card = cardRef.current;
+    const next = computeTooltipStyle(trigger, card ? card.getBoundingClientRect().height : null);
+    setPosition((current) =>
+      current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
+    );
+  };
+
+  useLayoutEffect(() => {
     if (!open) {
       setPosition(null);
       return undefined;
     }
-    const updatePosition = () => {
-      const trigger = triggerRef.current;
-      if (!trigger) return;
-      const next = computeTooltipStyle(trigger);
-      setPosition((current) =>
-        current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
-      );
-    };
     updatePosition();
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
@@ -102,6 +119,10 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
       window.removeEventListener('scroll', updatePosition, true);
     };
   }, [open]);
+
+  useLayoutEffect(() => {
+    if (open) updatePosition();
+  });
 
   if (!entry) {
     return <span class="reference-plain-label">{label}</span>;
@@ -131,7 +152,16 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
       >
         {label}
       </button>
-      {open && <ReferenceCard entry={entry} id={tipId} style={position ?? undefined} />}
+      {open && position && (
+        <ReferenceCard
+          entry={entry}
+          id={tipId}
+          style={position}
+          elementRef={(node) => {
+            cardRef.current = node;
+          }}
+        />
+      )}
     </span>
   );
 }

@@ -11,6 +11,7 @@ export interface ReferenceCardProps {
   entry: ReferenceEntry;
   id?: string;
   style?: JSX.CSSProperties;
+  elementRef?: (node: HTMLDivElement | null) => void;
 }
 
 const KIND_LABELS: Record<ReferenceEntry['kind'], string> = {
@@ -155,10 +156,17 @@ function referenceValue(entry: ReferenceEntry, key: string, value: string | numb
 }
 
 /** Encyclopedic reference card shown in hover/focus tooltips (FR-026). Text/symbol labels carry meaning. */
-export function ReferenceCard({ entry, id, style }: ReferenceCardProps) {
+export function ReferenceCard({ entry, id, style, elementRef }: ReferenceCardProps) {
   const properties = displayProperties(entry);
   return (
-    <div class="reference-card" role="tooltip" id={id} data-reference-id={entry.id} style={style}>
+    <div
+      class="reference-card"
+      role="tooltip"
+      id={id}
+      data-reference-id={entry.id}
+      style={style}
+      ref={elementRef}
+    >
       <div class="reference-card-header">
         <strong class="reference-card-name">
           {entry.kind === 'species' && (
