@@ -42,8 +42,9 @@ level and the full possible IV/EV/nature range (not shown for your own active); 
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are
 inline links with the same hover/focus reference cards instead of a separate References list
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
-Pokémon tooltips show base stats and possible abilities including hidden abilities; tooltips are
-fixed to the viewport so the Battle Log scroll box cannot clip them); the
+Pokémon tooltips show base stats as label/bar/value rows and possible abilities including hidden
+abilities, and cards use official type/category/item icons where available; tooltips are fixed to the
+viewport so the Battle Log scroll box cannot clip them); the
 Battle Log defaults to turn pages in a fixed-height 600px scroll viewport with icon-only
 first/previous/next/last arrow controls placed below the log content, automatically advances to the
 last page when new entries arrive (or scrolls to the bottom in scrollable mode), has an icon-only view

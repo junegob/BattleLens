@@ -2,7 +2,10 @@ import type { JSX } from 'preact';
 
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
 import { getSpecies } from '../../../coach/src/dex';
+import { ItemIcon } from './ItemIcon';
+import { MoveCategoryIcon } from './MoveCategoryIcon';
 import { SpeciesSprite } from './SpeciesSprite';
+import { TypeBadge, TypeIcon } from './TypeIcon';
 
 export interface ReferenceCardProps {
   entry: ReferenceEntry;
@@ -113,6 +116,44 @@ function displayProperties(entry: ReferenceEntry): Array<[string, string | numbe
   return ordered;
 }
 
+const STAT_DISPLAY: Record<string, { short: string; full: string }> = {
+  hp: { short: 'HP', full: 'HP' },
+  attack: { short: 'Atk', full: 'Attack' },
+  defense: { short: 'Def', full: 'Defense' },
+  specialAttack: { short: 'SpA', full: 'Sp. Atk' },
+  specialDefense: { short: 'SpD', full: 'Sp. Def' },
+  speed: { short: 'Spe', full: 'Speed' },
+};
+const MAX_BASE_STAT = 255;
+
+function referenceValue(entry: ReferenceEntry, key: string, value: string | number) {
+  if (key === 'types' && entry.kind === 'species') {
+    const types = String(value)
+      .split(',')
+      .map((type) => type.trim())
+      .filter(Boolean);
+    return (
+      <span class="reference-type-list">
+        {types.map((type) => (
+          <TypeBadge type={type} class="reference-type-badge" key={type} />
+        ))}
+      </span>
+    );
+  }
+  if (key === 'type' && entry.kind === 'move') {
+    return <TypeBadge type={String(value)} class="reference-type-badge" />;
+  }
+  if (key === 'category' && entry.kind === 'move') {
+    return (
+      <span class="reference-category">
+        <MoveCategoryIcon category={String(value)} class="reference-card-category-icon" />
+        <span>{String(value)}</span>
+      </span>
+    );
+  }
+  return String(value);
+}
+
 /** Encyclopedic reference card shown in hover/focus tooltips (FR-026). Text/symbol labels carry meaning. */
 export function ReferenceCard({ entry, id, style }: ReferenceCardProps) {
   const properties = displayProperties(entry);
@@ -123,6 +164,8 @@ export function ReferenceCard({ entry, id, style }: ReferenceCardProps) {
           {entry.kind === 'species' && (
             <SpeciesSprite species={entry.name} class="reference-card-sprite" />
           )}
+          {entry.kind === 'item' && <ItemIcon item={entry.name} class="reference-card-item-icon" />}
+          {entry.kind === 'type' && <TypeIcon type={entry.name} class="reference-card-type-icon" />}
           {entry.name}
         </strong>
         <span class="badge badge-reference-kind">{KIND_LABELS[entry.kind] ?? entry.kind}</span>
@@ -130,12 +173,35 @@ export function ReferenceCard({ entry, id, style }: ReferenceCardProps) {
       <p class="reference-card-description">{entry.description}</p>
       {properties.length > 0 && (
         <dl class="reference-card-properties">
-          {properties.map(([key, value]) => (
-            <div class="reference-card-property" key={key}>
-              <dt>{propertyLabel(key)}</dt>
-              <dd>{String(value)}</dd>
-            </div>
-          ))}
+          {properties.map(([key, value]) => {
+            const stat = entry.kind === 'species' ? STAT_DISPLAY[key] : null;
+            if (stat) {
+              const numeric = typeof value === 'number' ? value : Number(value);
+              const percent = Number.isFinite(numeric)
+                ? Math.max(2, Math.min(100, (numeric / MAX_BASE_STAT) * 100))
+                : 0;
+              return (
+                <div
+                  class="reference-card-property reference-card-stat"
+                  data-stat={key}
+                  key={key}
+                  title={`${stat.full}: ${numeric}`}
+                >
+                  <dt>{stat.short}</dt>
+                  <dd class="reference-stat-bar" aria-hidden="true">
+                    <span class="reference-stat-fill" style={{ width: `${percent}%` }} />
+                  </dd>
+                  <dd class="reference-stat-value">{numeric}</dd>
+                </div>
+              );
+            }
+            return (
+              <div class="reference-card-property" key={key}>
+                <dt>{propertyLabel(key)}</dt>
+                <dd>{referenceValue(entry, key, value)}</dd>
+              </div>
+            );
+          })}
         </dl>
       )}
     </div>

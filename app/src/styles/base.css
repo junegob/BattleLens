@@ -2826,12 +2826,12 @@ input[type='checkbox'] {
   z-index: 1000;
   top: 0;
   left: 0;
-  width: min(26rem, 80vw);
-  max-height: min(24rem, calc(100vh - 1rem));
+  width: min(24rem, 80vw);
+  max-height: min(26rem, calc(100vh - 1rem));
   overflow: auto;
-  padding: 0.65rem 0.75rem;
+  padding: 0.8rem 0.9rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.8rem;
+  border-radius: 0.75rem;
   background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-md);
@@ -2844,34 +2844,153 @@ input[type='checkbox'] {
 
 .reference-card-header {
   display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
+  gap: 0.6rem;
+  align-items: center;
   justify-content: space-between;
 }
 
+.reference-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.reference-card-sprite {
+  width: 2rem;
+  height: 2rem;
+}
+
+.reference-card-item-icon {
+  border-radius: 0.25rem;
+}
+
+.reference-card-type-icon {
+  width: auto;
+  height: auto;
+  max-width: 2.4rem;
+  border-radius: 0.25rem;
+  image-rendering: pixelated;
+}
+
 .reference-card-description {
-  margin: 0.35rem 0;
+  margin: 0.45rem 0 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
 }
 
 .reference-card-properties {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
   margin: 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
 }
 
 .reference-card-property {
-  display: flex;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: minmax(4.4rem, auto) minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: baseline;
 }
 
 .reference-card-property dt {
+  color: var(--text-muted);
+  font-size: 0.7rem;
   font-weight: 650;
 }
 
 .reference-card-property dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.reference-type-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.reference-type-badge {
+  padding: 0.06rem 0.32rem;
+  font-size: 0.68rem;
+}
+
+.reference-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 650;
+}
+
+.reference-card-category-icon {
+  width: 1.9rem;
+  height: auto;
+  border-radius: 0.2rem;
+  image-rendering: pixelated;
+}
+
+.reference-card-stat {
+  grid-template-columns: 2rem minmax(0, 1fr) 2.3rem;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.04rem 0;
+}
+
+.reference-card-stat dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.reference-stat-bar {
+  display: block;
+  height: 0.46rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-inset);
+}
+
+.reference-stat-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--stat-color, var(--accent));
+}
+
+.reference-stat-value {
+  text-align: right;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-card-stat[data-stat='hp'] {
+  --stat-color: #4caf63;
+}
+
+.reference-card-stat[data-stat='attack'] {
+  --stat-color: #e58c46;
+}
+
+.reference-card-stat[data-stat='defense'] {
+  --stat-color: #4e93d6;
+}
+
+.reference-card-stat[data-stat='specialAttack'] {
+  --stat-color: #a875d8;
+}
+
+.reference-card-stat[data-stat='specialDefense'] {
+  --stat-color: #3eb39f;
+}
+
+.reference-card-stat[data-stat='speed'] {
+  --stat-color: #df6f90;
 }
 
 /* ---------------------------------------------------------------------------
@@ -6114,21 +6233,6 @@ body {
 .study-member-sprite {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-.reference-card-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.reference-card-sprite {
-  width: 1.9rem;
-  height: 1.9rem;
-}
-
-.reference-card-header {
-  align-items: center;
 }
 
 .study-category-grid {

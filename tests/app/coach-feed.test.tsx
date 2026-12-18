@@ -170,8 +170,23 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(gyaradosTip.textContent).toContain('Possible abilities');
     expect(gyaradosTip.textContent).toContain('Intimidate');
     expect(gyaradosTip.textContent).toContain('Moxie (Hidden)');
-    expect(gyaradosTip.textContent).toContain('Attack');
-    expect(gyaradosTip.textContent).toContain('Sp. Atk');
+    const typeBadges = [...gyaradosTip.querySelectorAll('.reference-type-badge')];
+    expect(typeBadges.map((badge) => badge.getAttribute('data-type'))).toEqual(['Water', 'Flying']);
+    const statRows = [...gyaradosTip.querySelectorAll('.reference-card-stat')];
+    expect(statRows.map((row) => row.querySelector('dt')?.textContent)).toEqual([
+      'HP',
+      'Atk',
+      'Def',
+      'SpA',
+      'SpD',
+      'Spe',
+    ]);
+    expect(statRows[0]?.querySelector('.reference-stat-value')?.textContent).toBe('95');
+    expect(statRows[1]?.getAttribute('title')).toBe('Attack: 125');
+    expect(statRows[3]?.getAttribute('title')).toBe('Sp. Atk: 60');
+    expect(statRows[0]?.querySelector('.reference-stat-fill')?.getAttribute('style')).toContain(
+      'width:',
+    );
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
@@ -377,6 +392,9 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip.textContent).toContain(entry.description);
     expect(tip.textContent).toContain('Water');
     expect(tip.textContent).toContain('80');
+    expect(tip.querySelector('.reference-type-badge')?.getAttribute('data-type')).toBe('Water');
+    expect(tip.querySelector('.reference-category')?.textContent).toContain('Physical');
+    expect(tip.querySelector('.reference-card-category-icon')).not.toBeNull();
   });
 
   it('hides and reopens the feed with the choice persisted through Settings (FR-027)', async () => {
