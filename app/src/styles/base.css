@@ -12922,3 +12922,150 @@ button.status-pill {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
+
+/* Keep the active battle screen within the viewport without an outer page scrollbar.
+   The Battle Log keeps a stable height across pages and shrinks to fit shorter windows. */
+html:has(.battle-layout),
+body:has(.battle-layout) {
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-shell:has(.battle-layout) {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell:has(.battle-layout) .app-workspace {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell:has(.battle-layout) .app-topbar {
+  flex: 0 0 auto;
+}
+
+.app-shell:has(.battle-layout) .app-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0.75rem;
+  overflow: hidden;
+}
+
+.app-shell:has(.battle-layout) .battle-screen {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.app-shell:has(.battle-layout) .battle-header {
+  flex: 0 0 auto;
+}
+
+.app-shell:has(.battle-layout) .battle-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.app-shell:has(.battle-layout) .battle-main-column {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.app-shell:has(.battle-layout) .battle-main-column::-webkit-scrollbar {
+  display: none;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column {
+  position: static;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .field-bar {
+  flex: 0 0 auto;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .coach-feed {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .coach-feed-header {
+  flex: 0 0 auto;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .coach-feed-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .coach-feed-paged {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .coach-feed-scroll {
+  flex: 0 1 600px;
+  height: auto !important;
+  max-height: 600px;
+  min-height: 0;
+}
+
+.app-shell:has(.battle-layout) .battle-side-column .coach-feed-pager {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1060px) {
+  html:has(.battle-layout),
+  body:has(.battle-layout) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .app-shell:has(.battle-layout),
+  .app-shell:has(.battle-layout) .app-workspace {
+    height: auto;
+    overflow: visible;
+  }
+
+  .app-shell:has(.battle-layout) .app-main,
+  .app-shell:has(.battle-layout) .battle-screen {
+    height: auto;
+    overflow: visible;
+  }
+
+  .app-shell:has(.battle-layout) .battle-main-column {
+    overflow-y: visible;
+  }
+
+  .app-shell:has(.battle-layout) .battle-side-column {
+    height: auto;
+    overflow: visible;
+  }
+
+  .app-shell:has(.battle-layout) .battle-side-column .coach-feed {
+    flex: none;
+  }
+
+  .app-shell:has(.battle-layout) .battle-side-column .coach-feed-scroll {
+    flex: none;
+    height: 600px !important;
+  }
+}

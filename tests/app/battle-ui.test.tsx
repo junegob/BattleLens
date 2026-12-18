@@ -2018,5 +2018,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(chatRule).toContain('position: fixed');
     expect(chatRule).toContain('right:');
     expect(chatRule).toContain('bottom:');
+    expect(css).toContain('html:has(.battle-layout)');
+    expect(css).toMatch(
+      /\.battle-side-column \.coach-feed-scroll\s*\{[^}]*flex:\s*0 1 600px[^}]*min-height:\s*0/s,
+    );
   });
 });

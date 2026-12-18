@@ -45,11 +45,14 @@ inline links with the same hover/focus reference cards instead of a separate Ref
 Pokémon tooltips show base stats as label/bar/value rows and possible abilities including hidden
 abilities, and cards use official type/category/item icons where available; tooltips are fixed to the
 viewport so the Battle Log scroll box cannot clip them); the
-Battle Log defaults to turn pages in a fixed-height 600px scroll viewport with icon-only
-first/previous/next/last arrow controls placed below the log content, automatically advances to the
-last page when new entries arrive (or scrolls to the bottom in scrollable mode), has an icon-only view
-toggle (downward arrow for scrollable view, book icon for turn pages) for the continuous list, an
-eye/eye-off icon toggle to hide or show the log, and shows turns as group headings without separate
+the active battle screen fits the viewport without an outer page scrollbar, with the main column
+scrollable without a visible scrollbar when needed and the Battle Log sidebar sized so its box is
+never cut off; Battle Log defaults to turn pages in a stable-height scroll viewport (up to 600px,
+shrinking to fit shorter windows) with icon-only first/previous/next/last arrow controls placed below
+the log content, automatically advances to the last page when new entries arrive (or scrolls to the
+bottom in scrollable mode), has an icon-only view toggle (downward arrow for scrollable view, book
+icon for turn pages) for the continuous list, an eye/eye-off icon toggle to hide or show the log, and
+shows turns as group headings without separate
 "A new turn begins." turn-marker cards;
 active Pokémon status conditions appear as color-coded abbreviation icons beside the HP bar
 (BRN/PSN/TOX/PAR/SLP/FRZ/CNF, no separate Status label row) with hover/focus explanations including
