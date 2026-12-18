@@ -3150,6 +3150,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponent().className).toContain('is-fainted');
     expect(opponentHp()).toBe('HP 0%');
     expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+    expect(opponent().querySelector('.mon-type-line .status-fainted')?.textContent).toBe(
+      '✕ Fainted',
+    );
+    expect(opponent().querySelector('.mon-header-side .status-fainted')).toBeNull();
     const faintedSprite = opponent().querySelector('img.mon-sprite') as HTMLImageElement;
     expect(faintedSprite.getAttribute('src')).toContain('/sprites/gen5/gyarados.png');
     expect(faintedSprite.getAttribute('src')).not.toContain('.gif');

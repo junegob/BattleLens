@@ -457,14 +457,13 @@ export function MonPanel({
           <span class="badge badge-level mon-level-badge">Level {pokemon.level}</span>
         )}
         {side === 'self' && !statusBesideHp && renderStatusList()}
-        <span class="mon-badges">
-          {pokemon.substitute && !pokemon.fainted && (
+        {pokemon.substitute && !pokemon.fainted && (
+          <span class="mon-badges">
             <span class="badge badge-substitute" title="Substitute is in place">
               Substitute
             </span>
-          )}
-          {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
-        </span>
+          </span>
+        )}
       </div>
 
       <div class="mon-type-line">
@@ -541,6 +540,7 @@ export function MonPanel({
             )}
           </>
         )}
+        {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
       </div>
       <div class="mon-info">
         <div class="hp-block">

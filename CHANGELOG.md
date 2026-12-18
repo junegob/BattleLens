@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Moved the Fainted badge onto the type/Tera badge row so it no longer increases the header height and pushes the type row down.
 - Rebalanced the singles detail row to give Stat Stages the widest flexible column and shrink the Ability card.
 - Fixed the Stat Stages card overlapping the Ability and Item cards by removing its leftover full-row grid span.
 - Aligned status condition icons with the HP bar for both sides in singles battles (doubles keeps own status icons under the level badge).
