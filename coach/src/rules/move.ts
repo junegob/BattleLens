@@ -148,11 +148,11 @@ function handleDamage(ctx: RuleContext, action: NonNullable<ReturnType<typeof mo
     clause = `it knocked out ${subject}`;
     claimText = `${moveName} knocked out ${subject}`;
   } else if (amount === 0) {
-    clause = `it did not reduce ${subject}'s HP`;
-    claimText = `${moveName} did not reduce ${subject}'s HP`;
+    clause = 'it dealt no damage';
+    claimText = `${moveName} dealt no damage`;
   } else {
-    clause = `it dealt damage to ${subject}`;
-    claimText = `${moveName} dealt damage to ${subject}`;
+    clause = 'it dealt damage';
+    claimText = `${moveName} dealt damage`;
   }
 
   const tracker = trackerFor(action.draft);

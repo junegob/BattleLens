@@ -17,9 +17,17 @@ describe('move rule family', () => {
     expect(card).toBeDefined();
     expect(card.title).toBe('Waterfall');
     expect(card.summary).toBe(
-      'The opposing Gyarados used Waterfall on your Pikachu; it dealt damage to your Pikachu.',
+      'The opposing Gyarados used Waterfall on your Pikachu; it dealt damage.',
     );
     expect(card.summary).not.toMatch(/\d/);
+
+    const playerCard = replayFixture(
+      basicBattle('|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados\n|-damage|p2a: Gyarados|60/100'),
+    ).cards.find((entry) => entry.category === 'move')!;
+    expect(playerCard.summary).toBe(
+      'Your Pikachu used Thunderbolt on the opposing Gyarados; it dealt damage.',
+    );
+    expect(playerCard.summary).not.toMatch(/\d/);
     expect(card.side).toBe('opponent');
     const detailByLabel = Object.fromEntries(card.detail.map((d) => [d.label, d.value]));
     expect(detailByLabel.Type).toBe('Water');
@@ -299,7 +307,8 @@ describe('move rule family', () => {
     expect(delayed).toBeDefined();
     expect(delayed.summary).toContain('Future Sight struck your Pikachu');
     expect(delayed.summary).toContain('it was not very effective');
-    expect(delayed.summary).toContain('it dealt damage to your Pikachu');
+    expect(delayed.summary).toContain('it dealt damage');
+    expect(delayed.summary).not.toContain('it dealt damage to');
     expect(delayed.claims.every((c) => !/end of the turn/i.test(c.text))).toBe(true);
     expect(
       result.cards.some(
