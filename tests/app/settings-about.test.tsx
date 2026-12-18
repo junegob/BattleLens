@@ -26,6 +26,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../../app/src/state/settings';
 import { CLIENT_VERSION } from '../../app/src/net/showdown-client';
 import { formatByteCount, UpdatesPanel } from '../../app/src/components/UpdatesPanel';
 import type { AvailableUpdate, UpdateService } from '../../app/src/state/updater';
+import type { UpdateManager } from '../../app/src/state/update-manager';
 
 let container: HTMLElement;
 
@@ -586,5 +587,42 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     await flush();
     expect(container.querySelector('[role="status"]')?.textContent).toMatch(/finished installing/i);
     expect(close).toHaveBeenCalled();
+  });
+
+  it('shows an automatically flagged update with its changelog without rechecking', async () => {
+    const update: AvailableUpdate = {
+      version: '0.2.0',
+      currentVersion: CLIENT_VERSION,
+      date: '2026-12-18T12:00:00.000Z',
+      body: '- Added automatic update checks at startup and every 30 minutes.',
+      downloadAndInstall: vi.fn(async () => {}),
+      close: vi.fn(async () => {}),
+    };
+    const manager: UpdateManager = {
+      phase: 'available',
+      update,
+      message: null,
+      downloadedBytes: 0,
+      contentLength: null,
+      installFinished: false,
+      checkForUpdates: vi.fn(async () => {}),
+      installUpdate: vi.fn(async () => {}),
+      restartApp: vi.fn(async () => {}),
+    };
+    const check = vi.fn(async () => null);
+    await mount(
+      h(UpdatesPanel, {
+        clientVersion: CLIENT_VERSION,
+        updateService: { check, relaunch: vi.fn(async () => {}) },
+        updateManager: manager,
+      }),
+    );
+    expect(check).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Version 0.2.0 is available.');
+    expect(container.querySelector('.updates-notes h5')?.textContent).toBe('Changelog');
+    expect(container.querySelector('.updates-notes p')?.textContent).toContain(
+      'Added automatic update checks',
+    );
+    expect(update.downloadAndInstall).not.toHaveBeenCalled();
   });
 });

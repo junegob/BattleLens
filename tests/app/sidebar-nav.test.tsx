@@ -164,6 +164,20 @@ describe('sidebar navigation', () => {
     expect(onNavigate).toHaveBeenCalledWith('history-list');
   });
 
+  it('flags an available update on Settings in both expanded and collapsed menus', async () => {
+    await mount({ updateAvailableVersion: '0.2.0' });
+    const settings = container.querySelector('.nav-settings-link') as HTMLButtonElement;
+    expect(settings).not.toBeNull();
+    expect(settings.getAttribute('aria-label')).toContain('update 0.2.0 available');
+    expect(settings.getAttribute('title')).toContain('0.2.0');
+    expect(settings.querySelector('.nav-update-badge')?.textContent).toBe('Update');
+
+    await mount({ updateAvailableVersion: '0.2.0', collapsed: true });
+    const collapsedSettings = container.querySelector('.nav-settings-link') as HTMLButtonElement;
+    expect(collapsedSettings.querySelector('.nav-update-dot')).not.toBeNull();
+    expect(collapsedSettings.getAttribute('aria-label')).toContain('update 0.2.0 available');
+  });
+
   it('toggles the menu collapsed state with the three-line icon and keeps icon buttons accessible', async () => {
     const onToggleCollapse = vi.fn();
     const onNavigate = vi.fn();

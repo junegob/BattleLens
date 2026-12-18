@@ -8,9 +8,9 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 55 files / 480 tests, `pnpm build`, `pnpm test:coach` 21 files /
-137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 18 files / 230 tests,
-`pnpm test:compliance` 8 files / 42 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
+`pnpm format:check`, `pnpm test` 57 files / 488 tests, `pnpm build`, `pnpm test:coach` 21 files /
+137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 19 files / 236 tests,
+`pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
 No unresolved code findings.
@@ -306,7 +306,9 @@ removed from the committed repository.
   exact command forms. Chat messages must be non-empty single lines of at most 300 characters and
   cannot start with a slash, so chat text can never become a protocol command. Team validation messages live only in
   `teambuilder/src/validation.ts`; its timeout callback only resolves an error result and contains
-  no send.
+  no send. The only app `setInterval` is in `app/src/state/update-manager.ts` for automatic signed
+  updater manifest checks; it sends no Showdown protocol messages and is explicitly allowlisted in
+  `tests/compliance/protocol-inventory.test.ts`.
 
 - [x] App identifies itself honestly (`Battle Lens/<version>` User-Agent / client identifier
       where protocol allows); does not impersonate staff or the official client.
@@ -479,17 +481,23 @@ removed from the committed repository.
 http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` is an offline
   rejecting stub (`tests/teambuilder/vendor.test.ts`).
 
-- [x] No telemetry, analytics, crash reporting, or automatic update pings.
+- [x] No telemetry, analytics, or crash reporting; only the signed update manifest is checked
+      periodically.
 
   **Evidence:** `tests/compliance/host-allowlist.test.ts` - "declares no telemetry or analytics and
   pins only the official Tauri updater and process plugins" (scans all workspace `package.json`
   files) and no direct network APIs; CSP `connect-src`; no analytics calls in source;
   `tests/app/settings.test.ts` only persists the documented settings fields. The signed Tauri
-  updater is user-initiated from **Settings & About → Application → Updates**: `latest.json` is
-  fetched only after **Check for updates**, download/install happens only after the user chooses
-  **Download and install**, and there is no background timer or startup update check;
-  `tests/app/settings-about.test.tsx` covers idle/checking/up-to-date/available/downloading/ready/
-  error states and the non-Tauri fallback.
+  updater checks `latest.json` automatically at startup and every 30 minutes
+  (`app/src/state/update-manager.ts`, `AUTOMATIC_UPDATE_CHECK_INTERVAL_MS`) and only flags an
+  available version in the Settings navigation and top bar; it never downloads or installs until
+  the user chooses **Download and install** in **Settings & About → Application → Updates**.
+  Manual **Check for updates** remains available. `tests/app/update-manager.test.tsx` covers boot
+  and 30-minute checks, silent failures, no automatic download/install, cleanup, and disabled
+  automatic checks; `tests/app/settings-about.test.tsx` covers automatic-flag display and
+  idle/checking/up-to-date/available/downloading/ready/error states plus the non-Tauri fallback;
+  `tests/app/sidebar-nav.test.tsx` and `tests/app/ui-shell.test.tsx` verify update flags in the
+  expanded/collapsed navigation and shell.
 
 - [x] Credentials stored only in the operating system credential store (Windows Credential Manager
       or Linux Secret Service); secret scan of files/logs/exports finds zero credential material
@@ -589,6 +597,13 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   Windows and Linux artifact set, updater signatures, merged `latest.json` (version `0.1.1` for
   `windows-x86_64*` and `linux-x86_64*`), and combined `SHA256SUMS.txt`; its notes link to this
   repository as the complete corresponding source and describe the Random Battle queue fix.
+  **Release changelog (future releases):** `CHANGELOG.md` holds per-version change entries;
+  `.github/workflows/release.yml` extracts the matching version section with
+  `tools/release-notes.mjs` and uses it as the GitHub Release body with a short source-offer footer,
+  then rewrites the `latest.json` notes with the changelog-only output so the in-app update
+  changelog contains only changes. `tests/compliance/release-changelog.test.ts` verifies the
+  current-version entry exists, contains change bullets (not download lists), and is wired into
+  the release workflow.
   **Pending manual verification:** launch/install the published Windows and Linux packages and
   confirm the release-page source link and checksums on a clean machine.
 
@@ -647,9 +662,10 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 55 test files passed, 480 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 57 test files passed, 488 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
-  `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`;
+  `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
+  `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;
   `tests/app/local-server-scenario.test.ts`; `tests/app/soak.test.ts`;
   `tests/compliance/licensing-accessibility.test.ts` verifies the two landscape README
   screenshots (Battle and Team Builder).

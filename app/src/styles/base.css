@@ -654,6 +654,29 @@ code {
   box-shadow: 0 0 0 3px rgba(243, 193, 75, 0.22);
 }
 
+.nav-update-badge {
+  margin-left: auto;
+  padding: 0.06rem 0.36rem;
+  border: 1px solid var(--warning-border);
+  border-radius: 0.35rem;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.nav-update-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 22%, transparent);
+}
+
 .app-workspace {
   min-width: 0;
   display: flex;
@@ -717,6 +740,39 @@ code {
   font-weight: 650;
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.update-available-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--warning-border);
+  border-radius: 0.35rem;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: 0.76rem;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+button.update-available-pill {
+  cursor: pointer;
+}
+
+button.update-available-pill:hover {
+  background: color-mix(in srgb, var(--warning-soft) 78%, var(--warning) 22%);
+}
+
+.update-available-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--warning);
 }
 
 .status-dot {
@@ -14641,7 +14697,8 @@ button.status-pill {
   padding: 0.56rem 0;
 }
 
-.app-shell.sidebar-collapsed .nav-live-dot {
+.app-shell.sidebar-collapsed .nav-live-dot,
+.app-shell.sidebar-collapsed .nav-update-dot {
   position: absolute;
   top: 0.3rem;
   right: 0.28rem;

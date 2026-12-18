@@ -34,6 +34,7 @@ import { UpdatesPanel } from '../components/UpdatesPanel';
 import { openExternal as defaultOpenExternal } from '../net/ipc';
 import { CLIENT_NAME, CLIENT_VERSION } from '../net/showdown-client';
 import type { UpdateService } from '../state/updater';
+import type { UpdateManager } from '../state/update-manager';
 import {
   settingsStore,
   type Settings,
@@ -70,6 +71,8 @@ export interface SettingsAboutProps {
   clientVersion?: string;
   /** Injected in tests; defaults to the signed Tauri updater service. */
   updateService?: UpdateService;
+  /** Shared manager from the app shell, including automatic update checks. */
+  updateManager?: UpdateManager;
 }
 
 /** Format an ISO timestamp using the host/system locale through Intl defaults. */
@@ -161,6 +164,7 @@ export function SettingsAbout({
   dataVersion,
   clientVersion = CLIENT_VERSION,
   updateService,
+  updateManager,
 }: SettingsAboutProps) {
   const [mode, setMode] = useState<SettingsServerMode>(settings?.serverMode ?? 'official');
   const [localUrl, setLocalUrl] = useState(settings?.localServerUrl ?? '');
@@ -385,7 +389,11 @@ export function SettingsAbout({
           </label>
         </section>
 
-        <UpdatesPanel clientVersion={clientVersion} updateService={updateService} />
+        <UpdatesPanel
+          clientVersion={clientVersion}
+          updateService={updateService}
+          updateManager={updateManager}
+        />
 
         <details class="settings-advanced">
           <summary>Show advanced</summary>

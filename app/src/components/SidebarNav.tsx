@@ -18,6 +18,7 @@ export interface SidebarNavProps {
   activeTeamId: string | null;
   inBattle: boolean;
   queued: boolean;
+  updateAvailableVersion?: string | null;
   onNavigate: (screen: ScreenId, params?: Record<string, string>) => void;
   onOpenTeam: (teamId: string) => void;
   collapsed?: boolean;
@@ -30,6 +31,7 @@ export function SidebarNav({
   activeTeamId,
   inBattle,
   queued,
+  updateAvailableVersion = null,
   onNavigate,
   onOpenTeam,
   collapsed = false,
@@ -194,12 +196,33 @@ export function SidebarNav({
             type="button"
             class={`nav-button nav-settings-link${settingsActive ? ' is-active' : ''}`}
             aria-current={settingsActive ? 'page' : undefined}
-            aria-label={collapsed ? 'Settings' : undefined}
-            title="Settings"
+            aria-label={
+              updateAvailableVersion
+                ? `Settings, update ${updateAvailableVersion} available`
+                : collapsed
+                  ? 'Settings'
+                  : undefined
+            }
+            title={
+              updateAvailableVersion
+                ? `Settings - update ${updateAvailableVersion} available`
+                : 'Settings'
+            }
             onClick={() => onNavigate('settings-about')}
           >
             <Icon name="settings" class="nav-icon" />
             {!collapsed && <span class="nav-label">Settings</span>}
+            {updateAvailableVersion &&
+              (collapsed ? (
+                <span class="nav-update-dot" aria-hidden="true" />
+              ) : (
+                <span
+                  class="nav-update-badge"
+                  title={`Version ${updateAvailableVersion} is available`}
+                >
+                  Update
+                </span>
+              ))}
           </button>
         </div>
       </nav>

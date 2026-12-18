@@ -18,6 +18,7 @@ import { ConnectionStatus } from '../../app/src/components/ConnectionStatus';
 import { SpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { Lobby } from '../../app/src/screens/Lobby';
 import type { AccountSession } from '../../app/src/state/session';
+import type { AvailableUpdate, UpdateService } from '../../app/src/state/updater';
 
 function makeSession(overrides: Partial<AccountSession> = {}): AccountSession {
   return {
@@ -94,6 +95,34 @@ describe('application shell and workflow affordances', () => {
     expect(themeToggle).not.toBeNull();
     expect(themeToggle?.textContent?.trim()).toBe('');
     expect(themeToggle?.getAttribute('aria-label')).toMatch(/color theme/i);
+  });
+
+  it('flags an available update in the shell from the automatic boot check', async () => {
+    listenMock.mockResolvedValue(() => {});
+    invokeMock.mockResolvedValue(null);
+    const update: AvailableUpdate = {
+      version: '0.2.0',
+      currentVersion: '0.1.1',
+      date: '2026-12-18T12:00:00.000Z',
+      body: '- Added automatic update checks.',
+      downloadAndInstall: vi.fn(async () => {}),
+      close: vi.fn(async () => {}),
+    };
+    const service: UpdateService = {
+      check: vi.fn(async () => update),
+      relaunch: vi.fn(async () => {}),
+    };
+    const { AppShell } = await import('../../app/src/main.tsx');
+    await act(async () => {
+      render(h(AppShell, { updateService: service }), container);
+    });
+    for (let attempt = 0; attempt < 20 && !container.querySelector('.auth-shell'); attempt += 1) {
+      await flush();
+    }
+    expect(service.check).toHaveBeenCalledTimes(1);
+    const pill = container.querySelector('.update-available-pill');
+    expect(pill?.textContent).toContain('Update 0.2.0 available');
+    expect(update.downloadAndInstall).not.toHaveBeenCalled();
   });
 
   it('puts Sign out in the top-bar account menu', async () => {

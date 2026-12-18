@@ -1,0 +1,14 @@
+# Changelog
+
+## [Unreleased]
+
+- Added automatic update checks at startup and every 30 minutes; they only flag when a newer signed version is available and never download or install it automatically.
+- Release notes now come from this changelog, and the Updates panel labels them as the changelog.
+
+## [0.1.1] - 2026-12-18
+
+- Fixed Random Battle and other random formats getting stuck queued after a team was validated or used in the same session; the client now resets the uploaded team before searching.
+
+## [0.1.0] - 2026-12-18
+
+- Initial Windows and Linux desktop release: offline team builder, Showdown lobby and battles, retrospective Battle Log, offline battle history viewer, and signed in-app updates from GitHub Releases.

@@ -163,11 +163,12 @@ standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For 
 
 ## Privacy and local data
 
-- **No telemetry, analytics, or crash reporting.** Battle Lens has no analytics SDK, no background
-  network loop, and no remote logging.
+- **No telemetry, analytics, or crash reporting.** Battle Lens has no analytics SDK and no remote
+  logging.
 - **Network scope**: Showdown WebSocket/login endpoints, allowlisted Showdown sprite/icon hosts,
-  the configured loopback practice server, and the updater check/download from GitHub Releases when
-  you use **Check for updates**.
+  the configured loopback practice server, and the updater manifest check from GitHub Releases at
+  startup and every 30 minutes (which only flags available versions), plus update download/install
+  when you choose to install an update.
 - **Local storage**: teams, settings, and battle history live in the app data directory. Passwords
   are stored only in the operating system credential store (Windows Credential Manager on Windows,
   Secret Service via the system keyring on Linux). Battle logs are saved as plain text on your
@@ -249,6 +250,7 @@ signed in-app updates from GitHub Releases.
 - Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
 - Specification, plan, research, data model, and contracts: [`specs/`](specs/)
 - Compliance checklist and evidence: [`docs/compliance-checklist.md`](docs/compliance-checklist.md)
+- Release changelog: [`CHANGELOG.md`](CHANGELOG.md)
 - Usability validation protocol and rubric: [`docs/usability-validation.md`](docs/usability-validation.md)
 - SDD commands live in `.opencode/commands/speckit.*.md` (GitHub Spec Kit 1.4.5)
 

@@ -56,6 +56,20 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Extract release changelog
+        id: changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          node tools/release-notes.mjs "$version" > release-notes.md
+          cat release-notes.md
+          {
+            echo "body<<CHANGELOG_EOF"
+            cat release-notes.md
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Run automated test suite
         run: pnpm test
 
@@ -71,28 +85,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'Battle Lens v__VERSION__'
-          releaseBody: |
-            Battle Lens v__VERSION__ for Windows 10/11 x64 and Linux x86_64.
-
-            Windows downloads:
-            - `Battle.Lens___VERSION___x64-setup.exe` - recommended NSIS installer (also used for in-app updates)
-            - `Battle.Lens___VERSION___x64_en-US.msi` - MSI installer for managed deployments
-            - `Battle.Lens___VERSION___x64-portable.zip` and `Battle.Lens___VERSION___x64-portable.exe` - portable build
-            - The WebView2 runtime is installed automatically by the installer if it is missing; the portable build expects it to already be installed.
-
-            Linux downloads:
-            - `Battle.Lens___VERSION___amd64.AppImage` - portable executable for most distributions (also used for in-app updates)
-            - `Battle.Lens___VERSION___amd64.deb` - Debian/Ubuntu installer
-            - `Battle.Lens-__VERSION__-1.x86_64.rpm` - Fedora/RHEL installer
-            - Linux builds use the distribution's WebKitGTK 4.1 runtime and Secret Service credential store.
-
-            Also attached: `SHA256SUMS.txt` with SHA-256 checksums for every downloadable build, plus
-            `latest.json` and `.sig` files for signed in-app updates on Windows and Linux.
-
-            - Complete corresponding source: https://github.com/junegob/BattleLens (AGPL-3.0-only)
-            - Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
-              or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or
-              The Pokémon Company.
+          releaseBody: ${{ steps.changelog.outputs.body }}
           releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
@@ -152,5 +145,15 @@ jobs:
           done
           sort -k2 -o SHA256SUMS.txt SHA256SUMS.txt
           cat SHA256SUMS.txt
+          # Keep only the changelog in the in-app update notes (release page keeps the source footer).
+          node ../tools/release-notes.mjs "$version" --changelog-only > /tmp/changelog-notes.txt
+          node -e '
+            const fs = require("node:fs");
+            const path = "latest.json";
+            const manifest = JSON.parse(fs.readFileSync(path, "utf8"));
+            manifest.notes = fs.readFileSync("/tmp/changelog-notes.txt", "utf8").trim();
+            fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + "\n");
+          '
+          gh release upload "v$version" latest.json --repo "${{ github.repository }}" --clobber
           gh release upload "v$version" SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
           gh release edit "v$version" --repo "${{ github.repository }}" --draft=false --latest

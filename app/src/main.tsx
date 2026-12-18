@@ -25,6 +25,8 @@ import { LobbyController, type LobbyTeam } from './state/lobby';
 import { BattleStore, type BattleSnapshot } from './state/battle';
 import { createHistoryStore, type BattleHistoryEntry } from './state/history';
 import { settingsStore, type Settings, type ThemePreference } from './state/settings';
+import { tauriUpdateService, type UpdateService } from './state/updater';
+import { useUpdateManager, type UpdateManager } from './state/update-manager';
 import { applyResolvedTheme } from './state/theme';
 import { installCloseRequestedGuard } from './state/close-guard';
 import {
@@ -158,6 +160,7 @@ interface ScreenContentProps {
   onSaveSettings: (next: SettingsSavePayload) => Promise<void>;
   onThemeChange: (theme: ThemePreference) => Promise<void>;
   onBattleAnimationsChange: (enabled: boolean) => Promise<void>;
+  updateManager: UpdateManager;
   onSignIn: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onSelectTeam: (teamId: string) => void;
@@ -227,6 +230,7 @@ function renderScreen(props: ScreenContentProps) {
     onSaveSettings,
     onThemeChange,
     onBattleAnimationsChange,
+    updateManager,
     onSignIn,
     onSignOut,
     onSelectTeam,
@@ -399,6 +403,7 @@ function renderScreen(props: ScreenContentProps) {
         onSaveSettings={onSaveSettings}
         onThemeChange={onThemeChange}
         onBattleAnimationsChange={onBattleAnimationsChange}
+        updateManager={updateManager}
         onOpenExternal={openExternal}
       />
     );
@@ -406,7 +411,15 @@ function renderScreen(props: ScreenContentProps) {
   return null;
 }
 
-export function AppShell() {
+export interface AppShellProps {
+  updateService?: UpdateService;
+  automaticUpdateCheckIntervalMs?: number;
+}
+
+export function AppShell({
+  updateService = tauriUpdateService,
+  automaticUpdateCheckIntervalMs,
+}: AppShellProps = {}) {
   const state = useNavigationState();
   const [session, setSession] = useState<AccountSession>(() => sessionStore.get());
   const [teams, setTeams] = useState<LobbyTeam[]>([]);
@@ -440,6 +453,12 @@ export function AppShell() {
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [launching, setLaunching] = useState(true);
+  const updates = useUpdateManager(updateService, {
+    automaticChecks: true,
+    automaticCheckIntervalMs: automaticUpdateCheckIntervalMs,
+  });
+  const updateAvailableVersion =
+    updates.phase === 'available' && updates.update ? updates.update.version : null;
   const [systemDark, setSystemDark] = useState<boolean>(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -1256,6 +1275,16 @@ export function AppShell() {
               blocked={session.moderationBlocked}
               onReconnect={onReconnect}
             />
+            {updateAvailableVersion && (
+              <span
+                class="update-available-pill"
+                role="status"
+                title={`Version ${updateAvailableVersion} is available. Sign in and open Settings to install it.`}
+              >
+                <span class="update-available-dot" aria-hidden="true" />
+                Update {updateAvailableVersion} available
+              </span>
+            )}
             {themeButton}
           </div>
         </div>
@@ -1286,6 +1315,7 @@ export function AppShell() {
           activeTeamId={activeTeamId}
           inBattle={inBattle}
           queued={queued}
+          updateAvailableVersion={updateAvailableVersion}
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
           onNavigate={navigateWithGuard}
@@ -1300,6 +1330,17 @@ export function AppShell() {
               blocked={session.moderationBlocked}
               onReconnect={onReconnect}
             />
+            {updateAvailableVersion && (
+              <button
+                type="button"
+                class="update-available-pill"
+                title={`Version ${updateAvailableVersion} is available. Open Settings to review the changelog and install it.`}
+                onClick={() => navigateWithGuard('settings-about')}
+              >
+                <span class="update-available-dot" aria-hidden="true" />
+                Update {updateAvailableVersion} available
+              </button>
+            )}
             <AccountMenu username={session.username} onSignOut={onSignOut} />
             {themeButton}
           </div>
@@ -1366,6 +1407,7 @@ export function AppShell() {
               onSaveSettings,
               onThemeChange,
               onBattleAnimationsChange,
+              updateManager: updates,
               onSignIn,
               onSignOut,
               onSelectTeam,
