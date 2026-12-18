@@ -325,6 +325,8 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(container.textContent).toContain('Server Team');
     expect(container.textContent).toContain('Preview Team');
     expect(container.textContent).toContain('Preview (not final)');
+    expect(container.textContent).not.toContain('Ready to search');
+    expect(container.querySelector('.queue-ready-note')).toBeNull();
     const start = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === 'Start queue',
     ) as HTMLButtonElement;

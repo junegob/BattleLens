@@ -219,7 +219,7 @@ advertises (random formats queue without a team and unsupported formats stay una
 saved-team entry in the Lobby includes an edit pencil shortcut that opens that team in the editor
 (disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
 page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
-status with Cancel queue while searching), team preview shows both teams and lets the player pick only which Pok�mon leads (the rest keep their team order, then Confirm lead sends the order), and battle rooms use their room-id format with the format-generic retrospective
+status with Cancel queue while searching), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (the rest keep their team order, then Confirm lead sends the order), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar header shows the logo and a larger, centered Battle Lens name with no
 tagline; below it are a single Play entry (opens the Lobby, and switches to Battle with the
 battle live indicator while a battle is in progress, returning to the battle screen when clicked),

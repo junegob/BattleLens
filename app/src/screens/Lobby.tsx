@@ -336,9 +336,7 @@ export function Lobby({
                           ? 'Select a server-validated team and make sure this format is available to start the queue.'
                           : 'Sign in, connect, and resolve any notices to start the queue.'}
                       </p>
-                    ) : (
-                      <p class="queue-ready-note">Ready to search for a {queueName} opponent.</p>
-                    )}
+                    ) : null}
                   </div>
                   <button
                     type="button"
