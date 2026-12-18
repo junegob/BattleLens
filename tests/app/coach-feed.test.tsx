@@ -246,6 +246,10 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(referenceCardRule).toContain('z-index: 2000');
     expect(referenceCardRule).toContain('overflow: visible');
     expect(referenceCardRule).not.toContain('overflow: auto');
+    const typesRowRule = /\.reference-card-types-row\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    expect(typesRowRule).toContain('grid-template-columns: auto minmax(0, 1fr)');
+    expect(typesRowRule).toContain('gap: 0.3rem');
+    expect(typesRowRule).toContain('align-items: center');
   });
 
   it('auto-appends new cards without interaction and shows a visible Inferred badge', async () => {

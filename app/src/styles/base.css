@@ -2926,7 +2926,9 @@ input[type='checkbox'] {
 }
 
 .reference-card-types-row {
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.3rem;
+  align-items: center;
 }
 
 .reference-card-abilities-row {

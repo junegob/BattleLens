@@ -45,8 +45,10 @@ inline links with the same hover/focus reference cards instead of a separate Ref
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
 Pokémon tooltips show base stats as label/bar/value rows and possible abilities including hidden
 abilities with their descriptions inline (no nested hover menu), and cards use official
-type/category/item icons where available with tightly spaced type chips; each Pokémon card
-description shows a randomly selected generation's English Pokédex flavor entry from the static
+type/category/item icons where available with tightly spaced type chips, and the Types row uses a
+compact auto-width label column so its chips sit closely beside the Types label aligned with the
+base-stat rows; each Pokémon card description shows a randomly selected generation's English
+Pokédex flavor entry from the static
 shared-dex table instead of a generated type sentence; tooltips are fixed to the
 viewport above the chat widget and positioned before first paint so they neither flash at the
 top-left nor get clipped by the Battle Log scroll box, and hover cards expand to fit their full
