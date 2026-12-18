@@ -770,7 +770,7 @@ export function HistoryViewer({
                   class="history-format-badge"
                   data-format-category={historyFormatCategory(entry.format)}
                 >
-                  {formatLabel(entry.format)}
+                  <span class="history-format-name">{formatLabel(entry.format)}</span>
                 </strong>
               </span>{' '}
               -{' '}

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed History metadata columns shifting between cards and long format badges overlapping adjacent metadata by using fixed aligned columns and truncating only when a badge runs out of room.
 - Kept History format badges on one horizontal line and aligned them with the other metadata values in each history card and viewer header.
 - Colour-coded saved battle formats in History list cards and the History viewer header as labelled badges by format family (Monotype, Random, Doubles, Singles, and Other Metagames).
 - Ability names in battle HUD panels, tooltips, reference lists, and editor controls no longer wrap or split across lines.

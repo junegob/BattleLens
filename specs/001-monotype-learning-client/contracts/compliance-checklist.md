@@ -328,7 +328,7 @@ the sidebar, with no server-status or license footer section below it. There are
 Battle Log sidebar items, no Play/Review/Account
 section labels, no standalone Team editor or History viewer item, and a classic three-line menu
 icon in the sidebar header collapses the menu to an icon-only rail (with accessible labels/titles)
-and expands it again. History list cards and the History viewer header colour-code format names as badges by format family (Monotype, Random, Doubles, Singles, Other Metagames) so saved modes are distinguishable at a glance, with format badges kept on one horizontal line aligned with the other metadata values. The repository keeps only the two landscape README captures under
+and expands it again. History list cards and the History viewer header colour-code format names as badges by format family (Monotype, Random, Doubles, Singles, Other Metagames) so saved modes are distinguishable at a glance, with format badges kept on one horizontal line aligned with the other metadata values in fixed metadata columns across every card (badges truncate only if space runs out). The repository keeps only the two landscape README captures under
 `docs/screenshots/` (`battle-populated.png` and `team-editor-populated.png`, 1600×1000); per-screen
 loading/empty/error/populated screenshots were development troubleshooting artifacts and were
 removed from the committed repository.
