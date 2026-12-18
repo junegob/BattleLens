@@ -414,6 +414,7 @@ export function AppShell() {
     screen: ScreenId;
     params: Record<string, string>;
   } | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedFormatId, setSelectedFormatId] = useState('gen9monotype');
   const [queued, setQueued] = useState(false);
@@ -1261,31 +1262,32 @@ export function AppShell() {
   }
 
   return (
-    <div class="app-shell">
+    <div class={`app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       <a class="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <aside class="app-sidebar">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <Icon name="battle" />
-          </span>
-          <div class="brand-text">
-            <h1>Battle Lens</h1>
-            <p class="brand-tagline">Monotype learning client</p>
-          </div>
-        </div>
+      <aside class="app-sidebar" id="app-sidebar" data-collapsed={sidebarCollapsed}>
         <SidebarNav
           displayScreen={displayScreen}
           teams={teamRecords}
           activeTeamId={activeTeamId}
           inBattle={inBattle}
           queued={queued}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
           onNavigate={navigateWithGuard}
           onOpenTeam={teamActions.open}
         />
         <div class="sidebar-footer">
-          <span class="sidebar-server" data-server-mode={settings.serverMode}>
+          <span
+            class="sidebar-server"
+            data-server-mode={settings.serverMode}
+            title={
+              settings.serverMode === 'local'
+                ? 'Local server configured'
+                : 'Official Showdown server'
+            }
+          >
             <span class="sidebar-server-dot" aria-hidden="true" />
             {settings.serverMode === 'local'
               ? 'Local server configured'

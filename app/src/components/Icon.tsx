@@ -41,7 +41,8 @@ export type IconName =
   | 'star'
   | 'nature'
   | 'hourglass'
-  | 'flag';
+  | 'flag'
+  | 'menu';
 
 export interface IconProps {
   name: IconName;
@@ -251,6 +252,13 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M6 21V3" />
       <path d="M6 4h12l-2.4 4.2L18 12.5H6" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
     </>
   ),
 };

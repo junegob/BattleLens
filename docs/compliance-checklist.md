@@ -8,18 +8,18 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 407 tests, `pnpm build`, `pnpm test:coach` 21 files /
-128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 167 tests,
+`pnpm format:check`, `pnpm test` 54 files / 408 tests, `pnpm build`, `pnpm test:coach` 21 files /
+128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 168 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
-**UI review (2026-12-17):** the application uses a plain desktop layout: grouped sidebar
-navigation, a compact status bar, flat surfaces, small radii and no marketing hero or landing-page
-copy. Signed-out users see only a plain username/password form inside a small centered panel (no
-sidebar or app navigation; just an icon-only theme toggle in the corner). Signed-in users get the
-sidebar and status bar, with Sign out in an account menu under the username at the top right
-instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
+**UI review (2026-12-17):** the application uses a plain desktop layout: left sidebar navigation,
+a compact status bar, flat surfaces, small radii and no marketing hero or landing-page copy.
+Signed-out users see a plain username/password form inside a small centered panel (no sidebar or
+app navigation) with connection status/Reconnect and an icon-only theme toggle in the top status
+bar. Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
+username at the top right instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move/switch command cards; move and switch controls sit
 directly under the arena, a separated Battle chat box below the command deck lets players exchange
 explicit battle-room chat messages; a spectator counter in the battle header shows the number of
@@ -176,12 +176,15 @@ saved-team entry in the Lobby includes an edit pencil shortcut that opens that t
 (disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
 page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
 status with Cancel queue while searching), team preview shows both teams and lets the player pick only which Pok�mon leads (the rest keep their team order, then Confirm lead sends the order), and battle rooms use their room-id format with the format-generic retrospective
-coach. The left sidebar is a tiered, collapsible tree: top-level groups collapse, the Teams branch
-shows Teams (general) with an expandable mode tier containing only modes that have saved teams,
-clicking a mode expands its saved-team list with the team's own name (opening it in the editor),
-and there is no standalone Team editor item or separate Teams leaf button. All sidebar collapsible
-chevrons sit on the left, including the Teams (general) expander. All 48 UI state
-screenshots under `docs/screenshots/` were regenerated from these screens.
+coach. The left sidebar header shows the logo and a larger, centered Battle Lens name with no
+tagline; below it are Play (collapsible Lobby, Battle, and Battle Log entries), Teams (opens the
+team list with an expandable mode tier containing only modes that have saved teams; clicking a
+mode expands its saved-team list with the team's own name and opening a team opens the editor),
+and History (opens saved battle history); Settings is anchored to the bottom of the sidebar.
+There are no Play/Review/Account section labels, no standalone Team editor or History viewer
+item, and a classic three-line menu icon in the sidebar header collapses the menu to an icon-only
+rail (with accessible labels/titles) and expands it again. All 48 UI state screenshots under
+`docs/screenshots/` were regenerated from these screens.
 
 ## A. Protocol & identity
 

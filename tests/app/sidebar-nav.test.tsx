@@ -65,14 +65,39 @@ function buttonByText(text: string): HTMLButtonElement {
   return button;
 }
 
+function sectionToggle(label: string): HTMLButtonElement {
+  const button = [...container.querySelectorAll('.nav-section-toggle')].find(
+    (candidate) => candidate.textContent?.trim() === label,
+  ) as HTMLButtonElement | undefined;
+  if (!button) throw new Error(`section toggle ${label} not found`);
+  return button;
+}
+
 describe('tiered sidebar navigation', () => {
-  it('shows only modes with teams, expands a mode into its teams, and opens a team on click', async () => {
+  it('shows the centered brand and Play/Teams/History with Settings anchored at the bottom', async () => {
     const onNavigate = vi.fn();
     const onOpenTeam = vi.fn();
     await mount({ onNavigate, onOpenTeam });
 
     expect(container.querySelector('nav[aria-label="Screens"]')).not.toBeNull();
-    expect(container.textContent).toContain('Teams (general)');
+    expect(container.querySelector('.brand h1')?.textContent).toBe('Battle Lens');
+    expect(container.textContent).not.toContain('Monotype learning client');
+    expect(container.querySelector('.nav-group-label')).toBeNull();
+    expect(container.textContent).not.toContain('Review');
+    expect(container.textContent).not.toContain('Account');
+
+    const primaryText = container.querySelector('.nav-primary')?.textContent ?? '';
+    expect(primaryText).toContain('Play');
+    expect(primaryText).toContain('Teams');
+    expect(primaryText).toContain('History');
+    expect(primaryText).not.toContain('Settings');
+
+    const settings = buttonByText('Settings');
+    expect(settings.closest('.nav-secondary')).not.toBeNull();
+    await click(settings);
+    expect(onNavigate).toHaveBeenCalledWith('settings-about');
+
+    expect(container.querySelector('.nav-tree-expander')).not.toBeNull();
     expect(container.textContent).not.toContain('Game modes');
     expect(container.textContent).not.toContain('Team editor');
     expect(container.textContent).not.toContain('Team study');
@@ -80,9 +105,9 @@ describe('tiered sidebar navigation', () => {
     expect(buttonByText('Gen 9 Monotype')).toBeDefined();
     expect(buttonByText('OU')).toBeDefined();
     expect(() => buttonByText('UU')).toThrow();
-    expect(() => buttonByText('Teams')).toThrow();
 
-    await click(buttonByText('Teams (general)'));
+    const teamsLink = buttonByText('Teams');
+    await click(teamsLink);
     expect(onNavigate).toHaveBeenCalledWith('team-list');
 
     const ouMode = buttonByText('OU');
@@ -102,26 +127,80 @@ describe('tiered sidebar navigation', () => {
     expect(container.querySelector('button[data-team-id="t-ou"]')).toBeNull();
   });
 
-  it('hides the mode tier when no teams exist, collapses top-level groups, and expands the active team path', async () => {
+  it('hides the mode tier when no teams exist, collapses Play and History, and expands the active team path', async () => {
     await mount({ displayScreen: 'team-list', teams: [] });
     expect(container.querySelector('.nav-tree-expander')).toBeNull();
     expect(container.textContent).not.toContain('OU');
 
-    await mount({ displayScreen: 'team-editor', activeTeamId: 't-ou' });
+    const onNavigate = vi.fn();
+    await mount({ displayScreen: 'team-editor', activeTeamId: 't-ou', onNavigate });
     const ouTeam = container.querySelector('button[data-team-id="t-ou"]') as HTMLButtonElement;
     expect(ouTeam).not.toBeNull();
     expect(ouTeam.className).toContain('is-active');
     expect(ouTeam.getAttribute('aria-current')).toBe('page');
-    const general = buttonByText('Teams (general)');
-    expect(general.className).not.toContain('is-active');
+    const teamsLink = buttonByText('Teams');
+    expect(teamsLink.className).not.toContain('is-active');
 
-    const playToggle = [...container.querySelectorAll('.nav-group-toggle')].find(
-      (candidate) => candidate.textContent?.trim() === 'Play',
-    ) as HTMLButtonElement;
+    const playToggle = sectionToggle('Play');
     expect(playToggle.getAttribute('aria-expanded')).toBe('true');
     expect(container.textContent).toContain('Lobby');
     await click(playToggle);
     expect(playToggle.getAttribute('aria-expanded')).toBe('false');
     expect(container.textContent).not.toContain('Lobby');
+
+    expect(container.textContent).not.toContain('History viewer');
+    const historyLink = buttonByText('History');
+    await click(historyLink);
+    expect(onNavigate).toHaveBeenCalledWith('history-list');
+  });
+
+  it('toggles the menu collapsed state with the three-line icon and keeps icon buttons accessible', async () => {
+    const onToggleCollapse = vi.fn();
+    await mount({ onToggleCollapse });
+    const collapseButton = container.querySelector('.sidebar-collapse-button') as HTMLButtonElement;
+    expect(collapseButton).not.toBeNull();
+    expect(collapseButton.getAttribute('aria-label')).toBe('Collapse menu');
+    expect(collapseButton.getAttribute('aria-expanded')).toBe('true');
+    expect(collapseButton.querySelectorAll('.sidebar-collapse-icon path')).toHaveLength(3);
+    await click(collapseButton);
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+
+    await mount({ collapsed: true, displayScreen: 'battle', onToggleCollapse });
+    expect(container.querySelector('.brand h1')).toBeNull();
+    expect(container.querySelector('.brand-mark')).not.toBeNull();
+    const expandButton = container.querySelector('.sidebar-collapse-button') as HTMLButtonElement;
+    expect(expandButton.getAttribute('aria-label')).toBe('Expand menu');
+    expect(expandButton.getAttribute('aria-expanded')).toBe('false');
+    expect(container.textContent).not.toContain('Lobby');
+    expect(container.textContent).not.toContain('Settings');
+
+    const navButtons = [...container.querySelectorAll('nav button')] as HTMLButtonElement[];
+    const labels = navButtons.map((button) => button.getAttribute('aria-label'));
+    expect(labels).toEqual(expect.arrayContaining(['Play', 'Teams', 'History', 'Settings']));
+    for (const button of navButtons) {
+      expect(button.querySelector('.nav-icon')).not.toBeNull();
+      expect(button.getAttribute('title')).toBeTruthy();
+    }
+    const playIconButton = navButtons.find(
+      (button) => button.getAttribute('aria-label') === 'Play',
+    )!;
+    expect(playIconButton.className).toContain('has-active');
+
+    await click(expandButton);
+    expect(onToggleCollapse).toHaveBeenCalledTimes(2);
+    await click(playIconButton);
+    expect(onToggleCollapse).toHaveBeenCalledTimes(3);
+
+    await mount({ collapsed: true, displayScreen: 'team-editor', activeTeamId: 't-ou' });
+    const teamsIconButton = container.querySelector(
+      'nav button[aria-label="Teams"]',
+    ) as HTMLButtonElement;
+    expect(teamsIconButton.className).toContain('is-active');
+
+    await mount({ collapsed: true, displayScreen: 'history-viewer' });
+    const historyIconButton = container.querySelector(
+      'nav button[aria-label="History"]',
+    ) as HTMLButtonElement;
+    expect(historyIconButton.className).toContain('is-active');
   });
 });
