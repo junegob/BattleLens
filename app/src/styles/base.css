@@ -2113,10 +2113,12 @@ input[type='checkbox'] {
 }
 
 .battle-controls {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.95rem;
-  padding: 1rem 1.1rem;
+  gap: 0.6rem;
+  padding: 0;
 }
 
 .battle-controls h4 {
@@ -4787,14 +4789,6 @@ input[type='checkbox'] {
 
 /* Game-style command deck and type-coloured move / switch buttons */
 
-.battle-controls {
-  border: 2px solid var(--border-strong);
-  box-shadow:
-    inset 0 0 0 3px var(--surface),
-    inset 0 0 0 4px var(--border),
-    var(--shadow-sm);
-}
-
 .move-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
@@ -5457,10 +5451,6 @@ body {
 }
 
 .mon-panel.game-combatant {
-  border-radius: 0.6rem;
-}
-
-.battle-controls {
   border-radius: 0.6rem;
 }
 

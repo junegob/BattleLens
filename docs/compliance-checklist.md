@@ -21,7 +21,7 @@ app navigation) with connection status/Reconnect and an icon-only theme toggle i
 bar. Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
 username at the top right instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move cards showing full inline details like the team builder
-(type and category icons, power, accuracy, current/max PP, priority, and description); moves sit directly under the arena, switching uses
+(type and category icons, power, accuracy, current/max PP, priority, and description); moves sit merged inside the main battle box below the active arena with no separate Your moves heading or box, switching uses
 the clickable bench Pokémon icons in the team strip (there is no separate Switch Pokémon box, only
 a replacement prompt when a forced switch is required), and a separated Battle chat box below the
 command deck lets players exchange

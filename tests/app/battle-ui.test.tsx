@@ -912,7 +912,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const mainColumn = container.querySelector('.battle-main-column') as HTMLElement;
     const mainChildren = [...mainColumn.children].map((child) => child.className);
     expect(mainChildren[0]).toContain('battle-actives');
-    expect(mainChildren[1]).toContain('battle-controls');
+    expect(mainChildren[1]).toContain('battle-chat');
+    const battleBox = mainColumn.querySelector('.battle-actives') as HTMLElement;
+    expect(battleBox.querySelector('.battle-controls')).not.toBeNull();
+    expect(battleBox.querySelector('.move-grid')).not.toBeNull();
+    expect(container.textContent).not.toContain('Your moves');
     const sideColumn = container.querySelector('.battle-side-column') as HTMLElement;
     expect(sideColumn).not.toBeNull();
     const fieldPanel = sideColumn.querySelector('.field-bar');

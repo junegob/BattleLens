@@ -524,6 +524,88 @@ export function Battle({
                   </div>
                 </div>
               </div>
+              {status === 'active' && !request?.teamPreview && (
+                <section class="battle-controls" aria-label="Battle controls">
+                  {request?.wait ? (
+                    <div class="battle-waiting">
+                      <span class="waiting-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <p>Waiting for the server…</p>
+                    </div>
+                  ) : request && request.moves.length > 0 ? (
+                    <div class="move-controls">
+                      <div class="button-row move-grid">
+                        {request.moves.map((move, index) => {
+                          const details = battleMoveDetails(move.name, move.id);
+                          return (
+                            <button
+                              type="button"
+                              class="button battle-move-button move-card battle-move-card"
+                              key={`${move.id}-${index}`}
+                              data-type={details.type}
+                              data-category={details.category || undefined}
+                              disabled={move.disabled || blockedByModeration}
+                              onClick={() => invoke(() => onChooseMove?.(index + 1))}
+                            >
+                              <span class="selected-move-head battle-move-head">
+                                <span class="move-card-name">{move.name}</span>
+                                <TypeBadge type={details.type} class="move-type-chip" />
+                                {details.category && (
+                                  <MoveCategoryIcon category={details.category} />
+                                )}
+                              </span>
+                              <span class="selected-move-stats battle-move-stats">
+                                <span class="selected-move-stat">
+                                  <span>Power</span>
+                                  <strong>{details.power}</strong>
+                                </span>
+                                <span class="selected-move-stat">
+                                  <span>Accuracy</span>
+                                  <strong>{details.accuracy}</strong>
+                                </span>
+                                <span class="selected-move-stat">
+                                  <span>PP</span>
+                                  <strong>
+                                    {move.pp}/{move.maxpp}
+                                  </strong>
+                                </span>
+                                <span class="selected-move-stat">
+                                  <span>Priority</span>
+                                  <strong>{details.priority}</strong>
+                                </span>
+                              </span>
+                              <span class="selected-move-desc battle-move-desc">
+                                {details.description}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {request?.forceSwitch && !request.wait && (
+                    <div class="battle-force-switch" role="status">
+                      <h4>Choose a replacement Pokémon</h4>
+                      <p>Select a benched Pokémon from your team strip to send out.</p>
+                    </div>
+                  )}
+
+                  {!request && (
+                    <div class="battle-waiting">
+                      <span class="waiting-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <p>Waiting for the server…</p>
+                    </div>
+                  )}
+                </section>
+              )}
               {fx && (
                 <>
                   <span
@@ -559,87 +641,6 @@ export function Battle({
                 </>
               )}
             </div>
-            {status === 'active' && !request?.teamPreview && (
-              <section class="battle-controls state-panel" aria-label="Battle controls">
-                {request?.wait ? (
-                  <div class="battle-waiting">
-                    <span class="waiting-dots" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <p>Waiting for the server…</p>
-                  </div>
-                ) : request && request.moves.length > 0 ? (
-                  <div class="move-controls">
-                    <h4>Your moves</h4>
-                    <div class="button-row move-grid">
-                      {request.moves.map((move, index) => {
-                        const details = battleMoveDetails(move.name, move.id);
-                        return (
-                          <button
-                            type="button"
-                            class="button battle-move-button move-card battle-move-card"
-                            key={`${move.id}-${index}`}
-                            data-type={details.type}
-                            data-category={details.category || undefined}
-                            disabled={move.disabled || blockedByModeration}
-                            onClick={() => invoke(() => onChooseMove?.(index + 1))}
-                          >
-                            <span class="selected-move-head battle-move-head">
-                              <span class="move-card-name">{move.name}</span>
-                              <TypeBadge type={details.type} class="move-type-chip" />
-                              {details.category && <MoveCategoryIcon category={details.category} />}
-                            </span>
-                            <span class="selected-move-stats battle-move-stats">
-                              <span class="selected-move-stat">
-                                <span>Power</span>
-                                <strong>{details.power}</strong>
-                              </span>
-                              <span class="selected-move-stat">
-                                <span>Accuracy</span>
-                                <strong>{details.accuracy}</strong>
-                              </span>
-                              <span class="selected-move-stat">
-                                <span>PP</span>
-                                <strong>
-                                  {move.pp}/{move.maxpp}
-                                </strong>
-                              </span>
-                              <span class="selected-move-stat">
-                                <span>Priority</span>
-                                <strong>{details.priority}</strong>
-                              </span>
-                            </span>
-                            <span class="selected-move-desc battle-move-desc">
-                              {details.description}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-
-                {request?.forceSwitch && !request.wait && (
-                  <div class="battle-force-switch" role="status">
-                    <h4>Choose a replacement Pokémon</h4>
-                    <p>Select a benched Pokémon from your team strip to send out.</p>
-                  </div>
-                )}
-
-                {!request && (
-                  <div class="battle-waiting">
-                    <span class="waiting-dots" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <p>Waiting for the server…</p>
-                  </div>
-                )}
-              </section>
-            )}
 
             {status === 'ended' && (
               <section
