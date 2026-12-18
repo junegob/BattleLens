@@ -420,7 +420,9 @@ and expands it again. All 48 UI state screenshots under
   switches that belong to the next turn, and the Battle Log fills the available
   viewport height beside the board; the History viewer's Battle Log also defaults to turn pages
   synced to the selected turn, with the same pager and view toggle; moving to a turn also queues and plays that turn's battle
-  animations sequentially (respecting the animations toggle and reduced-motion preference). Battle
+  animations sequentially (respecting the animations toggle and reduced-motion preference),
+  resetting displayed HP/status to that turn's pre-animation stage (or switch-in HP for a Pokémon
+  entering during the turn) so stepping backward never keeps a later turn's stage. Battle
   Log cards omit raw server protocol lines and
   raw "Server message" detail rows from the UI (card data and the saved raw log stay intact).
 

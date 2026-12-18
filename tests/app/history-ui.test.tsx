@@ -659,6 +659,127 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Pikachu');
   });
 
+  it('resets displayed HP and status to the start of the turn when stepping backward', async () => {
+    const entry = makeEntry('battle-gen9monotype-9404', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p2a: Gyarados|Thunder Wave|p1a: Pikachu',
+        '|-status|p1a: Pikachu|par',
+        '|upkeep',
+        '|turn|2',
+        '|move|p1a: Pikachu|Refresh|p1a: Pikachu',
+        '|-curestatus|p1a: Pikachu|par|[msg]',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-damage|p1a: Pikachu|50/100',
+        '|upkeep',
+      ].join('\n'),
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    const previous = buttonByText(/previous turn/i);
+    const panel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const hp = () => panel().querySelector('.hp-text')?.textContent;
+    const status = () => panel().querySelector('.mon-status-icon')?.textContent ?? null;
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    expect(hp()).toBe('HP 100% (100/100)');
+    expect(status()).toBeNull();
+    while (container.querySelector('.battle-fx-lifecycle')) await advanceFx();
+    expect(status()).toBe('PAR');
+
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    expect(hp()).toBe('HP 100% (100/100)');
+    expect(status()).toBe('PAR');
+    await advanceFx();
+    expect(status()).toBeNull();
+    await advanceFx();
+    expect(hp()).toBe('HP 50% (50/100)');
+
+    await click(previous);
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    // Back on turn 1, the stage is reset to before its animations: no paralysis yet,
+    // full HP, and the paralysis cue starts fresh.
+    expect(hp()).toBe('HP 100% (100/100)');
+    expect(status()).toBeNull();
+    expect(container.querySelector('.battle-fx-status-overlay')?.getAttribute('data-status')).toBe(
+      'par',
+    );
+    await advanceFx();
+    expect(status()).toBe('PAR');
+  });
+
+  it('shows a switch-in Pokemon at its switch-in HP before its turn animations apply damage', async () => {
+    const entry = makeEntry('battle-gen9monotype-9405', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|faint|p2a: Gyarados',
+        '|upkeep',
+        '|switch|p2a: Vaporeon|Vaporeon, M|100/100',
+        '|turn|2',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Vaporeon',
+        '|-damage|p2a: Vaporeon|50/100',
+      ].join('\n'),
+      { p2Team: ['Gyarados, M', 'Vaporeon, M'] },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    const opponentHp = () => container.querySelector('.mon-panel-opponent .hp-text')?.textContent;
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Vaporeon');
+    expect(container.querySelector('.battle-fx-switch-overlay')).not.toBeNull();
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentHp()).toBe('HP 50% (50/100)');
+  });
+
   it('applies status icons only when the turn animation step that changed them finishes', async () => {
     const entry = makeEntry('battle-gen9monotype-9461', {
       opponent: 'Bob',

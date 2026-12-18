@@ -21,6 +21,7 @@ import {
   alignDisplayedHpWithActives,
   deriveBattleFxSequence,
   displayedHpAfterFx,
+  displayedHpFromActive,
   panelFxClass,
   prefersReducedMotion,
   syncDisplayedHp,
@@ -70,17 +71,27 @@ function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+interface DisplayedEventPosition {
+  turn: number;
+  lineIndex: number;
+}
+
 /**
- * Map each event to the turn whose board it affects: post-upkeep replacement switches and their
- * entry effects belong to the next turn rather than the turn that just ended.
+ * Map each event to the turn whose board it affects and its raw log line: post-upkeep
+ * replacement switches and their entry effects belong to the next turn rather than the turn that
+ * just ended.
  */
-function displayedTurnsForEvents(log: string, events: readonly BattleEvent[]): Map<number, number> {
-  const turns = new Map<number, number>();
+function displayedEventsForLog(
+  log: string,
+  events: readonly BattleEvent[],
+): Map<number, DisplayedEventPosition> {
+  const positions = new Map<number, DisplayedEventPosition>();
   const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   let eventIndex = 0;
   let currentTurn = 0;
   let afterUpkeep = false;
-  for (const line of lines) {
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+    const line = lines[lineIndex] ?? '';
     const turnMatch = /^\|turn\|(\d+)/.exec(line);
     if (turnMatch) {
       const parsedTurn = Number.parseInt(turnMatch[1] ?? '', 10);
@@ -93,22 +104,86 @@ function displayedTurnsForEvents(log: string, events: readonly BattleEvent[]): M
     const event = events[eventIndex];
     if (!event || event.rawMessage !== line) continue;
     eventIndex += 1;
-    turns.set(event.seq, afterUpkeep ? currentTurn + 1 : currentTurn);
+    positions.set(event.seq, {
+      turn: afterUpkeep ? currentTurn + 1 : currentTurn,
+      lineIndex,
+    });
   }
-  return turns;
+  return positions;
 }
 
 function eventsForDisplayedTurn(
   events: readonly BattleEvent[],
-  displayedTurns: ReadonlyMap<number, number>,
+  displayedEvents: ReadonlyMap<number, DisplayedEventPosition>,
   turn: number,
 ): BattleEvent[] {
   return events.filter(
     (event) =>
       event.parsed.type !== 'turn' &&
       event.parsed.type !== 'end' &&
-      displayedTurns.get(event.seq) === turn,
+      displayedEvents.get(event.seq)?.turn === turn,
   );
+}
+
+/**
+ * Stage HP/status for the selected turn before its animations play: start from the board state
+ * just before that turn's first event, or from the switch-in state for a Pokémon that enters
+ * during the turn, so stepping backward never keeps a later turn's HP or status.
+ */
+function initialDisplayedHpForTurn(
+  log: string,
+  player: 'p1' | 'p2',
+  turnEvents: readonly BattleEvent[],
+  displayedEvents: ReadonlyMap<number, DisplayedEventPosition>,
+  endActives: {
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  },
+): DisplayedHpState | null {
+  if (turnEvents.length === 0) return null;
+  const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  let firstLine = Number.POSITIVE_INFINITY;
+  for (const event of turnEvents) {
+    const position = displayedEvents.get(event.seq);
+    if (position) firstLine = Math.min(firstLine, position.lineIndex);
+  }
+  if (!Number.isFinite(firstLine)) return null;
+  const defaultCut = firstLine - 1;
+  const cutForSide = (side: 'self' | 'opponent'): number => {
+    const endActive = endActives[side];
+    if (!endActive) return defaultCut;
+    let lastSwitch: BattleEvent | null = null;
+    for (const event of turnEvents) {
+      if (event.parsed.type !== 'switch' || event.actor?.side !== side) continue;
+      if (speciesKey(event.parsed.species) === speciesKey(endActive.species)) {
+        lastSwitch = event;
+      }
+    }
+    if (!lastSwitch) return defaultCut;
+    return displayedEvents.get(lastSwitch.seq)?.lineIndex ?? defaultCut;
+  };
+  const selfCut = cutForSide('self');
+  const opponentCut = cutForSide('opponent');
+  const maxCut = Math.max(selfCut, opponentCut);
+  if (maxCut < 0) return null;
+  try {
+    const tracker = new BattleTracker({ player });
+    let selfActive: ActivePokemon | null | undefined = null;
+    let opponentActive: ActivePokemon | null | undefined = null;
+    for (let index = 0; index <= maxCut; index += 1) {
+      tracker.add(lines[index] ?? '');
+      if (index === selfCut) selfActive = tracker.getProjection().actives.self;
+      if (index === opponentCut) opponentActive = tracker.getProjection().actives.opponent;
+    }
+    const initial = {
+      self: displayedHpFromActive(selfActive),
+      opponent: displayedHpFromActive(opponentActive),
+    };
+    if (!initial.self && !initial.opponent) return null;
+    return initial;
+  } catch {
+    return null;
+  }
 }
 
 /** Determine which side the player was on by matching the saved opponent name. */
@@ -314,11 +389,11 @@ export function HistoryViewer({
   const currentProjection = turnProjection ?? replay.result?.battle ?? null;
   const snapshotActives = currentProjection?.actives ?? { self: null, opponent: null };
   snapshotActivesRef.current = snapshotActives;
-  const displayedTurns = useMemo(() => {
+  const displayedEvents = useMemo(() => {
     if (!replay.result || typeof log !== 'string' || log.trim() === '') {
-      return new Map<number, number>();
+      return new Map<number, DisplayedEventPosition>();
     }
-    return displayedTurnsForEvents(log, replay.result.events);
+    return displayedEventsForLog(log, replay.result.events);
   }, [log, replay.result]);
 
   useEffect(() => {
@@ -356,7 +431,7 @@ export function HistoryViewer({
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
-    const turnEvents = eventsForDisplayedTurn(replay.result.events, displayedTurns, currentTurn);
+    const turnEvents = eventsForDisplayedTurn(replay.result.events, displayedEvents, currentTurn);
     const initialActives = turnEvents[0]
       ? activeSpeciesBefore(replay.result.events, turnEvents[0].seq)
       : { self: null, opponent: null };
@@ -365,10 +440,21 @@ export function HistoryViewer({
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
+    const initialHp =
+      typeof log === 'string'
+        ? initialDisplayedHpForTurn(
+            log,
+            selfSide,
+            turnEvents,
+            displayedEvents,
+            snapshotActivesRef.current,
+          )
+        : null;
+    if (initialHp) setDisplayedHp(initialHp);
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
     if (!activeFxRef.current) showNextFx();
-  }, [entry?.id, currentTurn, log, replay.result, displayedTurns, animationsEnabled]);
+  }, [entry?.id, currentTurn, log, replay.result, displayedEvents, selfSide, animationsEnabled]);
 
   if (loading) {
     return <LoadingState label="Loading saved battle log." />;
@@ -411,7 +497,7 @@ export function HistoryViewer({
   const result = replay.result;
   const projection = turnProjection ?? result.battle;
   const stageEvents = result.events.filter(
-    (event) => (displayedTurns.get(event.seq) ?? -1) <= currentTurn,
+    (event) => (displayedEvents.get(event.seq)?.turn ?? -1) <= currentTurn,
   );
   const selfToxicStage = toxicStageForSide(stageEvents, 'self');
   const opponentToxicStage = toxicStageForSide(stageEvents, 'opponent');
