@@ -69,6 +69,7 @@ first-time-player usability sessions described in `docs/usability-validation.md`
 - Windows 10/11 x64 with the WebView2 runtime.
 - Node 22 LTS and pnpm 10.
 - Rust stable with MSVC build tools (Desktop development with C++) for the Tauri desktop shell.
+- Rust dependency audit tool: `cargo install cargo-audit --locked` (required for `pnpm run audit`).
 - Optional: a locally run Pokémon Showdown server for development/practice at a loopback address
   configured explicitly in Settings & About.
 
@@ -84,6 +85,7 @@ pnpm test:coach
 pnpm test:teambuilder
 pnpm test:app
 pnpm test:compliance
+pnpm run audit
 pnpm build
 
 # Desktop shell gates (requires Rust stable + MSVC build tools)

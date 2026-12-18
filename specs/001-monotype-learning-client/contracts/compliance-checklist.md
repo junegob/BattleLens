@@ -7,14 +7,16 @@ features are not built until resolved conservatively.
 
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
-**Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 423 tests, `pnpm build`, `pnpm test:coach` 21 files /
-132 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 179 tests,
+**Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, `pnpm test` 55 files / 475 tests, `pnpm build`, `pnpm test:coach` 21 files /
+137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 18 files / 226 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
-warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
+warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
+clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 418 crates).
+No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
-**UI review (2026-12-17):** the application uses a plain desktop layout: left sidebar navigation,
+**UI review (2026-12-18):** the application uses a plain desktop layout: left sidebar navigation,
 a compact status bar, flat surfaces, small radii and no marketing hero or landing-page copy.
 Signed-out users see a plain username/password form inside a small centered panel (no sidebar or
 app navigation) with a connection warning/Reconnect control only when the connection is down and
@@ -280,8 +282,10 @@ the sidebar, with no server-status or license footer section below it. There are
 Battle Log sidebar items, no Play/Review/Account
 section labels, no standalone Team editor or History viewer item, and a classic three-line menu
 icon in the sidebar header collapses the menu to an icon-only rail (with accessible labels/titles)
-and expands it again. All 48 UI state screenshots under
-`docs/screenshots/` were regenerated from these screens.
+and expands it again. All 48 baseline UI state screenshots under `docs/screenshots/` cover these
+screens; on 2026-12-18 the populated `history-list-populated.png`, `history-viewer-populated.png`,
+`settings-about-populated.png`, and new `settings-about-about.png` (49 PNGs total) were refreshed
+from the current screens for the search/filter, tabbed Settings, and History header updates.
 
 ## A. Protocol & identity
 
@@ -605,17 +609,25 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] TypeScript typecheck passes.
 
-  **Evidence:** `pnpm typecheck` (2026-12-17): `coach`, `app`, and `teambuilder` all ran
+  **Evidence:** `pnpm typecheck` (2026-12-18): `coach`, `app`, and `teambuilder` all ran
   `tsc --noEmit` Done with zero errors.
 
 - [x] Lint/format passes.
 
-  **Evidence:** `pnpm lint` (2026-12-17): ESLint exits 0 with zero errors/warnings;
-  `pnpm format:check` (2026-12-17): Prettier reports "All matched files use Prettier code style!".
+  **Evidence:** `pnpm lint` (2026-12-18): ESLint exits 0 with zero errors/warnings;
+  `pnpm format:check` (2026-12-18): Prettier reports "All matched files use Prettier code style!".
+
+- [x] Dependency vulnerability audits pass before release.
+
+  **Evidence:** `pnpm run audit` (2026-12-18) runs `tools/audit-deps.mjs`: `pnpm audit --prod`
+  reports "No known vulnerabilities found" for JS production dependencies, and `cargo audit
+--file desktop/Cargo.lock` (cargo-audit 0.23.0, 1662 RustSec advisories, 418 crate dependencies)
+  exited 0 with no vulnerabilities; `package.json` exposes `audit`, `audit:js`, and `audit:rust`
+  scripts as repeatable pre-release gates.
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-17): 51 test files passed, 340 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 55 test files passed, 475 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`;
   `tests/app/local-server-scenario.test.ts`; `tests/app/soak.test.ts`;
@@ -628,7 +640,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
       claims match log (SC-002/003, Constitution V).
 
   **Evidence:** local git-ignored corpus in this environment has 33 `.log` files (32 real sanitized
-  battles + labelled 320-turn derived stress fixture); `pnpm test:coach` (2026-12-17) 21 files / 124
+  battles + labelled 320-turn derived stress fixture); `pnpm test:coach` (2026-12-18) 21 files / 137
   tests passed; `tests/coach/rules/registry-coverage.test.ts` verifies every canonical rule id has
   positive + negative fixtures and exact manifest match; `tests/coach/replay.test.ts` asserts ≥95%
   specific cards, move-card counts, 100% factual claim audit, determinism, 320-turn stress, and
@@ -640,7 +652,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
       (SC-005).
 
   **Evidence:** 31 team fixtures (30 legal across all 18 types + intentional `edge-illegal.txt`)
-  under `tests/fixtures/teams/`; `pnpm test:teambuilder` (2026-12-17) 8 files / 66 tests passed
+  under `tests/fixtures/teams/`; `pnpm test:teambuilder` (2026-12-18) 8 files / 71 tests passed
   including `tests/teambuilder/import-export.test.ts` golden round-trips,
   `tests/teambuilder/validation.test.ts` local preview/server labelling + exact queue gate, and
   `tests/teambuilder/offline-parity.test.ts`; `tests/app/team-builder.test.tsx`;
@@ -651,11 +663,11 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 - [x] `cargo check` + `cargo clippy` pass when desktop shell changed.
 
   **Evidence:** static source audits in `tests/compliance/host-allowlist.test.ts` cover desktop
-  `ws.rs`/`login.rs`/`links.rs` allowlists, CSP, and capabilities. **PASS (2026-12-17, validation
+  `ws.rs`/`login.rs`/`links.rs` allowlists, CSP, and capabilities. **PASS (2026-12-18, validation
   run):** on this workstation with Rust stable + MSVC, `cargo check --manifest-path desktop/Cargo.toml`,
   `cargo clippy --manifest-path desktop/Cargo.toml --all-targets -- -D warnings`,
   `cargo fmt --manifest-path desktop/Cargo.toml --check`, and
-  `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (12 Rust tests passed). **Launch
+  `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (14 Rust tests passed). **Launch
   smoke PASS (2026-12-17):** with Cargo on PATH, `pnpm tauri dev` from the repository root built the
   frontend via the `beforeDevCommand` (`pnpm build`, `cwd: ../app`), compiled the desktop crate and
   launched `battle-lens-desktop.exe` successfully. **Pending manual checks:** interactive GUI
@@ -679,8 +691,12 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Screenshots included for UI changes.
 
-  **Evidence:** 48 PNGs under `docs/screenshots/` covering all 10 screens × loading/empty/error/
-  populated states (plus extra battle/editor/lobby/history states); newly added in Phase 8:
+  **Evidence:** 49 PNGs under `docs/screenshots/` covering all 10 screens × loading/empty/error/
+  populated states (plus extra battle/editor/lobby/history/settings-tab states); refreshed on
+  2026-12-18 for the current UI: `history-list-populated.png`, `history-viewer-populated.png`,
+  `settings-about-populated.png`, and new `settings-about-about.png` (Application/About tabs,
+  History search/filters and delete popups, Settings Show advanced collapsed box; animation cues
+  remain evidenced by component tests rather than static frames); added in Phase 8:
   `coach-feed-{loading,empty,error,populated}.png`,
   `team-study-{loading,empty,error,populated}.png`, and
   `settings-about-{loading,empty,error,populated}.png`; existence, PNG signature, and dimensions
@@ -734,14 +750,14 @@ screen-reader verification on the packaged desktop build.
 ## Quickstart Scenario validation (T087)
 
 - **Scenario 1 — Coach against recorded logs (no network)**: PASS for automated gates.
-  `pnpm test:coach` passed (21 files / 125 tests). Local corpus in this environment has 33 logs (32
+  `pnpm test:coach` passed (21 files / 137 tests). Local corpus in this environment has 33 logs (32
   real sanitized + 320-turn derived stress); clean-checkout synthetic fixtures cover every rule.
   `tests/coach/replay.test.ts`, `fixtures.test.ts`, `prohibitions.test.ts`,
   `rules/registry-coverage.test.ts`, and `tests/compliance/corpus-audit.test.ts` verify ≥95%
   specific cards, 100% factual claim audit, no hidden info, unknown-event generic fallback, and
   identical offline replay.
 - **Scenario 2 — Team builder offline**: PASS for automated gates. `pnpm test:teambuilder` passed
-  (8 files / 70 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
+  (8 files / 71 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
   types + edge fixture golden round-trip; Monotype eligibility, legal move/ability pickers, EV/IV
   limits/stats, import/export, drafts, persistence, CRUD, and unsaved-edit guard covered. Manual
   desktop launch/restart/import-into-official-client check pending developer.
@@ -772,6 +788,6 @@ screen-reader verification on the packaged desktop build.
 
 ## Sign-off
 
-| Release                                                                    | Date       | Reviewer                                     | Open findings   | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First milestone (automated gates complete; final release sign-off pending) | 2026-12-17 | Automated gates + developer sign-off pending | 0 code findings | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough, Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); packaged release binary/source-offering verification before distribution (`pnpm tauri dev` launch smoke passed 2026-12-17) |
+| Release                                                                    | Date       | Reviewer                                     | Open findings                            | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First milestone (automated gates complete; final release sign-off pending) | 2026-12-18 | Automated gates + developer sign-off pending | 0 code findings, dependency audits clean | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough, Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); packaged release binary/source-offering verification before distribution (`pnpm tauri dev` launch smoke passed 2026-12-17) |

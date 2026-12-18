@@ -22,6 +22,9 @@
     "test:teambuilder": "vitest run tests/teambuilder --passWithNoTests",
     "test:app": "vitest run tests/app --passWithNoTests",
     "test:compliance": "vitest run tests/compliance --passWithNoTests",
+    "audit": "node tools/audit-deps.mjs",
+    "audit:js": "pnpm audit --prod",
+    "audit:rust": "node tools/audit-deps.mjs --rust-only",
     "tauri": "tauri"
   },
   "devDependencies": {
