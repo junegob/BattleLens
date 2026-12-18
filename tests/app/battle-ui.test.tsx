@@ -1248,6 +1248,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(battleCssForItem).toMatch(
       /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item\s*\{[^}]*grid-column:\s*span 2/s,
     );
+    expect(battleCssForItem).toMatch(
+      /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-ability\s*\{[^}]*grid-column:\s*span 2/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-panel\.game-combatant \.mon-detail-row-ability \.mon-hover-trigger\s*\{[^}]*white-space:\s*nowrap/s,
+    );
     const detailTooltipRule =
       /\.battle-detail-tooltip\s*\{[^}]*\}/s.exec(battleCssForItem)?.[0] ?? '';
     expect(detailTooltipRule).toContain('position: fixed');
@@ -1282,6 +1288,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const abilityField = container.querySelector(
       '[data-side="opponent"] [data-field="ability"]',
     ) as HTMLElement;
+    expect(
+      abilityField.closest('.mon-detail-row')?.classList.contains('mon-detail-row-ability'),
+    ).toBe(true);
     const intimidate = getAbility('Intimidate');
     const intimidateDesc = intimidate.shortDesc || intimidate.desc;
     expect(abilityField.querySelector('[role="tooltip"]')).toBeNull();

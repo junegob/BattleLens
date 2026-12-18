@@ -3129,6 +3129,7 @@ input[type='checkbox'] {
 
 .reference-ability-name {
   font-weight: 750;
+  white-space: nowrap;
 }
 
 .reference-ability-desc {
@@ -5326,6 +5327,20 @@ input[type='checkbox'] {
 .mon-tera-type-chip.is-pending {
   opacity: 0.68;
   filter: saturate(0.72);
+}
+
+/* Ability names must never split across lines; give them two grid columns like items. */
+.mon-panel.game-combatant .mon-detail-row.mon-detail-row-ability {
+  grid-column: span 2;
+}
+
+.mon-panel.game-combatant .mon-detail-row-ability dd,
+.mon-panel.game-combatant .mon-detail-row-ability .mon-hover-anchor,
+.mon-panel.game-combatant .mon-detail-row-ability .mon-hover-trigger {
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 /* Give held item names enough room to stay on one line. */
@@ -9173,6 +9188,10 @@ input.stat-iv-number:focus {
   font-size: 0.86rem;
 }
 
+.ability-detail-head strong {
+  white-space: nowrap;
+}
+
 .ability-detail-icon {
   width: 0.95rem;
   height: 0.95rem;
@@ -9657,6 +9676,8 @@ input.stat-iv-number:focus {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
   min-height: 1.7rem;
   margin: 0;
   padding: 0.04rem 0.1rem;
@@ -9670,6 +9691,13 @@ input.stat-iv-number:focus {
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.ability-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ability-select-trigger:disabled {
@@ -9798,6 +9826,10 @@ input.stat-iv-number:focus {
   font-size: 0.8rem;
   font-weight: 750;
   line-height: 1.25;
+}
+
+.ability-select-option-name {
+  white-space: nowrap;
 }
 
 .ability-select-option.is-selected .ability-select-option-name,
@@ -11790,6 +11822,7 @@ input.set-nickname-input:focus-visible {
 .battle-detail-tooltip-title {
   font-size: 0.82rem;
   font-weight: 750;
+  white-space: nowrap;
 }
 
 .battle-detail-tooltip-desc {

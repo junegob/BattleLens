@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Ability names in battle HUD panels, tooltips, reference lists, and editor controls no longer wrap or split across lines.
 - Fixed doubles battles stalling or breaking: both active slots are now parsed and shown per side, moves and switches are collected per active slot and sent as one comma-separated Showdown choice with required target locations (`+1`/`+2` for foes, `-1`/`-2` for allies), doubles forced-replacement arrays are supported for one or both slots, and doubles team preview selects two ordered leads.
 - Enlarged the History team-used sprites, removed the "Team used:" label from History cards and viewer headers, and omitted the team section entirely when the team snapshot is unknown instead of showing "Unknown".
 - Fixed the format picker generation tabs treating formats like `[Gen 9] 1v1` (`gen91v1`) and `[Gen 9] 2v2 Doubles` (`gen92v2doubles`) as Gen 91/92 (or other multi-digit generations) by reading only the single generation digit or explicit `[Gen N]` prefix.
