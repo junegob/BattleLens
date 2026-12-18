@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The team builder Pokémon details card now has top-right Copy and Import from clipboard actions for individual Showdown-format Pokémon sets.
 - Team builder move, item, and species search now accepts composable Discord-style filters with autocomplete: moves by type, physical/special/status category, rules text, and stat comparisons (`>=`, `<=`, `>`, `<`, `=` for power, accuracy, PP, and priority); items by rules text; and Pokémon by one or more types, possible abilities, and base-stat comparisons (`hp`, `attack`, `defense`, `spatk`, `spdef`, `speed`, `bst`).
 - Reworked History: each card shows the result only once in its metadata row, displays readable format names, places the Open, Export, and Delete buttons together on the right in line with the entry text, and replaces the team name with small sprites for all six Pokémon from an own-team snapshot saved at battle start and kept updated through the battle as members are revealed.
 - Hovering or focusing a Pokémon's type badges now shows what the single type or dual type combo is weak to, resists, is immune to, and strong against (including combined 4× and 0.25× matchups).

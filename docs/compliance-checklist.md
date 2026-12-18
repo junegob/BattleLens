@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 512 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 252 tests,
+`pnpm format:check`, `pnpm test` 60 files / 513 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 253 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -200,7 +200,10 @@ dex effect description inline as plain stats text in the card itself, without bo
 The editor Pokémon card is an ID-style summary: the sprite, large borderless nickname input
 (with the species name as placeholder when no nickname is set, browser autocomplete/spellcheck
 suggestions disabled, and content-based auto-sizing with room for descenders), with the species
-name and type badges on a row directly below the nickname; compact app-styled, icon-led controls
+name and type badges on a row directly below the nickname, plus top-right Copy (copies the
+selected Pokémon as a single Showdown-format set) and Import from clipboard (replaces the selected
+Pokémon with one parsed Showdown set, rejecting empty or multi-set clipboards with an inline
+status; disabled while editing is locked) icon buttons; compact app-styled, icon-led controls
 sit below instead of native browser chrome: a
 borderless level box, gender dropdown with random/male/female/genderless icon option lines in the
 same single-box style as the ability and nature dropdowns, a searchable Tera type dropdown whose
@@ -700,7 +703,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 512 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 513 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

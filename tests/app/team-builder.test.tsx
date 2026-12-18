@@ -1765,6 +1765,115 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     }
   });
 
+  it('copies the selected Pokemon in Showdown format and imports one from the clipboard in the details card', async () => {
+    const clipboardSet = [
+      'Sparky (Pikachu) (M) @ Light Ball',
+      'Ability: Lightning Rod',
+      'Tera Type: Ice',
+      'EVs: 4 HP / 252 SpA / 252 Spe',
+      'IVs: 0 Atk',
+      'Timid Nature',
+      'Shiny: Yes',
+      '- Thunderbolt',
+      '- Quick Attack',
+      '',
+    ].join('\n');
+    const writeText = vi.fn(async () => {});
+    const readText = vi.fn(async () => clipboardSet);
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText, readText },
+      configurable: true,
+    });
+    try {
+      const draftChanges = vi.fn();
+      await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
+      const card = container.querySelector('.set-editor-card') as HTMLElement;
+      const actions = card.querySelector(
+        '.set-editor-card-top .set-editor-card-actions',
+      ) as HTMLElement;
+      expect(actions).not.toBeNull();
+      expect(actions.getAttribute('role')).toBe('group');
+      const copyButton = actions.querySelector('.set-editor-copy-button') as HTMLButtonElement;
+      const importButton = actions.querySelector('.set-editor-import-button') as HTMLButtonElement;
+      expect(copyButton).not.toBeNull();
+      expect(importButton).not.toBeNull();
+      expect(copyButton.getAttribute('aria-label')).toBe('Copy Pokémon set');
+      expect(importButton.getAttribute('aria-label')).toBe('Import Pokémon from clipboard');
+      expect(copyButton.querySelector('.icon')).not.toBeNull();
+      expect(importButton.querySelector('.icon')).not.toBeNull();
+      // Copy is read-only and remains available while editing is locked; import is disabled.
+      await click(copyButton);
+      await flush();
+      expect(writeText).toHaveBeenCalledTimes(1);
+      const copiedText = String(writeText.mock.calls[0]![0]);
+      expect(copiedText).toContain('Squirtle @ Leftovers');
+      expect(copiedText).toContain('Ability: Torrent');
+      expect(copiedText).toContain('- Surf');
+      expect(card.querySelector('.set-clipboard-status.is-ok')?.textContent).toContain(
+        'Copied Squirtle in Showdown format to the clipboard.',
+      );
+
+      await click(importButton);
+      await flush();
+      expect(readText).toHaveBeenCalledTimes(1);
+      expect(draftChanges).toHaveBeenCalled();
+      const updatedCard = container.querySelector('.set-editor-card') as HTMLElement;
+      expect(
+        (updatedCard.querySelector('input[aria-label="Nickname"]') as HTMLInputElement).value,
+      ).toBe('Sparky');
+      expect(updatedCard.querySelector('.set-species-name')?.textContent).toBe('Pikachu');
+      expect(updatedCard.textContent).toContain('Light Ball');
+      expect(updatedCard.textContent).toContain('Thunderbolt');
+      expect(updatedCard.textContent).toContain('Quick Attack');
+      expect(updatedCard.querySelector('.set-clipboard-status.is-ok')?.textContent).toContain(
+        'Imported Pikachu from the clipboard.',
+      );
+      const latest = draftChanges.mock.calls.at(-1)![0] as Team;
+      expect(latest.sets[0]).toMatchObject({
+        species: 'Pikachu',
+        nickname: 'Sparky',
+        ability: 'Lightning Rod',
+        item: 'Light Ball',
+        teraType: 'Ice',
+        shiny: true,
+        moves: ['Thunderbolt', 'Quick Attack'],
+      });
+      const callCount = draftChanges.mock.calls.length;
+
+      // Multiple clipboard sets are rejected clearly without replacing the selected Pokemon.
+      readText.mockResolvedValueOnce(
+        `${clipboardSet}\nCharizard @ Heavy-Duty Boots\nAbility: Blaze\n- Flamethrower`,
+      );
+      await click(importButton);
+      await flush();
+      expect(draftChanges).toHaveBeenCalledTimes(callCount);
+      expect(container.querySelector('.set-clipboard-status.is-error')?.textContent).toContain(
+        '2 Pokémon sets',
+      );
+      expect(
+        (
+          container.querySelector(
+            '.set-editor-card input[aria-label="Nickname"]',
+          ) as HTMLInputElement
+        ).value,
+      ).toBe('Sparky');
+
+      // Import is disabled while editing is locked, while copying stays available.
+      render(null, container);
+      await mount(h(TeamEditor, { team: makeTeam(), editLocked: true }));
+      const lockedCopy = container.querySelector('.set-editor-copy-button') as HTMLButtonElement;
+      const lockedImport = container.querySelector(
+        '.set-editor-import-button',
+      ) as HTMLButtonElement;
+      expect(lockedCopy.disabled).toBe(false);
+      expect(lockedImport.disabled).toBe(true);
+    } finally {
+      if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      else delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+    }
+  });
+
   it('validates automatically on save, with green pass and red ! failure status next to Save', async () => {
     const onSave = vi.fn(async () => {});
     const onValidateServer = vi.fn(async () => SERVER_ACCEPTED);

@@ -227,6 +227,10 @@ export function TeamEditor({
     kind: 'ok' | 'error';
     text: string;
   } | null>(null);
+  const [setClipboardStatus, setSetClipboardStatus] = useState<{
+    kind: 'ok' | 'error';
+    text: string;
+  } | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [learnableMoves, setLearnableMoves] = useState<string[]>([]);
   const [serverResult, setServerResult] = useState<ValidationResult | null>(() =>
@@ -337,6 +341,7 @@ export function TeamEditor({
     setAddSpeciesFocused(false);
     setImportText(null);
     setTransferStatus(null);
+    setSetClipboardStatus(null);
     setFieldError(null);
     setServerResult(
       team.validation.source === 'server' && team.validation.verdict !== 'unvalidated'
@@ -437,6 +442,87 @@ export function TeamEditor({
     setFieldError(errorMessage);
     const sets = draft.sets.map((set, index) => (index === selectedSetIndex ? updater(set) : set));
     publish({ ...draft, sets });
+  };
+
+  const copySelectedPokemon = async (): Promise<void> => {
+    if (!selectedSet) return;
+    setSetClipboardStatus(null);
+    const text = serializeShowdownTeam([selectedSet]);
+    if (!text.trim()) {
+      setSetClipboardStatus({ kind: 'error', text: 'There is no Pokémon set to copy yet.' });
+      return;
+    }
+    const success = {
+      kind: 'ok' as const,
+      text: `Copied ${selectedSet.species || 'Pokémon'} in Showdown format to the clipboard.`,
+    };
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setSetClipboardStatus(success);
+        return;
+      }
+    } catch {
+      // Fall through to the temporary textarea copy fallback below.
+    }
+    if (typeof document !== 'undefined') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        if (typeof document.execCommand === 'function' && document.execCommand('copy')) {
+          setSetClipboardStatus(success);
+          return;
+        }
+      } catch {
+        // Fall through to the error message below.
+      } finally {
+        textarea.remove();
+      }
+    }
+    setSetClipboardStatus({
+      kind: 'error',
+      text: 'Could not copy the Pokémon set to the clipboard.',
+    });
+  };
+
+  const importSelectedPokemonFromClipboard = async (): Promise<void> => {
+    if (editLocked || !selectedSet) return;
+    setSetClipboardStatus(null);
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+        setSetClipboardStatus({ kind: 'error', text: 'Clipboard access is unavailable.' });
+        return;
+      }
+      const text = await navigator.clipboard.readText();
+      const sets = parseShowdownTeam(text);
+      if (sets.length === 0) {
+        setSetClipboardStatus({
+          kind: 'error',
+          text: 'The clipboard does not contain a readable Showdown Pokémon set.',
+        });
+        return;
+      }
+      if (sets.length > 1) {
+        setSetClipboardStatus({
+          kind: 'error',
+          text: `The clipboard contains ${sets.length} Pokémon sets. Import one Pokémon set from this card, or use Import & export for a full team.`,
+        });
+        return;
+      }
+      const imported = sets[0]!;
+      updateSelectedSet(() => imported);
+      setSetClipboardStatus({
+        kind: 'ok',
+        text: `Imported ${imported.species} from the clipboard.`,
+      });
+    } catch {
+      setSetClipboardStatus({ kind: 'error', text: 'Could not read from the clipboard.' });
+    }
   };
 
   const handleTeamNameInput = (value: string) => {
@@ -1304,6 +1390,7 @@ export function TeamEditor({
                         setMoveFocused(false);
                         setMoveSearchOpen(false);
                         setMoveReplaceIndex(null);
+                        setSetClipboardStatus(null);
                         setFieldError(null);
                       }}
                     >
@@ -1424,7 +1511,47 @@ export function TeamEditor({
                               />
                             </div>
                           </div>
+                          <div
+                            class="set-editor-card-actions"
+                            role="group"
+                            aria-label="Pokémon set actions"
+                          >
+                            <button
+                              type="button"
+                              class="button button-small button-icon-only set-editor-copy-button"
+                              aria-label="Copy Pokémon set"
+                              title="Copy Pokémon set in Showdown format"
+                              onClick={() => {
+                                void copySelectedPokemon();
+                              }}
+                            >
+                              <Icon name="copy" class="button-icon" />
+                            </button>
+                            <button
+                              type="button"
+                              class="button button-small button-icon-only set-editor-import-button"
+                              aria-label="Import Pokémon from clipboard"
+                              title="Import Pokémon from clipboard"
+                              disabled={editLocked}
+                              onClick={() => {
+                                void importSelectedPokemonFromClipboard();
+                              }}
+                            >
+                              <Icon name="clipboard" class="button-icon" />
+                            </button>
+                          </div>
                         </div>
+                        {setClipboardStatus && (
+                          <p
+                            class={`transfer-status set-clipboard-status ${
+                              setClipboardStatus.kind === 'error' ? 'is-error' : 'is-ok'
+                            }`}
+                            role={setClipboardStatus.kind === 'error' ? 'alert' : 'status'}
+                            aria-live="polite"
+                          >
+                            {setClipboardStatus.text}
+                          </p>
+                        )}
                         <div class="set-id-fields" role="group" aria-label="Pokémon details">
                           <label class="set-id-field id-control id-control-level">
                             <span class="set-id-prefix">Lv.</span>
