@@ -5,7 +5,7 @@ import { getMove } from '../../../coach/src/dex';
 import type { ActivePokemon, BattleEvent, SideRef, Stat } from '../../../coach/src/protocol/types';
 
 export type BattleFxSide = 'self' | 'opponent';
-export type PanelFxAnimation = 'lunge-up' | 'lunge-down' | 'hit' | 'faint';
+export type PanelFxAnimation = 'lunge-up' | 'lunge-down' | 'hit' | 'dodge' | 'faint';
 
 export interface PanelBoostFx {
   direction: 'up' | 'down';
@@ -57,6 +57,7 @@ export interface ProjectileFx {
   moveType: string;
   category: 'Physical' | 'Special' | 'Status';
   sameSide: boolean;
+  missed: boolean;
 }
 
 export type FieldFxKind = 'terrain' | 'hazard' | 'screen' | 'tailwind';
@@ -377,6 +378,7 @@ function eventHasFx(event: BattleEvent): boolean {
       effect.type === 'heal' ||
       effect.type === 'status' ||
       effect.type === 'curestatus' ||
+      effect.type === 'miss' ||
       effect.type === 'boost' ||
       effect.type === 'unboost' ||
       effect.type === 'protect' ||
@@ -401,9 +403,16 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       if (actorPanel.animation !== 'faint') {
         actorPanel.animation = actorSide === 'self' ? 'lunge-up' : 'lunge-down';
       }
-      if (info.category !== 'Status' && targetSide !== actorSide) {
+      const announcedMiss = /\[miss\]/i.test(event.rawMessage);
+      if (targetSide !== actorSide) {
         const targetPanel = fx[targetSide];
-        if (targetPanel.animation !== 'faint') targetPanel.animation = 'hit';
+        if (targetPanel.animation !== 'faint') {
+          targetPanel.animation = announcedMiss
+            ? 'dodge'
+            : info.category === 'Status'
+              ? targetPanel.animation
+              : 'hit';
+        }
       }
       fx.projectile = {
         actorSide,
@@ -411,6 +420,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
         moveType: info.type,
         category: info.category,
         sameSide: actorSide === targetSide,
+        missed: announcedMiss,
       };
       touched = true;
     }
@@ -455,6 +465,15 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       panel.status = null;
       panel.statusCleared = true;
       touched = true;
+    } else if (effect.type === 'miss') {
+      if (fx.projectile) {
+        fx.projectile.missed = true;
+        if (fx.projectile.targetSide !== fx.projectile.actorSide) {
+          const panel = fx[fx.projectile.targetSide];
+          if (panel.animation !== 'faint') panel.animation = 'dodge';
+        }
+        touched = true;
+      }
     } else if (effect.type === 'boost' || effect.type === 'unboost') {
       fx[effect.target.side].boost = {
         direction: effect.type === 'boost' ? 'up' : 'down',
@@ -577,12 +596,20 @@ export function deriveBattleFx(
   return deriveBattleFxSequence(events, token)[0] ?? null;
 }
 
-/** Panel classes for lunge/hit/faint cues; parity alternates so repeated cues restart cleanly. */
+/** Panel classes for lunge/hit/dodge/faint cues; parity alternates so repeated cues restart cleanly. */
 export function panelFxClass(fx: BattleFxState | null, side: BattleFxSide): string {
   if (!fx) return '';
   const animation = fx[side].animation;
   if (!animation) return '';
-  return `fx-${animation} fx-parity-${fx.token % 2 === 0 ? 'a' : 'b'}`;
+  const delayedHit =
+    animation === 'hit' &&
+    fx.projectile !== null &&
+    !fx.projectile.missed &&
+    fx.projectile.targetSide === side &&
+    fx.projectile.actorSide !== side
+      ? ' fx-hit-delayed'
+      : '';
+  return `fx-${animation}${delayedHit} fx-parity-${fx.token % 2 === 0 ? 'a' : 'b'}`;
 }
 
 export function prefersReducedMotion(): boolean {

@@ -536,6 +536,33 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(selfPanel().querySelector('.mon-status-icon')?.textContent).toBe('PAR');
   });
 
+  it('replays missed attacks with the miss cue and target dodge in history turns', async () => {
+    const entry = makeEntry('battle-gen9monotype-9462', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu|[miss]',
+        '|-miss|p2a: Gyarados|p1a: Pikachu',
+      ].join('\n'),
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    await click(buttonByText(/next turn/i));
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect((container.querySelector('.battle-fx-projectile') as HTMLElement).className).toContain(
+      'is-missed',
+    );
+    expect(container.querySelector('.battle-fx-impact')).toBeNull();
+    expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
+    expect(opponentPanel.className).toMatch(/fx-lunge-down/);
+    expect(selfPanel.className).toMatch(/fx-dodge/);
+    expect(selfPanel.className).not.toMatch(/fx-hit/);
+  });
+
   it('plays the selected turn animations when stepping through history turns', async () => {
     const entry = makeEntry('battle-gen9monotype-9451', {
       opponent: 'Bob',

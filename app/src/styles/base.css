@@ -12058,11 +12058,11 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-fx-projectile[data-category='Physical'].is-self-to-opponent {
-  animation: fx-physical-up 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: fx-physical-up 620ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 .battle-fx-projectile[data-category='Physical'].is-opponent-to-self {
-  animation: fx-physical-down 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: fx-physical-down 620ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 .battle-fx-projectile[data-category='Physical'].is-same-side {
@@ -12091,6 +12091,18 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .battle-fx-projectile[data-category='Status'].is-same-side {
   animation: fx-status-wave-self 440ms ease-out both;
+}
+
+.battle-fx-projectile.is-missed.is-self-to-opponent {
+  animation: fx-miss-up 520ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+.battle-fx-projectile.is-missed.is-opponent-to-self {
+  animation: fx-miss-down 520ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+.battle-fx-projectile.is-missed.is-same-side {
+  animation: fx-proj-pulse 400ms ease-out both;
 }
 
 .battle-fx-projectile.is-same-side.is-target-opponent {
@@ -12154,13 +12166,23 @@ button.battle-team-icon.is-clickable:focus-visible {
     opacity: 0;
     transform: translate(-50%, -50%) rotate(-38deg) scaleX(0.35);
   }
-  16% {
+  14% {
     opacity: 1;
   }
-  100% {
+  46% {
     top: 30%;
-    opacity: 0;
+    opacity: 1;
     transform: translate(-50%, -50%) rotate(-38deg) scaleX(1.25);
+  }
+  68% {
+    top: 30%;
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(-38deg) scaleX(1.42);
+  }
+  100% {
+    top: 29%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-38deg) scaleX(1.55);
   }
 }
 
@@ -12170,13 +12192,69 @@ button.battle-team-icon.is-clickable:focus-visible {
     opacity: 0;
     transform: translate(-50%, -50%) rotate(38deg) scaleX(0.35);
   }
+  14% {
+    opacity: 1;
+  }
+  46% {
+    top: 68%;
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(1.25);
+  }
+  68% {
+    top: 68%;
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(1.42);
+  }
+  100% {
+    top: 69%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(1.55);
+  }
+}
+
+@keyframes fx-miss-up {
+  0% {
+    top: 70%;
+    left: 50%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-38deg) scaleX(0.35);
+  }
   16% {
     opacity: 1;
   }
+  55% {
+    top: 35%;
+    left: 53%;
+    opacity: 0.95;
+  }
   100% {
-    top: 68%;
+    top: 20%;
+    left: 76%;
     opacity: 0;
-    transform: translate(-50%, -50%) rotate(38deg) scaleX(1.25);
+    transform: translate(-50%, -50%) rotate(-62deg) scaleX(1.25);
+  }
+}
+
+@keyframes fx-miss-down {
+  0% {
+    top: 28%;
+    left: 50%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(0.35);
+  }
+  16% {
+    opacity: 1;
+  }
+  55% {
+    top: 63%;
+    left: 47%;
+    opacity: 0.95;
+  }
+  100% {
+    top: 80%;
+    left: 24%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(62deg) scaleX(1.25);
   }
 }
 
@@ -12381,6 +12459,53 @@ button.battle-team-icon.is-clickable:focus-visible {
   animation-name: fx-impact-status;
   animation-duration: 360ms;
   animation-delay: 300ms;
+}
+
+.battle-fx-miss {
+  position: absolute;
+  z-index: 2;
+  padding: 0.14rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 48%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, var(--danger));
+  color: var(--danger-text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--danger) 26%, transparent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fx-miss-label 650ms ease-out both;
+}
+
+.battle-fx-miss.is-target-opponent {
+  top: 28%;
+  left: 50%;
+}
+
+.battle-fx-miss.is-target-self {
+  top: 72%;
+  left: 50%;
+}
+
+@keyframes fx-miss-label {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -35%) scale(0.82) rotate(-6deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08) rotate(4deg);
+  }
+  64% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -78%) scale(0.96) rotate(0deg);
+  }
 }
 
 @keyframes fx-impact {
@@ -12921,6 +13046,11 @@ button.battle-team-icon.is-clickable:focus-visible {
   animation-name: fx-hit-b;
 }
 
+.mon-panel.fx-hit.fx-hit-delayed {
+  animation-duration: 450ms;
+  animation-delay: 250ms;
+}
+
 @keyframes fx-hit-a {
   0% {
     transform: translateX(0);
@@ -12972,6 +13102,52 @@ button.battle-team-icon.is-clickable:focus-visible {
     transform: translateX(-2px);
   }
   100% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+}
+
+.mon-panel.fx-dodge {
+  animation: fx-dodge-a 650ms ease-out both;
+}
+
+.mon-panel.fx-dodge.fx-parity-b {
+  animation-name: fx-dodge-b;
+}
+
+@keyframes fx-dodge-a {
+  0%,
+  100% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  20% {
+    transform: translateX(20px) translateY(-2px);
+    filter: brightness(0.94) saturate(0.82);
+  }
+  48% {
+    transform: translateX(11px);
+  }
+  70% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes fx-dodge-b {
+  0%,
+  100% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  20% {
+    transform: translateX(-20px) translateY(-2px);
+    filter: brightness(0.94) saturate(0.82);
+  }
+  48% {
+    transform: translateX(-11px);
+  }
+  70% {
     transform: translateX(0);
     filter: brightness(1);
   }

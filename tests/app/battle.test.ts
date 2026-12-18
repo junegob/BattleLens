@@ -722,6 +722,7 @@ describe('lightweight retrospective battle animation cues', () => {
       moveType: 'Electric',
       category: 'Special',
       sameSide: false,
+      missed: false,
     });
     expect(panelFxClass(fx, 'self')).toContain('fx-lunge-up');
     expect(panelFxClass(fx, 'opponent')).toContain('fx-hit');
@@ -747,6 +748,34 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(faintFx!.opponent.status).toBeNull();
     expect(faintFx!.opponent.boost).toBeNull();
     expect(panelFxClass(faintFx, 'opponent')).toContain('fx-faint');
+  });
+
+  it('marks missed attacks with a miss cue and target dodge instead of a hit', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Waterfall|p2a: Gyarados|[miss]',
+          '|-miss|p1a: Pikachu|p2a: Gyarados',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const fx = deriveBattleFx(events.slice(moveIndex), 9);
+    expect(fx).not.toBeNull();
+    expect(fx!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Water',
+      category: 'Physical',
+      missed: true,
+    });
+    expect(fx!.self.animation).toBe('lunge-up');
+    expect(fx!.opponent.animation).toBe('dodge');
+    expect(panelFxClass(fx, 'opponent')).toContain('fx-dodge');
+    expect(panelFxClass(fx, 'opponent')).not.toContain('fx-hit');
   });
 
   it('stages status cues on the same step as the move and clears them on cure steps', async () => {
@@ -955,7 +984,9 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(steps[1]!.opponent.animation).toBe('lunge-down');
     expect(steps[1]!.opponent.moveName).toBe('Waterfall');
     expect(steps[1]!.opponent.moveType).toBe('Water');
+    expect(steps[1]!.projectile?.missed).toBe(false);
     expect(steps[1]!.self.animation).toBe('hit');
+    expect(panelFxClass(steps[1]!, 'self')).toContain('fx-hit-delayed');
     expect(steps[1]!.self.status).toBeNull();
     expect(steps[1]!.self.boost).toBeNull();
   });

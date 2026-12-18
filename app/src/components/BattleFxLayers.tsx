@@ -26,16 +26,27 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
                 : fx.projectile.actorSide === 'self'
                   ? 'is-self-to-opponent'
                   : 'is-opponent-to-self'
-            }`}
+            }${fx.projectile.missed ? ' is-missed' : ''}`}
             data-type={fx.projectile.moveType}
             data-category={fx.projectile.category}
           />
-          <span
-            key={`fx-impact-${fx.token}`}
-            class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
-            data-type={fx.projectile.moveType}
-            data-category={fx.projectile.category}
-          />
+          {fx.projectile.missed ? (
+            <span
+              key={`fx-miss-${fx.token}`}
+              class={`battle-fx-miss is-target-${fx.projectile.targetSide}`}
+              data-type={fx.projectile.moveType}
+              data-category={fx.projectile.category}
+            >
+              Miss
+            </span>
+          ) : (
+            <span
+              key={`fx-impact-${fx.token}`}
+              class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
+              data-type={fx.projectile.moveType}
+              data-category={fx.projectile.category}
+            />
+          )}
         </div>
       )}
       {fx.weather && (

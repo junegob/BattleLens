@@ -2322,6 +2322,44 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentStatuses()).toEqual(['PAR']);
   });
 
+  it('shows a miss cue and a dodge animation instead of a hit when an attack misses', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7791'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7791',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados|[miss]',
+        '|-miss|p1a: Pikachu|p2a: Gyarados',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
+    expect(projectile.className).toContain('is-missed');
+    expect(container.querySelector('.battle-fx-impact')).toBeNull();
+    expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
+    expect(selfPanel.className).toMatch(/fx-lunge-up/);
+    expect(selfPanel.querySelector('.battle-fx-move-label')?.textContent).toBe('Thunderbolt');
+    expect(opponentPanel.className).toMatch(/fx-dodge/);
+    expect(opponentPanel.className).not.toMatch(/fx-hit/);
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(container.querySelector('.battle-fx-miss')).toBeNull();
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).not.toMatch(
+      /fx-dodge/,
+    );
+  });
+
   it('updates the active item box when an item is used and clears it when consumed', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8800'),
