@@ -84,9 +84,16 @@ interface CoachCardViewProps {
   entriesById: Map<string, ReferenceEntry>;
 }
 
+function isRawServerLine(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.trim().startsWith('|');
+}
+
 export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
+  const detailItems = card.detail.filter(
+    (item) => item.label !== 'Server message' && !isRawServerLine(item.value),
+  );
   const hasSecondary =
-    card.detail.length > 0 || card.claims.length > 0 || card.references.length > 0;
+    detailItems.length > 0 || card.claims.length > 0 || card.references.length > 0;
   const titleId = `${card.id}-title`;
   return (
     <article
@@ -107,11 +114,6 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
         </span>
       </header>
       <p class="coach-card-summary">{card.summary}</p>
-      {card.category === 'generic' && card.rawMessage && (
-        <pre class="coach-card-raw" aria-label="Raw server message">
-          {card.rawMessage}
-        </pre>
-      )}
       {hasSecondary && (
         <details class="coach-card-details">
           <summary>Details</summary>
@@ -129,9 +131,9 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
               })}
             </p>
           )}
-          {card.detail.length > 0 && (
+          {detailItems.length > 0 && (
             <dl class="coach-card-detail-list">
-              {card.detail.map((item, index) => (
+              {detailItems.map((item, index) => (
                 <div class="coach-detail-row" data-kind={item.kind} key={`${item.label}-${index}`}>
                   <dt>{item.label}</dt>
                   <dd>{item.value}</dd>
@@ -151,7 +153,9 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
                     {GROUNDING_LABEL[claim.groundedIn]}
                   </span>{' '}
                   <span class="coach-claim-text">{claim.text}</span>
-                  {claim.detail && <span class="coach-claim-detail"> — {claim.detail}</span>}
+                  {claim.detail && !isRawServerLine(claim.detail) && (
+                    <span class="coach-claim-detail"> — {claim.detail}</span>
+                  )}
                 </li>
               ))}
             </ul>

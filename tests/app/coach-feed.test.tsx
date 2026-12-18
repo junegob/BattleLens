@@ -127,6 +127,12 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     // Visible text values carry the meaning (effectiveness and stat labels), not colour alone.
     expect(cardEl.textContent).toContain('Neutral (1×)');
     expect(cardEl.textContent).toContain('Type effectiveness');
+    // Raw server protocol lines are not shown in the Battle Log UI.
+    expect(cardEl.textContent).not.toMatch(/\|move\|/);
+    const wrappedClaim = [...cardEl.querySelectorAll('.coach-claim-detail')].find((detail) =>
+      (detail.textContent ?? '').includes('|move|'),
+    );
+    expect(wrappedClaim).toBeUndefined();
   });
 
   it('auto-appends new cards without interaction and shows a visible Inferred badge', async () => {
@@ -176,7 +182,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(inferredEl.querySelector('.badge-inferred')!.textContent).toBe('Inferred');
   });
 
-  it('renders a generic unknown card with the raw server message', async () => {
+  it('renders a generic unknown card without showing the raw server line', async () => {
     const result = sampleResult();
     const store = createSettingsStore(memoryStorage());
     await store.load();
@@ -188,11 +194,11 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       }),
     );
     const generic = result.cards.find((c) => c.category === 'generic')!;
+    expect(generic.rawMessage).toBe('|totallyunknown|raw-unknown-line');
     const el = container.querySelector(`[data-card-id="${generic.id}"]`)!;
     expect(el).not.toBeNull();
-    expect(el.querySelector('.coach-card-raw')!.textContent).toBe(
-      '|totallyunknown|raw-unknown-line',
-    );
+    expect(el.querySelector('.coach-card-raw')).toBeNull();
+    expect(el.textContent).not.toContain('|totallyunknown|raw-unknown-line');
     expect(el.querySelector('.badge-category')!.textContent).toBe('Unclassified');
     expect(el.textContent).toContain('Unrecognised event');
   });

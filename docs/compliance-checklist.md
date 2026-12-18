@@ -330,7 +330,8 @@ rail (with accessible labels/titles) and expands it again. All 48 UI state scree
   verbatim; the Battle screen intentionally omits the raw log panel, displays battle-room chat
   in the separated Battle chat box (with explicit user-submitted chat lines), still surfaces
   notices and rejections, and `app/src/screens/HistoryViewer.tsx` renders the saved battle log
-  verbatim in its Raw battle log disclosure.
+  verbatim in its Raw battle log disclosure. Battle Log cards omit raw server protocol lines and
+  raw "Server message" detail rows from the UI (card data and the saved raw log stay intact).
 
 - [x] Disconnect/session-conflict/server-restart states surfaced plainly with recovery action;
       local data intact; no malformed/repeated requests.
