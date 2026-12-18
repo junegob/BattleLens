@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-18
+
 - Removed the unused vendored Showdown team editor, picker, tooltip, search, and panel modules along with their editor-only shims, bridge, wrapper, browser-global polyfill, and CSS; only the unmodified `battle-teams.ts` Showdown text parser/serializer and its minimal shared-dex shims remain vendored.
 - Removed the "Preview (not final): only a team accepted by the server validator can start the queue." note from the lobby; the queue button remains disabled until a server-validated team is selected.
 - Battle and History HP labels now show the exact `current/max` HP only when the Pokémon's total HP is known (such as your own request data); otherwise they show just the percentage instead of an out-of-100 fraction.

@@ -51,12 +51,12 @@ downloadable build; verify a download before running it if you want extra assura
 
 ### Windows (10/11 x64)
 
-1. Download one of these builds for version 0.1.1:
-   - **Recommended installer:** `Battle.Lens_0.1.1_x64-setup.exe` (NSIS; installed per-user and
+1. Download one of these builds for version 0.1.2:
+   - **Recommended installer:** `Battle.Lens_0.1.2_x64-setup.exe` (NSIS; installed per-user and
      used by in-app updates).
-   - **MSI installer:** `Battle.Lens_0.1.1_x64_en-US.msi` (for managed deployments).
-   - **Portable build:** `Battle.Lens_0.1.1_x64-portable.exe` or
-     `Battle.Lens_0.1.1_x64-portable.zip` (no installer; WebView2 must already be installed).
+   - **MSI installer:** `Battle.Lens_0.1.2_x64_en-US.msi` (for managed deployments).
+   - **Portable build:** `Battle.Lens_0.1.2_x64-portable.exe` or
+     `Battle.Lens_0.1.2_x64-portable.zip` (no installer; WebView2 must already be installed).
 2. Run the installer or launch the portable executable. Battle Lens requires the Microsoft Edge
    WebView2 Runtime; the installer's bootstrapper downloads WebView2 if it is missing.
 3. Launch **Battle Lens** from the Start menu (or from the portable executable). Windows may show
@@ -67,15 +67,15 @@ downloadable build; verify a download before running it if you want extra assura
 
 Linux builds are produced for x86_64 distributions with GTK 3 and WebKitGTK 4.1.
 
-1. Download one of these builds for version 0.1.1:
-   - **AppImage (recommended for most distributions):** `Battle.Lens_0.1.1_amd64.AppImage` — a
+1. Download one of these builds for version 0.1.2:
+   - **AppImage (recommended for most distributions):** `Battle.Lens_0.1.2_amd64.AppImage` — a
      single portable executable; make it executable with
-     `chmod +x Battle.Lens_0.1.1_amd64.AppImage` and run it. If FUSE is unavailable, run it with
+     `chmod +x Battle.Lens_0.1.2_amd64.AppImage` and run it. If FUSE is unavailable, run it with
      `--appimage-extract-and-run`.
-   - **Debian/Ubuntu package:** `Battle.Lens_0.1.1_amd64.deb` — install with
-     `sudo apt install ./Battle.Lens_0.1.1_amd64.deb`.
-   - **Fedora/RHEL package:** `Battle.Lens-0.1.1-1.x86_64.rpm` — install with
-     `sudo dnf install ./Battle.Lens-0.1.1-1.x86_64.rpm`.
+   - **Debian/Ubuntu package:** `Battle.Lens_0.1.2_amd64.deb` — install with
+     `sudo apt install ./Battle.Lens_0.1.2_amd64.deb`.
+   - **Fedora/RHEL package:** `Battle.Lens-0.1.2-1.x86_64.rpm` — install with
+     `sudo dnf install ./Battle.Lens-0.1.2-1.x86_64.rpm`.
 2. On minimal installations make sure the WebKitGTK 4.1 runtime and Secret Service provider (for
    example `gnome-keyring` or `KWallet`) are installed; the `.deb`/`.rpm` packages declare their
    distribution dependencies automatically.
@@ -84,7 +84,7 @@ Linux builds are produced for x86_64 distributions with GTK 3 and WebKitGTK 4.1.
    apply to the AppImage build; if you installed via `.deb` or `.rpm`, update through your package
    manager or download the newer package.
 
-Battle Lens 0.1.1 fixes Random Battle queueing after a team has been used in the same session.
+Battle Lens 0.1.2 adds Substitute and Terastallization visuals, type-combo matchup tooltips, Battle Log notice cards, `/undo` choice cancellation, taskbar attention flashing, exact HP fractions only when total HP is known, redesigned History cards with own-team snapshots, composable team-builder search filters, per-Pokémon Showdown copy and clipboard import, automatic signed update checks, and cleanup of unused vendored editor code.
 Windows builds are not signed with a commercial Windows certificate, so SmartScreen reputation may
 take time to build.
 
