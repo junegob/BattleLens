@@ -296,7 +296,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip.textContent).toContain(entry.name);
     expect(tip.textContent).toContain(entry.description);
     expect(tip.querySelector('.badge-reference-kind')!.textContent).toBe('Move');
-    expect(tip.textContent).toContain('Data version');
+    expect(tip.textContent).not.toContain('Data version');
+    expect(tip.querySelector('.reference-card-version')).toBeNull();
 
     // Escape dismisses while focus stays on the trigger.
     await act(async () => {

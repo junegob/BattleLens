@@ -2856,12 +2856,6 @@ input[type='checkbox'] {
   overflow-wrap: anywhere;
 }
 
-.reference-card-version {
-  margin: 0.35rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.7rem;
-}
-
 /* ---------------------------------------------------------------------------
    Teams library and team editor
 --------------------------------------------------------------------------- */

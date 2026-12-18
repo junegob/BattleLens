@@ -31,7 +31,8 @@ field conditions grouped into Everyone (weather, terrain, field effects), Just y
 screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Battle Log, with no remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; Battle Log mentions of
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are
-inline links with the same hover/focus reference cards instead of a separate References list;
+inline links with the same hover/focus reference cards instead of a separate References list
+(reference tooltips omit the data-version footer; data versions remain in Settings & About);
 active Pokémon status conditions appear as color-coded abbreviation icons beside the HP bar
 (BRN/PSN/TOX/PAR/SLP/FRZ/CNF, no separate Status label row) with hover/focus explanations including
 their percentage effects; tiny team-icon

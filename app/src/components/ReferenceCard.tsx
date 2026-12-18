@@ -51,10 +51,6 @@ export function ReferenceCard({ entry, id }: ReferenceCardProps) {
           ))}
         </dl>
       )}
-      <p class="reference-card-version">
-        Data version: dex {entry.dataVersion.pkmnDex}, sim {entry.dataVersion.pkmnSim}, client{' '}
-        {entry.dataVersion.clientPin.slice(0, 7)}
-      </p>
     </div>
   );
 }
