@@ -2930,7 +2930,14 @@ input[type='checkbox'] {
 }
 
 .reference-card-abilities-row {
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.reference-card-abilities-row > dd {
+  width: 100%;
 }
 
 .reference-ability-list {
