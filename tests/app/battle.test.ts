@@ -2017,5 +2017,31 @@ describe('doubles format queueing, requests, and choices', () => {
     expect(store.getSnapshot().slotChoices.map((choice) => choice.slot)).toEqual([0]);
     await store.chooseSwitch(5, 1);
     expect(sent[sent.length - 1]).toBe(`${DOUBLES_BATTLE_ID}|/choose switch 4, switch 5`);
+
+    const oneReplacementSide =
+      '"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"0 fnt","moves":[],"active":true,"fainted":true},' +
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"0 fnt","moves":[],"active":true,"fainted":true},' +
+      '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+      '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"0 fnt","moves":[],"active":false,"fainted":true},' +
+      '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"0 fnt","moves":[],"active":false,"fainted":true},' +
+      '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"0 fnt","moves":[],"active":false,"fainted":true}]}';
+    const oneReplacementRequest = `|request|{"rqid":34,${oneReplacementSide},"forceSwitch":[true,true]}`;
+    const lastChance = createBattleStore();
+    await lastChance.store.ingestServerStream(doublesStream(DOUBLES_ACTIVE_REQUEST));
+    await lastChance.store.ingestServerStream(
+      doublesStream(
+        ['|faint|p1a: Pikachu', '|faint|p1b: Charizard', oneReplacementRequest].join('\n'),
+      ),
+    );
+    expect(
+      lastChance.store.getSnapshot().request?.switches.map((option) => option.species),
+    ).toEqual(['Blastoise']);
+    expect(lastChance.store.getSnapshot().request?.forceSwitchSlots).toEqual([true, true]);
+    // Passing the second active slot still resolves to the only slot that can receive Blastoise.
+    await lastChance.store.chooseSwitch(3, 1);
+    expect(lastChance.sent[lastChance.sent.length - 1]).toBe(
+      `${DOUBLES_BATTLE_ID}|/choose switch 3, pass`,
+    );
   });
 });

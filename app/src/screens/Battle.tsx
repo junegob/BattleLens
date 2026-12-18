@@ -754,13 +754,20 @@ export function Battle({
     : request && request.moves.length > 0 && !request.forceSwitch
       ? [{ index: 0, moves: request.moves }]
       : [];
-  const forceSwitchSlots = request?.forceSwitch
+  const rawForceSwitchSlots = request?.forceSwitch
     ? request.forceSwitchSlots?.length
       ? request.forceSwitchSlots
           .map((needsSwitch, index) => (needsSwitch ? index : -1))
           .filter((index) => index >= 0)
       : [0]
     : [];
+  const availableReplacements = request?.switches.filter((option) => !option.fainted).length ?? 0;
+  // When both doubles actives fainted with only one bench replacement, only the first forced
+  // slot can receive that replacement; the other forced slot is sent as pass by the store.
+  const forceSwitchSlots =
+    availableReplacements > 0
+      ? rawForceSwitchSlots.slice(0, availableReplacements)
+      : rawForceSwitchSlots;
   const isDoublesTurn =
     multiSlotDisplay ||
     moveRequestSlots.length > 1 ||

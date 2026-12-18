@@ -581,7 +581,12 @@ export class BattleStore {
       const forced = (request.forceSwitchSlots ?? [])
         .map((needsSwitch, index) => (needsSwitch ? index : -1))
         .filter((index) => index >= 0);
-      return forced.length > 0 ? forced : [0];
+      // Doubles can force both active slots while fewer than two bench replacements remain.
+      // Only ask for as many replacements as there are available non-fainted bench options;
+      // any remaining forced slot is sent as pass.
+      const available = request.switches.filter((option) => !option.fainted).length;
+      const limited = available > 0 ? forced.slice(0, available) : forced;
+      return limited.length > 0 ? limited : [0];
     }
     const active = request.activeSlots?.map((slot) => slot.index) ?? [];
     return active.length > 0 ? active : [0];
@@ -642,21 +647,48 @@ export class BattleStore {
     const battleId = this.battleId;
     if (!request || !battleId) return;
     const choices: BattleSlotChoice[] = [];
-    const actions: BattleChoiceAction[] = [];
+    const choicesBySlot = new Map<number, BattleSlotChoice>();
+    const actionForChoice = (choice: BattleSlotChoice): BattleChoiceAction =>
+      choice.kind === 'move'
+        ? {
+            kind: 'move',
+            moveIndex: choice.moveIndex ?? 1,
+            ...(choice.targetLoc !== undefined ? { targetLoc: choice.targetLoc } : {}),
+            ...(choice.terastallize ? { terastallize: true } : {}),
+          }
+        : { kind: 'switch', slot: choice.switchSlot ?? 1 };
     for (const slot of requiredSlots) {
       const choice = this.slotChoices.get(slot);
       if (!choice) return;
       choices.push(choice);
-      if (choice.kind === 'move') {
-        actions.push({
-          kind: 'move',
-          moveIndex: choice.moveIndex ?? 1,
-          ...(choice.targetLoc !== undefined ? { targetLoc: choice.targetLoc } : {}),
-          ...(choice.terastallize ? { terastallize: true } : {}),
-        });
-      } else {
-        actions.push({ kind: 'switch', slot: choice.switchSlot ?? 1 });
+      choicesBySlot.set(slot, choice);
+    }
+    let actions: BattleChoiceAction[] = choices.map(actionForChoice);
+    if (request.forceSwitch) {
+      // Forced switches are positional in Showdown's choice string. When both active slots are
+      // forced but only one bench replacement exists, choose the first forced slot and send pass
+      // for the remaining forced slot so the server does not reject an incomplete choice.
+      const forcedFlags = request.forceSwitchSlots ?? [];
+      const lastChoiceSlot = Math.max(-1, ...choicesBySlot.keys());
+      const lastForcedSlot = forcedFlags.reduce(
+        (last, forced, index) => (forced ? index : last),
+        -1,
+      );
+      const endSlot = Math.max(lastChoiceSlot, lastForcedSlot);
+      const positional: BattleChoiceAction[] = [];
+      for (let slot = 0; slot <= endSlot; slot += 1) {
+        const choice = choicesBySlot.get(slot);
+        positional.push(choice ? actionForChoice(choice) : { kind: 'pass' });
       }
+      let start = 0;
+      while (
+        start < positional.length &&
+        positional[start]!.kind === 'pass' &&
+        forcedFlags[start] !== true
+      ) {
+        start += 1;
+      }
+      actions = positional.slice(start);
     }
     const message = buildChoiceActionsMessage(battleId, actions);
     const kind: BattleChoiceKind = choices.every((choice) => choice.kind === 'move')

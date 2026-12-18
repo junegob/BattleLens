@@ -3857,6 +3857,40 @@ describe('doubles battle UI and team preview', () => {
     expect(opponentPanels[0]?.className).not.toMatch(/fx-hit|fx-lunge/);
   });
 
+  it('asks for only one replacement when both doubles actives fainted and one bench Pokémon remains', async () => {
+    const side =
+      '"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"0 fnt","moves":[],"active":true,"fainted":true},' +
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"0 fnt","moves":[],"active":true,"fainted":true},' +
+      '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+      '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"0 fnt","moves":[],"active":false,"fainted":true},' +
+      '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"0 fnt","moves":[],"active":false,"fainted":true},' +
+      '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"0 fnt","moves":[],"active":false,"fainted":true}]}';
+    const request = `|request|{"rqid":43,${side},"forceSwitch":[true,true]}`;
+    const active = await createStoreWithStream(
+      doublesUiStream(['|faint|p1a: Pikachu', '|faint|p1b: Charizard', request].join('\n')),
+    );
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
+    await flush();
+    expect(container.querySelector('.battle-force-switch')).not.toBeNull();
+    expect(container.textContent).toContain('Replacement for Pikachu');
+    expect(container.textContent).not.toContain('Replacement for Charizard');
+    const benchButton = container.querySelector(
+      '.battle-bench-row-self button[aria-label="Switch to Blastoise"]',
+    ) as HTMLButtonElement;
+    expect(benchButton).not.toBeNull();
+    await act(async () => {
+      benchButton.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9doublesou-4321|/choose switch 3, pass']);
+    expect(store.getSnapshot().request).toBeNull();
+    await renderBattle();
+    await flush();
+    expect(container.querySelector('.battle-force-switch')).toBeNull();
+  });
+
   it('hides fainted active Pokémon moves when only one living Pokémon remains', async () => {
     const deadCharizardSide =
       '"side":{"id":"p1","name":"Alice","pokemon":[' +

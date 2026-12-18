@@ -19,7 +19,7 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '<battleId>|/undo |<rqid> — explicit cancel submitted choice while waiting for the opponent',
   '<battleId>|/choose team <order> — explicit team preview order confirm',
   '<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target] [terastallize]] — explicit move selection (comma-separated actions for all active slots in doubles, with target location where required and terastallize suffix when Tera is toggled on)',
-  '<battleId>|/choose switch <1-6>[, switch <1-6>] — explicit switch or forced replacement (comma-separated actions for doubles, mixed with moves when needed)',
+  '<battleId>|/choose switch <1-6>[, switch <1-6> / pass] — explicit switch or forced replacement (comma-separated actions for doubles, mixed with moves when needed; pass fills unfillable forced slots)',
   '<battleId>|/forfeit — confirmed explicit forfeit',
   '<battleId>|/leave - connection upkeep after battle end (visual only)',
   '<battleId>|<message text> - explicit battle-room chat message from the Battle chat box',
@@ -124,7 +124,8 @@ export function buildTeamChoiceMessage(battleId: string, order: readonly number[
 
 export type BattleChoiceAction =
   | { kind: 'move'; moveIndex: number; targetLoc?: number; terastallize?: boolean }
-  | { kind: 'switch'; slot: number };
+  | { kind: 'switch'; slot: number }
+  | { kind: 'pass' };
 
 export function buildChoiceActionsMessage(
   battleId: string,
@@ -135,6 +136,9 @@ export function buildChoiceActionsMessage(
     throw new Error('choice_actions_invalid');
   }
   const parts = actions.map((action) => {
+    if (action.kind === 'pass') {
+      return { kind: 'pass' as const, text: '' };
+    }
     if (action.kind === 'move') {
       if (!Number.isInteger(action.moveIndex) || action.moveIndex < 1 || action.moveIndex > 4) {
         throw new Error('move_index_invalid');
@@ -161,8 +165,11 @@ export function buildChoiceActionsMessage(
     return { kind: 'switch' as const, text: String(action.slot) };
   });
   const [first, ...rest] = parts;
-  const tail = rest.map((part) => `${part.kind} ${part.text}`).join(', ');
+  const formatPart = (part: (typeof parts)[number]): string =>
+    part.kind === 'pass' ? 'pass' : `${part.kind} ${part.text}`;
+  const tail = rest.map(formatPart).join(', ');
   const suffix = tail ? `, ${tail}` : '';
+  if (first!.kind === 'pass') throw new Error('choice_actions_invalid');
   if (first!.kind === 'move') return `${room}|/choose move ${first!.text}${suffix}`;
   return `${room}|/choose switch ${first!.text}${suffix}`;
 }
