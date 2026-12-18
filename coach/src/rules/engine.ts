@@ -919,6 +919,17 @@ export class CoachEngine implements RuleContext {
       if (ref && stat) {
         effects.push({ type: cmd === '-boost' ? 'boost' : 'unboost', target: ref, stat, stages });
       }
+    } else if (cmd === '-singleturn' || cmd === '-activate') {
+      const rawName = stripMovePrefix(line.args[1] ?? '');
+      const effectKey = rawName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (
+        /^(protect|detect|kingsshield|spikyshield|banefulbunker|burningbulwark|silktrap|obstruct)$/.test(
+          effectKey,
+        )
+      ) {
+        const ref = sideRef(line.args[0] ?? '');
+        if (ref) effects.push({ type: 'protect', target: ref, name: rawName });
+      }
     } else if (cmd === 'faint') {
       const ref = sideRef(line.args[0] ?? '');
       if (ref) effects.push({ type: 'faint', target: ref });

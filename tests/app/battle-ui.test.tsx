@@ -2219,6 +2219,55 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     }
   });
 
+  it('renders distinct status, protect, weather, and field animation layers', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-6666'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-6666',
+        '|move|p1a: Pikachu|Protect|p1a: Pikachu',
+        '|-singleturn|p1a: Pikachu|Protect',
+        '|move|p1a: Pikachu|Rain Dance|p1a: Pikachu',
+        '|-weather|RainDance',
+        '|move|p1a: Pikachu|Stealth Rock|p2a: Gyarados',
+        '|-sidestart|p2: Bob|move: Stealth Rock',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+
+    // Status-category Protect move with shield overlay on the user.
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-category')).toBe(
+      'Status',
+    );
+    expect(container.querySelector('.battle-fx-protect-label')?.textContent).toBe('Protect');
+    expect(container.querySelector('.battle-fx-protect-overlay')).not.toBeNull();
+
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    await advance();
+    const weather = container.querySelector('.battle-fx-weather') as HTMLElement;
+    expect(weather).not.toBeNull();
+    expect(weather.getAttribute('data-weather')).toBe('RainDance');
+
+    await advance();
+    const field = container.querySelector('.battle-fx-field') as HTMLElement;
+    expect(field).not.toBeNull();
+    expect(field.getAttribute('data-kind')).toBe('hazard');
+    expect(field.getAttribute('data-side')).toBe('opponent');
+    expect(field.querySelector('.battle-fx-field-label')?.textContent).toBe('Stealth Rock');
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+  });
+
   it('shows battle result with reason and queue-again action, plus modality/status symbols', async () => {
     const { store } = await createStoreWithStream(
       battleStream([ACTIVE_REQUEST, '|-message|Bob forfeited.', '|win|Alice'].join('\n')),

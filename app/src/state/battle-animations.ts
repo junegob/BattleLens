@@ -17,6 +17,7 @@ export interface PanelFx {
   animation: PanelFxAnimation | null;
   status: string | null;
   boost: PanelBoostFx | null;
+  protect: string | null;
 }
 
 export interface ProjectileFx {
@@ -27,11 +28,27 @@ export interface ProjectileFx {
   sameSide: boolean;
 }
 
+export type FieldFxKind = 'terrain' | 'hazard' | 'screen' | 'tailwind';
+
+export interface WeatherFx {
+  name: string;
+  state: 'start' | 'end';
+}
+
+export interface FieldFx {
+  kind: FieldFxKind;
+  name: string;
+  side: BattleFxSide | null;
+  state: 'start' | 'end';
+}
+
 export interface BattleFxState {
   token: number;
   self: PanelFx;
   opponent: PanelFx;
   projectile: ProjectileFx | null;
+  weather: WeatherFx | null;
+  field: FieldFx | null;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -44,7 +61,7 @@ const STAT_LABEL: Record<Stat, string> = {
 };
 
 function emptyPanelFx(): PanelFx {
-  return { animation: null, status: null, boost: null };
+  return { animation: null, status: null, boost: null, protect: null };
 }
 
 function otherSide(side: BattleFxSide): BattleFxSide {
@@ -90,6 +107,8 @@ function eventHasFx(event: BattleEvent): boolean {
       effect.type === 'status' ||
       effect.type === 'boost' ||
       effect.type === 'unboost' ||
+      effect.type === 'protect' ||
+      effect.type === 'field' ||
       effect.type === 'faint',
   );
 }
@@ -138,11 +157,27 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
         stages: effect.stages,
       };
       touched = true;
+    } else if (effect.type === 'protect') {
+      fx[effect.target.side].protect = effect.name || 'Protect';
+      touched = true;
+    } else if (effect.type === 'field') {
+      if (effect.effect === 'weather') {
+        fx.weather = { name: effect.name, state: effect.state };
+      } else {
+        fx.field = {
+          kind: effect.effect,
+          name: effect.name,
+          side: effect.side ?? null,
+          state: effect.state,
+        };
+      }
+      touched = true;
     } else if (effect.type === 'faint') {
       const panel = fx[effect.target.side];
       panel.animation = 'faint';
       panel.status = null;
       panel.boost = null;
+      panel.protect = null;
       touched = true;
     }
   }
@@ -154,6 +189,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       panel.animation = 'faint';
       panel.status = null;
       panel.boost = null;
+      panel.protect = null;
       touched = true;
     }
   }
@@ -182,6 +218,8 @@ export function deriveBattleFxSequence(
         self: emptyPanelFx(),
         opponent: emptyPanelFx(),
         projectile: null,
+        weather: null,
+        field: null,
       };
       nextToken += 1;
       steps.push(current);

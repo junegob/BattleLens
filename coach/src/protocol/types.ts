@@ -152,6 +152,7 @@ export type ReportedEffect =
   | { type: 'status'; target: SideRef; status: string }
   | { type: 'curestatus'; target: SideRef; status: string }
   | { type: 'boost' | 'unboost'; target: SideRef; stat: Stat; stages: number }
+  | { type: 'protect'; target: SideRef; name: string }
   | { type: 'faint'; target: SideRef }
   | {
       type: 'fail' | 'immune' | 'miss' | 'activate' | 'prepare' | 'cant';

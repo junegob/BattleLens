@@ -28,6 +28,7 @@ export interface MonPanelProps {
   fxToken?: number;
   fxStatus?: string | null;
   fxBoost?: PanelBoostFx | null;
+  fxProtect?: string | null;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -141,6 +142,7 @@ export function MonPanel({
   fxToken = 0,
   fxStatus,
   fxBoost,
+  fxProtect,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -541,6 +543,11 @@ export function MonPanel({
           aria-hidden="true"
         >
           <span class="battle-fx-boost-label">{formatBoostLabel(fxBoost)}</span>
+        </span>
+      )}
+      {fxProtect && (
+        <span key={`fx-protect-${fxToken}`} class="battle-fx-protect-overlay" aria-hidden="true">
+          <span class="battle-fx-protect-label">{fxProtect}</span>
         </span>
       )}
     </section>

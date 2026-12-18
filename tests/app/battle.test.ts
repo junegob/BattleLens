@@ -775,6 +775,67 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(deriveBattleFx(turnEvent ? [turnEvent] : [], 2)).toBeNull();
   });
 
+  it('derives distinct protect, weather, field, and move-category animation cues', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Protect|p1a: Pikachu',
+          '|-singleturn|p1a: Pikachu|Protect',
+          '|turn|2',
+          '|move|p2a: Gyarados|Rain Dance|p2a: Gyarados',
+          '|-weather|RainDance',
+          '|turn|3',
+          '|move|p1a: Pikachu|Stealth Rock|p2a: Gyarados',
+          '|-sidestart|p2: Bob|move: Stealth Rock',
+          '|turn|4',
+          '|move|p1a: Pikachu|Electric Terrain|p1a: Pikachu',
+          '|-fieldstart|move: Electric Terrain|[of] p1a: Pikachu',
+          '|turn|5',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|50/100',
+          '|turn|6',
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.includes('|Protect'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 20);
+    expect(steps.length).toBeGreaterThanOrEqual(6);
+
+    // Protect is a status-class action plus a shield cue on the user.
+    expect(steps[0]!.self.protect).toBe('Protect');
+    expect(steps[0]!.projectile?.category).toBe('Status');
+
+    // Weather and field events carry distinct cue kinds and sides.
+    const weatherStep = steps.find((step) => step.weather !== null);
+    expect(weatherStep?.weather).toEqual({ name: 'RainDance', state: 'start' });
+    const hazardStep = steps.find((step) => step.field?.kind === 'hazard');
+    expect(hazardStep?.field).toMatchObject({
+      kind: 'hazard',
+      name: 'Stealth Rock',
+      side: 'opponent',
+    });
+    const terrainStep = steps.find((step) => step.field?.kind === 'terrain');
+    expect(terrainStep?.field).toMatchObject({
+      kind: 'terrain',
+      name: 'Electric Terrain',
+    });
+
+    // Physical and special damaging moves are distinct categories.
+    const physicalStep = steps.find(
+      (step) => step.projectile?.category === 'Physical' && step.projectile.moveType === 'Water',
+    );
+    const specialStep = steps.find(
+      (step) => step.projectile?.category === 'Special' && step.projectile.moveType === 'Electric',
+    );
+    expect(physicalStep?.projectile?.category).toBe('Physical');
+    expect(specialStep?.projectile?.category).toBe('Special');
+  });
+
   it('splits multiple moves in one turn into sequential animation steps', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(

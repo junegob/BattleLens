@@ -12004,18 +12004,30 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-fx-projectile[data-category='Physical'] {
-  border-radius: 26%;
+  width: 2.7rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #ffffff 32%,
+    var(--type-color, var(--accent)) 68%,
+    transparent 100%
+  );
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--type-color, var(--accent)) 70%, transparent);
 }
 
 .battle-fx-projectile[data-category='Status'] {
-  border: 2px solid var(--type-color, var(--accent));
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 2px dashed var(--type-color, var(--accent));
   background: radial-gradient(
     circle,
-    transparent 34%,
-    var(--type-color, var(--accent)) 40%,
-    transparent 64%
+    transparent 42%,
+    color-mix(in srgb, var(--type-color, var(--accent)) 32%, transparent) 50%,
+    transparent 70%
   );
-  box-shadow: 0 0 14px color-mix(in srgb, var(--type-color, var(--accent)) 55%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--type-color, var(--accent)) 50%, transparent);
 }
 
 .battle-fx-projectile.is-self-to-opponent {
@@ -12028,6 +12040,42 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .battle-fx-projectile.is-same-side {
   animation: fx-proj-pulse 400ms ease-out both;
+}
+
+.battle-fx-projectile[data-category='Physical'].is-self-to-opponent {
+  animation: fx-physical-up 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.battle-fx-projectile[data-category='Physical'].is-opponent-to-self {
+  animation: fx-physical-down 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.battle-fx-projectile[data-category='Physical'].is-same-side {
+  animation: fx-physical-self 420ms ease-out both;
+}
+
+.battle-fx-projectile[data-category='Special'].is-self-to-opponent {
+  animation: fx-special-up 400ms ease-in both;
+}
+
+.battle-fx-projectile[data-category='Special'].is-opponent-to-self {
+  animation: fx-special-down 400ms ease-in both;
+}
+
+.battle-fx-projectile[data-category='Special'].is-same-side {
+  animation: fx-special-pulse 460ms ease-out both;
+}
+
+.battle-fx-projectile[data-category='Status'].is-self-to-opponent {
+  animation: fx-status-wave-up 440ms ease-in-out both;
+}
+
+.battle-fx-projectile[data-category='Status'].is-opponent-to-self {
+  animation: fx-status-wave-down 440ms ease-in-out both;
+}
+
+.battle-fx-projectile[data-category='Status'].is-same-side {
+  animation: fx-status-wave-self 440ms ease-out both;
 }
 
 .battle-fx-projectile.is-same-side.is-target-opponent {
@@ -12085,6 +12133,157 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
 }
 
+@keyframes fx-physical-up {
+  0% {
+    top: 70%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-38deg) scaleX(0.35);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    top: 30%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-38deg) scaleX(1.25);
+  }
+}
+
+@keyframes fx-physical-down {
+  0% {
+    top: 28%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(0.35);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    top: 68%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(1.25);
+  }
+}
+
+@keyframes fx-physical-self {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-38deg) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(18deg) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(48deg) scale(1.45);
+  }
+}
+
+@keyframes fx-special-up {
+  0% {
+    top: 70%;
+    opacity: 0;
+    filter: brightness(1.5);
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  22% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  100% {
+    top: 29%;
+    opacity: 0.9;
+    filter: brightness(1.1);
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+@keyframes fx-special-down {
+  0% {
+    top: 28%;
+    opacity: 0;
+    filter: brightness(1.5);
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  22% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  100% {
+    top: 69%;
+    opacity: 0.9;
+    filter: brightness(1.1);
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+@keyframes fx-special-pulse {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.75);
+  }
+}
+
+@keyframes fx-status-wave-up {
+  0% {
+    top: 70%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    top: 31%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.55) rotate(160deg);
+  }
+}
+
+@keyframes fx-status-wave-down {
+  0% {
+    top: 28%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    top: 67%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.55) rotate(-160deg);
+  }
+}
+
+@keyframes fx-status-wave-self {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.65) rotate(0deg);
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.35) rotate(90deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.85) rotate(180deg);
+  }
+}
+
 .battle-fx-impact {
   position: absolute;
   left: 50%;
@@ -12103,11 +12302,38 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-fx-impact[data-category='Physical'] {
-  border-radius: 28%;
+  width: 4.6rem;
+  height: 4.6rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(
+      45deg,
+      transparent 0 44%,
+      var(--type-color, var(--accent)) 46% 54%,
+      transparent 56% 100%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 0 44%,
+      var(--type-color, var(--accent)) 46% 54%,
+      transparent 56% 100%
+    );
+  box-shadow: none;
+  filter: drop-shadow(
+    0 0 10px color-mix(in srgb, var(--type-color, var(--accent)) 70%, transparent)
+  );
 }
 
 .battle-fx-impact[data-category='Status'] {
   border-style: dashed;
+  border-width: 2px;
+  background: radial-gradient(
+    circle,
+    transparent 38%,
+    color-mix(in srgb, var(--type-color, var(--accent)) 30%, transparent) 48%,
+    transparent 68%
+  );
 }
 
 .battle-fx-impact.is-target-opponent {
@@ -12118,6 +12344,28 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-fx-impact.is-target-self {
   top: 72%;
   animation: fx-impact 300ms 330ms ease-out both;
+}
+
+.battle-fx-impact[data-category='Physical'].is-target-opponent {
+  animation-name: fx-impact-physical;
+  animation-delay: 280ms;
+}
+
+.battle-fx-impact[data-category='Physical'].is-target-self {
+  animation-name: fx-impact-physical;
+  animation-delay: 280ms;
+}
+
+.battle-fx-impact[data-category='Special'].is-target-opponent,
+.battle-fx-impact[data-category='Special'].is-target-self {
+  animation-name: fx-impact-special;
+}
+
+.battle-fx-impact[data-category='Status'].is-target-opponent,
+.battle-fx-impact[data-category='Status'].is-target-self {
+  animation-name: fx-impact-status;
+  animation-duration: 360ms;
+  animation-delay: 300ms;
 }
 
 @keyframes fx-impact {
@@ -12132,6 +12380,453 @@ button.battle-team-icon.is-clickable:focus-visible {
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.65);
+  }
+}
+
+@keyframes fx-impact-physical {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35) rotate(-24deg);
+  }
+  36% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.65) rotate(18deg);
+  }
+}
+
+@keyframes fx-impact-special {
+  0% {
+    opacity: 0;
+    filter: brightness(1.4);
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    filter: brightness(1);
+    transform: translate(-50%, -50%) scale(1.8);
+  }
+}
+
+@keyframes fx-impact-status {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15) rotate(120deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7) rotate(260deg);
+  }
+}
+
+.battle-fx-weather {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: fx-weather-fade 700ms ease-out both;
+}
+
+.battle-fx-weather::before,
+.battle-fx-weather::after {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.battle-fx-weather[data-weather='RainDance'] {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.24), rgba(59, 130, 246, 0.04));
+}
+
+.battle-fx-weather[data-weather='RainDance']::before {
+  background: repeating-linear-gradient(
+    104deg,
+    transparent 0 12px,
+    rgba(186, 230, 253, 0.6) 13px 15px,
+    transparent 16px 28px
+  );
+  background-size: 220% 220%;
+  animation: fx-weather-rain 700ms linear both;
+}
+
+.battle-fx-weather[data-weather='SunnyDay'] {
+  background: radial-gradient(circle at 50% 42%, rgba(253, 224, 71, 0.32), transparent 62%);
+}
+
+.battle-fx-weather[data-weather='SunnyDay']::before {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(254, 240, 138, 0.72) 0 12%,
+    rgba(251, 146, 60, 0.32) 18%,
+    transparent 42%
+  );
+  animation: fx-weather-sun 700ms ease-out both;
+}
+
+.battle-fx-weather[data-weather='Sandstorm'] {
+  background: linear-gradient(135deg, rgba(202, 138, 4, 0.24), rgba(120, 113, 108, 0.08));
+}
+
+.battle-fx-weather[data-weather='Sandstorm']::before {
+  background: repeating-linear-gradient(
+    118deg,
+    transparent 0 16px,
+    rgba(250, 204, 21, 0.34) 17px 21px,
+    rgba(214, 158, 46, 0.2) 22px 27px,
+    transparent 28px 48px
+  );
+  background-size: 220% 220%;
+  animation: fx-weather-sand 700ms linear both;
+}
+
+.battle-fx-weather[data-weather='Snow'],
+.battle-fx-weather[data-weather='Hail'] {
+  background: linear-gradient(180deg, rgba(186, 230, 253, 0.26), rgba(224, 242, 254, 0.04));
+}
+
+.battle-fx-weather[data-weather='Snow']::before,
+.battle-fx-weather[data-weather='Hail']::before {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 2px, transparent 2.5px) 0 0 / 36px 36px,
+    radial-gradient(circle, rgba(224, 242, 254, 0.78) 0 1.5px, transparent 2px) 14px 18px / 28px
+      28px;
+  animation: fx-weather-snow 700ms linear both;
+}
+
+.battle-fx-weather[data-state='end'],
+.battle-fx-weather[data-weather='none'] {
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.16), transparent 70%);
+}
+
+.battle-fx-weather[data-state='end']::before,
+.battle-fx-weather[data-weather='none']::before {
+  display: none;
+}
+
+@keyframes fx-weather-fade {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fx-weather-rain {
+  0% {
+    background-position: 30% 0;
+  }
+  100% {
+    background-position: 0 100%;
+  }
+}
+
+@keyframes fx-weather-sun {
+  0% {
+    opacity: 0;
+    transform: scale(0.65) rotate(-12deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.08) rotate(6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25) rotate(16deg);
+  }
+}
+
+@keyframes fx-weather-sand {
+  0% {
+    background-position: 100% 20%;
+  }
+  100% {
+    background-position: 0 80%;
+  }
+}
+
+@keyframes fx-weather-snow {
+  0% {
+    background-position:
+      0 -20px,
+      14px 0;
+  }
+  100% {
+    background-position:
+      0 80px,
+      14px 100px;
+  }
+}
+
+.battle-fx-field {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: fx-field-fade 700ms ease-out both;
+}
+
+.battle-fx-field::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.battle-fx-field.is-terrain::before {
+  left: 6%;
+  right: 6%;
+  bottom: 4%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    color-mix(in srgb, var(--accent) 55%, transparent) 0%,
+    transparent 72%
+  );
+  animation: fx-field-terrain 700ms ease-out both;
+}
+
+.battle-fx-field.is-hazard::before {
+  left: 8%;
+  right: 8%;
+  height: 20%;
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--danger) 85%, transparent) 0 2px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--warning) 75%, transparent) 0 1.5px,
+      transparent 2px
+    );
+  background-size:
+    28px 28px,
+    36px 36px;
+  background-position:
+    0 0,
+    12px 10px;
+  opacity: 0.8;
+}
+
+.battle-fx-field.is-hazard.is-opponent::before {
+  top: 12%;
+  animation: fx-field-hazard-top 700ms ease-out both;
+}
+
+.battle-fx-field.is-hazard.is-self::before {
+  bottom: 12%;
+  animation: fx-field-hazard-bottom 700ms ease-out both;
+}
+
+.battle-fx-field.is-screen::before {
+  left: 5%;
+  right: 5%;
+  height: 24%;
+  border: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  border-radius: 1rem;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--accent) 34%, transparent) 46%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 26%, transparent);
+  animation: fx-field-screen 700ms ease-out both;
+}
+
+.battle-fx-field.is-screen.is-opponent::before {
+  top: 10%;
+}
+
+.battle-fx-field.is-screen.is-self::before {
+  bottom: 10%;
+}
+
+.battle-fx-field.is-tailwind::before {
+  left: 4%;
+  right: 4%;
+  height: 22%;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--accent) 55%, transparent) 9px 11px,
+    transparent 12px 20px
+  );
+  background-size: 240% 100%;
+  animation: fx-field-tailwind 700ms ease-out both;
+}
+
+.battle-fx-field.is-tailwind.is-opponent::before {
+  top: 8%;
+}
+
+.battle-fx-field.is-tailwind.is-self::before {
+  bottom: 8%;
+}
+
+.battle-fx-field-label {
+  position: relative;
+  z-index: 1;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent));
+  color: var(--text);
+  font-size: 0.64rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: fx-field-label 700ms ease-out both;
+}
+
+.battle-fx-field.is-opponent .battle-fx-field-label {
+  position: absolute;
+  top: 1rem;
+  right: 1.2rem;
+}
+
+.battle-fx-field.is-self .battle-fx-field-label {
+  position: absolute;
+  bottom: 1rem;
+  left: 1.2rem;
+}
+
+.battle-fx-field.is-terrain .battle-fx-field-label {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@keyframes fx-field-fade {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fx-field-terrain {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.55) scaleY(0.7);
+  }
+  35% {
+    opacity: 1;
+    transform: scaleX(1.04) scaleY(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.16) scaleY(1.14);
+  }
+}
+
+@keyframes fx-field-hazard-top {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(1.05);
+  }
+}
+
+@keyframes fx-field-hazard-bottom {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1.05);
+  }
+}
+
+@keyframes fx-field-screen {
+  0% {
+    opacity: 0;
+    background-position: 140% 0;
+    transform: scaleY(0.82);
+  }
+  35% {
+    opacity: 1;
+    background-position: 40% 0;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    background-position: -60% 0;
+    transform: scaleY(1.04);
+  }
+}
+
+@keyframes fx-field-tailwind {
+  0% {
+    opacity: 0;
+    background-position: 100% 0;
+    transform: translateX(14px);
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    background-position: 0 0;
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes fx-field-label {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -12347,6 +13042,16 @@ button.battle-team-icon.is-clickable:focus-visible {
   --fx-status-color: #22d3ee;
 }
 
+.battle-fx-status-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  border: 2px solid var(--fx-status-color, #eab308);
+  border-radius: 50%;
+  opacity: 0;
+  animation: fx-status-ring 650ms ease-out both;
+}
+
 @keyframes fx-status-tint {
   0% {
     opacity: 0;
@@ -12354,8 +13059,26 @@ button.battle-team-icon.is-clickable:focus-visible {
   22% {
     opacity: 1;
   }
+  64% {
+    opacity: 0.8;
+  }
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes fx-status-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  28% {
+    opacity: 0.9;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
   }
 }
 
@@ -12441,10 +13164,124 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
 }
 
+.battle-fx-protect-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid #38bdf8;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(56, 189, 248, 0.28) 0%,
+    rgba(56, 189, 248, 0.08) 46%,
+    transparent 72%
+  );
+  box-shadow:
+    inset 0 0 26px rgba(56, 189, 248, 0.45),
+    0 0 20px rgba(56, 189, 248, 0.38);
+  pointer-events: none;
+  animation: fx-protect-shield 700ms ease-out both;
+}
+
+.battle-fx-protect-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border: 2px solid rgba(125, 211, 252, 0.8);
+  border-radius: 46% 46% 52% 52% / 38% 38% 62% 62%;
+  animation: fx-protect-rim 700ms ease-out both;
+}
+
+.battle-fx-protect-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 20%;
+  border: 1px solid rgba(186, 230, 253, 0.65);
+  border-radius: 50%;
+  animation: fx-protect-rim 700ms 60ms ease-out both;
+}
+
+.battle-fx-protect-label {
+  position: relative;
+  z-index: 1;
+  padding: 0.14rem 0.5rem;
+  border: 1px solid rgba(125, 211, 252, 0.85);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, #38bdf8);
+  color: var(--text);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: fx-protect-label 700ms ease-out both;
+}
+
+@keyframes fx-protect-shield {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.015);
+  }
+  68% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes fx-protect-rim {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) rotate(-8deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.02) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1) rotate(7deg);
+  }
+}
+
+@keyframes fx-protect-label {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .battle-fx-layer,
+  .battle-fx-weather,
+  .battle-fx-field,
   .battle-fx-status-overlay,
   .battle-fx-boost-overlay,
+  .battle-fx-protect-overlay,
   .battle-fx-lifecycle {
     display: none !important;
   }

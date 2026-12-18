@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { BattleFxLayers } from '../components/BattleFxLayers';
 import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { Icon } from '../components/Icon';
@@ -417,6 +418,7 @@ export function HistoryViewer({
                   fxToken={fx?.token ?? 0}
                   fxStatus={fx?.opponent.status ?? null}
                   fxBoost={fx?.opponent.boost ?? null}
+                  fxProtect={fx?.opponent.protect ?? null}
                 />
               </div>
             </div>
@@ -431,6 +433,7 @@ export function HistoryViewer({
                   fxToken={fx?.token ?? 0}
                   fxStatus={fx?.self.status ?? null}
                   fxBoost={fx?.self.boost ?? null}
+                  fxProtect={fx?.self.protect ?? null}
                 />
                 <div class="battle-bench-row battle-bench-row-self">
                   <span class="battle-bench-spacer" aria-hidden="true" />
@@ -439,41 +442,13 @@ export function HistoryViewer({
                 </div>
               </div>
             </div>
-            {fx && (
-              <>
-                <span
-                  key={`fx-lifecycle-${fx.token}`}
-                  class="battle-fx-lifecycle"
-                  aria-hidden="true"
-                  onAnimationEnd={() => {
-                    if (activeFxRef.current?.token !== fx.token) return;
-                    showNextFx();
-                  }}
-                />
-                {fx.projectile && (
-                  <div class="battle-fx-layer" aria-hidden="true">
-                    <span
-                      key={`fx-projectile-${fx.token}`}
-                      class={`battle-fx-projectile ${
-                        fx.projectile.sameSide
-                          ? `is-same-side is-target-${fx.projectile.targetSide}`
-                          : fx.projectile.actorSide === 'self'
-                            ? 'is-self-to-opponent'
-                            : 'is-opponent-to-self'
-                      }`}
-                      data-type={fx.projectile.moveType}
-                      data-category={fx.projectile.category}
-                    />
-                    <span
-                      key={`fx-impact-${fx.token}`}
-                      class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
-                      data-type={fx.projectile.moveType}
-                      data-category={fx.projectile.category}
-                    />
-                  </div>
-                )}
-              </>
-            )}
+            <BattleFxLayers
+              fx={fx}
+              onLifecycleEnd={() => {
+                if (!fx || activeFxRef.current?.token !== fx.token) return;
+                showNextFx();
+              }}
+            />
           </div>
         </div>
 
