@@ -5,13 +5,17 @@ import { describe, expect, it } from 'vitest';
 import {
   OUTGOING_MESSAGE_INVENTORY,
   ShowdownProtocolClient,
+  buildAcceptChallengeMessages,
+  buildCancelChallengeMessage,
   buildCancelSearchMessage,
+  buildChallengeMessages,
   buildChatMessage,
   buildForfeitMessage,
   chatMessageError,
   buildJoinRoomMessage,
   buildMoveMessage,
   buildQueueMessages,
+  buildRejectChallengeMessage,
   buildRoomInviteMessage,
   buildRoomLeaveMessage,
   buildSwitchMessage,
@@ -39,6 +43,10 @@ const ALLOWED_PROTOCOL_COMMANDS = [
   'leave',
   'join',
   'pm',
+  'challenge',
+  'accept',
+  'reject',
+  'cancelchallenge',
 ];
 
 function protocolCommandsInStrings(strings: readonly string[]): string[] {
@@ -111,6 +119,32 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     expect(() => buildRoomInviteMessage('lobby', 'Bad|Name')).toThrow(/username_invalid/);
     expect(() => buildRoomInviteMessage('lobby', 'Line\nBreak')).toThrow();
 
+    // Friend challenge flow: upload a packed team (or null for random formats), then send the
+    // documented challenge/response command.
+    expect(buildChallengeMessages('PACKED', 'gen9monotype', 'Alice')).toEqual([
+      '|/utm PACKED',
+      '|/challenge Alice, gen9monotype',
+    ]);
+    expect(buildChallengeMessages('', 'gen9randombattle', ' Alice ')).toEqual([
+      '|/utm null',
+      '|/challenge Alice, gen9randombattle',
+    ]);
+    expect(buildAcceptChallengeMessages('PACKED', 'Alice')).toEqual([
+      '|/utm PACKED',
+      '|/accept Alice',
+    ]);
+    expect(buildAcceptChallengeMessages('', 'Alice')).toEqual(['|/utm null', '|/accept Alice']);
+    expect(buildRejectChallengeMessage('Alice')).toBe('|/reject Alice');
+    expect(buildCancelChallengeMessage('Alice')).toBe('|/cancelchallenge Alice');
+    expect(() => buildChallengeMessages('PACKED', 'bad format', 'Alice')).toThrow(/format/i);
+    expect(() => buildChallengeMessages('PACKED', 'gen9monotype', 'Bad,Name')).toThrow(
+      /username_invalid/,
+    );
+    expect(() => buildAcceptChallengeMessages('line1\nline2', 'Alice')).toThrow();
+    expect(() => buildAcceptChallengeMessages('PACKED', 'Bad|Name')).toThrow(/username_invalid/);
+    expect(() => buildRejectChallengeMessage('')).toThrow(/username_/);
+    expect(() => buildCancelChallengeMessage('Bad/Name')).toThrow(/username_invalid/);
+
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
     expect(buildQueueMessages('', 'gen9randombattle')).toEqual([
@@ -144,10 +178,14 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/join <roomId>',
       '/pm <username>, /invite <roomId>',
       '<roomId>|<message text>',
+      '/challenge <username>, <format>',
+      '/accept <username>',
+      '/reject <username>',
+      '/cancelchallenge <username>',
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(16);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(20);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -169,6 +207,10 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/join <roomId>',
       '/pm <username>, /invite <roomId>',
       '<roomId>|<message text>',
+      '/challenge <username>, <format>',
+      '/accept <username>',
+      '/reject <username>',
+      '/cancelchallenge <username>',
     ]) {
       expect(section, `contract inventory missing ${token}`).toContain(token);
     }
@@ -282,6 +324,10 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     await client.inviteToRoom('lobby', 'Alice');
     await client.sendChat('lobby', 'Hello room');
     await client.leaveRoom('lobby');
+    await client.challenge('PACKED', 'gen9monotype', 'Alice');
+    await client.acceptChallenge('PACKED', 'Bob');
+    await client.rejectChallenge('Carol');
+    await client.cancelChallenge('Dave');
     expect(sent).toEqual([
       '|/utm PACKED',
       '|/search gen9monotype',
@@ -298,6 +344,12 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '|/pm Alice, /invite lobby',
       'lobby|Hello room',
       'lobby|/leave',
+      '|/utm PACKED',
+      '|/challenge Alice, gen9monotype',
+      '|/utm PACKED',
+      '|/accept Bob',
+      '|/reject Carol',
+      '|/cancelchallenge Dave',
     ]);
   });
 

@@ -27,6 +27,10 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/join <roomId> - explicit Join room action from a room ID, Showdown room link, or battlelens:// room link',
   '|/pm <username>, /invite <roomId> - explicit Send invite action from the Lobby rooms panel',
   '<roomId>|<message text> - explicit chat message from a joined room chat box',
+  '|/utm <packedTeam or null> then |/challenge <username>, <format> - explicit Challenge player action from the Lobby friend challenge panel',
+  '|/utm <packedTeam or null> then |/accept <username> - explicit Accept challenge action',
+  '|/reject <username> - explicit Reject challenge action',
+  '|/cancelchallenge <username> - explicit Cancel challenge action',
 ]);
 
 function ensureSingleLine(value: string, label: string): string {
@@ -233,6 +237,38 @@ export function buildRoomInviteMessage(roomId: string, username: string): string
   return `|/pm ${target}, /invite ${room}`;
 }
 
+function challengeTeamLine(packedTeam: string): string {
+  const rawTeam = typeof packedTeam === 'string' ? packedTeam.trim() : '';
+  return rawTeam ? `|/utm ${ensurePackedTeam(rawTeam)}` : '|/utm null';
+}
+
+/** Explicit friend challenge: upload the team, then send `/challenge USERNAME, FORMAT`. */
+export function buildChallengeMessages(
+  packedTeam: string,
+  formatId: string,
+  username: string,
+): string[] {
+  const format = ensureFormat(formatId);
+  const target = ensureInviteUsername(username);
+  return [challengeTeamLine(packedTeam), `|/challenge ${target}, ${format}`];
+}
+
+/** Explicit accept challenge: upload the accepting team, then send `/accept USERNAME`. */
+export function buildAcceptChallengeMessages(packedTeam: string, username: string): string[] {
+  const target = ensureInviteUsername(username);
+  return [challengeTeamLine(packedTeam), `|/accept ${target}`];
+}
+
+/** Explicit reject incoming challenge. */
+export function buildRejectChallengeMessage(username: string): string {
+  return `|/reject ${ensureInviteUsername(username)}`;
+}
+
+/** Explicit cancel outgoing challenge. */
+export function buildCancelChallengeMessage(username: string): string {
+  return `|/cancelchallenge ${ensureInviteUsername(username)}`;
+}
+
 /** Explicit room chat line: `<roomId>|<message text>` (single line, never a slash command). */
 export function buildChatMessage(roomId: string, text: string): string {
   const room = ensureRoomId(roomId);
@@ -320,6 +356,22 @@ export class ShowdownProtocolClient {
 
   async inviteToRoom(roomId: string, username: string): Promise<void> {
     await this.sendAll([buildRoomInviteMessage(roomId, username)]);
+  }
+
+  async challenge(packedTeam: string, formatId: string, username: string): Promise<void> {
+    await this.sendAll(buildChallengeMessages(packedTeam, formatId, username));
+  }
+
+  async acceptChallenge(packedTeam: string, username: string): Promise<void> {
+    await this.sendAll(buildAcceptChallengeMessages(packedTeam, username));
+  }
+
+  async rejectChallenge(username: string): Promise<void> {
+    await this.sendAll([buildRejectChallengeMessage(username)]);
+  }
+
+  async cancelChallenge(username: string): Promise<void> {
+    await this.sendAll([buildCancelChallengeMessage(username)]);
   }
 
   async leaveRoom(roomId: string): Promise<void> {

@@ -21,7 +21,8 @@ import { ConnectionStatus } from './components/ConnectionStatus';
 import { SidebarNav } from './components/SidebarNav';
 import { navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
-import { LobbyController, type LobbyTeam } from './state/lobby';
+import { LobbyController, isTeamQueueable, type LobbyTeam } from './state/lobby';
+import { ChallengesStore, type ChallengesSnapshot } from './state/challenges';
 import {
   RoomsStore,
   normalizeRoomId,
@@ -49,14 +50,18 @@ import {
   wsSend,
 } from './net/ipc';
 import {
+  buildAcceptChallengeMessages,
+  buildCancelChallengeMessage,
+  buildChallengeMessages,
   buildChatMessage,
   buildJoinRoomMessage,
+  buildRejectChallengeMessage,
   buildRoomInviteMessage,
   buildRoomLeaveMessage,
 } from './net/showdown-client';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
-import { isMonotypeFormat } from '../../coach/src/dex';
+import { formatLabel, isMonotypeFormat, packTeamText } from '../../coach/src/dex';
 import { advertisedFormatOptions, resolveFormatInfo } from './state/format-options';
 
 export { EmptyState, ErrorState, LoadingState } from './components/States';
@@ -163,12 +168,18 @@ interface ScreenContentProps {
   roomId: string | null;
   roomsSnapshot: RoomsSnapshot;
   pendingRoomLink: string | null;
+  challengesSnapshot: ChallengesSnapshot;
+  challengeError: string | null;
   onJoinRoom: (roomInput: string) => Promise<{ ok: boolean; error?: string }>;
   onInviteToRoom: (roomId: string, username: string) => Promise<{ ok: boolean; error?: string }>;
   onSendRoomChat: (roomId: string, text: string) => Promise<void>;
   onLeaveRoom: (roomId: string) => Promise<void>;
   onDismissRoomInvite: (id: string) => void;
   onOpenRoom: (roomId: string) => void;
+  onChallengePlayer: (username: string) => Promise<{ ok: boolean; error?: string }>;
+  onAcceptChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
+  onRejectChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
+  onCancelChallenge: () => Promise<{ ok: boolean; error?: string }>;
   queued: boolean;
   queueAgainBusy: boolean;
   queueAgainError: string | null;
@@ -248,12 +259,18 @@ function renderScreen(props: ScreenContentProps) {
     roomId,
     roomsSnapshot,
     pendingRoomLink,
+    challengesSnapshot,
+    challengeError,
     onJoinRoom,
     onInviteToRoom,
     onSendRoomChat,
     onLeaveRoom,
     onDismissRoomInvite,
     onOpenRoom,
+    onChallengePlayer,
+    onAcceptChallenge,
+    onRejectChallenge,
+    onCancelChallenge,
     onSelectFormat,
     queued,
     queueAgainBusy,
@@ -305,6 +322,20 @@ function renderScreen(props: ScreenContentProps) {
     );
   }
   if (screen === 'lobby') {
+    const challengeFormatInfo = resolveFormatInfo(selectedFormatId, session.advertisedFormats);
+    const challengeTeam =
+      teams.find(
+        (team) =>
+          team.id === selectedTeamId && (team.format ?? 'gen9monotype') === selectedFormatId,
+      ) ?? null;
+    const advertisedChallenge = session.advertisedFormats?.find(
+      (format) => format.id === selectedFormatId,
+    );
+    const challengeable = advertisedChallenge
+      ? advertisedChallenge.flags.challengeShow
+      : session.advertisedFormatIds.includes(selectedFormatId);
+    const challengeFormatAvailable =
+      session.advertisedFormatIds.includes(selectedFormatId) || Boolean(advertisedChallenge);
     return (
       <Lobby
         session={session}
@@ -324,6 +355,24 @@ function renderScreen(props: ScreenContentProps) {
         onCancelQueue={onCancelQueue}
         onEditTeam={teamActions.open}
         editLocked={editLocked}
+        challenges={{
+          incoming: challengesSnapshot.incoming,
+          outgoing: challengesSnapshot.outgoing,
+          advertisedFormats: session.advertisedFormats ?? [],
+          formatName: challengeFormatInfo?.label ?? formatLabel(selectedFormatId),
+          challengeable,
+          formatAvailable: challengeFormatAvailable,
+          isRandomFormat: challengeFormatInfo?.teamMode === 'random',
+          selectedTeamName: challengeTeam?.name ?? null,
+          teamReady: Boolean(challengeTeam && isTeamQueueable(challengeTeam.validation)),
+          connected: session.connectionState === 'connected' && Boolean(session.username),
+          blocked: session.moderationBlocked,
+          serverError: challengeError,
+          onChallenge: onChallengePlayer,
+          onAccept: onAcceptChallenge,
+          onReject: onRejectChallenge,
+          onCancel: onCancelChallenge,
+        }}
         rooms={{
           invites: roomsSnapshot.invites,
           rooms: Object.values(roomsSnapshot.rooms),
@@ -550,6 +599,14 @@ export function AppShell({
   const roomsStore = roomsRef.current;
   const [roomsSnapshot, setRoomsSnapshot] = useState<RoomsSnapshot>(() => roomsStore.getState());
   const [pendingRoomLink, setPendingRoomLink] = useState<string | null>(null);
+  const challengesRef = useRef<ChallengesStore | null>(null);
+  if (!challengesRef.current) challengesRef.current = new ChallengesStore();
+  const challengesStore = challengesRef.current;
+  const [challengesSnapshot, setChallengesSnapshot] = useState<ChallengesSnapshot>(() =>
+    challengesStore.getState(),
+  );
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+  const awaitingChallengeResponseRef = useRef(false);
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
   const [historyEntries, setHistoryEntries] = useState<BattleHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -761,6 +818,7 @@ export function AppShell({
     };
     const unsubscribeSettings = settingsStore.subscribe(setSettings);
     const unsubSession = sessionStore.subscribe(setSession);
+    const unsubscribeChallenges = challengesStore.subscribe(setChallengesSnapshot);
     const unsubscribeRooms = roomsStore.subscribe(setRoomsSnapshot);
 
     const controller = new LobbyController({
@@ -872,6 +930,27 @@ export function AppShell({
           serverValidatorRef.current?.handleServerMessage(text);
           await sessionStore.handleServerMessage(text);
           roomsStore.ingestServerText(text, sessionStore.get().username);
+          challengesStore.ingestServerText(text, sessionStore.get().username);
+          let challengeUpdateSeen = false;
+          for (const rawLine of text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')) {
+            const line = rawLine.trimEnd();
+            if (!line) continue;
+            if (
+              line.startsWith('|updatechallenges|') ||
+              (line.startsWith('|pm|') && line.includes('/challenge'))
+            ) {
+              challengeUpdateSeen = true;
+            }
+            if (line.startsWith('|popup|') && awaitingChallengeResponseRef.current) {
+              const message = line.slice('|popup|'.length).replace(/\|\|/g, ' ').trim();
+              awaitingChallengeResponseRef.current = false;
+              if (message) setChallengeError(message);
+            }
+          }
+          if (challengeUpdateSeen) {
+            awaitingChallengeResponseRef.current = false;
+            setChallengeError(null);
+          }
           refreshLobbyFromSession();
           controller.handleServerMessage(text);
           setQueued(controller.isQueued());
@@ -879,6 +958,9 @@ export function AppShell({
       },
       onClose: (event) => {
         enqueue(async () => {
+          challengesStore.reset();
+          awaitingChallengeResponseRef.current = false;
+          setChallengeError(null);
           sessionStore.handleWsClose(event);
           refreshLobbyFromSession();
           if (battleRef.current) {
@@ -994,6 +1076,7 @@ export function AppShell({
       disposed = true;
       unsubscribeSettings();
       unsubSession();
+      unsubscribeChallenges();
       unsubscribeRooms();
       unsubscribeTeamStore();
       unlisten?.();
@@ -1074,6 +1157,9 @@ export function AppShell({
     battleRef.current = null;
     setBattleSnapshot(null);
     roomsStore.reset();
+    challengesStore.reset();
+    awaitingChallengeResponseRef.current = false;
+    setChallengeError(null);
     setPendingRoomLink(null);
     setQueued(false);
     lobbyRef.current?.selectTeam(selectedRef.current);
@@ -1259,6 +1345,172 @@ export function AppShell({
     void joinRoom(roomId);
     // joinRoom is recreated each render; the state deps below are the triggers for a pending link.
   }, [pendingRoomLink, session.username, session.connectionState, session.moderationBlocked]);
+
+  const packTeamForChallenge = (team: LobbyTeam | null): string | null => {
+    if (!team) return null;
+    const rawPacked = (team.packedTeam ?? '').trim();
+    if (rawPacked) return rawPacked;
+    const showdownText = (team.showdownText ?? '').trim();
+    if (!showdownText) return null;
+    try {
+      return packTeamText(showdownText);
+    } catch {
+      return null;
+    }
+  };
+
+  const isFormatChallengeable = (formatId: string, current: AccountSession): boolean => {
+    const entry = current.advertisedFormats?.find((format) => format.id === formatId);
+    if (entry) return entry.flags.challengeShow;
+    return current.advertisedFormatIds.includes(formatId);
+  };
+
+  const challengeFailureMessage = (error: unknown): string => {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/username_invalid/.test(message)) return 'Enter a valid Showdown username.';
+    if (/format/i.test(message)) return 'This format is not supported for challenges.';
+    return 'Could not update the challenge. Try again.';
+  };
+
+  const sendChallenge = async (username: string): Promise<{ ok: boolean; error?: string }> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before challenging a player.' };
+    }
+    const formatId = selectedFormatRef.current;
+    const info = resolveFormatInfo(formatId, current.advertisedFormats);
+    if (!info) return { ok: false, error: 'This format is not supported by the client.' };
+    if (!isFormatChallengeable(formatId, current)) {
+      return { ok: false, error: `${info.label} is not challengeable on this server.` };
+    }
+    let packedTeam = '';
+    if (info.teamMode !== 'random') {
+      const team =
+        teamsRef.current.find(
+          (candidate) =>
+            candidate.id === selectedRef.current &&
+            (candidate.format ?? 'gen9monotype') === formatId,
+        ) ?? null;
+      if (!team || !isTeamQueueable(team.validation)) {
+        return {
+          ok: false,
+          error: `Select a server-validated team for ${info.label} before challenging.`,
+        };
+      }
+      const packed = packTeamForChallenge(team);
+      if (!packed) return { ok: false, error: 'This saved team has no team text to send.' };
+      packedTeam = packed;
+    }
+    setChallengeError(null);
+    awaitingChallengeResponseRef.current = true;
+    try {
+      for (const message of buildChallengeMessages(packedTeam, formatId, username.trim())) {
+        await wsSend(message);
+      }
+      return { ok: true };
+    } catch (error) {
+      awaitingChallengeResponseRef.current = false;
+      return { ok: false, error: challengeFailureMessage(error) };
+    }
+  };
+
+  const acceptChallenge = async (from: string): Promise<{ ok: boolean; error?: string }> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before accepting a challenge.' };
+    }
+    const incoming = challengesStore.getState().incoming.find((entry) => entry.from === from);
+    if (!incoming) return { ok: false, error: 'That challenge is no longer available.' };
+    const info = resolveFormatInfo(incoming.format, current.advertisedFormats);
+    let packedTeam = '';
+    if (info?.teamMode !== 'random') {
+      const selectedTeam =
+        teamsRef.current.find(
+          (team) =>
+            team.id === selectedRef.current &&
+            (team.format ?? 'gen9monotype') === incoming.format &&
+            isTeamQueueable(team.validation),
+        ) ?? null;
+      const fallbackTeam =
+        teamsRef.current.find(
+          (team) =>
+            (team.format ?? 'gen9monotype') === incoming.format && isTeamQueueable(team.validation),
+        ) ?? null;
+      const team = selectedTeam ?? fallbackTeam;
+      if (!team) {
+        return {
+          ok: false,
+          error: `You need a server-validated ${info?.label ?? formatLabel(incoming.format)} team before accepting.`,
+        };
+      }
+      const packed = packTeamForChallenge(team);
+      if (!packed) return { ok: false, error: 'Your saved team has no team text to send.' };
+      packedTeam = packed;
+    }
+    setChallengeError(null);
+    awaitingChallengeResponseRef.current = true;
+    try {
+      for (const message of buildAcceptChallengeMessages(packedTeam, incoming.from)) {
+        await wsSend(message);
+      }
+      return { ok: true };
+    } catch (error) {
+      awaitingChallengeResponseRef.current = false;
+      return { ok: false, error: challengeFailureMessage(error) };
+    }
+  };
+
+  const rejectChallenge = async (from: string): Promise<{ ok: boolean; error?: string }> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before rejecting a challenge.' };
+    }
+    const incoming = challengesStore.getState().incoming.find((entry) => entry.from === from);
+    if (!incoming) return { ok: false, error: 'That challenge is no longer available.' };
+    setChallengeError(null);
+    awaitingChallengeResponseRef.current = true;
+    try {
+      await wsSend(buildRejectChallengeMessage(incoming.from));
+      return { ok: true };
+    } catch (error) {
+      awaitingChallengeResponseRef.current = false;
+      return { ok: false, error: challengeFailureMessage(error) };
+    }
+  };
+
+  const cancelChallenge = async (): Promise<{ ok: boolean; error?: string }> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before cancelling a challenge.' };
+    }
+    const outgoing = challengesStore.getState().outgoing;
+    if (!outgoing) return { ok: false, error: 'There is no pending challenge to cancel.' };
+    setChallengeError(null);
+    awaitingChallengeResponseRef.current = true;
+    try {
+      await wsSend(buildCancelChallengeMessage(outgoing.to));
+      return { ok: true };
+    } catch (error) {
+      awaitingChallengeResponseRef.current = false;
+      return { ok: false, error: challengeFailureMessage(error) };
+    }
+  };
 
   const teamActions: TeamActions = {
     open: (teamId) => {
@@ -1801,12 +2053,18 @@ export function AppShell({
               roomId: state.params.roomId ?? null,
               roomsSnapshot,
               pendingRoomLink,
+              challengesSnapshot,
+              challengeError,
               onJoinRoom: joinRoom,
               onInviteToRoom: inviteToRoom,
               onSendRoomChat: sendRoomChat,
               onLeaveRoom: leaveRoom,
               onDismissRoomInvite: dismissRoomInvite,
               onOpenRoom: openRoom,
+              onChallengePlayer: sendChallenge,
+              onAcceptChallenge: acceptChallenge,
+              onRejectChallenge: rejectChallenge,
+              onCancelChallenge: cancelChallenge,
               queued,
               queueAgainBusy,
               queueAgainError,

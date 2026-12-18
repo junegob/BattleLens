@@ -71,9 +71,23 @@
     `Your team was rejected for the following reasons:` followed by `- <reason>` lines. The server
     verdict is authoritative and gates queueing.
 - Cancel search: `|/cancelsearch`.
-- Challenge flow (not used for ladder queueing, documented for completeness):
-  `|/utm <PACKED_TEAM>` then `|/challenge USERNAME, FORMAT`; `|/accept USERNAME` also needs a
-  preceding `/utm`.
+- Friend challenge flow (implemented in Battle Lens's Lobby "Play a friend" panel; never
+  automatic):
+  - Send: `|/utm <PACKED_TEAM>` then `|/challenge USERNAME, FORMAT`; for random/preset formats
+    upload `|/utm null` instead of a team. The format must be advertised with `challengeShow`
+    (flag bit 4) and team formats require a server-validated team.
+  - Accept: `|/utm <PACKED_TEAM>` (or `|/utm null`) then `|/accept USERNAME`. Reject:
+    `|/reject USERNAME`. Cancel an outgoing challenge: `|/cancelchallenge USERNAME`.
+  - Challenge state is received in two forms depending on server version: the documented global
+    `|updatechallenges|JSON` (`challengesFrom` maps userid to format id; `challengeTo` is
+    `{to, format}` or null), and/or PM updates
+    `|pm|SENDER|RECEIVER|/challenge FORMAT|TEAMFORMAT|MESSAGE|ACCEPT|REJECT` sent to both users,
+    with a bare `/challenge` PM when the challenge is cleared. The PM form was verified in server
+    master `71f3f3178ae50583272f9686a29c6c3a877f3e6f` (`server/ladders-challenges.ts`,
+    `server/ladders.ts`) and client commit `1926a24` (`panel-mainmenu.tsx`, `panel-chat.tsx`);
+    `app/src/state/challenges.ts` handles both forms.
+  - A successful accept creates the battle room through the normal server room init; validation,
+    blocking, throttle, and other challenge failures arrive as global `|popup|` messages.
 
 ## Server-advertised format list (`|formats|`)
 

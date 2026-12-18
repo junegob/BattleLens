@@ -353,8 +353,13 @@ removed from the committed repository.
   `<battleId>|/undo |<rqid>` (explicit cancel while waiting for the opponent),
   `<battleId>|/choose team`, `/choose move` (with target locations and terastallize suffix where needed) and `/choose switch` (comma-separated per-slot actions in doubles, with `pass` for a spare forced slot), `/forfeit`, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat, `|/join <roomId>` explicit room join,
-  `|/pm <username>, /invite <roomId>` explicit room invite, and `<roomId>|<message text>` explicit
-  joined-room chat); the contract table was updated to the exact command forms. Room invites and
+  `|/pm <username>, /invite <roomId>` explicit room invite, `<roomId>|<message text>` explicit
+  joined-room chat, and the explicit friend-challenge forms `|/utm <packedTeam or null>` +
+  `|/challenge <username>, <format>`, `|/accept <username>`, `|/reject <username>`, and
+  `|/cancelchallenge <username>`); the contract table was updated to the exact command forms.
+  Friend challenge state is handled by `app/src/state/challenges.ts` (`ChallengesStore`,
+  `parseUpdateChallengesLine`, `parseChallengePmLine`), tested by `tests/app/challenges.test.ts`
+  and `tests/app/challenges-ui.test.tsx`; Room invites and
   room links are handled by `app/src/state/rooms.ts` (`RoomsStore`, `parseRoomInput`,
   `parseRoomInviteLine`, `splitRoomBlocks`), tested by `tests/app/rooms.test.ts` and
   `tests/app/rooms-ui.test.tsx`; opening a `battlelens://room/<roomid>` link is the explicit user
@@ -458,8 +463,8 @@ removed from the committed repository.
 - [x] No ladder gaming, win-trading, timer manipulation, or own-account battling features exist.
 
   **Evidence:** `tests/compliance/protocol-inventory.test.ts` (only queue/search/cancel/validate/
-  choose/forfeit/leave plus explicit room join/invite/chat documented commands; no
-  challenge/lookup/ladder-gaming messages);
+  choose/forfeit/leave, explicit room join/invite/chat, and explicit friend challenge/accept/
+  reject/cancelchallenge documented commands; no lookup/ladder-gaming/timer messages);
   `tests/app/battle.test.ts` timer is display-only and never acts; `tests/app/battle-ui.test.tsx`
   shows timer text only; source review of `app/src/screens/` shows no such features. **Manual review
   note:** final UI/release review should confirm no hidden or non-inventoried affordances.
