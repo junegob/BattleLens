@@ -5,7 +5,7 @@ import { Icons, Sprites } from '@pkmn/img';
 import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { formatBoostLabel, type PanelBoostFx, type PanelItemFx } from '../state/battle-animations';
-import { getStatusInfo, type StatusInfo } from '../state/status-info';
+import { getStatusInfo, statusNextTickText, type StatusInfo } from '../state/status-info';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
   STAT_ORDER,
@@ -35,6 +35,8 @@ export interface MonPanelProps {
   fxSwitchLabel?: string | null;
   fxSwitchOut?: string | null;
   fxSwitchOutLabel?: string | null;
+  /** Stage the next badly-poisoned tick will deal, derived from logged poison ticks. */
+  toxicStage?: number;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -179,6 +181,7 @@ export function MonPanel({
   fxSwitchLabel,
   fxSwitchOut = null,
   fxSwitchOutLabel = null,
+  toxicStage = 1,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -363,13 +366,17 @@ export function MonPanel({
                 {statusEntries.map((entry) => {
                   const isOpen = openStatus === entry.key;
                   const tipId = `battle-status-tip-${side}-${entry.key}`;
+                  const tickText = statusNextTickText(entry.key, pokemon.hpMax, {
+                    ability: pokemon.ability,
+                    toxicStage,
+                  });
                   return (
                     <span class="mon-status-anchor" key={entry.key}>
                       <button
                         type="button"
                         class="mon-status-icon"
                         data-status={entry.key}
-                        aria-label={`${entry.name}: ${entry.description}`}
+                        aria-label={`${entry.name}: ${entry.description}${tickText ? ` ${tickText}.` : ''}`}
                         aria-describedby={isOpen ? tipId : undefined}
                         aria-expanded={isOpen}
                         {...statusHandlers(entry.key)}
@@ -383,6 +390,7 @@ export function MonPanel({
                         <span class="mon-status-tooltip" role="tooltip" id={tipId}>
                           <strong>{entry.name}</strong>
                           <span>{entry.description}</span>
+                          {tickText && <span class="mon-status-tick">{tickText}</span>}
                         </span>
                       )}
                     </span>

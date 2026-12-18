@@ -2265,6 +2265,52 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     }
   });
 
+  it('shows next tick damage in active status hover tooltips', async () => {
+    const active = await createStoreWithStream(
+      battleStream(
+        [
+          ACTIVE_REQUEST,
+          '|-status|p1a: Pikachu|brn',
+          '|-status|p2a: Gyarados|tox',
+          '|-damage|p2a: Gyarados|94/100 tox|[from] psn',
+          '|-damage|p2a: Gyarados|82/100 tox|[from] psn',
+        ].join('\n'),
+        'battle-gen9monotype-7780',
+      ),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+
+    const selfIcon = container.querySelector(
+      '.mon-panel-self .mon-status-icon[data-status="brn"]',
+    ) as HTMLButtonElement;
+    expect(selfIcon).not.toBeNull();
+    expect(selfIcon.getAttribute('aria-label')).toContain('Next tick: 6 HP (1/16 max HP)');
+    await act(async () => {
+      selfIcon.focus();
+    });
+    await flush();
+    const selfTip = container.querySelector('.mon-panel-self [role="tooltip"]') as HTMLElement;
+    expect(selfTip.querySelector('.mon-status-tick')?.textContent).toBe(
+      'Next tick: 6 HP (1/16 max HP)',
+    );
+
+    const opponentIcon = container.querySelector(
+      '.mon-panel-opponent .mon-status-icon[data-status="tox"]',
+    ) as HTMLButtonElement;
+    expect(opponentIcon).not.toBeNull();
+    await act(async () => {
+      opponentIcon.focus();
+    });
+    await flush();
+    const opponentTip = container.querySelector(
+      '.mon-panel-opponent [role="tooltip"]',
+    ) as HTMLElement;
+    expect(opponentTip.querySelector('.mon-status-tick')?.textContent).toBe(
+      'Next tick: 18 HP (3/16 max HP, toxic stage 3)',
+    );
+  });
+
   it('animates a Pokemon switching out and its replacement switching in', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7778'),

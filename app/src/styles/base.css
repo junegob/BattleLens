@@ -14012,6 +14012,13 @@ button.battle-team-icon.is-clickable:focus-visible {
   color: var(--text-muted);
 }
 
+.mon-status-tooltip > .mon-status-tick {
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 750;
+}
+
 /* Top status-bar Reconnect action */
 button.status-pill {
   font-family: inherit;

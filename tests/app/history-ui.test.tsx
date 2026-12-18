@@ -688,6 +688,53 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(selfPanel().querySelector('.mon-status-icon')?.textContent).toBe('PAR');
   });
 
+  it('shows next tick damage for the selected turn status in history', async () => {
+    const entry = makeEntry('battle-gen9monotype-9461', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p2a: Gyarados|Toxic|p1a: Pikachu',
+        '|-status|p1a: Pikachu|tox',
+        '|-damage|p1a: Pikachu|94/100 tox|[from] psn',
+        '|upkeep',
+        '|turn|2',
+        '|-damage|p1a: Pikachu|82/100 tox|[from] psn',
+        '|upkeep',
+      ].join('\n'),
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    // Finish any queued turn animations so the status icon is staged and interactive.
+    for (let step = 0; step < 5 && container.querySelector('.battle-fx-lifecycle'); step += 1) {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    }
+    const statusIcon = container.querySelector(
+      '.mon-panel-self .mon-status-icon[data-status="tox"]',
+    ) as HTMLButtonElement;
+    expect(statusIcon).not.toBeNull();
+    await act(async () => {
+      statusIcon.focus();
+    });
+    await flush();
+    expect(container.querySelector('.mon-panel-self .mon-status-tick')?.textContent).toBe(
+      'Next tick: 18 HP (3/16 max HP, toxic stage 3)',
+    );
+  });
+
   it('replays missed attacks with the miss cue and target dodge in history turns', async () => {
     const entry = makeEntry('battle-gen9monotype-9462', {
       opponent: 'Bob',

@@ -29,6 +29,7 @@ import {
 } from '../state/battle-animations';
 import type { BattleHistoryEntry } from '../state/history';
 import { settingsStore, type SettingsStore } from '../state/settings';
+import { toxicStageForSide } from '../state/status-info';
 import { CoachFeed } from './CoachFeed';
 import { HISTORY_RESULT_META, formatHistoryDate } from './HistoryList';
 
@@ -70,15 +71,11 @@ function normalizeName(name: string): string {
 }
 
 /**
- * Events to animate when viewing `turn`: post-upkeep replacement switches and their entry
- * effects belong to the next turn's board state rather than the turn that just ended.
+ * Map each event to the turn whose board it affects: post-upkeep replacement switches and their
+ * entry effects belong to the next turn rather than the turn that just ended.
  */
-function eventsForDisplayedTurn(
-  log: string,
-  events: readonly BattleEvent[],
-  turn: number,
-): BattleEvent[] {
-  const out: BattleEvent[] = [];
+function displayedTurnsForEvents(log: string, events: readonly BattleEvent[]): Map<number, number> {
+  const turns = new Map<number, number>();
   const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   let eventIndex = 0;
   let currentTurn = 0;
@@ -96,11 +93,22 @@ function eventsForDisplayedTurn(
     const event = events[eventIndex];
     if (!event || event.rawMessage !== line) continue;
     eventIndex += 1;
-    if (event.parsed.type === 'turn' || event.parsed.type === 'end') continue;
-    const displayTurn = afterUpkeep ? currentTurn + 1 : currentTurn;
-    if (displayTurn === turn) out.push(event);
+    turns.set(event.seq, afterUpkeep ? currentTurn + 1 : currentTurn);
   }
-  return out;
+  return turns;
+}
+
+function eventsForDisplayedTurn(
+  events: readonly BattleEvent[],
+  displayedTurns: ReadonlyMap<number, number>,
+  turn: number,
+): BattleEvent[] {
+  return events.filter(
+    (event) =>
+      event.parsed.type !== 'turn' &&
+      event.parsed.type !== 'end' &&
+      displayedTurns.get(event.seq) === turn,
+  );
 }
 
 /** Determine which side the player was on by matching the saved opponent name. */
@@ -306,6 +314,12 @@ export function HistoryViewer({
   const currentProjection = turnProjection ?? replay.result?.battle ?? null;
   const snapshotActives = currentProjection?.actives ?? { self: null, opponent: null };
   snapshotActivesRef.current = snapshotActives;
+  const displayedTurns = useMemo(() => {
+    if (!replay.result || typeof log !== 'string' || log.trim() === '') {
+      return new Map<number, number>();
+    }
+    return displayedTurnsForEvents(log, replay.result.events);
+  }, [log, replay.result]);
 
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
@@ -342,7 +356,7 @@ export function HistoryViewer({
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
-    const turnEvents = eventsForDisplayedTurn(log, replay.result.events, currentTurn);
+    const turnEvents = eventsForDisplayedTurn(replay.result.events, displayedTurns, currentTurn);
     const initialActives = turnEvents[0]
       ? activeSpeciesBefore(replay.result.events, turnEvents[0].seq)
       : { self: null, opponent: null };
@@ -354,7 +368,7 @@ export function HistoryViewer({
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
     if (!activeFxRef.current) showNextFx();
-  }, [entry?.id, currentTurn, log, replay.result, animationsEnabled]);
+  }, [entry?.id, currentTurn, log, replay.result, displayedTurns, animationsEnabled]);
 
   if (loading) {
     return <LoadingState label="Loading saved battle log." />;
@@ -396,6 +410,11 @@ export function HistoryViewer({
 
   const result = replay.result;
   const projection = turnProjection ?? result.battle;
+  const stageEvents = result.events.filter(
+    (event) => (displayedTurns.get(event.seq) ?? -1) <= currentTurn,
+  );
+  const selfToxicStage = toxicStageForSide(stageEvents, 'self');
+  const opponentToxicStage = toxicStageForSide(stageEvents, 'opponent');
   const resultMeta = HISTORY_RESULT_META[entry.result];
   const progress = turnNumbers.length > 0 ? ((turnIndex + 1) / turnNumbers.length) * 100 : 0;
   const teraAllowed = isTeraAllowedInFormat(entry.format);
@@ -566,6 +585,7 @@ export function HistoryViewer({
                   fxSwitchLabel={fx?.opponent.switchLabel ?? null}
                   fxSwitchOut={fx?.opponent.switchOut ?? null}
                   fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
+                  toxicStage={opponentToxicStage}
                 />
               </div>
             </div>
@@ -585,6 +605,7 @@ export function HistoryViewer({
                   fxSwitchLabel={fx?.self.switchLabel ?? null}
                   fxSwitchOut={fx?.self.switchOut ?? null}
                   fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
+                  toxicStage={selfToxicStage}
                 />
                 <div class="battle-bench-row battle-bench-row-self">
                   <span class="battle-bench-spacer" aria-hidden="true" />

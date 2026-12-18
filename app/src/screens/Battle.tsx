@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { settingsStore, type SettingsStore } from '../state/settings';
+import { toxicStageForSide } from '../state/status-info';
 import {
   activeSpeciesBefore,
   activeWithDisplayedHp,
@@ -458,6 +459,8 @@ export function Battle({
   }
 
   const { battle: fight, request, teamPreview } = battle;
+  const selfToxicStage = toxicStageForSide(fight.events, 'self');
+  const opponentToxicStage = toxicStageForSide(fight.events, 'opponent');
   const teraAllowed = isTeraAllowedInFormat(fight.format);
   const blockedByModeration = blocked || Boolean(moderationNotice);
   const status = fight.status;
@@ -757,6 +760,7 @@ export function Battle({
                     fxSwitchLabel={fx?.opponent.switchLabel ?? null}
                     fxSwitchOut={fx?.opponent.switchOut ?? null}
                     fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
+                    toxicStage={opponentToxicStage}
                   />
                 </div>
               </div>
@@ -776,6 +780,7 @@ export function Battle({
                     fxSwitchLabel={fx?.self.switchLabel ?? null}
                     fxSwitchOut={fx?.self.switchOut ?? null}
                     fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
+                    toxicStage={selfToxicStage}
                   />
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />
