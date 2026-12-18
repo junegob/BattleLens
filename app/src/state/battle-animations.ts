@@ -26,6 +26,8 @@ export interface PanelItemFx {
 
 export interface PanelFx {
   animation: PanelFxAnimation | null;
+  moveName: string | null;
+  moveType: string | null;
   status: string | null;
   /** True when this step cures, clears, or faints away the displayed status. */
   statusCleared: boolean;
@@ -92,6 +94,8 @@ const STAT_LABEL: Record<Stat, string> = {
 function emptyPanelFx(): PanelFx {
   return {
     animation: null,
+    moveName: null,
+    moveType: null,
     status: null,
     statusCleared: false,
     boost: null,
@@ -392,6 +396,8 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       const targetSide =
         explicitTarget?.side ?? (info.category === 'Status' ? actorSide : otherSide(actorSide));
       const actorPanel = fx[actorSide];
+      actorPanel.moveName = event.parsed.name;
+      actorPanel.moveType = info.type;
       if (actorPanel.animation !== 'faint') {
         actorPanel.animation = actorSide === 'self' ? 'lunge-up' : 'lunge-down';
       }

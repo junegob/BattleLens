@@ -711,6 +711,8 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(fx).not.toBeNull();
     expect(fx!.token).toBe(7);
     expect(fx!.self.animation).toBe('lunge-up');
+    expect(fx!.self.moveName).toBe('Thunderbolt');
+    expect(fx!.self.moveType).toBe('Electric');
     expect(fx!.self.boost).toEqual({ direction: 'up', stat: 'spa', stages: 1 });
     expect(fx!.opponent.animation).toBe('hit');
     expect(fx!.opponent.status).toBe('par');
@@ -951,6 +953,8 @@ describe('lightweight retrospective battle animation cues', () => {
       moveType: 'Water',
     });
     expect(steps[1]!.opponent.animation).toBe('lunge-down');
+    expect(steps[1]!.opponent.moveName).toBe('Waterfall');
+    expect(steps[1]!.opponent.moveType).toBe('Water');
     expect(steps[1]!.self.animation).toBe('hit');
     expect(steps[1]!.self.status).toBeNull();
     expect(steps[1]!.self.boost).toBeNull();

@@ -26,6 +26,8 @@ export interface MonPanelProps {
   fxClass?: string;
   /** Token used to restart transient overlays on repeated events. */
   fxToken?: number;
+  fxMoveName?: string | null;
+  fxMoveType?: string | null;
   fxStatus?: string | null;
   fxBoost?: PanelBoostFx | null;
   fxProtect?: string | null;
@@ -141,6 +143,8 @@ export function MonPanel({
   teraAllowed = true,
   fxClass,
   fxToken = 0,
+  fxMoveName,
+  fxMoveType,
   fxStatus,
   fxBoost,
   fxProtect,
@@ -530,6 +534,17 @@ export function MonPanel({
           </span>
         )}
       </div>
+      {fxMoveName && !fxProtect && (
+        <span class="battle-fx-move-overlay" aria-hidden="true">
+          <span
+            key={`fx-move-${fxToken}`}
+            class="battle-fx-move-label"
+            data-type={fxMoveType ?? undefined}
+          >
+            {fxMoveName}
+          </span>
+        </span>
+      )}
       {fxStatus && (
         <span
           key={`fx-status-${fxToken}`}

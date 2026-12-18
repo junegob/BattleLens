@@ -13021,6 +13021,49 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
 }
 
+.battle-fx-move-overlay {
+  position: absolute;
+  top: 0.5rem;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.battle-fx-move-label {
+  padding: 0.14rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 65%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, var(--type-color, var(--accent)));
+  color: var(--text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--type-color, var(--accent)) 35%, transparent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: fx-move-name 700ms ease-out both;
+}
+
+@keyframes fx-move-name {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.88);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
 .battle-fx-status-overlay {
   position: absolute;
   inset: 0;
@@ -13356,6 +13399,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   .battle-fx-layer,
   .battle-fx-weather,
   .battle-fx-field,
+  .battle-fx-move-overlay,
   .battle-fx-status-overlay,
   .battle-fx-boost-overlay,
   .battle-fx-protect-overlay,

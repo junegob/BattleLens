@@ -561,6 +561,9 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
       /fx-lunge-down/,
     );
+    expect(container.querySelector('.mon-panel-opponent .battle-fx-move-label')?.textContent).toBe(
+      'Waterfall',
+    );
     expect((container.querySelector('.mon-panel-self') as HTMLElement).className).toMatch(/fx-hit/);
     expect(container.querySelector('.battle-fx-boost-label')?.textContent).toBe('Atk -1');
 
