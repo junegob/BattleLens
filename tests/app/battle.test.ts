@@ -494,6 +494,46 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(sent.length).toBe(beforeTimer);
   });
 
+  it('keeps a fast server reply when it arrives before the choice send promise resolves', async () => {
+    let releaseSend: (() => void) | null = null;
+    const gate = new Promise<void>((resolve) => {
+      releaseSend = resolve;
+    });
+    const store = new BattleStore({
+      send: async () => {
+        await gate;
+      },
+      storage: memoryHistoryStorage(),
+      battleId: 'battle-gen9monotype-1234',
+    });
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+
+    const choice = store.chooseMove(1);
+    expect(store.getSnapshot().request).toBeNull();
+    await store.ingestServerStream(
+      ['>battle-gen9monotype-1234', '|turn|2', ACTIVE_REQUEST].join('\n'),
+    );
+    expect(store.getSnapshot().request?.moves[0]?.name).toBe('Thunderbolt');
+    releaseSend!();
+    await choice;
+    expect(store.getSnapshot().request?.moves[0]?.name).toBe('Thunderbolt');
+  });
+
+  it('restores the pending request when sending a choice fails', async () => {
+    const store = new BattleStore({
+      send: async () => {
+        throw new Error('send_failed');
+      },
+      storage: memoryHistoryStorage(),
+      battleId: 'battle-gen9monotype-1234',
+    });
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+
+    await expect(store.chooseMove(1)).rejects.toThrow('send_failed');
+    expect(store.getSnapshot().request?.moves[0]?.name).toBe('Thunderbolt');
+    expect(store.getSnapshot().request?.wait).toBe(false);
+  });
+
   it('displays server rejection/timeout messages in plain language and adds coach cards for timed-out actions', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(

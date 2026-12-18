@@ -98,7 +98,8 @@ clean checkout.
 the Lobby, Team Preview, Battle, Coach, and History screens without contacting the official server
 or queueing against a real player. It accepts any non-empty username/password, accepts uploaded
 teams, advertises the supported Gen 9 formats, and answers queue search with a scripted battle
-against a local Practice Bot that uses your uploaded team's species and moves.
+against a local Practice Bot that uses your uploaded team's nicknames, species, and moves (falling
+back to Struggle if all move PP is spent) so a battle can be played through to its result.
 
 1. Start the practice server (defaults to `127.0.0.1:8000`; pass a port to change it):
 

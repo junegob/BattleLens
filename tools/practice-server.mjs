@@ -106,16 +106,23 @@ const DEFAULT_TEAM = [
 
 const BOT_SPECIES = ['Gyarados', 'Vaporeon', 'Toxapex', 'Ferrothorn', 'Slowbro', 'Keldeo'];
 
-function makeMon(species, moveNames) {
+function makeMon(species, moveNames, nickname) {
   const list = (moveNames?.length ? moveNames : ['Tackle']).slice(0, 4);
+  const cleanSpecies = String(species ?? '').trim();
+  const rawNickname = typeof nickname === 'string' ? nickname.trim() : '';
   return {
-    species,
+    species: cleanSpecies,
+    nickname: rawNickname || cleanSpecies,
     hp: 100,
     moves: list.map((name) => {
       const id = toMoveId(name) || 'tackle';
       return { id, name: moveDisplayName(name), pp: 20, maxpp: 20 };
     }),
   };
+}
+
+function monLabel(mon) {
+  return mon.nickname || mon.species;
 }
 
 function defaultTeam() {
@@ -141,6 +148,7 @@ function parsePackedTeam(packed) {
             makeMon(
               set.species.trim(),
               Array.isArray(set.moves) ? set.moves.filter((move) => typeof move === 'string') : [],
+              typeof set.name === 'string' ? set.name : '',
             ),
           );
       }
@@ -155,11 +163,14 @@ function parsePackedTeam(packed) {
       .split(',')[0]
       .trim();
     if (!rawSpecies) continue;
+    const rawNickname = String(fields[0] || '')
+      .split(',')[0]
+      .trim();
     const moveIds = String(fields[4] ?? '')
       .split(',')
       .map((entry) => entry.trim())
       .filter(Boolean);
-    mons.push(makeMon(rawSpecies, moveIds));
+    mons.push(makeMon(rawSpecies, moveIds, rawNickname));
     if (mons.length >= 6) break;
   }
   return mons;
@@ -258,7 +269,7 @@ function popup(conn, lines) {
 
 function sidePokemon(battle) {
   return battle.own.map((mon, index) => ({
-    ident: `p1: ${mon.species}`,
+    ident: `p1: ${monLabel(mon)}`,
     details: `${mon.species}, M`,
     condition: mon.hp <= 0 ? '0/100 fnt' : `${mon.hp}/100`,
     moves: [],
@@ -268,19 +279,19 @@ function sidePokemon(battle) {
 
 function activeRequest(battle) {
   const active = battle.own[battle.activeSelf];
+  const hasUsableMove = active.moves.some((move) => move.pp > 0);
+  const requestMoves = hasUsableMove
+    ? active.moves.map((move) => ({
+        move: move.name,
+        id: move.id,
+        pp: move.pp,
+        maxpp: move.maxpp,
+        disabled: move.pp <= 0,
+      }))
+    : [{ move: 'Struggle', id: 'struggle', pp: 1, maxpp: 1, disabled: false }];
   return {
     side: { id: 'p1', name: battle.userName, pokemon: sidePokemon(battle) },
-    active: [
-      {
-        moves: active.moves.map((move) => ({
-          move: move.name,
-          id: move.id,
-          pp: move.pp,
-          maxpp: move.maxpp,
-          disabled: move.pp <= 0,
-        })),
-      },
-    ],
+    active: [{ moves: requestMoves }],
     rqid: battle.rqid++,
   };
 }
@@ -351,11 +362,11 @@ function advanceTurn(conn, battle, lines) {
 function applyBotAttack(conn, battle, lines) {
   const self = battle.own[battle.activeSelf];
   const bot = battle.bot[battle.activeBot];
-  lines.push(`|move|p2a: ${bot.species}|Tackle|p1a: ${self.species}`);
+  lines.push(`|move|p2a: ${monLabel(bot)}|Tackle|p1a: ${monLabel(self)}`);
   self.hp = Math.max(0, self.hp - BOT_DAMAGE);
   if (self.hp <= 0) {
-    lines.push(`|-damage|p1a: ${self.species}|0/100 fnt`);
-    lines.push(`|faint|p1a: ${self.species}`);
+    lines.push(`|-damage|p1a: ${monLabel(self)}|0/100 fnt`);
+    lines.push(`|faint|p1a: ${monLabel(self)}`);
     const hasHealthy = battle.own.some((mon) => mon.hp > 0);
     if (!hasHealthy) {
       battle.phase = 'ended';
@@ -368,7 +379,7 @@ function applyBotAttack(conn, battle, lines) {
     sendRoom(conn, battle, lines);
     return;
   }
-  lines.push(`|-damage|p1a: ${self.species}|${self.hp}/100`);
+  lines.push(`|-damage|p1a: ${monLabel(self)}|${self.hp}/100`);
   battle.phase = 'active';
   advanceTurn(conn, battle, lines);
 }
@@ -388,8 +399,8 @@ function beginBattle(conn, battle, orderText) {
   const bot = battle.bot[battle.activeBot];
   sendRoom(conn, battle, [
     '|start|',
-    `|switch|p1a: ${self.species}|${self.species}, M|${self.hp}/100`,
-    `|switch|p2a: ${bot.species}|${bot.species}, M|${bot.hp}/100`,
+    `|switch|p1a: ${monLabel(self)}|${self.species}, M|${self.hp}/100`,
+    `|switch|p2a: ${monLabel(bot)}|${bot.species}, M|${bot.hp}/100`,
     '|turn|1',
     `|request|${JSON.stringify(activeRequest(battle))}`,
   ]);
@@ -400,20 +411,26 @@ function handleChooseMove(conn, battle, argument) {
   const self = battle.own[battle.activeSelf];
   const bot = battle.bot[battle.activeBot];
   const index = Number.parseInt(argument, 10) - 1;
-  const move = Number.isInteger(index) ? self.moves[index] : null;
-  if (!move || move.pp <= 0) {
+  const allDepleted = self.moves.every((candidate) => candidate.pp <= 0);
+  const struggle = allDepleted && index === 0;
+  const move = struggle
+    ? { id: 'struggle', name: 'Struggle', pp: 1, maxpp: 1 }
+    : Number.isInteger(index)
+      ? self.moves[index]
+      : null;
+  if (!move || (!struggle && move.pp <= 0)) {
     sendRoom(conn, battle, [
       '|error|Choose one of your available moves.',
       `|request|${JSON.stringify(activeRequest(battle))}`,
     ]);
     return;
   }
-  move.pp = Math.max(0, move.pp - 1);
-  const lines = [`|move|p1a: ${self.species}|${move.name}|p2a: ${bot.species}`];
+  if (!struggle) move.pp = Math.max(0, move.pp - 1);
+  const lines = [`|move|p1a: ${monLabel(self)}|${move.name}|p2a: ${monLabel(bot)}`];
   bot.hp = Math.max(0, bot.hp - PLAYER_DAMAGE);
   if (bot.hp <= 0) {
-    lines.push(`|-damage|p2a: ${bot.species}|0/100 fnt`);
-    lines.push(`|faint|p2a: ${bot.species}`);
+    lines.push(`|-damage|p2a: ${monLabel(bot)}|0/100 fnt`);
+    lines.push(`|faint|p2a: ${monLabel(bot)}`);
     const nextBot = battle.bot.findIndex((mon) => mon.hp > 0);
     if (nextBot === -1) {
       battle.phase = 'ended';
@@ -424,13 +441,13 @@ function handleChooseMove(conn, battle, argument) {
     battle.activeBot = nextBot;
     const replacement = battle.bot[nextBot];
     lines.push(
-      `|switch|p2a: ${replacement.species}|${replacement.species}, M|${replacement.hp}/100`,
+      `|switch|p2a: ${monLabel(replacement)}|${replacement.species}, M|${replacement.hp}/100`,
     );
     battle.phase = 'active';
     advanceTurn(conn, battle, lines);
     return;
   }
-  lines.push(`|-damage|p2a: ${bot.species}|${bot.hp}/100`);
+  lines.push(`|-damage|p2a: ${monLabel(bot)}|${bot.hp}/100`);
   applyBotAttack(conn, battle, lines);
 }
 
@@ -449,7 +466,7 @@ function handleChooseSwitch(conn, battle, argument) {
     return;
   }
   battle.activeSelf = targetIndex;
-  const lines = [`|switch|p1a: ${target.species}|${target.species}, M|${target.hp}/100`];
+  const lines = [`|switch|p1a: ${monLabel(target)}|${target.species}, M|${target.hp}/100`];
   if (battle.phase === 'force-switch') {
     battle.phase = 'active';
     advanceTurn(conn, battle, lines);
@@ -460,7 +477,9 @@ function handleChooseSwitch(conn, battle, argument) {
 
 function handleBattleCommand(conn, roomId, command) {
   const battle = conn.battle;
-  if (!battle || battle.id !== roomId || battle.phase === 'ended') return;
+  if (!battle || battle.id !== roomId) return;
+  if (command === '/leave') return;
+  if (battle.phase === 'ended') return;
   if (command.startsWith('/choose team ')) {
     beginBattle(conn, battle, command.slice('/choose team '.length));
     return;

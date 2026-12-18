@@ -350,10 +350,21 @@ export class BattleStore {
     if (!this.battleId || this.status !== 'preview' || !this.request?.teamPreview) {
       throw new Error('team_preview_unavailable');
     }
+    const previousRequest = this.request;
     const message = buildTeamChoiceMessage(this.battleId, this.resolvedOrder(6));
-    await this.send(message);
+    // Clear the request before sending: a fast local server can answer before the send promise
+    // resolves, and clearing afterward would discard the newly arrived next-turn request.
     this.request = null;
     this.notify();
+    try {
+      await this.send(message);
+    } catch (error) {
+      if (!this.request) {
+        this.request = previousRequest;
+        this.notify();
+      }
+      throw error;
+    }
   }
 
   async chooseMove(moveIndex: number): Promise<void> {
@@ -364,9 +375,19 @@ export class BattleStore {
     if (!move || move.disabled) {
       throw new Error('move_disabled_or_unavailable');
     }
-    await this.send(buildMoveMessage(this.battleId, moveIndex));
+    const previousRequest = this.request;
+    const message = buildMoveMessage(this.battleId, moveIndex);
     this.request = null;
     this.notify();
+    try {
+      await this.send(message);
+    } catch (error) {
+      if (!this.request) {
+        this.request = previousRequest;
+        this.notify();
+      }
+      throw error;
+    }
   }
 
   async chooseSwitch(slot: number): Promise<void> {
@@ -377,9 +398,19 @@ export class BattleStore {
     if (!option || option.fainted) {
       throw new Error('switch_unavailable');
     }
-    await this.send(buildSwitchMessage(this.battleId, slot));
+    const previousRequest = this.request;
+    const message = buildSwitchMessage(this.battleId, slot);
     this.request = null;
     this.notify();
+    try {
+      await this.send(message);
+    } catch (error) {
+      if (!this.request) {
+        this.request = previousRequest;
+        this.notify();
+      }
+      throw error;
+    }
   }
 
   requestForfeit(): void {
@@ -396,9 +427,18 @@ export class BattleStore {
   async confirmForfeit(): Promise<void> {
     if (!this.battleId) throw new Error('battle_unavailable');
     if (!this.pendingForfeit) throw new Error('forfeit_not_confirmed');
-    await this.send(buildForfeitMessage(this.battleId));
+    const message = buildForfeitMessage(this.battleId);
     this.pendingForfeit = false;
     this.notify();
+    try {
+      await this.send(message);
+    } catch (error) {
+      if (!this.pendingForfeit && this.status !== 'ended') {
+        this.pendingForfeit = true;
+        this.notify();
+      }
+      throw error;
+    }
   }
 
   /** Explicit battle-room chat message; only sends the user-submitted single-line text. */
