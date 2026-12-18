@@ -270,9 +270,13 @@ function renderScreen(props: ScreenContentProps) {
     );
   }
   if (screen === 'battle') {
+    const battleTeam = battleSnapshot?.teamUsed.id
+      ? teamRecords.find((team) => team.id === battleSnapshot.teamUsed.id)
+      : null;
     return (
       <Battle
         battle={battleSnapshot}
+        ownTeamSets={battleTeam?.sets}
         connectionState={session.connectionState}
         moderationNotice={session.moderationNotice}
         blocked={session.moderationBlocked}

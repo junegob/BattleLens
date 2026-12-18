@@ -6,6 +6,12 @@ import { createElement as h, render } from '../../app/node_modules/preact/dist/p
 import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
 
 import { getAbility, getItem, getMove } from '../../coach/src/dex';
+import {
+  createSetForSpecies,
+  updateEv,
+  updateIv,
+  updateNature,
+} from '../../teambuilder/src/set-editor';
 import { Battle } from '../../app/src/screens/Battle';
 import { Lobby } from '../../app/src/screens/Lobby';
 import { SignIn } from '../../app/src/screens/SignIn';
@@ -1319,28 +1325,59 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentTitle.indexOf('Gyarados')).toBeGreaterThan(opponentTitle.indexOf('Gary'));
   });
 
-  it('shows the base stat total on hover/focus for your active Pokemon only', async () => {
+  it('shows computed stats and their total on hover/focus over your active Pokemon sprite only', async () => {
+    let pikachu = createSetForSpecies('Pikachu', 'Electric');
+    pikachu = updateEv(pikachu, 'spa', 252).set;
+    pikachu = updateEv(pikachu, 'spd', 4).set;
+    pikachu = updateEv(pikachu, 'spe', 252).set;
+    pikachu = updateIv(pikachu, 'atk', 0).set;
+    pikachu = updateNature(pikachu, 'Timid').set;
+
     const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
-    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await mount(h(Battle, { battle: active.store.getSnapshot(), ownTeamSets: [pikachu] }));
     const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
     const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
     expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
-    expect(selfPanel.querySelector('.mon-stats-trigger')).not.toBeNull();
     expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
     expect(opponentPanel.querySelector('.mon-stats-trigger')).toBeNull();
+    const trigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toContain('Attack 103');
+    expect(trigger.getAttribute('aria-label')).toContain('Total 1072');
+
+    // Hovering the box outside the Pokemon sprite does not open the stats card.
+    await act(async () => {
+      selfPanel
+        .querySelector('.mon-info')!
+        .dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
-      selfPanel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
     const tooltip = selfPanel.querySelector('.mon-stats-tooltip') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.getAttribute('role')).toBe('tooltip');
-    expect(tooltip.textContent).toContain('Base stat total');
-    expect(tooltip.textContent).toContain('320');
+    const rows = [...tooltip.querySelectorAll('.mon-stats-tooltip-row')].map((row) => ({
+      label: row.querySelector('.mon-stats-tooltip-label')?.textContent,
+      value: row.querySelector('.mon-stats-tooltip-value')?.textContent,
+    }));
+    expect(rows).toEqual([
+      { label: 'HP', value: '211' },
+      { label: 'Attack', value: '103' },
+      { label: 'Defense', value: '116' },
+      { label: 'Sp. Atk', value: '199' },
+      { label: 'Sp. Def', value: '137' },
+      { label: 'Speed', value: '306' },
+      { label: 'Total', value: '1072' },
+    ]);
+    expect(tooltip.querySelector('[data-stat],[data-tone],[data-type],[data-nature]')).toBeNull();
 
     await act(async () => {
-      selfPanel.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     });
     await flush();
     expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
@@ -1351,19 +1388,20 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await flush();
     expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
 
-    const trigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
-    expect(trigger.getAttribute('aria-label')).toMatch(/base stat total/i);
-    expect(trigger.getAttribute('aria-label')).toContain('320');
     await act(async () => {
       trigger.focus();
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('320');
+    expect(selfPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('1072');
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
     expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    // Without the saved team sets there are no computed stats to show.
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    expect(container.querySelector('.mon-stats-trigger')).toBeNull();
   });
 
   it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {

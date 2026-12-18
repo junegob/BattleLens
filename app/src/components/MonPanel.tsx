@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
-import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
+import { getAbility, getItem } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { formatBoostLabel, type PanelBoostFx } from '../state/battle-animations';
 import { getStatusInfo, type StatusInfo } from '../state/status-info';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import {
+  STAT_ORDER,
+  computeDerivedStats,
+  type PokemonSet,
+} from '../../../teambuilder/src/set-editor';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
 import { TypeBadge } from './TypeIcon';
@@ -13,6 +18,8 @@ import { TypeBadge } from './TypeIcon';
 export interface MonPanelProps {
   side: 'self' | 'opponent';
   pokemon: ActivePokemon | null;
+  /** The matching own-team set, used to compute this Pokémon's actual stats on hover/focus. */
+  pokemonSet?: PokemonSet | null;
   /** Transient animation class (lunge/hit/faint) derived from newly logged events. */
   fxClass?: string;
   /** Token used to restart transient overlays on repeated events. */
@@ -73,15 +80,27 @@ function abilityDescription(abilityName: string): string | null {
   }
 }
 
-function baseStatTotalForSpecies(speciesName: string): number | null {
+interface MonStatRow {
+  stat: Stat;
+  label: string;
+  value: number;
+}
+
+function computedStatsForSet(
+  pokemonSet: PokemonSet | null | undefined,
+): { rows: MonStatRow[]; total: number } | null {
+  if (!pokemonSet) return null;
   try {
-    const species = getSpecies(speciesName);
-    if (!species.exists) return null;
-    const stats = species.baseStats as Record<string, number>;
-    return ['hp', 'atk', 'def', 'spa', 'spd', 'spe'].reduce(
-      (total, key) => total + (stats[key] ?? 0),
-      0,
-    );
+    const derived = computeDerivedStats(pokemonSet);
+    const rows = STAT_ORDER.map((stat) => ({
+      stat,
+      label: STAT_LABEL[stat],
+      value: derived[stat] ?? 0,
+    }));
+    return {
+      rows,
+      total: rows.reduce((sum, row) => sum + row.value, 0),
+    };
   } catch {
     return null;
   }
@@ -91,6 +110,7 @@ function baseStatTotalForSpecies(speciesName: string): number | null {
 export function MonPanel({
   side,
   pokemon,
+  pokemonSet = null,
   fxClass,
   fxToken = 0,
   fxStatus,
@@ -170,11 +190,16 @@ export function MonPanel({
   const primaryType = types[0] ?? 'Normal';
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
   const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
-  const baseStatTotal = side === 'self' ? baseStatTotalForSpecies(pokemon.species) : null;
+  const ownStats = side === 'self' ? computedStatsForSet(pokemonSet) : null;
   const statsTipId = `battle-stats-tip-${side}`;
-  const statsTooltipOpen = openStats && baseStatTotal !== null && !openTip && !openStatus;
-  const panelStatsHandlers =
-    side === 'self' && baseStatTotal !== null
+  const statsTooltipOpen = openStats && ownStats !== null && !openTip && !openStatus;
+  const statsLabel = ownStats
+    ? `${pokemon.species} stats: ${ownStats.rows
+        .map((row) => `${row.label} ${row.value}`)
+        .join(', ')}, Total ${ownStats.total}`
+    : '';
+  const statsHandlers =
+    side === 'self' && ownStats !== null
       ? {
           onMouseEnter: () => setOpenStats(true),
           onMouseOver: () => setOpenStats(true),
@@ -212,7 +237,6 @@ export function MonPanel({
       data-hp-tone={tone}
       data-type={primaryType}
       data-type2={types[1] ?? undefined}
-      {...panelStatsHandlers}
     >
       <div class="mon-info">
         <header class="mon-panel-header">
@@ -433,13 +457,14 @@ export function MonPanel({
               />
             </>
           );
-          return side === 'self' && baseStatTotal !== null ? (
+          return side === 'self' && ownStats !== null ? (
             <button
               type="button"
               class="mon-stats-trigger"
-              aria-label={`${pokemon.species} base stat total: ${baseStatTotal}`}
+              aria-label={statsLabel}
               aria-describedby={statsTooltipOpen ? statsTipId : undefined}
               aria-expanded={statsTooltipOpen}
+              {...statsHandlers}
               onFocus={() => setOpenStats(true)}
               onBlur={() => setOpenStats(false)}
               onClick={() => setOpenStats((current) => !current)}
@@ -450,10 +475,18 @@ export function MonPanel({
             artwork
           );
         })()}
-        {statsTooltipOpen && (
+        {statsTooltipOpen && ownStats && (
           <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
-            <span class="mon-stats-tooltip-label">Base stat total</span>
-            <span class="mon-stats-tooltip-value">{baseStatTotal}</span>
+            {ownStats.rows.map((row) => (
+              <span class="mon-stats-tooltip-row" key={row.stat}>
+                <span class="mon-stats-tooltip-label">{row.label}</span>
+                <span class="mon-stats-tooltip-value">{row.value}</span>
+              </span>
+            ))}
+            <span class="mon-stats-tooltip-row mon-stats-tooltip-total">
+              <span class="mon-stats-tooltip-label">Total</span>
+              <span class="mon-stats-tooltip-value">{ownStats.total}</span>
+            </span>
           </span>
         )}
       </div>

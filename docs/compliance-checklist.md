@@ -29,9 +29,10 @@ explicit battle-room chat messages; a spectator counter in the battle header sho
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,
 screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Battle Log, with no remaining-Pokémon boxes there; revealed ability and item names keep their
-full descriptions out of the battle box and show them only in hover/focus cards; your active Pokémon's
-battle box shows only its plain base stat total on hover/focus (not color-coded, and not shown for the
-opponent's active); Battle Log mentions of
+full descriptions out of the battle box and show them only in hover/focus cards; hovering or focusing
+your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
+from its saved IVs, EVs, level and nature) plus their total as plain non-color-coded values, and does
+not show for the opponent's active; Battle Log mentions of
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are
 inline links with the same hover/focus reference cards instead of a separate References list
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;

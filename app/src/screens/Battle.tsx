@@ -10,6 +10,7 @@ import {
 import type { BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
+import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import { BattleChat } from '../components/BattleChat';
 import { BattleSpectators } from '../components/BattleSpectators';
 import { BattleTimer } from '../components/BattleTimer';
@@ -34,6 +35,26 @@ function safeTypes(species: string): string[] {
 
 function speciesKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function findOwnTeamSet(
+  sets: readonly PokemonSet[] | undefined,
+  active: { species: string; nickname?: string } | null,
+): PokemonSet | null {
+  if (!sets || sets.length === 0 || !active) return null;
+  const activeSpecies = speciesKey(active.species);
+  const activeNickname = speciesKey(active.nickname ?? '');
+  const hasDistinctNickname = activeNickname.length > 0 && activeNickname !== activeSpecies;
+  if (hasDistinctNickname) {
+    const byNickname = sets.find((set) => speciesKey(set.nickname) === activeNickname);
+    if (byNickname) return byNickname;
+  }
+  const speciesMatches = sets.filter((set) => speciesKey(set.species) === activeSpecies);
+  if (speciesMatches.length === 0) return null;
+  return (
+    speciesMatches.find((set) => !set.nickname || speciesKey(set.nickname) === activeSpecies) ??
+    speciesMatches[0]!
+  );
 }
 
 function safeMoveType(moveName: string): string {
@@ -96,6 +117,8 @@ export interface BattleProps {
   onSendChat?: (text: string) => Promise<void> | void;
   settings?: SettingsStore;
   onRetryCoach?: () => void;
+  /** Saved sets for the team you brought into battle, used for your own active stat totals. */
+  ownTeamSets?: readonly PokemonSet[];
 }
 
 function resultHeading(result: 'win' | 'loss' | 'tie' | null): string {
@@ -143,6 +166,7 @@ export function Battle({
   onSendChat,
   settings,
   onRetryCoach,
+  ownTeamSets,
 }: BattleProps) {
   const fxSettings = settings ?? settingsStore;
   const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(
@@ -209,6 +233,7 @@ export function Battle({
   const leadSlot = teamPreview.order[0] ?? 1;
   const activeSelf = fight.state.actives.self;
   const activeOpponent = fight.state.actives.opponent;
+  const selfSet = findOwnTeamSet(ownTeamSets, activeSelf);
   const ownParty =
     fight.state.party.self.length > 0
       ? fight.state.party.self
@@ -438,6 +463,7 @@ export function Battle({
                   <MonPanel
                     side="self"
                     pokemon={fight.state.actives.self}
+                    pokemonSet={selfSet}
                     fxClass={panelFxClass(fx, 'self')}
                     fxToken={fx?.token ?? 0}
                     fxStatus={fx?.self.status ?? null}
