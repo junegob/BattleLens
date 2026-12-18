@@ -181,6 +181,14 @@
 ## Timer and battle lifecycle messages
 
 - `|inactive|TIME_MESSAGE` messages carry server timer/grace info; `|inactiveoff|` turns the timer
-  off. The timer is display-only and never acted on automatically.
+  off. The timer is display-only and never acted on automatically. Current Showdown sends the
+  player's private countdown as
+  `|inactive|Time left: N sec this turn | M sec total | G sec grace` (the grace part is omitted
+  when zero; the older unitless `|inactive|Time left: N | M | G` is also accepted), public
+  countdowns as `|inactive|<Player> has N seconds left.`, timer on/off/request notices such as
+  `|inactive|Battle timer is ON: ...`, and `|inactiveoff|` when disabled. Only the player's own
+  side updates the public countdown; opponent/spectator public timer lines never create a timer
+  with missing values, and an active timer with a pending countdown displays as on until the
+  private `Time left:` line arrives.
 - `|win|USERNAME` and `|tie` report the battle result. `|request|` carries the player's own request
   JSON including `side.id` (`p1`/`p2`) and own team details.

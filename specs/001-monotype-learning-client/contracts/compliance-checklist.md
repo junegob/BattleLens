@@ -472,7 +472,9 @@ removed from the committed repository.
   choose/forfeit/leave, explicit room join/invite/chat, and explicit friend challenge/accept/
   reject/cancelchallenge documented commands; no lookup/ladder-gaming/timer messages);
   `tests/app/battle.test.ts` timer is display-only and never acts; `tests/app/battle-ui.test.tsx`
-  shows timer text only; source review of `app/src/screens/` shows no such features. **Manual review
+  and `tests/app/battle-timer.test.tsx` show timer text only (including current Showdown timer
+  formats, pending "On" state, and no fabricated "-s" values); source review of
+  `app/src/screens/` shows no such features. **Manual review
   note:** final UI/release review should confirm no hidden or non-inventoried affordances.
 
 ## C. Moderation & server controls

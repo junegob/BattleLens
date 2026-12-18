@@ -620,6 +620,58 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(sent.length).toBe(beforeTimer);
   });
 
+  it('parses current Showdown timer formats and never fabricates missing values from opponent timer lines', async () => {
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+    const streamLine = (line: string) => ['>battle-gen9monotype-1234', line].join('\n');
+
+    // Opponent public timer notice arrives before this player's private countdown.
+    await store.ingestServerStream(streamLine('|inactive|Bob has 120 seconds left.'));
+    expect(store.getSnapshot().battle.timer).toEqual({
+      turnSecondsLeft: null,
+      totalSecondsLeft: null,
+      inGrace: false,
+    });
+
+    // Current Showdown server format ("sec this turn", "sec total", "sec grace").
+    await store.ingestServerStream(
+      streamLine('|inactive|Time left: 120 sec this turn | 300 sec total | 60 sec grace'),
+    );
+    expect(store.getSnapshot().battle.timer).toEqual({
+      turnSecondsLeft: 120,
+      totalSecondsLeft: 300,
+      inGrace: true,
+    });
+
+    // The player's own public countdown updates the turn timer without losing total/grace.
+    await store.ingestServerStream(streamLine('|inactive|Alice has 90 seconds left.'));
+    expect(store.getSnapshot().battle.timer).toEqual({
+      turnSecondsLeft: 90,
+      totalSecondsLeft: 300,
+      inGrace: true,
+    });
+    await store.ingestServerStream(streamLine('|inactive|Bob has 60 seconds left.'));
+    expect(store.getSnapshot().battle.timer).toEqual({
+      turnSecondsLeft: 90,
+      totalSecondsLeft: 300,
+      inGrace: true,
+    });
+
+    // Private countdown without grace resets grace and parses the total.
+    await store.ingestServerStream(
+      streamLine('|inactive|Time left: 85 sec this turn | 220 sec total'),
+    );
+    expect(store.getSnapshot().battle.timer).toEqual({
+      turnSecondsLeft: 85,
+      totalSecondsLeft: 220,
+      inGrace: false,
+    });
+
+    await store.ingestServerStream(streamLine('|inactiveoff|Battle timer is now OFF.'));
+    expect(store.getSnapshot().battle.timer).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
   it('cancels a submitted move, switch, or team preview with /undo while waiting for the opponent', async () => {
     const { store, sent } = createBattleStore();
     const withRqid = (request: string, rqid: number, extra = '') =>

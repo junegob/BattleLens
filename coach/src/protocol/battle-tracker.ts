@@ -491,37 +491,65 @@ export class BattleTracker {
 
   private trackTimer(message: string): void {
     const previous = this.timer;
-    let turnSecondsLeft = previous?.turnSecondsLeft ?? null;
-    let totalSecondsLeft = previous?.totalSecondsLeft ?? null;
-    let inGrace = previous?.inGrace ?? false;
+    const leadingSeconds = (part: string | undefined): number | null => {
+      const match = /^\s*(\d+)/.exec(part ?? '');
+      if (!match) return null;
+      const value = Number.parseInt(match[1] ?? '', 10);
+      return Number.isFinite(value) ? value : null;
+    };
 
     if (message.startsWith('Time left: ')) {
-      const [timePart, totalPart, gracePart] = message.split(' | ');
-      const turn = Number.parseInt((timePart ?? '').slice('Time left: '.length), 10);
-      const total = Number.parseInt(totalPart ?? '', 10);
-      const grace = Number.parseInt(gracePart ?? '', 10);
-      turnSecondsLeft = Number.isFinite(turn) ? turn : null;
-      totalSecondsLeft = Number.isFinite(total) && total !== turn ? total : null;
-      inGrace = Number.isFinite(grace) && grace > 0;
-    } else if (message.startsWith('You have ')) {
-      const turn = Number.parseInt(message.slice('You have '.length), 10);
-      if (Number.isFinite(turn)) turnSecondsLeft = turn;
-    } else if (message.endsWith(' seconds left.') && message.includes(' has ')) {
-      const name = message.slice(0, message.indexOf(' has '));
-      const selfName = this.side(this.playerSideId).name || '';
-      if (selfName && toID(name) === toID(selfName)) {
-        const turn = Number.parseInt(message.slice(message.indexOf(' has ') + 5), 10);
-        if (Number.isFinite(turn)) turnSecondsLeft = turn;
-      }
+      // Current server: "Time left: 120 sec this turn | 300 sec total | 60 sec grace"
+      // Legacy format:  "Time left: 120 | 300 | 0"
+      const [timePart, totalPart, gracePart] = message.slice('Time left: '.length).split(' | ');
+      const turn = leadingSeconds(timePart);
+      const total = leadingSeconds(totalPart);
+      const grace = leadingSeconds(gracePart);
+      this.timer = {
+        turnSecondsLeft: turn,
+        totalSecondsLeft: total !== null && total !== turn ? total : null,
+        inGrace: grace !== null && grace > 0,
+      };
+      return;
     }
-
-    if (
-      previous ||
-      message.startsWith('Time left: ') ||
-      message.startsWith('You have ') ||
-      message.includes(' seconds left.')
-    ) {
-      this.timer = { turnSecondsLeft, totalSecondsLeft, inGrace };
+    if (message.startsWith('You have ')) {
+      const turn = leadingSeconds(message.slice('You have '.length));
+      if (turn !== null) {
+        this.timer = {
+          turnSecondsLeft: turn,
+          totalSecondsLeft: previous?.totalSecondsLeft ?? null,
+          inGrace: previous?.inGrace ?? false,
+        };
+      } else if (!previous) {
+        this.timer = { turnSecondsLeft: null, totalSecondsLeft: null, inGrace: false };
+      }
+      return;
+    }
+    // Public timer line: "<Player> has N seconds left." Only the player's own side updates the
+    // displayed countdown; opponent/spectator timer lines must never fabricate a timer with
+    // missing values (which previously rendered as "-s").
+    const publicMatch = /^(.+?) has (\d+) seconds left\.$/.exec(message);
+    if (publicMatch) {
+      const name = publicMatch[1] ?? '';
+      const turn = Number.parseInt(publicMatch[2] ?? '', 10);
+      const selfName = this.side(this.playerSideId).name || '';
+      if (selfName && toID(name) === toID(selfName) && Number.isFinite(turn)) {
+        this.timer = {
+          turnSecondsLeft: turn,
+          totalSecondsLeft: previous?.totalSecondsLeft ?? null,
+          inGrace: previous?.inGrace ?? false,
+        };
+      } else if (!previous) {
+        // Timer is on (for example while waiting for the opponent), but the private
+        // "Time left:" countdown has not arrived yet.
+        this.timer = { turnSecondsLeft: null, totalSecondsLeft: null, inGrace: false };
+      }
+      return;
+    }
+    // Any remaining |inactive| notice (timer on/off requests, reconnect/activity notices) proves
+    // the battle timer is active; keep known countdown values and mark unknown ones as pending.
+    if (!previous) {
+      this.timer = { turnSecondsLeft: null, totalSecondsLeft: null, inGrace: false };
     }
   }
 

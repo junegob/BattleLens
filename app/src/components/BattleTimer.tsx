@@ -23,9 +23,14 @@ export function BattleTimer({ timer }: BattleTimerProps) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  const summary = timer ? `${timer.turnSecondsLeft ?? '-'}s` : 'Not active';
+  const secondsText = (value: number | null): string => (value === null ? '—' : `${value}s`);
+  const summary = timer
+    ? timer.turnSecondsLeft !== null
+      ? `${timer.turnSecondsLeft}s`
+      : 'On'
+    : 'Not active';
   const label = timer
-    ? `Battle timer: turn timer ${timer.turnSecondsLeft ?? '-'} seconds, total time ${timer.totalSecondsLeft ?? '-'} seconds, grace period ${timer.inGrace ? 'yes' : 'no'}`
+    ? `Battle timer: turn timer ${timer.turnSecondsLeft !== null ? `${timer.turnSecondsLeft} seconds` : 'pending'}, total time ${timer.totalSecondsLeft !== null ? `${timer.totalSecondsLeft} seconds` : 'pending'}, grace period ${timer.inGrace ? 'yes' : 'no'}`
     : 'Battle timer: not active';
   const tipId = 'battle-timer-tip';
 
@@ -61,11 +66,11 @@ export function BattleTimer({ timer }: BattleTimerProps) {
             <dl class="battle-timer-details">
               <div>
                 <dt>Turn timer</dt>
-                <dd>{timer.turnSecondsLeft ?? '-'}s</dd>
+                <dd>{secondsText(timer.turnSecondsLeft)}</dd>
               </div>
               <div>
                 <dt>Total time</dt>
-                <dd>{timer.totalSecondsLeft ?? '-'}s</dd>
+                <dd>{secondsText(timer.totalSecondsLeft)}</dd>
               </div>
               <div>
                 <dt>Grace period</dt>
