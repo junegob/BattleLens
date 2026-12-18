@@ -726,6 +726,66 @@ code {
   gap: 0.5rem;
 }
 
+.app-topbar.has-battle-info {
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+}
+
+.topbar-battle-slot {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.topbar-battle-info {
+  gap: 0.3rem 0.85rem;
+}
+
+.topbar-battle-info .battle-header-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+  min-width: 0;
+}
+
+.topbar-battle-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.topbar-battle-info .battle-players {
+  margin: 0;
+  gap: 0.3rem;
+}
+
+.topbar-battle-info .battle-header-side {
+  gap: 0.35rem;
+}
+
+.topbar-battle-info .player-chip {
+  padding: 0.14rem 0.5rem;
+  font-size: 0.72rem;
+  gap: 0.25rem;
+}
+
+.topbar-battle-info .player-chip-icon {
+  font-size: 0.8rem;
+}
+
+.topbar-battle-info .versus {
+  font-size: 0.62rem;
+}
+
+.topbar-battle-info .battle-turn-chip,
+.topbar-battle-info .battle-spectators-trigger {
+  padding: 0.16rem 0.5rem;
+  font-size: 0.72rem;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -1888,6 +1948,16 @@ input[type='checkbox'] {
 /* ---------------------------------------------------------------------------
    Battle screen
 --------------------------------------------------------------------------- */
+
+.battle-header-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  width: 100%;
+  min-width: 0;
+}
 
 .battle-header {
   display: flex;

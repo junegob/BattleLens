@@ -6,7 +6,7 @@ import './styles/base.css';
 import { CoachFeed } from './screens/CoachFeed';
 import { SignIn } from './screens/SignIn';
 import { Lobby } from './screens/Lobby';
-import { Battle } from './screens/Battle';
+import { Battle, BattleHeaderInfo } from './screens/Battle';
 import { TeamList } from './screens/TeamList';
 import { TeamEditor } from './screens/TeamEditor';
 import { TeamStudy } from './screens/TeamStudy';
@@ -319,6 +319,7 @@ function renderScreen(props: ScreenContentProps) {
         onCancelChoice={battleActions.cancelChoice}
         onQueueAgain={battleActions.queueAgain}
         onSendChat={battleActions.sendChat}
+        headerInTopbar
       />
     );
   }
@@ -1513,7 +1514,14 @@ export function AppShell({
         />
       </aside>
       <div class="app-workspace">
-        <header class="app-topbar">
+        <header
+          class={`app-topbar${displayScreen === 'battle' && battleSnapshot ? ' has-battle-info' : ''}`}
+        >
+          {displayScreen === 'battle' && battleSnapshot && (
+            <div class="topbar-battle-slot">
+              <BattleHeaderInfo battle={battleSnapshot} compact />
+            </div>
+          )}
           <div class="topbar-status">
             <ConnectionStatus
               state={session.connectionState}

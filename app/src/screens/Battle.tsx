@@ -305,6 +305,51 @@ function BattleMoveSelectionCard({
   );
 }
 
+export interface BattleHeaderInfoProps {
+  battle: BattleSnapshot;
+  /** Compact single-line presentation used in the application top bar. */
+  compact?: boolean;
+}
+
+/** Battle format, players, turn, and spectator metadata shared by the battle screen and top bar. */
+export function BattleHeaderInfo({ battle, compact = false }: BattleHeaderInfoProps) {
+  const { battle: fight } = battle;
+  const status = fight.status;
+  return (
+    <div class={compact ? 'battle-header-info topbar-battle-info' : 'battle-header-info'}>
+      <div class="battle-header-main">
+        <h3
+          id="battle-heading"
+          class={compact ? 'topbar-battle-title' : 'section-heading'}
+          data-format={fight.format}
+        >
+          Battle — {formatLabel(fight.format)}
+        </h3>
+        <p class="battle-players">
+          <span class="player-chip player-self">
+            <Icon name="user" class="player-chip-icon" />
+            You: {fight.players.self.name || 'Unknown'}
+          </span>
+          <span class="versus" aria-hidden="true">
+            vs
+          </span>
+          <span class="player-chip player-opponent">
+            Opponent: {fight.players.opponent.name || 'Unknown'}
+          </span>
+        </p>
+      </div>
+      <div class="battle-header-side">
+        <BattleSpectators names={battle.spectators} />
+        {status !== 'ended' && (
+          <span class="battle-turn-chip">
+            {status === 'preview' ? 'Team preview' : `Turn ${fight.turn}`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export interface BattleProps {
   battle: BattleSnapshot | null;
   loading?: boolean;
@@ -329,6 +374,8 @@ export interface BattleProps {
   onCancelForfeit?: () => void;
   onCancelChoice?: () => Promise<void> | void;
   onQueueAgain?: () => Promise<void> | void;
+  /** When true the battle title/players/turn live in the app top bar instead of a battle-screen header. */
+  headerInTopbar?: boolean;
   /** True while this ended battle's matchmaking queue request is being sent. */
   queueAgainBusy?: boolean | undefined;
   /** True once the player is queued again after this ended battle. */
@@ -407,6 +454,7 @@ export function Battle({
   onCancelForfeit,
   onCancelChoice,
   onQueueAgain,
+  headerInTopbar = false,
   queueAgainBusy = false,
   queued = false,
   queueAgainError = null,
@@ -1139,33 +1187,11 @@ export function Battle({
   );
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
-      <header class="battle-header state-panel">
-        <div class="battle-header-main">
-          <h3 id="battle-heading" class="section-heading" data-format={fight.format}>
-            Battle — {formatLabel(fight.format)}
-          </h3>
-          <p class="battle-players">
-            <span class="player-chip player-self">
-              <Icon name="user" class="player-chip-icon" />
-              You: {fight.players.self.name || 'Unknown'}
-            </span>
-            <span class="versus" aria-hidden="true">
-              vs
-            </span>
-            <span class="player-chip player-opponent">
-              Opponent: {fight.players.opponent.name || 'Unknown'}
-            </span>
-          </p>
-        </div>
-        <div class="battle-header-side">
-          <BattleSpectators names={battle.spectators} />
-          {status !== 'ended' && (
-            <span class="battle-turn-chip">
-              {status === 'preview' ? 'Team preview' : `Turn ${fight.turn}`}
-            </span>
-          )}
-        </div>
-      </header>
+      {!headerInTopbar && (
+        <header class="battle-header state-panel">
+          <BattleHeaderInfo battle={battle} />
+        </header>
+      )}
 
       {moderationNotice && (
         <section

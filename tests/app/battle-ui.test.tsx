@@ -13,7 +13,7 @@ import {
   updateIv,
   updateNature,
 } from '../../teambuilder/src/set-editor';
-import { Battle } from '../../app/src/screens/Battle';
+import { Battle, BattleHeaderInfo } from '../../app/src/screens/Battle';
 import { Lobby } from '../../app/src/screens/Lobby';
 import { SignIn } from '../../app/src/screens/SignIn';
 import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/battle';
@@ -2591,6 +2591,30 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await flush();
     expect(chat().classList.contains('is-collapsed')).toBe(true);
     expect(chat().querySelector('.battle-chat-unread')).toBeNull();
+  });
+
+  it('renders compact battle header info for the application top bar', async () => {
+    const active = await createStoreWithStream(
+      battleStream([ACTIVE_REQUEST, '|users|4,Alice,Bob,@Mod,+Fan'].join('\n')),
+    );
+    await mount(h(BattleHeaderInfo, { battle: active.store.getSnapshot(), compact: true }));
+    expect(
+      container.querySelector('.topbar-battle-info .topbar-battle-title')?.textContent,
+    ).toContain('Monotype');
+    expect(container.querySelector('.topbar-battle-info .player-self')?.textContent).toContain(
+      'Alice',
+    );
+    expect(container.querySelector('.topbar-battle-info .player-opponent')?.textContent).toContain(
+      'Bob',
+    );
+    expect(container.querySelector('.topbar-battle-info .battle-turn-chip')?.textContent).toBe(
+      'Turn 1',
+    );
+    expect(container.querySelector('.topbar-battle-info .battle-spectators')).not.toBeNull();
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(/\.app-topbar\.has-battle-info\s*\{[^}]*justify-content:\s*space-between/s);
+    expect(css).toMatch(/\.topbar-battle-slot\s*\{[^}]*flex:\s*1 1 20rem/s);
+    expect(css).toMatch(/\.topbar-battle-title\s*\{[^}]*font-size:\s*0\.95rem/s);
   });
 
   it('shows a spectator counter and name list on hover/focus when spectators are present', async () => {
