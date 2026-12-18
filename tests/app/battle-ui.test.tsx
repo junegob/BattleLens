@@ -1056,21 +1056,24 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.switch-card')).toBeNull();
   });
 
-  it('hides the Tera row in formats without Terastallization and shows it when allowed', async () => {
+  it('hides the inline Tera control in formats without Terastallization and shows it when allowed', async () => {
     const monotype = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
     await mount(h(Battle, { battle: monotype.store.getSnapshot() }));
     expect(container.querySelectorAll('[data-field="tera"]')).toHaveLength(0);
-    expect(container.querySelector('.mon-details')?.textContent).not.toMatch(/Tera/);
+    expect(container.querySelectorAll('.mon-tera-inline')).toHaveLength(0);
+    expect(container.querySelector('.mon-detail-row-tera')).toBeNull();
 
     const ou = await createStoreWithStream(battleStream(ACTIVE_REQUEST, 'battle-gen9ou-1234'));
     await mount(h(Battle, { battle: ou.store.getSnapshot() }));
     const teraFields = [...container.querySelectorAll('[data-field="tera"]')];
     expect(teraFields).toHaveLength(2);
-    expect(teraFields[0]?.textContent).toBe('Not revealed');
-    expect(container.querySelector('[data-side="self"] .mon-details')?.textContent).toMatch(/Tera/);
+    expect(container.querySelectorAll('.mon-tera-inline')).toHaveLength(2);
+    expect(container.querySelectorAll('.mon-tera-inline.is-unlit')).toHaveLength(2);
+    expect(container.querySelectorAll('.mon-detail-row-tera')).toHaveLength(0);
+    expect(container.querySelector('.mon-details')?.textContent).not.toMatch(/Tera/);
   });
 
-  it('shows Terastallization graphically, highlights the Tera box, and changes the active type and panel colors', async () => {
+  it('shows Terastallization with a lit inline Tera indicator beside the type and changes the active type and panel colors', async () => {
     const active = await createStoreWithStream(
       battleStream(
         [ACTIVE_REQUEST, '|-terastallize|p2a: Gyarados|Steel'].join('\n'),
@@ -1094,21 +1097,30 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         ?.getAttribute('aria-label'),
     ).toBe('Steel type matchups');
 
-    const teraRow = opponentPanel.querySelector('.mon-detail-row-tera') as HTMLElement;
-    expect(teraRow).not.toBeNull();
-    expect(teraRow.className).toContain('is-terastallized');
-    expect(teraRow.getAttribute('data-terastallized')).toBe('true');
-    expect(teraRow.getAttribute('data-type')).toBe('Steel');
-    expect(teraRow.querySelector('.mon-tera-crystal')).not.toBeNull();
-    expect(
-      teraRow.querySelector('[data-field="tera"] .type-badge')?.getAttribute('data-type'),
-    ).toBe('Steel');
-    expect(teraRow.textContent).not.toContain('(Terastallized)');
-    expect(teraRow.textContent).not.toContain('(not Terastallized)');
+    const teraIndicator = opponentPanel.querySelector('[data-field="tera"]') as HTMLElement;
+    expect(teraIndicator).not.toBeNull();
+    expect(teraIndicator.className).toContain('mon-tera-active-type');
+    expect(teraIndicator.getAttribute('data-terastallized')).toBe('true');
+    expect(teraIndicator.getAttribute('data-type')).toBe('Steel');
+    expect(teraIndicator.querySelector('.mon-tera-crystal')).not.toBeNull();
+    expect(teraIndicator.querySelector('.type-badge')?.getAttribute('data-type')).toBe('Steel');
+    expect(teraIndicator.textContent).not.toContain('(Terastallized)');
+    expect(teraIndicator.textContent).not.toContain('(not Terastallized)');
+    expect(opponentPanel.querySelector('.mon-tera-inline')).toBeNull();
+    expect(opponentPanel.querySelector('.mon-detail-row-tera')).toBeNull();
 
     const selfPanel = container.querySelector('[data-side="self"]') as HTMLElement;
     expect(selfPanel.getAttribute('data-type')).toBe('Electric');
     expect(selfPanel.className).not.toContain('is-terastallized');
+    const selfTera = selfPanel.querySelector('.mon-tera-inline') as HTMLElement;
+    expect(selfTera).not.toBeNull();
+    expect(selfTera.classList.contains('is-unlit')).toBe(true);
+    expect(selfTera.classList.contains('is-lit')).toBe(false);
+    expect(selfPanel.querySelector('.mon-title .mon-type-line')?.parentElement).toBe(
+      selfPanel.querySelector('.mon-title'),
+    );
+    expect(selfPanel.querySelector('.mon-details [data-field="tera"]')).toBeNull();
+
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.mon-panel\.is-terastallized\s*\{/);
     expect(css).toMatch(/\.mon-info\s*\{[^}]*align-self:\s*stretch[^}]*\}/s);
@@ -1117,7 +1129,18 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     expect(css).toMatch(/\.mon-panel-self\s*\{[^}]*'sprite title side'[^}]*'sprite info info'/s);
     expect(css).toMatch(
-      /\.mon-panel-opponent\s*\{[^}]*'side title sprite'[^}]*'info info sprite'/s,
+      /\.mon-panel-opponent\s*\{[^}]*'title side sprite'[^}]*'info info sprite'/s,
+    );
+    expect(css).toMatch(/\.mon-title\s*\{[^}]*align-items:\s*flex-start[^}]*text-align:\s*left/s);
+    expect(css).toMatch(
+      /\.mon-panel-opponent \.mon-title\s*\{[^}]*align-items:\s*flex-start[^}]*text-align:\s*left/s,
+    );
+    expect(css).toMatch(/\.mon-type-line\s*\{[^}]*justify-content:\s*flex-start/s);
+    expect(css).toMatch(
+      /\.mon-panel-opponent \.mon-type-line\s*\{[^}]*justify-content:\s*flex-start/s,
+    );
+    expect(css).toMatch(
+      /\.mon-opponent-header-side\s*\{[^}]*align-items:\s*flex-end[^}]*justify-self:\s*end/s,
     );
     expect(css).toMatch(
       /\.mon-name\s*\{[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s,
@@ -1128,10 +1151,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(
       /\.mon-panel\.is-fainted:not\(\.fx-faint\)[^{]*\{[^}]*animation:\s*none\s*!important/s,
     );
+    expect(css).toMatch(
+      /\.mon-tera-inline\.is-unlit \.mon-tera-crystal,[^{]*\.mon-tera-inline\.is-unlit \.mon-tera-type-row\s*\{[^}]*filter:\s*grayscale\(1\)[^}]*opacity:/s,
+    );
+    expect(css).toMatch(/\.mon-tera-inline\.is-tera-planned\s*\{/);
+    expect(css).not.toMatch(/\.mon-detail-row-tera/);
     expect(selfPanel.querySelector('.mon-panel-header')).toBeNull();
     expect(selfPanel.querySelector('.mon-title')?.parentElement).toBe(selfPanel);
     expect(selfPanel.querySelector('.mon-header-side')?.parentElement).toBe(selfPanel);
-    expect(css).toMatch(/\.mon-detail-row-tera\.is-terastallized\s*\{/);
   });
 
   it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
@@ -4029,7 +4056,7 @@ describe('doubles battle UI and team preview', () => {
 });
 
 describe('Tera activation', () => {
-  it('toggles Terastallize by clicking the Tera box in singles and sends the suffix', async () => {
+  it('toggles Terastallize by clicking the inline Tera control in singles and sends the suffix', async () => {
     const teraRequest = ACTIVE_REQUEST.replace(
       '"active":[{"moves":[',
       '"active":[{"canTerastallize":"Electric","moves":[',
@@ -4049,9 +4076,13 @@ describe('Tera activation', () => {
       '.mon-panel-self .mon-tera-toggle[aria-label="Terastallize Pikachu into Electric"]',
     ) as HTMLButtonElement;
     expect(toggle).not.toBeNull();
-    const teraRow = toggle.closest('.mon-detail-row-tera') as HTMLElement;
-    expect(teraRow.classList.contains('is-tera-actionable')).toBe(true);
-    expect(teraRow.textContent).toContain('Electric');
+    const teraInline = toggle.closest('.mon-tera-inline') as HTMLElement;
+    expect(teraInline).not.toBeNull();
+    expect(teraInline.classList.contains('is-tera-actionable')).toBe(true);
+    expect(teraInline.classList.contains('is-unlit')).toBe(true);
+    expect(teraInline.classList.contains('is-lit')).toBe(false);
+    expect(teraInline.textContent).toContain('Electric');
+    expect(container.querySelector('.mon-detail-row-tera')).toBeNull();
     await act(async () => {
       toggle.click();
     });
@@ -4059,12 +4090,14 @@ describe('Tera activation', () => {
     expect(store.getSnapshot().teraSlots).toEqual([0]);
 
     await renderBattle();
-    const plannedRow = container.querySelector(
-      '.mon-panel-self .mon-detail-row-tera',
+    const plannedInline = container.querySelector(
+      '.mon-panel-self .mon-tera-inline',
     ) as HTMLElement;
-    expect(plannedRow.classList.contains('is-tera-planned')).toBe(true);
-    expect(plannedRow.getAttribute('data-tera-planned')).toBe('true');
-    const cancelToggle = plannedRow.querySelector('.mon-tera-toggle') as HTMLButtonElement;
+    expect(plannedInline.classList.contains('is-tera-planned')).toBe(true);
+    expect(plannedInline.classList.contains('is-lit')).toBe(true);
+    expect(plannedInline.classList.contains('is-unlit')).toBe(false);
+    expect(plannedInline.getAttribute('data-tera-planned')).toBe('true');
+    const cancelToggle = plannedInline.querySelector('.mon-tera-toggle') as HTMLButtonElement;
     expect(cancelToggle.getAttribute('aria-pressed')).toBe('true');
     expect(cancelToggle.getAttribute('aria-label')).toBe('Cancel Terastallize Pikachu');
 
@@ -4078,7 +4111,7 @@ describe('Tera activation', () => {
     expect(sent).toEqual(['battle-gen9ou-1234|/choose move 1 terastallize']);
   });
 
-  it('toggles Terastallize by clicking the Tera box in doubles and marks only one slot', async () => {
+  it('toggles Terastallize by clicking the inline Tera control in doubles and marks only one slot', async () => {
     const doublesTeraRequest = DOUBLES_UI_REQUEST.replace(
       '"active":[{"moves":[',
       '"active":[{"canTerastallize":"Electric","moves":[',
@@ -4101,6 +4134,9 @@ describe('Tera activation', () => {
       '.mon-panel-self[data-species="Charizard"] .mon-tera-toggle[aria-label="Terastallize Charizard into Fire"]',
     ) as HTMLButtonElement;
     expect(charizardToggle).not.toBeNull();
+    const charizardInline = charizardToggle.closest('.mon-tera-inline') as HTMLElement;
+    expect(charizardInline.classList.contains('is-unlit')).toBe(true);
+    expect(charizardInline.classList.contains('is-lit')).toBe(false);
     await act(async () => {
       charizardToggle.click();
     });
@@ -4111,9 +4147,11 @@ describe('Tera activation', () => {
     const charizardPanel = container.querySelector(
       '.mon-panel-self[data-species="Charizard"]',
     ) as HTMLElement;
-    expect(
-      charizardPanel.querySelector('.mon-detail-row-tera')?.classList.contains('is-tera-planned'),
-    ).toBe(true);
+    const plannedCharizardInline = charizardPanel.querySelector('.mon-tera-inline') as HTMLElement;
+    expect(plannedCharizardInline.classList.contains('is-tera-planned')).toBe(true);
+    expect(plannedCharizardInline.classList.contains('is-lit')).toBe(true);
+    expect(plannedCharizardInline.classList.contains('is-unlit')).toBe(false);
+    expect(container.querySelector('.mon-detail-row-tera')).toBeNull();
     const pikachuToggle = container.querySelector(
       '.mon-panel-self[data-species="Pikachu"] .mon-tera-toggle',
     ) as HTMLButtonElement;

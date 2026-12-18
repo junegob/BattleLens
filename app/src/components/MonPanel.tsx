@@ -27,7 +27,7 @@ export interface MonPanelProps {
   pokemon: ActivePokemon | null;
   /** The matching own-team set, used to compute this Pokémon's actual stats on hover/focus. */
   pokemonSet?: PokemonSet | null;
-  /** Whether the current format allows Terastallization; hides the Tera row when false. */
+  /** Whether the current format allows Terastallization; hides the inline Tera control when false. */
   teraAllowed?: boolean;
   /** Transient animation class (lunge/hit/faint) derived from newly logged events. */
   fxClass?: string;
@@ -55,7 +55,7 @@ export interface MonPanelProps {
   actorSelected?: boolean;
   actorActionLabel?: string;
   onActorSelect?: () => void;
-  /** Whether this own active Pokemon may Terastallize and the Tera box toggles it. */
+  /** Whether this own active Pokemon may Terastallize and the inline Tera control toggles it. */
   teraActionable?: boolean;
   teraPlanned?: boolean;
   onToggleTera?: () => void;
@@ -442,23 +442,81 @@ export function MonPanel({
       <div class="mon-title">
         <h4 class="mon-name">{displayName}</h4>
         {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
-        {types.length > 0 && (
-          <TypeMatchupBadges
-            types={types}
-            class="mon-type-row"
-            badgeClass={`mon-type-chip${teraActive ? ' is-tera-type' : ''}`}
-            id={`battle-type-tip-${side}`}
-            leading={
-              teraActive ? (
-                <span
-                  class="mon-tera-crystal mon-tera-header-crystal"
-                  aria-hidden="true"
-                  title="Terastallized"
+        <div class="mon-type-line">
+          {teraActive ? (
+            <span
+              class="mon-tera-active-type"
+              data-field={teraAllowed ? 'tera' : undefined}
+              data-type={teraType}
+              data-terastallized="true"
+            >
+              <TypeMatchupBadges
+                types={[teraType]}
+                class="mon-type-row"
+                badgeClass="mon-type-chip is-tera-type"
+                id={`battle-type-tip-${side}`}
+                leading={
+                  <span
+                    class="mon-tera-crystal mon-tera-header-crystal"
+                    aria-hidden="true"
+                    title="Terastallized"
+                  />
+                }
+              />
+            </span>
+          ) : (
+            <>
+              {types.length > 0 && (
+                <TypeMatchupBadges
+                  types={types}
+                  class="mon-type-row"
+                  badgeClass="mon-type-chip"
+                  id={`battle-type-tip-${side}`}
                 />
-              ) : null
-            }
-          />
-        )}
+              )}
+              {teraAllowed && (
+                <span
+                  class={`mon-tera-inline${teraPlanned ? ' is-tera-planned is-lit' : ' is-unlit'}${teraActionable ? ' is-tera-actionable' : ''}`}
+                  data-field="tera"
+                  data-type={pokemon.teraType ?? undefined}
+                  data-terastallized="false"
+                  data-tera-planned={teraPlanned ? 'true' : undefined}
+                >
+                  {teraActionable && onToggleTera && (
+                    <button
+                      type="button"
+                      class="mon-tera-toggle"
+                      aria-pressed={teraPlanned}
+                      aria-label={
+                        teraPlanned
+                          ? `Cancel Terastallize ${displayName}`
+                          : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
+                      }
+                      title={
+                        teraPlanned
+                          ? 'Cancel Terastallize'
+                          : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onToggleTera();
+                      }}
+                    />
+                  )}
+                  <span class="mon-tera-crystal" aria-hidden="true" />
+                  {pokemon.teraType && (
+                    <TypeMatchupBadges
+                      types={[pokemon.teraType]}
+                      class="mon-tera-type-row"
+                      badgeClass="mon-tera-type-chip"
+                      id={`battle-tera-type-tip-${side}`}
+                    />
+                  )}
+                </span>
+              )}
+            </>
+          )}
+        </div>
       </div>
       <div
         class={`mon-header-side ${
@@ -598,61 +656,6 @@ export function MonPanel({
               )}
             </dd>
           </div>
-          {teraAllowed && (
-            <div
-              class={`mon-detail-row mon-detail-row-tera${teraActive ? ' is-terastallized' : ''}${teraActionable ? ' is-tera-actionable' : ''}${teraPlanned ? ' is-tera-planned' : ''}`}
-              data-type={teraType ?? undefined}
-              data-terastallized={teraActive ? 'true' : 'false'}
-              data-tera-planned={teraPlanned ? 'true' : undefined}
-            >
-              {teraActionable && onToggleTera && (
-                <button
-                  type="button"
-                  class="mon-tera-toggle"
-                  aria-pressed={teraPlanned}
-                  aria-label={
-                    teraPlanned
-                      ? `Cancel Terastallize ${displayName}`
-                      : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
-                  }
-                  title={
-                    teraPlanned
-                      ? 'Cancel Terastallize'
-                      : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
-                  }
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onToggleTera();
-                  }}
-                />
-              )}
-              <dt>Tera</dt>
-              <dd data-field="tera">
-                {teraActive ? (
-                  <span
-                    class="mon-tera-active"
-                    aria-label={`Terastallized: ${teraType} type`}
-                    title={`Terastallized: ${teraType} type`}
-                  >
-                    <span class="mon-tera-crystal" aria-hidden="true" />
-                    <TypeMatchupBadges
-                      types={[teraType]}
-                      badgeClass="mon-tera-type-chip"
-                      id={`battle-tera-type-tip-${side}`}
-                    />
-                  </span>
-                ) : pokemon.teraType ? (
-                  <TypeMatchupBadges
-                    types={[pokemon.teraType]}
-                    badgeClass="mon-tera-type-chip is-pending"
-                    id={`battle-tera-type-tip-${side}`}
-                  />
-                ) : (
-                  'Not revealed'
-                )}
-              </dd>
-            </div>
-          )}
         </dl>
       </div>
 
