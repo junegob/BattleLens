@@ -111,8 +111,8 @@ panel animations and callouts for missed turns from sleep, paralysis, or confusi
 check that still allows the move does not trigger it), field-targeting
 moves resolved to the correct side even when a still/failed line omits the target ident, HP bar drain, faint fade/fall, a single
 outcome pill near the target impact flare that combines the move name with any Miss, Critical Hit,
-or No effect result and appears after the flare starts, lingering with a longer 950ms
-step/500ms impact flare so it can be read, status tint with pulse ring, stat-change sparkle, Protect shield overlay
+or No effect result and appears after the flare starts, lingering with a longer 1140ms
+step/600ms impact flare so it can be read (all battle animation durations and delays are scaled 20% slower), status tint with pulse ring, stat-change sparkle, Protect shield overlay
 with its name label, weather overlays for rain/sun/sand/snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued
 so each move in a turn plays in order one step at a time rather than simultaneously (multihit
 moves repeat the move animation once per hit with each hit's HP change applied after its own

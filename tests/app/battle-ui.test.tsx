@@ -3765,11 +3765,18 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       /\.battle-arena-row:hover,\s*\.battle-arena-row:focus-within\s*\{[^}]*z-index:\s*12[^}]*\}/s,
     );
     expect(css).toMatch(/\.battle-arena-stage\s*\{[^}]*position:\s*relative[^}]*gap:\s*0\.6rem/s);
-    expect(css).toMatch(/\.battle-fx-lifecycle\s*\{[^}]*animation:\s*fx-lifecycle 950ms/s);
+    expect(css).toMatch(/\.battle-fx-lifecycle\s*\{[^}]*animation:\s*fx-lifecycle 1140ms/s);
     expect(css).toMatch(
-      /\.battle-fx-impact\.is-target-opponent\s*\{[^}]*animation:\s*fx-impact 500ms 280ms/s,
+      /\.battle-fx-impact\.is-target-opponent\s*\{[^}]*animation:\s*fx-impact 600ms 336ms/s,
     );
-    expect(css).toMatch(/\.battle-fx-move-label\s*\{[^}]*animation:\s*fx-move-name 600ms 320ms/s);
+    expect(css).toMatch(/\.battle-fx-move-label\s*\{[^}]*animation:\s*fx-move-name 720ms 384ms/s);
+    expect(css).toMatch(
+      /\.mon-panel\.fx-lunge-up \.mon-sprite-wrap\s*\{[^}]*animation:\s*fx-lunge-up-a 780ms/s,
+    );
+    expect(css).toMatch(
+      /\.mon-panel\.fx-switch-in\s*\{[^}]*animation:\s*fx-switch-panel-a 1080ms/s,
+    );
+    expect(css).toMatch(/\.battle-fx-item-overlay\s*\{[^}]*animation:\s*fx-item-pop 780ms/s);
     expect(css).toMatch(
       /\.battle-fx-layer\.is-doubles \.battle-fx-projectile\.is-actor-slot-0\s*\{[^}]*--fx-actor-x:\s*calc\(25% - 0\.1625rem\)/s,
     );

@@ -13142,7 +13142,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   height: 0;
   opacity: 0;
   pointer-events: none;
-  animation: fx-lifecycle 950ms linear both;
+  animation: fx-lifecycle 1140ms linear both;
 }
 
 @keyframes fx-lifecycle {
@@ -13223,63 +13223,63 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-fx-projectile.is-self-to-opponent {
-  animation: fx-proj-up 400ms ease-in both;
+  animation: fx-proj-up 480ms ease-in both;
 }
 
 .battle-fx-projectile.is-opponent-to-self {
-  animation: fx-proj-down 400ms ease-in both;
+  animation: fx-proj-down 480ms ease-in both;
 }
 
 .battle-fx-projectile.is-same-side {
-  animation: fx-proj-pulse 400ms ease-out both;
+  animation: fx-proj-pulse 480ms ease-out both;
 }
 
 .battle-fx-projectile[data-category='Physical'].is-self-to-opponent {
-  animation: fx-physical-up 620ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: fx-physical-up 744ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 .battle-fx-projectile[data-category='Physical'].is-opponent-to-self {
-  animation: fx-physical-down 620ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: fx-physical-down 744ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 .battle-fx-projectile[data-category='Physical'].is-same-side {
-  animation: fx-physical-self 420ms ease-out both;
+  animation: fx-physical-self 504ms ease-out both;
 }
 
 .battle-fx-projectile[data-category='Special'].is-self-to-opponent {
-  animation: fx-special-up 400ms ease-in both;
+  animation: fx-special-up 480ms ease-in both;
 }
 
 .battle-fx-projectile[data-category='Special'].is-opponent-to-self {
-  animation: fx-special-down 400ms ease-in both;
+  animation: fx-special-down 480ms ease-in both;
 }
 
 .battle-fx-projectile[data-category='Special'].is-same-side {
-  animation: fx-special-pulse 460ms ease-out both;
+  animation: fx-special-pulse 552ms ease-out both;
 }
 
 .battle-fx-projectile[data-category='Status'].is-self-to-opponent {
-  animation: fx-status-wave-up 440ms ease-in-out both;
+  animation: fx-status-wave-up 528ms ease-in-out both;
 }
 
 .battle-fx-projectile[data-category='Status'].is-opponent-to-self {
-  animation: fx-status-wave-down 440ms ease-in-out both;
+  animation: fx-status-wave-down 528ms ease-in-out both;
 }
 
 .battle-fx-projectile[data-category='Status'].is-same-side {
-  animation: fx-status-wave-self 440ms ease-out both;
+  animation: fx-status-wave-self 528ms ease-out both;
 }
 
 .battle-fx-projectile.is-missed.is-self-to-opponent {
-  animation: fx-miss-up 520ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  animation: fx-miss-up 624ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
 }
 
 .battle-fx-projectile.is-missed.is-opponent-to-self {
-  animation: fx-miss-down 520ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  animation: fx-miss-down 624ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
 }
 
 .battle-fx-projectile.is-missed.is-same-side {
-  animation: fx-proj-pulse 400ms ease-out both;
+  animation: fx-proj-pulse 480ms ease-out both;
 }
 
 .battle-fx-projectile.is-same-side.is-target-opponent {
@@ -13624,22 +13624,22 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .battle-fx-impact.is-target-opponent {
   top: 28%;
-  animation: fx-impact 500ms 280ms ease-out both;
+  animation: fx-impact 600ms 336ms ease-out both;
 }
 
 .battle-fx-impact.is-target-self {
   top: 72%;
-  animation: fx-impact 500ms 280ms ease-out both;
+  animation: fx-impact 600ms 336ms ease-out both;
 }
 
 .battle-fx-impact[data-category='Physical'].is-target-opponent {
   animation-name: fx-impact-physical;
-  animation-delay: 280ms;
+  animation-delay: 336ms;
 }
 
 .battle-fx-impact[data-category='Physical'].is-target-self {
   animation-name: fx-impact-physical;
-  animation-delay: 280ms;
+  animation-delay: 336ms;
 }
 
 .battle-fx-impact[data-category='Special'].is-target-opponent,
@@ -13650,8 +13650,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-fx-impact[data-category='Status'].is-target-opponent,
 .battle-fx-impact[data-category='Status'].is-target-self {
   animation-name: fx-impact-status;
-  animation-duration: 500ms;
-  animation-delay: 280ms;
+  animation-duration: 600ms;
+  animation-delay: 336ms;
 }
 
 @keyframes fx-impact {
@@ -13723,7 +13723,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
-  animation: fx-weather-fade 700ms ease-out both;
+  animation: fx-weather-fade 840ms ease-out both;
 }
 
 .battle-fx-weather::before,
@@ -13747,7 +13747,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     transparent 16px 28px
   );
   background-size: 220% 220%;
-  animation: fx-weather-rain 700ms linear both;
+  animation: fx-weather-rain 840ms linear both;
 }
 
 .battle-fx-weather[data-weather='SunnyDay'] {
@@ -13761,7 +13761,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     rgba(251, 146, 60, 0.32) 18%,
     transparent 42%
   );
-  animation: fx-weather-sun 700ms ease-out both;
+  animation: fx-weather-sun 840ms ease-out both;
 }
 
 .battle-fx-weather[data-weather='Sandstorm'] {
@@ -13777,7 +13777,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     transparent 28px 48px
   );
   background-size: 220% 220%;
-  animation: fx-weather-sand 700ms linear both;
+  animation: fx-weather-sand 840ms linear both;
 }
 
 .battle-fx-weather[data-weather='Snow'],
@@ -13791,7 +13791,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 2px, transparent 2.5px) 0 0 / 36px 36px,
     radial-gradient(circle, rgba(224, 242, 254, 0.78) 0 1.5px, transparent 2px) 14px 18px / 28px
       28px;
-  animation: fx-weather-snow 700ms linear both;
+  animation: fx-weather-snow 840ms linear both;
 }
 
 .battle-fx-weather[data-state='end'],
@@ -13872,7 +13872,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
-  animation: fx-field-fade 700ms ease-out both;
+  animation: fx-field-fade 840ms ease-out both;
 }
 
 .battle-fx-field::before {
@@ -13892,7 +13892,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     color-mix(in srgb, var(--accent) 55%, transparent) 0%,
     transparent 72%
   );
-  animation: fx-field-terrain 700ms ease-out both;
+  animation: fx-field-terrain 840ms ease-out both;
 }
 
 .battle-fx-field.is-hazard::before {
@@ -13921,12 +13921,12 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .battle-fx-field.is-hazard.is-opponent::before {
   top: 12%;
-  animation: fx-field-hazard-top 700ms ease-out both;
+  animation: fx-field-hazard-top 840ms ease-out both;
 }
 
 .battle-fx-field.is-hazard.is-self::before {
   bottom: 12%;
-  animation: fx-field-hazard-bottom 700ms ease-out both;
+  animation: fx-field-hazard-bottom 840ms ease-out both;
 }
 
 .battle-fx-field.is-screen::before {
@@ -13943,7 +13943,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   );
   background-size: 220% 100%;
   box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 26%, transparent);
-  animation: fx-field-screen 700ms ease-out both;
+  animation: fx-field-screen 840ms ease-out both;
 }
 
 .battle-fx-field.is-screen.is-opponent::before {
@@ -13965,7 +13965,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     transparent 12px 20px
   );
   background-size: 240% 100%;
-  animation: fx-field-tailwind 700ms ease-out both;
+  animation: fx-field-tailwind 840ms ease-out both;
 }
 
 .battle-fx-field.is-tailwind.is-opponent::before {
@@ -13987,7 +13987,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   font-size: 0.64rem;
   font-weight: 800;
   white-space: nowrap;
-  animation: fx-field-label 700ms ease-out both;
+  animation: fx-field-label 840ms ease-out both;
 }
 
 .battle-fx-field.is-opponent .battle-fx-field-label {
@@ -14117,7 +14117,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-lunge-up .mon-sprite-wrap {
-  animation: fx-lunge-up-a 650ms ease-out both;
+  animation: fx-lunge-up-a 780ms ease-out both;
 }
 
 .mon-panel.fx-lunge-up.fx-parity-b .mon-sprite-wrap {
@@ -14125,7 +14125,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-lunge-down .mon-sprite-wrap {
-  animation: fx-lunge-down-a 650ms ease-out both;
+  animation: fx-lunge-down-a 780ms ease-out both;
 }
 
 .mon-panel.fx-lunge-down.fx-parity-b .mon-sprite-wrap {
@@ -14185,7 +14185,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-hit {
-  animation: fx-hit-a 650ms ease-out both;
+  animation: fx-hit-a 780ms ease-out both;
 }
 
 .mon-panel.fx-hit.fx-parity-b {
@@ -14193,8 +14193,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-hit.fx-hit-delayed {
-  animation-duration: 450ms;
-  animation-delay: 250ms;
+  animation-duration: 540ms;
+  animation-delay: 300ms;
 }
 
 @keyframes fx-hit-a {
@@ -14254,7 +14254,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-dodge {
-  animation: fx-dodge-a 650ms ease-out both;
+  animation: fx-dodge-a 780ms ease-out both;
 }
 
 .mon-panel.fx-dodge.fx-parity-b {
@@ -14300,7 +14300,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-faint {
-  animation: fx-faint-a 650ms ease-out both;
+  animation: fx-faint-a 780ms ease-out both;
 }
 
 .mon-panel.fx-faint.fx-parity-b {
@@ -14344,7 +14344,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-asleep .mon-sprite-wrap {
-  animation: fx-asleep-a 720ms ease-in-out both;
+  animation: fx-asleep-a 864ms ease-in-out both;
 }
 
 .mon-panel.fx-asleep.fx-parity-b .mon-sprite-wrap {
@@ -14352,7 +14352,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-paralyzed .mon-sprite-wrap {
-  animation: fx-paralyzed-a 560ms linear both;
+  animation: fx-paralyzed-a 672ms linear both;
 }
 
 .mon-panel.fx-paralyzed.fx-parity-b .mon-sprite-wrap {
@@ -14360,7 +14360,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-confused .mon-sprite-wrap {
-  animation: fx-confused-a 700ms ease-in-out both;
+  animation: fx-confused-a 840ms ease-in-out both;
 }
 
 .mon-panel.fx-confused.fx-parity-b .mon-sprite-wrap {
@@ -14535,7 +14535,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   color: var(--text);
   box-shadow: 0 0 14px color-mix(in srgb, var(--incap-color) 28%, transparent);
   pointer-events: none;
-  animation: fx-incap-callout 780ms ease-out both;
+  animation: fx-incap-callout 936ms ease-out both;
 }
 
 .battle-fx-incap-overlay[data-kind='slp'] {
@@ -14615,7 +14615,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-switch-in {
-  animation: fx-switch-panel-a 900ms ease-out both;
+  animation: fx-switch-panel-a 1080ms ease-out both;
 }
 
 .mon-panel.fx-switch-in.fx-parity-b {
@@ -14623,7 +14623,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-switch-in .mon-info {
-  animation: fx-switch-info-a 380ms 170ms ease-out both;
+  animation: fx-switch-info-a 456ms 204ms ease-out both;
 }
 
 .mon-panel.fx-switch-in.fx-parity-b .mon-info {
@@ -14632,7 +14632,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .mon-panel.fx-switch-in .mon-sprite-wrap .mon-stats-trigger,
 .mon-panel.fx-switch-in .mon-sprite-wrap > .mon-sprite {
-  animation: fx-switch-in-a 680ms 180ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+  animation: fx-switch-in-a 816ms 216ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
 }
 
 .mon-panel.fx-switch-in.fx-parity-b .mon-sprite-wrap .mon-stats-trigger,
@@ -14733,7 +14733,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   display: grid;
   place-items: center;
   pointer-events: none;
-  animation: fx-switch-out 340ms ease-in both;
+  animation: fx-switch-out 408ms ease-in both;
 }
 
 .battle-fx-switch-out .mon-sprite {
@@ -14791,18 +14791,18 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .battle-fx-switch-chip.is-out {
   color: var(--text-muted);
-  animation: fx-switch-chip-out 360ms ease-out both;
+  animation: fx-switch-chip-out 432ms ease-out both;
 }
 
 .battle-fx-switch-chip.is-in {
   border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
   background: color-mix(in srgb, var(--surface) 88%, var(--accent));
   box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
-  animation: fx-switch-chip-in 620ms 280ms ease-out both;
+  animation: fx-switch-chip-in 744ms 336ms ease-out both;
 }
 
 .battle-fx-switch-overlay:not(.has-out) .battle-fx-switch-chip.is-in {
-  animation-delay: 80ms;
+  animation-delay: 96ms;
 }
 
 @keyframes fx-switch-chip-out {
@@ -14859,7 +14859,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   font-weight: 800;
   white-space: nowrap;
   pointer-events: none;
-  animation: fx-move-name 600ms 320ms ease-out both;
+  animation: fx-move-name 720ms 384ms ease-out both;
 }
 
 .battle-fx-move-label.is-target-opponent {
@@ -14920,7 +14920,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     transparent 74%
   );
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fx-status-color, #eab308) 58%, transparent);
-  animation: fx-status-tint 360ms 300ms ease-out both;
+  animation: fx-status-tint 432ms 360ms ease-out both;
 }
 
 .battle-fx-status-overlay[data-status='brn'] {
@@ -14951,7 +14951,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   border: 2px solid var(--fx-status-color, #eab308);
   border-radius: 50%;
   opacity: 0;
-  animation: fx-status-ring 360ms 300ms ease-out both;
+  animation: fx-status-ring 432ms 360ms ease-out both;
 }
 
 @keyframes fx-status-tint {
@@ -14993,7 +14993,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  animation: fx-boost 650ms ease-out both;
+  animation: fx-boost 780ms ease-out both;
 }
 
 .battle-fx-boost-label {
@@ -15019,7 +15019,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   position: absolute;
   color: var(--accent-text);
   font-size: 0.8rem;
-  animation: fx-sparkle 650ms ease-out both;
+  animation: fx-sparkle 780ms ease-out both;
 }
 
 .battle-fx-boost-overlay::before {
@@ -15030,7 +15030,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-fx-boost-overlay::after {
   right: -1.1rem;
   bottom: -0.3rem;
-  animation-delay: 30ms;
+  animation-delay: 36ms;
 }
 
 @keyframes fx-boost {
@@ -15067,19 +15067,19 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-panel.fx-substitute .mon-substitute-sprite {
-  animation: fx-substitute-pop 720ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+  animation: fx-substitute-pop 864ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
 }
 
 .mon-panel.fx-substitute-block .mon-substitute-sprite {
-  animation: fx-substitute-block 620ms ease-out both;
+  animation: fx-substitute-block 744ms ease-out both;
 }
 
 .mon-panel.fx-substitute-block {
-  animation: fx-substitute-panel-block 620ms ease-out both;
+  animation: fx-substitute-panel-block 744ms ease-out both;
 }
 
 .mon-panel.fx-substitute-break .mon-substitute-sprite {
-  animation: fx-substitute-break 650ms ease-in both;
+  animation: fx-substitute-break 780ms ease-in both;
 }
 
 @keyframes fx-substitute-pop {
@@ -15158,7 +15158,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   z-index: 10;
   pointer-events: none;
   transform: translateX(-50%);
-  animation: fx-substitute-label 900ms ease-out both;
+  animation: fx-substitute-label 1080ms ease-out both;
 }
 
 .battle-fx-substitute-label {
@@ -15210,7 +15210,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     inset 0 0 26px rgba(56, 189, 248, 0.45),
     0 0 20px rgba(56, 189, 248, 0.38);
   pointer-events: none;
-  animation: fx-protect-shield 700ms ease-out both;
+  animation: fx-protect-shield 840ms ease-out both;
 }
 
 .battle-fx-protect-overlay::before {
@@ -15219,7 +15219,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   inset: 8%;
   border: 2px solid rgba(125, 211, 252, 0.8);
   border-radius: 46% 46% 52% 52% / 38% 38% 62% 62%;
-  animation: fx-protect-rim 700ms ease-out both;
+  animation: fx-protect-rim 840ms ease-out both;
 }
 
 .battle-fx-protect-overlay::after {
@@ -15228,7 +15228,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   inset: 20%;
   border: 1px solid rgba(186, 230, 253, 0.65);
   border-radius: 50%;
-  animation: fx-protect-rim 700ms 60ms ease-out both;
+  animation: fx-protect-rim 840ms 72ms ease-out both;
 }
 
 .battle-fx-protect-label {
@@ -15243,7 +15243,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   font-size: 0.68rem;
   font-weight: 800;
   white-space: nowrap;
-  animation: fx-protect-label 700ms ease-out both;
+  animation: fx-protect-label 840ms ease-out both;
 }
 
 @keyframes fx-protect-shield {
@@ -15316,7 +15316,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   color: var(--text);
   box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
   pointer-events: none;
-  animation: fx-item-pop 650ms ease-out both;
+  animation: fx-item-pop 780ms ease-out both;
 }
 
 .battle-fx-item-overlay.is-heal {
