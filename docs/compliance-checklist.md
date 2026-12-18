@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 419 tests, `pnpm build`, `pnpm test:coach` 21 files /
-131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 176 tests,
+`pnpm format:check`, `pnpm test` 54 files / 420 tests, `pnpm build`, `pnpm test:coach` 21 files /
+131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 177 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -23,9 +23,10 @@ username at the top right instead of in the sidebar; the theme toggle is icon-on
 sprite platforms and type-coloured move cards showing full inline details like the team builder
 (type and category icons, power, accuracy, current/max PP, priority, and description); moves sit merged inside the main battle box below the active arena with no separate Your moves heading or box, switching uses
 the clickable bench Pokémon icons in the team strip (there is no separate Switch Pokémon box, only
-a replacement prompt when a forced switch is required), and a separated Battle chat box below the
-command deck lets players exchange
-explicit battle-room chat messages; a spectator counter in the battle header shows the number of
+a replacement prompt when a forced switch is required), and Battle chat is a collapsible widget fixed
+to the bottom-right hovering over the screen content that shows a compact red unread-message counter
+while collapsed and new messages are present, expanding to let players exchange explicit
+battle-room chat messages; a spectator counter in the battle header shows the number of
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into compact unboxed Everyone (weather, terrain, field effects), Your side
 (hazards, screens, Tailwind), and Opponent's side (hazards, screens, Tailwind) rows above the Battle Log
@@ -354,7 +355,7 @@ and expands it again. All 48 UI state screenshots under
   `<b>`/`&`/quotes/chat/`|raw|`/`|c:|`/`|message|`/`|popup|`/`|error|`/plain text and `<pre>` log
   equality); `app/src/state/session.ts` and `app/src/state/battle.ts` store raw lines
   verbatim; the Battle screen intentionally omits the raw log panel, displays battle-room chat
-  in the separated Battle chat box (with explicit user-submitted chat lines), still surfaces
+  in the collapsible floating Battle chat widget (with explicit user-submitted chat lines), still surfaces
   notices and rejections, and `app/src/screens/HistoryViewer.tsx` renders the saved battle log
   verbatim in its Raw battle log disclosure. Battle Log cards omit raw server protocol lines and
   raw "Server message" detail rows from the UI (card data and the saved raw log stay intact).

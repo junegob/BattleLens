@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { chatMessageError } from '../net/showdown-client';
+import { Icon } from './Icon';
 
 export interface BattleChatMessage {
   id: string;
@@ -54,7 +55,10 @@ function normalizeName(name: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
-/** Battle-room chat panel: displays room chat and sends explicit single-line messages. */
+/**
+ * Floating Battle-room chat widget: collapsed by default at the bottom-right, expands into a
+ * room chat panel, and shows a red unread notice while collapsed when new messages arrive.
+ */
 export function BattleChat({
   serverMessages,
   selfName,
@@ -62,17 +66,31 @@ export function BattleChat({
   disabled = false,
   onSendChat,
 }: BattleChatProps) {
+  const [open, setOpen] = useState(false);
+  const [seenCount, setSeenCount] = useState(0);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const logRef = useRef<HTMLDivElement | null>(null);
   const messages = parseBattleChat(serverMessages);
   const inputDisabled = disabled || sending;
+  const selfKey = normalizeName(selfName);
+  const isOwnMessage = (entry: BattleChatMessage) =>
+    selfKey !== '' && normalizeName(entry.sender) === selfKey;
+  const unreadMessages = open
+    ? []
+    : messages.slice(Math.min(seenCount, messages.length)).filter((entry) => !isOwnMessage(entry));
+  const unreadCount = unreadMessages.length;
+  const latestUnread = unreadMessages[unreadMessages.length - 1] ?? null;
+
+  useEffect(() => {
+    if (open) setSeenCount(messages.length);
+  }, [open, messages.length]);
 
   useEffect(() => {
     const node = logRef.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [messages.length]);
+  }, [messages.length, open]);
 
   const handleSubmit = async (event: Event) => {
     event.preventDefault();
@@ -95,77 +113,113 @@ export function BattleChat({
     }
   };
 
-  const selfKey = normalizeName(selfName);
   const headerLabel = opponentName ? `Chat with ${opponentName}` : 'Chat with your opponent';
 
   return (
-    <section class="battle-chat state-panel" aria-labelledby="battle-chat-heading">
+    <section
+      class={`battle-chat state-panel${open ? ' is-open' : ' is-collapsed'}`}
+      aria-labelledby="battle-chat-heading"
+      data-open={open ? 'true' : 'false'}
+    >
       <header class="battle-chat-header">
-        <h4 id="battle-chat-heading">Battle chat</h4>
-        <span class="battle-chat-subtitle">{headerLabel}</span>
-      </header>
-      <div
-        class="battle-chat-log"
-        ref={logRef}
-        role="log"
-        aria-live="polite"
-        aria-label="Battle chat messages"
-        tabIndex={0}
-      >
-        {messages.length === 0 ? (
-          <p class="battle-chat-empty">No messages yet.</p>
-        ) : (
-          messages.map((entry) => {
-            const own = selfKey !== '' && normalizeName(entry.sender) === selfKey;
-            return (
-              <p
-                class={`battle-chat-message${own ? ' is-self' : ''}`}
-                key={entry.id}
-                data-sender={entry.sender}
-              >
-                <span class="battle-chat-sender">{entry.sender}:</span>{' '}
-                <span class="battle-chat-text">{entry.message}</span>
-              </p>
-            );
-          })
-        )}
-      </div>
-      <form
-        class="battle-chat-form"
-        onSubmit={(event) => {
-          void handleSubmit(event);
-        }}
-      >
-        <label class="sr-only" for="battle-chat-input">
-          Chat message
-        </label>
-        <input
-          id="battle-chat-input"
-          class="battle-chat-input"
-          type="text"
-          name="battle-chat"
-          autocomplete="off"
-          placeholder={inputDisabled ? 'Chat is unavailable right now.' : 'Message your opponent'}
-          aria-label="Chat message"
-          value={draft}
-          disabled={inputDisabled}
-          onInput={(event) => {
-            setDraft(event.currentTarget.value);
-            if (error) setError(null);
-          }}
-        />
         <button
-          type="submit"
-          class="button button-primary battle-chat-send"
-          disabled={inputDisabled || draft.trim().length === 0}
+          type="button"
+          class="battle-chat-toggle"
+          aria-expanded={open}
+          aria-controls="battle-chat-body"
+          aria-label={open ? 'Collapse battle chat' : 'Expand battle chat'}
+          title={open ? 'Collapse battle chat' : 'Expand battle chat'}
+          onClick={() => setOpen((value) => !value)}
         >
-          Send
+          <Icon name="chat" class="battle-chat-toggle-icon" />
+          <span class="battle-chat-title-group">
+            <span id="battle-chat-heading" class="battle-chat-title" role="heading" aria-level={4}>
+              Battle chat
+            </span>
+            <span class="battle-chat-subtitle">{headerLabel}</span>
+          </span>
+          {!open && unreadCount > 0 && (
+            <span
+              class="battle-chat-unread"
+              role="status"
+              aria-live="polite"
+              aria-label={`${unreadCount} unread message${unreadCount === 1 ? '' : 's'}`}
+              title={latestUnread ? `${latestUnread.sender}: ${latestUnread.message}` : undefined}
+            >
+              {unreadCount}
+            </span>
+          )}
+          <Icon name="chevron" class={`battle-chat-toggle-caret${open ? ' is-open' : ''}`} />
         </button>
-      </form>
-      {error && (
-        <p class="field-error battle-chat-error" role="alert">
-          {error}
-        </p>
+      </header>
+      {open && (
+        <div id="battle-chat-body" class="battle-chat-body">
+          <div
+            class="battle-chat-log"
+            ref={logRef}
+            role="log"
+            aria-live="polite"
+            aria-label="Battle chat messages"
+            tabIndex={0}
+          >
+            {messages.length === 0 ? (
+              <p class="battle-chat-empty">No messages yet.</p>
+            ) : (
+              messages.map((entry) => {
+                const own = isOwnMessage(entry);
+                return (
+                  <p
+                    class={`battle-chat-message${own ? ' is-self' : ''}`}
+                    key={entry.id}
+                    data-sender={entry.sender}
+                  >
+                    <span class="battle-chat-sender">{entry.sender}:</span>{' '}
+                    <span class="battle-chat-text">{entry.message}</span>
+                  </p>
+                );
+              })
+            )}
+          </div>
+          <form
+            class="battle-chat-form"
+            onSubmit={(event) => {
+              void handleSubmit(event);
+            }}
+          >
+            <label class="sr-only" for="battle-chat-input">
+              Chat message
+            </label>
+            <input
+              id="battle-chat-input"
+              class="battle-chat-input"
+              type="text"
+              name="battle-chat"
+              autocomplete="off"
+              placeholder={
+                inputDisabled ? 'Chat is unavailable right now.' : 'Message your opponent'
+              }
+              aria-label="Chat message"
+              value={draft}
+              disabled={inputDisabled}
+              onInput={(event) => {
+                setDraft(event.currentTarget.value);
+                if (error) setError(null);
+              }}
+            />
+            <button
+              type="submit"
+              class="button button-primary battle-chat-send"
+              disabled={inputDisabled || draft.trim().length === 0}
+            >
+              Send
+            </button>
+          </form>
+          {error && (
+            <p class="field-error battle-chat-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
       )}
     </section>
   );

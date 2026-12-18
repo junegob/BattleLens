@@ -30,6 +30,7 @@ export type IconName =
   | 'book'
   | 'eye'
   | 'eye-off'
+  | 'chat'
   | 'plus'
   | 'minus'
   | 'trash'
@@ -202,6 +203,12 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
       <circle cx="12" cy="12" r="3" />
       <path d="M4 4l16 16" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M4 5.5h16v10H9.5L4 19.5z" />
+      <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,

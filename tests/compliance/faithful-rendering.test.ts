@@ -238,12 +238,16 @@ describe('compliance: faithful rendering of room, battle, and moderation message
       moderationNotice,
     );
     // The battle screen omits raw logs and broadcasts; room chat appears faithfully in the
-    // separated Battle chat box, while the store keeps all raw lines for saved history.
+    // collapsible Battle chat widget, while the store keeps all raw lines for saved history.
     expect(container.querySelector('.battle-raw-details')).toBeNull();
     expect(container.querySelector('.battle-log')).toBeNull();
     expect(container.querySelector('.server-message-raw')).toBeNull();
     const chat = container.querySelector('.battle-chat') as HTMLElement;
     expect(chat).not.toBeNull();
+    await act(async () => {
+      (chat.querySelector('.battle-chat-toggle') as HTMLButtonElement).click();
+    });
+    await flush();
     expect(chat.querySelector('.battle-chat-sender')?.textContent).toBe('mod:');
     expect(chat.querySelector('.battle-chat-text')?.textContent).toBe(
       'Please follow the rules & keep chat civil.',

@@ -1093,13 +1093,23 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(text).toContain('Your move was rejected because the timer expired.');
-    // Raw battle logs are not shown; room chat appears in its own separated chat box.
+    // Raw battle logs are not shown; room chat appears in the collapsible floating widget.
     expect(container.querySelector('.battle-raw-details')).toBeNull();
     expect(container.querySelector('.battle-log')).toBeNull();
     expect(container.querySelector('.server-message-raw')).toBeNull();
     expect(text).not.toContain('Server broadcast: Please follow the rules.');
     const chatPanel = container.querySelector('.battle-chat') as HTMLElement;
     expect(chatPanel).not.toBeNull();
+    expect(chatPanel.classList.contains('is-collapsed')).toBe(true);
+    const chatUnread = chatPanel.querySelector('.battle-chat-unread') as HTMLElement;
+    expect(chatUnread.textContent).toBe('1');
+    expect(chatUnread.getAttribute('aria-label')).toBe('1 unread message');
+    const chatToggle = chatPanel.querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    expect(chatToggle).not.toBeNull();
+    await act(async () => {
+      chatToggle.click();
+    });
+    await flush();
     expect(chatPanel.textContent).toContain('Staff');
     expect(chatPanel.textContent).toContain('Welcome to the battle room!');
 
@@ -1658,7 +1668,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(faintedOpponent?.getAttribute('aria-label')).toContain('Gyarados');
   });
 
-  it('shows battle room chat in a separated chat box and sends explicit chat messages', async () => {
+  it('shows battle room chat in a collapsible floating widget and sends explicit chat messages', async () => {
     const active = await createStoreWithStream(
       battleStream(
         [
@@ -1685,8 +1695,27 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     const chat = container.querySelector('.battle-chat') as HTMLElement;
     expect(chat).not.toBeNull();
+    expect(chat.classList.contains('is-collapsed')).toBe(true);
+    const chatToggle = chat.querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    expect(chatToggle).not.toBeNull();
+    expect(chatToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(chatToggle.getAttribute('aria-label')).toBe('Expand battle chat');
+    expect(chat.querySelector('.battle-chat-log')).toBeNull();
+    const unread = chat.querySelector('.battle-chat-unread') as HTMLElement;
+    expect(unread).not.toBeNull();
+    expect(unread.getAttribute('role')).toBe('status');
+    expect(unread.getAttribute('aria-label')).toBe('1 unread message');
+    expect(unread.textContent).toBe('1');
     expect(chat.querySelector('.battle-chat-header')?.textContent).toContain('Battle chat');
     expect(chat.querySelector('.battle-chat-subtitle')?.textContent).toContain('Bob');
+    await act(async () => {
+      chatToggle.click();
+    });
+    await flush();
+    expect(chat.classList.contains('is-open')).toBe(true);
+    expect(chatToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(chatToggle.getAttribute('aria-label')).toBe('Collapse battle chat');
+    expect(chat.querySelector('.battle-chat-unread')).toBeNull();
     const messages = [...chat.querySelectorAll('.battle-chat-message')] as HTMLElement[];
     expect(messages).toHaveLength(2);
     expect(messages[0]?.textContent).toContain('Bob:');
@@ -1732,10 +1761,78 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     const blockedChat = container.querySelector('.battle-chat') as HTMLElement;
     expect(blockedChat).not.toBeNull();
+    const blockedToggle = blockedChat.querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    if (blockedToggle.getAttribute('aria-expanded') === 'false') {
+      await act(async () => {
+        blockedToggle.click();
+      });
+      await flush();
+    }
     expect((blockedChat.querySelector('input') as HTMLInputElement).disabled).toBe(true);
     expect((blockedChat.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(
       true,
     );
+  });
+
+  it('shows a red unread notice for new chat messages while collapsed and clears it when expanded', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const chat = () => container.querySelector('.battle-chat') as HTMLElement;
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onSendChat: vi.fn() }));
+    expect(chat().classList.contains('is-collapsed')).toBe(true);
+    expect(chat().querySelector('.battle-chat-unread')).toBeNull();
+
+    await active.store.ingestServerStream(
+      ['>battle-gen9monotype-1234', '|c|Bob|Hello there'].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onSendChat: vi.fn() }));
+    const notice = chat().querySelector('.battle-chat-unread') as HTMLElement;
+    expect(notice).not.toBeNull();
+    expect(notice.textContent).toBe('1');
+    expect(notice.getAttribute('aria-label')).toBe('1 unread message');
+    expect(notice.getAttribute('title')).toBe('Bob: Hello there');
+
+    let toggle = chat().querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(chat().querySelector('.battle-chat-unread')).toBeNull();
+    expect(chat().textContent).toContain('Hello there');
+
+    toggle = chat().querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(chat().querySelector('.battle-chat-unread')).toBeNull();
+
+    await active.store.ingestServerStream(
+      ['>battle-gen9monotype-1234', '|c|Bob|Second message', '|c|Alice|Self message'].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onSendChat: vi.fn() }));
+    const secondNotice = chat().querySelector('.battle-chat-unread') as HTMLElement;
+    expect(secondNotice.textContent).toBe('1');
+    expect(secondNotice.getAttribute('aria-label')).toBe('1 unread message');
+
+    toggle = chat().querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(chat().textContent).toContain('Second message');
+    expect(chat().textContent).toContain('Self message');
+
+    await active.store.ingestServerStream(
+      ['>battle-gen9monotype-1234', '|c|Bob|While open'].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onSendChat: vi.fn() }));
+    toggle = chat().querySelector('.battle-chat-toggle') as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(chat().classList.contains('is-collapsed')).toBe(true);
+    expect(chat().querySelector('.battle-chat-unread')).toBeNull();
   });
 
   it('shows a spectator counter and name list on hover/focus when spectators are present', async () => {
@@ -1914,8 +2011,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(onQueueAgain).toHaveBeenCalledTimes(1);
   });
 
-  it('defines visible keyboard focus styles in the app stylesheet', () => {
+  it('defines visible keyboard focus styles and floating chat widget positioning in the app stylesheet', () => {
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:/s);
+    const chatRule = /\.battle-chat\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    expect(chatRule).toContain('position: fixed');
+    expect(chatRule).toContain('right:');
+    expect(chatRule).toContain('bottom:');
   });
 });
