@@ -562,101 +562,6 @@ export function MonPanel({
               : `HP ${pokemon.hpPercent}%`}
           </p>
         </div>
-
-        <dl class="mon-details">
-          <div class="mon-detail-row mon-detail-row-ability">
-            <dt>Ability</dt>
-            <dd data-field="ability" class="mon-hover-field">
-              {pokemon.ability ? (
-                <span class="mon-hover-anchor">
-                  <button
-                    ref={abilityTriggerRef}
-                    type="button"
-                    class="mon-hover-trigger"
-                    aria-describedby={
-                      openTip === 'ability' && revealedAbilityDescription
-                        ? `battle-ability-tip-${side}`
-                        : undefined
-                    }
-                    {...tipHandlers('ability')}
-                    onClick={() =>
-                      setOpenTip((current) => (current === 'ability' ? null : 'ability'))
-                    }
-                  >
-                    {pokemon.ability}
-                  </button>
-                  {openTip === 'ability' && revealedAbilityDescription && abilityTipPosition && (
-                    <BodyPortal>
-                      <span
-                        ref={(node) => {
-                          detailTooltipRef.current = node;
-                        }}
-                        class="battle-detail-tooltip"
-                        role="tooltip"
-                        id={`battle-ability-tip-${side}`}
-                        style={abilityTipPosition}
-                      >
-                        <span class="battle-detail-tooltip-title">{pokemon.ability}</span>
-                        <span class="battle-detail-tooltip-desc">{revealedAbilityDescription}</span>
-                      </span>
-                    </BodyPortal>
-                  )}
-                </span>
-              ) : (
-                'Not revealed'
-              )}
-            </dd>
-          </div>
-          <div class="mon-detail-row mon-detail-row-item">
-            <dt>Item</dt>
-            <dd
-              data-field="item"
-              data-item-removed={pokemon.itemRemoved ? 'true' : undefined}
-              class={`mon-item-field mon-hover-field${pokemon.itemRemoved ? ' is-removed' : ''}`}
-            >
-              {pokemon.item ? (
-                <span class="mon-hover-anchor">
-                  <button
-                    ref={itemTriggerRef}
-                    type="button"
-                    class={`mon-hover-trigger mon-item-trigger${pokemon.itemRemoved ? ' is-removed' : ''}`}
-                    aria-describedby={
-                      openTip === 'item' && revealedItemDescription
-                        ? `battle-item-tip-${side}`
-                        : undefined
-                    }
-                    {...tipHandlers('item')}
-                    onClick={() => setOpenTip((current) => (current === 'item' ? null : 'item'))}
-                  >
-                    <ItemIcon item={pokemon.item} class="mon-item-icon" />
-                    <span class="mon-item-value">{pokemon.item}</span>
-                  </button>
-                  {openTip === 'item' && revealedItemDescription && itemTipPosition && (
-                    <BodyPortal>
-                      <span
-                        ref={(node) => {
-                          detailTooltipRef.current = node;
-                        }}
-                        class="battle-detail-tooltip"
-                        role="tooltip"
-                        id={`battle-item-tip-${side}`}
-                        style={itemTipPosition}
-                      >
-                        <span class="battle-detail-tooltip-head">
-                          <ItemIcon item={pokemon.item} class="battle-detail-tooltip-item-icon" />
-                          <span class="battle-detail-tooltip-title">{pokemon.item}</span>
-                        </span>
-                        <span class="battle-detail-tooltip-desc">{revealedItemDescription}</span>
-                      </span>
-                    </BodyPortal>
-                  )}
-                </span>
-              ) : (
-                'Not revealed'
-              )}
-            </dd>
-          </div>
-        </dl>
       </div>
 
       <div class="mon-sprite-column">
@@ -751,35 +656,128 @@ export function MonPanel({
             </span>
           )}
         </div>
-        <dl class="mon-details mon-details-stats">
-          <div class="mon-detail-row mon-detail-row-stages">
-            <dt>Stat stages</dt>
-            <dd data-field="boosts">
-              {boosts.length === 0 ? (
-                <span class="mon-boost-empty">None</span>
-              ) : (
-                <span class="mon-boost-chips">
-                  {boosts.map(({ stat, value }) => (
-                    <span
-                      class="mon-boost-chip"
-                      data-direction={value > 0 ? 'up' : 'down'}
-                      data-stat={stat}
-                      key={stat}
-                      title={`${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`}
-                    >
-                      <span class="mon-boost-chip-stat">{STAT_SHORT[stat]}</span>
-                      <span class="mon-boost-chip-value">
-                        {value > 0 ? '+' : ''}
-                        {value}
-                      </span>
-                    </span>
-                  ))}
-                </span>
-              )}
-            </dd>
-          </div>
-        </dl>
       </div>
+      <dl class="mon-details mon-battle-details mon-details-stats">
+        <div class="mon-detail-row mon-detail-row-stages">
+          <dt>Stat stages</dt>
+          <dd data-field="boosts">
+            {boosts.length === 0 ? (
+              <span class="mon-boost-empty">None</span>
+            ) : (
+              <span class="mon-boost-chips">
+                {boosts.map(({ stat, value }) => (
+                  <span
+                    class="mon-boost-chip"
+                    data-direction={value > 0 ? 'up' : 'down'}
+                    data-stat={stat}
+                    key={stat}
+                    title={`${STAT_LABEL[stat]} ${value > 0 ? '+' : ''}${value}`}
+                  >
+                    <span class="mon-boost-chip-stat">{STAT_SHORT[stat]}</span>
+                    <span class="mon-boost-chip-value">
+                      {value > 0 ? '+' : ''}
+                      {value}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </dd>
+        </div>
+        <div class="mon-detail-row mon-detail-row-ability">
+          <dt>Ability</dt>
+          <dd data-field="ability" class="mon-hover-field">
+            {pokemon.ability ? (
+              <span class="mon-hover-anchor">
+                <button
+                  ref={abilityTriggerRef}
+                  type="button"
+                  class="mon-hover-trigger"
+                  aria-describedby={
+                    openTip === 'ability' && revealedAbilityDescription
+                      ? `battle-ability-tip-${side}`
+                      : undefined
+                  }
+                  {...tipHandlers('ability')}
+                  onClick={() =>
+                    setOpenTip((current) => (current === 'ability' ? null : 'ability'))
+                  }
+                >
+                  {pokemon.ability}
+                </button>
+                {openTip === 'ability' && revealedAbilityDescription && abilityTipPosition && (
+                  <BodyPortal>
+                    <span
+                      ref={(node) => {
+                        detailTooltipRef.current = node;
+                      }}
+                      class="battle-detail-tooltip"
+                      role="tooltip"
+                      id={`battle-ability-tip-${side}`}
+                      style={abilityTipPosition}
+                    >
+                      <span class="battle-detail-tooltip-title">{pokemon.ability}</span>
+                      <span class="battle-detail-tooltip-desc">{revealedAbilityDescription}</span>
+                    </span>
+                  </BodyPortal>
+                )}
+              </span>
+            ) : (
+              'Not revealed'
+            )}
+          </dd>
+        </div>
+        <div class="mon-detail-row mon-detail-row-item">
+          <dt>Item</dt>
+          <dd
+            data-field="item"
+            data-item-removed={pokemon.itemRemoved ? 'true' : undefined}
+            class={`mon-item-field mon-hover-field${pokemon.itemRemoved ? ' is-removed' : ''}`}
+          >
+            {pokemon.item ? (
+              <span class="mon-hover-anchor">
+                <button
+                  ref={itemTriggerRef}
+                  type="button"
+                  class={`mon-hover-trigger mon-item-trigger${pokemon.itemRemoved ? ' is-removed' : ''}`}
+                  aria-describedby={
+                    openTip === 'item' && revealedItemDescription
+                      ? `battle-item-tip-${side}`
+                      : undefined
+                  }
+                  {...tipHandlers('item')}
+                  onClick={() => setOpenTip((current) => (current === 'item' ? null : 'item'))}
+                >
+                  <ItemIcon item={pokemon.item} class="mon-item-icon" />
+                  <span class="mon-item-value">{pokemon.item}</span>
+                </button>
+                {openTip === 'item' && revealedItemDescription && itemTipPosition && (
+                  <BodyPortal>
+                    <span
+                      ref={(node) => {
+                        detailTooltipRef.current = node;
+                      }}
+                      class="battle-detail-tooltip"
+                      role="tooltip"
+                      id={`battle-item-tip-${side}`}
+                      style={itemTipPosition}
+                    >
+                      <span class="battle-detail-tooltip-head">
+                        <ItemIcon item={pokemon.item} class="battle-detail-tooltip-item-icon" />
+                        <span class="battle-detail-tooltip-title">{pokemon.item}</span>
+                      </span>
+                      <span class="battle-detail-tooltip-desc">{revealedItemDescription}</span>
+                    </span>
+                  </BodyPortal>
+                )}
+              </span>
+            ) : (
+              'Not revealed'
+            )}
+          </dd>
+        </div>
+      </dl>
+
       {fxSwitchLabel && (
         <span
           key={`fx-switch-${fxToken}`}

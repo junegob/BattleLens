@@ -1290,8 +1290,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       '[data-side="opponent"] .mon-detail-row-stages',
     ) as HTMLElement;
     expect(boostsRow).not.toBeNull();
-    expect(boostsRow.closest('.mon-sprite-column')).not.toBeNull();
-    expect(boostsRow.closest('.mon-details-stats')).not.toBeNull();
+    expect(boostsRow.closest('.mon-sprite-column')).toBeNull();
+    const battleDetails = boostsRow.closest('.mon-battle-details') as HTMLElement;
+    expect(battleDetails).not.toBeNull();
+    expect(battleDetails.closest('.mon-details-stats')).not.toBeNull();
     const boostChips = [...boostsRow.querySelectorAll('.mon-boost-chip')] as HTMLElement[];
     expect(boostChips).toHaveLength(1);
     expect(boostChips[0]?.textContent).toContain('Atk');
@@ -1309,19 +1311,28 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       'utf8',
     );
     expect(battleCssForItem).toMatch(
-      /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item\s*\{[^}]*grid-column:\s*span 2/s,
+      /\.mon-panel\.game-combatant \.mon-battle-details\s*\{[^}]*grid-template-columns:\s*var\(--mon-sprite-box\) minmax\(0, 2fr\) minmax\(0, 1fr\)/s,
     );
     expect(battleCssForItem).toMatch(
-      /\.mon-panel\.game-combatant \.mon-info \.mon-details\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s,
+      /\.mon-panel\.game-combatant \.mon-battle-details\s*\{[^}]*align-items:\s*stretch/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-battle-details \.mon-detail-row-stages\s*\{[^}]*grid-area:\s*stats/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-battle-details \.mon-detail-row-ability\s*\{[^}]*grid-area:\s*ability/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-battle-details \.mon-detail-row-item\s*\{[^}]*grid-area:\s*item/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.battle-active-panels\.is-doubles \.mon-battle-details\s*\{[^}]*grid-template-areas:\s*'stats ability'\s*'stats item'/s,
     );
     expect(battleCssForItem).toMatch(
       /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item \.mon-item-value\s*\{[^}]*min-width:\s*0[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s,
     );
     expect(battleCssForItem).toMatch(
       /\.mon-detail-row dd\.mon-item-field\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/s,
-    );
-    expect(battleCssForItem).toMatch(
-      /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-ability\s*\{[^}]*grid-column:\s*span 2/s,
     );
     expect(battleCssForItem).toMatch(
       /\.mon-panel\.game-combatant \.mon-detail-row-ability \.mon-hover-trigger\s*\{[^}]*white-space:\s*nowrap/s,

@@ -5145,6 +5145,7 @@ input[type='checkbox'] {
 }
 
 .mon-panel.game-combatant {
+  --mon-sprite-box: 7.6rem;
   position: relative;
   z-index: 1;
   display: grid;
@@ -5165,7 +5166,8 @@ input[type='checkbox'] {
   grid-template-areas:
     'sprite title side'
     'sprite types types'
-    'sprite info info';
+    'sprite info info'
+    'details details details';
   background: linear-gradient(
     105deg,
     color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
@@ -5175,11 +5177,13 @@ input[type='checkbox'] {
 }
 
 .mon-panel-opponent {
+  --mon-sprite-box: 7rem;
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
     'title side sprite'
     'types types sprite'
-    'info info sprite';
+    'info info sprite'
+    'details details details';
   background: linear-gradient(
     255deg,
     color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
@@ -5346,8 +5350,8 @@ input[type='checkbox'] {
 .mon-sprite-wrap {
   grid-area: sprite;
   position: relative;
-  width: 7.6rem;
-  height: 7.6rem;
+  width: var(--mon-sprite-box);
+  height: var(--mon-sprite-box);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5356,8 +5360,6 @@ input[type='checkbox'] {
 }
 
 .mon-panel-opponent .mon-sprite-wrap {
-  width: 7rem;
-  height: 7rem;
   align-self: flex-end;
 }
 
@@ -5489,6 +5491,33 @@ input[type='checkbox'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.mon-panel.game-combatant .mon-battle-details {
+  grid-area: details;
+  grid-template-columns: var(--mon-sprite-box) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas: 'stats ability item';
+  align-items: stretch;
+  gap: 0.32rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.mon-battle-details .mon-detail-row-stages {
+  grid-area: stats;
+}
+
+.mon-battle-details .mon-detail-row-ability {
+  grid-area: ability;
+}
+
+.mon-battle-details .mon-detail-row-item {
+  grid-area: item;
+}
+
+.mon-panel-opponent .mon-battle-details {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) var(--mon-sprite-box);
+  grid-template-areas: 'item ability stats';
+}
+
 .mon-panel.game-combatant .mon-detail-row {
   padding: 0.3rem 0.45rem;
   border-radius: 0.5rem;
@@ -5542,25 +5571,20 @@ input[type='checkbox'] {
   margin-right: 0.12rem;
 }
 
-/* Ability names must never split across lines; give them two grid columns like items. */
-.mon-panel.game-combatant .mon-detail-row.mon-detail-row-ability {
-  grid-column: span 2;
-}
-
+/* Ability names must never split across lines or overflow their card. */
 .mon-panel.game-combatant .mon-detail-row-ability dd,
 .mon-panel.game-combatant .mon-detail-row-ability .mon-hover-anchor,
 .mon-panel.game-combatant .mon-detail-row-ability .mon-hover-trigger {
-  max-width: none;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: keep-all;
 }
 
-/* Give held item names enough room to stay on one line. */
-.mon-panel.game-combatant .mon-detail-row.mon-detail-row-item {
-  grid-column: span 2;
-}
-
+/* Keep held item names on one line inside their card. */
 .mon-panel.game-combatant .mon-detail-row.mon-detail-row-item .mon-item-value {
   display: block;
   flex: 0 1 auto;
@@ -5568,10 +5592,6 @@ input[type='checkbox'] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.mon-panel.game-combatant .mon-detail-row:last-child {
-  grid-column: auto;
 }
 
 .mon-panel.game-combatant .mon-detail-row dt {
@@ -5939,7 +5959,8 @@ input[type='checkbox'] {
       'side'
       'types'
       'sprite'
-      'info';
+      'info'
+      'details';
     justify-items: center;
   }
 
@@ -5955,6 +5976,14 @@ input[type='checkbox'] {
 
   .mon-info {
     width: 100%;
+  }
+
+  .mon-panel.game-combatant .mon-battle-details {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'stats'
+      'ability'
+      'item';
   }
 
   .mon-panel-opponent .mon-badges {
@@ -15281,6 +15310,20 @@ button.battle-team-icon.is-clickable:focus-visible {
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: flex-start;
+}
+
+.battle-active-panels.is-doubles .mon-battle-details {
+  grid-template-columns: var(--mon-sprite-box) minmax(0, 1fr);
+  grid-template-areas:
+    'stats ability'
+    'stats item';
+}
+
+.battle-active-panels.is-doubles .mon-panel-opponent .mon-battle-details {
+  grid-template-columns: minmax(0, 1fr) var(--mon-sprite-box);
+  grid-template-areas:
+    'ability stats'
+    'item stats';
 }
 
 .mon-boost-chip {
