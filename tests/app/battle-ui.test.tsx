@@ -2323,8 +2323,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     const arena = container.querySelector('.battle-actives') as HTMLElement;
     const arenaChildren = [...arena.children].map((child) => child.className);
-    expect(arenaChildren[0]).toContain('battle-arena-row-opponent');
-    expect(arenaChildren[1]).toContain('battle-arena-row-self');
+    expect(arenaChildren[0]).toContain('battle-arena-stage');
+    const stage = arena.children[0] as HTMLElement;
+    const stageChildren = [...stage.children].map((child) => child.className);
+    expect(stageChildren[0]).toContain('battle-arena-row-opponent');
+    expect(stageChildren[1]).toContain('battle-arena-row-self');
     const opponentRow = opponentRowFrom(arena);
     const selfRow = selfRowFrom(arena);
     const opponentCombatant = opponentRow.children[0] as HTMLElement;
@@ -2673,6 +2676,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
     expect(selfPanel.className).toMatch(/fx-lunge-up/);
     expect(opponentPanel.className).toMatch(/fx-hit/);
+    const arenaStage = container.querySelector('.battle-actives > .battle-arena-stage');
+    expect(arenaStage).not.toBeNull();
+    expect(arenaStage?.querySelector('.battle-arena-row-opponent')).not.toBeNull();
+    expect(arenaStage?.querySelector('.battle-arena-row-self')).not.toBeNull();
+    expect(arenaStage?.querySelector('.battle-fx-layer')).not.toBeNull();
+    expect(arenaStage?.querySelector('.battle-controls')).toBeNull();
+    expect(container.querySelector('.battle-actives > .battle-controls')).not.toBeNull();
     const moveLabel = container.querySelector('.battle-fx-layer .battle-fx-move-label');
     expect(moveLabel?.textContent).toBe('Thunderbolt');
     expect(moveLabel?.getAttribute('data-type')).toBe('Electric');
@@ -3680,6 +3690,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(
       /\.battle-arena-row:hover,\s*\.battle-arena-row:focus-within\s*\{[^}]*z-index:\s*12[^}]*\}/s,
     );
+    expect(css).toMatch(/\.battle-arena-stage\s*\{[^}]*position:\s*relative[^}]*gap:\s*0\.6rem/s);
     expect(css).toMatch(/\.battle-fx-lifecycle\s*\{[^}]*animation:\s*fx-lifecycle 950ms/s);
     expect(css).toMatch(
       /\.battle-fx-impact\.is-target-opponent\s*\{[^}]*animation:\s*fx-impact 500ms 280ms/s,

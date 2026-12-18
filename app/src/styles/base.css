@@ -12635,6 +12635,15 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 /* Arena side rows: timer left of opponent, forfeit right of your Pokemon */
+.battle-arena-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+  border-radius: inherit;
+}
+
 .battle-arena-row {
   position: relative;
   z-index: 1;

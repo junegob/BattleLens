@@ -843,74 +843,79 @@ export function HistoryViewer({
             data-weather={projection.field.weather ?? 'None'}
             data-terrain={projection.field.terrain ?? 'None'}
           >
-            <div class="battle-arena-row battle-arena-row-opponent">
-              <div class="battle-arena-combatant battle-arena-combatant-opponent">
-                <div class="battle-bench-row battle-bench-row-opponent">
-                  <span class="battle-arena-aside battle-arena-aside-timer" aria-hidden="true" />
-                  {opponentSlotCount > 0 && (
-                    <BattleTeamStrip
-                      side="opponent"
-                      members={opponentMembers}
-                      totalSlots={opponentSlotCount}
+            <div class="battle-arena-stage">
+              <div class="battle-arena-row battle-arena-row-opponent">
+                <div class="battle-arena-combatant battle-arena-combatant-opponent">
+                  <div class="battle-bench-row battle-bench-row-opponent">
+                    <span class="battle-arena-aside battle-arena-aside-timer" aria-hidden="true" />
+                    {opponentSlotCount > 0 && (
+                      <BattleTeamStrip
+                        side="opponent"
+                        members={opponentMembers}
+                        totalSlots={opponentSlotCount}
+                      />
+                    )}
+                    <span class="battle-bench-spacer" aria-hidden="true" />
+                  </div>
+                  <MonPanel
+                    side="opponent"
+                    pokemon={activeOpponentPanel}
+                    teraAllowed={teraAllowed}
+                    fxClass={panelFxClass(fx, 'opponent')}
+                    fxToken={fx?.token ?? 0}
+                    fxStatus={fx?.opponent.status ?? null}
+                    fxBoost={fx?.opponent.boost ?? null}
+                    fxProtect={fx?.opponent.protect ?? null}
+                    fxItem={fx?.opponent.item ?? null}
+                    fxSwitchLabel={fx?.opponent.switchLabel ?? null}
+                    fxSwitchOut={fx?.opponent.switchOut ?? null}
+                    fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
+                    fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
+                    fxIncap={fx?.opponent.incap ?? null}
+                    fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
+                    toxicStage={opponentToxicStage}
+                  />
+                </div>
+              </div>
+              <div class="battle-arena-row battle-arena-row-self">
+                <div class="battle-arena-combatant battle-arena-combatant-self">
+                  <MonPanel
+                    side="self"
+                    pokemon={activeSelfPanel}
+                    pokemonSet={selfSet}
+                    teraAllowed={teraAllowed}
+                    fxClass={panelFxClass(fx, 'self')}
+                    fxToken={fx?.token ?? 0}
+                    fxStatus={fx?.self.status ?? null}
+                    fxBoost={fx?.self.boost ?? null}
+                    fxProtect={fx?.self.protect ?? null}
+                    fxItem={fx?.self.item ?? null}
+                    fxSwitchLabel={fx?.self.switchLabel ?? null}
+                    fxSwitchOut={fx?.self.switchOut ?? null}
+                    fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
+                    fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
+                    fxIncap={fx?.self.incap ?? null}
+                    fxSubstituteNotice={fx?.self.substituteNotice ?? null}
+                    toxicStage={selfToxicStage}
+                  />
+                  <div class="battle-bench-row battle-bench-row-self">
+                    <span class="battle-bench-spacer" aria-hidden="true" />
+                    {ownMembers.length > 0 && <BattleTeamStrip side="self" members={ownMembers} />}
+                    <span
+                      class="battle-arena-aside battle-arena-aside-forfeit"
+                      aria-hidden="true"
                     />
-                  )}
-                  <span class="battle-bench-spacer" aria-hidden="true" />
-                </div>
-                <MonPanel
-                  side="opponent"
-                  pokemon={activeOpponentPanel}
-                  teraAllowed={teraAllowed}
-                  fxClass={panelFxClass(fx, 'opponent')}
-                  fxToken={fx?.token ?? 0}
-                  fxStatus={fx?.opponent.status ?? null}
-                  fxBoost={fx?.opponent.boost ?? null}
-                  fxProtect={fx?.opponent.protect ?? null}
-                  fxItem={fx?.opponent.item ?? null}
-                  fxSwitchLabel={fx?.opponent.switchLabel ?? null}
-                  fxSwitchOut={fx?.opponent.switchOut ?? null}
-                  fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
-                  fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
-                  fxIncap={fx?.opponent.incap ?? null}
-                  fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
-                  toxicStage={opponentToxicStage}
-                />
-              </div>
-            </div>
-            <div class="battle-arena-row battle-arena-row-self">
-              <div class="battle-arena-combatant battle-arena-combatant-self">
-                <MonPanel
-                  side="self"
-                  pokemon={activeSelfPanel}
-                  pokemonSet={selfSet}
-                  teraAllowed={teraAllowed}
-                  fxClass={panelFxClass(fx, 'self')}
-                  fxToken={fx?.token ?? 0}
-                  fxStatus={fx?.self.status ?? null}
-                  fxBoost={fx?.self.boost ?? null}
-                  fxProtect={fx?.self.protect ?? null}
-                  fxItem={fx?.self.item ?? null}
-                  fxSwitchLabel={fx?.self.switchLabel ?? null}
-                  fxSwitchOut={fx?.self.switchOut ?? null}
-                  fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
-                  fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
-                  fxIncap={fx?.self.incap ?? null}
-                  fxSubstituteNotice={fx?.self.substituteNotice ?? null}
-                  toxicStage={selfToxicStage}
-                />
-                <div class="battle-bench-row battle-bench-row-self">
-                  <span class="battle-bench-spacer" aria-hidden="true" />
-                  {ownMembers.length > 0 && <BattleTeamStrip side="self" members={ownMembers} />}
-                  <span class="battle-arena-aside battle-arena-aside-forfeit" aria-hidden="true" />
+                  </div>
                 </div>
               </div>
+              <BattleFxLayers
+                fx={fx}
+                onLifecycleEnd={() => {
+                  if (!fx || activeFxRef.current?.token !== fx.token) return;
+                  completeActiveFx();
+                }}
+              />
             </div>
-            <BattleFxLayers
-              fx={fx}
-              onLifecycleEnd={() => {
-                if (!fx || activeFxRef.current?.token !== fx.token) return;
-                completeActiveFx();
-              }}
-            />
           </div>
         </div>
 
