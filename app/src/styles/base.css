@@ -15865,7 +15865,7 @@ body:has(.battle-layout) {
 }
 
 .app-shell:has(.battle-layout) .battle-layout {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   align-items: stretch;
 }

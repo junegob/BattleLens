@@ -3668,6 +3668,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(collapsedChatRule).toContain('width: min(26rem, calc(100vw - 2rem))');
     expect(css).toContain('html:has(.battle-layout)');
     expect(css).toMatch(
+      /\.app-shell:has\(\.battle-layout\) \.battle-layout\s*\{[^}]*flex:\s*1 1 auto[^}]*min-height:\s*0[^}]*align-items:\s*stretch/s,
+    );
+    expect(css).toMatch(
       /\.battle-side-column \.coach-feed-scroll\s*\{[^}]*flex:\s*1 1 600px[^}]*min-height:\s*0/s,
     );
     expect(css).toMatch(/\.battle-side-column\s*\{[^}]*contain:\s*size[^}]*overflow:\s*hidden/s);
