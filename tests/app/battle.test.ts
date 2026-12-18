@@ -752,6 +752,56 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(panelFxClass(faintFx, 'opponent')).toContain('fx-faint');
   });
 
+  it('splits a damaging knockout into a hit/damage step followed by a separate faint step', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|0 fnt',
+          '|faint|p2a: Gyarados',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 100);
+    expect(steps).toHaveLength(2);
+    // Damage/hit resolves first; the faint animation is its own later step.
+    expect(steps[0]!.projectile?.moveType).toBe('Electric');
+    expect(steps[0]!.opponent.animation).toBe('hit');
+    expect(steps[0]!.opponent.hp).toMatchObject({ hp: 0, fainted: true });
+    expect(steps[1]!.projectile).toBeNull();
+    expect(steps[1]!.opponent.animation).toBe('faint');
+    expect(steps[1]!.opponent.hp).toMatchObject({ hp: 0, fainted: true });
+  });
+
+  it('stages a same-batch replacement switch after the faint instead of reviving or fainting it', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|0 fnt',
+          '|faint|p2a: Gyarados',
+          '|upkeep',
+          '|switch|p2a: Vaporeon|Vaporeon, M|100/100',
+          '|turn|2',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 110, {
+      initialActives: { self: 'Pikachu', opponent: 'Gyarados' },
+    });
+    expect(steps.map((step) => step.opponent.animation)).toEqual(['hit', 'faint', 'switch-in']);
+    expect(steps[2]!.opponent.switchOut).toBe('Gyarados');
+    expect(steps[0]!.opponent.hp?.fainted).toBe(true);
+  });
+
   it('marks missed attacks with a miss cue and target dodge instead of a hit', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(

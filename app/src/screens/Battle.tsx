@@ -12,6 +12,7 @@ import {
   panelFxClass,
   prefersReducedMotion,
   syncDisplayedHp,
+  type BattleFxSide,
   type BattleFxState,
   type DisplayedHpState,
 } from '../state/battle-animations';
@@ -346,6 +347,13 @@ export function Battle({
     self: null,
     opponent: null,
   });
+  const [displayedActives, setDisplayedActives] = useState<{
+    self: ActivePokemon | null;
+    opponent: ActivePokemon | null;
+  }>(() => ({
+    self: snapshotActives.self ?? null,
+    opponent: snapshotActives.opponent ?? null,
+  }));
   const processedSeqRef = useRef<number | null>(null);
   const battleIdRef = useRef<string | null>(null);
   const displayedBattleIdRef = useRef<string | null | undefined>(undefined);
@@ -357,11 +365,26 @@ export function Battle({
   const fxTokenRef = useRef(0);
   const activeFxRef = useRef<BattleFxState | null>(null);
   const pendingFxRef = useRef<BattleFxState[]>([]);
+  const displayedActivesRef = useRef(displayedActives);
+  displayedActivesRef.current = displayedActives;
+
+  const activateDisplayedSwitches = (step: BattleFxState | null): void => {
+    if (!step) return;
+    const snapshot = snapshotActivesRef.current;
+    const switchSelf = step.self.animation === 'switch-in';
+    const switchOpponent = step.opponent.animation === 'switch-in';
+    if (!switchSelf && !switchOpponent) return;
+    setDisplayedActives((previous) => ({
+      self: switchSelf ? (snapshot.self ?? null) : previous.self,
+      opponent: switchOpponent ? (snapshot.opponent ?? null) : previous.opponent,
+    }));
+  };
 
   const showNextFx = (): void => {
     const next = pendingFxRef.current.shift() ?? null;
     activeFxRef.current = next;
     setFx(next);
+    activateDisplayedSwitches(next);
   };
 
   const clearFxQueue = (): void => {
@@ -374,15 +397,21 @@ export function Battle({
     const completed = activeFxRef.current;
     if (!completed) return;
     setDisplayedHp((previous) =>
-      displayedHpAfterFx(previous, completed, snapshotActivesRef.current),
+      displayedHpAfterFx(previous, completed, displayedActivesRef.current),
     );
     const next = pendingFxRef.current.shift() ?? null;
     activeFxRef.current = next;
     if (next) {
       setFx(next);
+      activateDisplayedSwitches(next);
     } else {
       setFx(null);
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      const snapshot = snapshotActivesRef.current;
+      setDisplayedActives({
+        self: snapshot.self ?? null,
+        opponent: snapshot.opponent ?? null,
+      });
+      setDisplayedHp(syncDisplayedHp(snapshot));
     }
   };
 
@@ -393,23 +422,34 @@ export function Battle({
 
   useEffect(() => {
     const battleId = battle?.battle.id ?? null;
-    setDisplayedHp((previous) => {
-      if (displayedBattleIdRef.current !== battleId) {
-        displayedBattleIdRef.current = battleId;
-        return syncDisplayedHp(snapshotActivesRef.current);
-      }
-      return alignDisplayedHpWithActives(previous, snapshotActivesRef.current);
-    });
+    if (displayedBattleIdRef.current !== battleId) {
+      displayedBattleIdRef.current = battleId;
+      const snapshot = snapshotActivesRef.current;
+      setDisplayedActives({
+        self: snapshot.self ?? null,
+        opponent: snapshot.opponent ?? null,
+      });
+      setDisplayedHp(syncDisplayedHp(snapshot));
+      return;
+    }
+    setDisplayedHp((previous) =>
+      alignDisplayedHpWithActives(previous, displayedActivesRef.current),
+    );
   }, [
     battle?.battle.id,
-    battle?.battle.state.actives.self?.species ?? null,
-    battle?.battle.state.actives.opponent?.species ?? null,
+    displayedActives.self?.species ?? null,
+    displayedActives.opponent?.species ?? null,
   ]);
 
   useEffect(() => {
     if (!animationsEnabled) {
       clearFxQueue();
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      const snapshot = snapshotActivesRef.current;
+      setDisplayedActives({
+        self: snapshot.self ?? null,
+        opponent: snapshot.opponent ?? null,
+      });
+      setDisplayedHp(syncDisplayedHp(snapshot));
       return;
     }
     const events = battle?.battle.events ?? [];
@@ -419,6 +459,12 @@ export function Battle({
       battleIdRef.current = battleId;
       processedSeqRef.current = lastSeq;
       clearFxQueue();
+      const snapshot = snapshotActivesRef.current;
+      setDisplayedActives({
+        self: snapshot.self ?? null,
+        opponent: snapshot.opponent ?? null,
+      });
+      setDisplayedHp(syncDisplayedHp(snapshot));
       return;
     }
     if (processedSeqRef.current === null) {
@@ -430,7 +476,12 @@ export function Battle({
     processedSeqRef.current = fresh[fresh.length - 1]!.seq;
     if (battle?.battle.status === 'preview' || prefersReducedMotion()) {
       clearFxQueue();
-      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      const snapshot = snapshotActivesRef.current;
+      setDisplayedActives({
+        self: snapshot.self ?? null,
+        opponent: snapshot.opponent ?? null,
+      });
+      setDisplayedHp(syncDisplayedHp(snapshot));
       return;
     }
     const initialActives = activeSpeciesBefore(events, fresh[0]!.seq);
@@ -440,8 +491,35 @@ export function Battle({
       initialShiny,
     });
     if (steps.length === 0) {
-      if (!activeFxRef.current) setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      if (!activeFxRef.current) {
+        const snapshot = snapshotActivesRef.current;
+        setDisplayedActives({
+          self: snapshot.self ?? null,
+          opponent: snapshot.opponent ?? null,
+        });
+        setDisplayedHp(syncDisplayedHp(snapshot));
+      }
       return;
+    }
+    const snapshot = snapshotActivesRef.current;
+    const currentDisplayed = displayedActivesRef.current;
+    const twoSides: Array<BattleFxSide> = ['self', 'opponent'];
+    const nextDisplayed = { ...currentDisplayed };
+    for (const side of twoSides) {
+      const incoming = snapshot[side] ?? null;
+      const shown = currentDisplayed[side];
+      const hasSwitchStep = steps.some((step) => step[side].animation === 'switch-in');
+      const speciesChanged =
+        (shown?.species ?? '').toLowerCase() !== (incoming?.species ?? '').toLowerCase();
+      // A replacement switch is staged until its own switch-in step so the previous Pok�mon
+      // remains visible through its hit/faint steps instead of the incoming one fainting.
+      nextDisplayed[side] = shown && hasSwitchStep && speciesChanged ? shown : incoming;
+    }
+    if (
+      nextDisplayed.self !== currentDisplayed.self ||
+      nextDisplayed.opponent !== currentDisplayed.opponent
+    ) {
+      setDisplayedActives(nextDisplayed);
     }
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
@@ -470,8 +548,22 @@ export function Battle({
   const blockedByModeration = blocked || Boolean(moderationNotice);
   const status = fight.status;
   const leadSlot = teamPreview.order[0] ?? 1;
-  const activeSelf = fight.state.actives.self;
-  const activeOpponent = fight.state.actives.opponent;
+  const resolveDisplayedActive = (
+    shown: ActivePokemon | null,
+    current: ActivePokemon | null | undefined,
+  ): ActivePokemon | null => {
+    if (!shown) return current ?? null;
+    if (!current) return shown;
+    // Same species: keep the newest snapshot fields (nickname, boosts, etc.) while staged HP
+    // still controls the displayed health. Different species means an older Pok�mon is staged
+    // through its hit/faint steps until the replacement's own switch-in step.
+    return speciesKey(shown.species) === speciesKey(current.species) ? current : shown;
+  };
+  const activeSelf = resolveDisplayedActive(displayedActives.self, fight.state.actives.self);
+  const activeOpponent = resolveDisplayedActive(
+    displayedActives.opponent,
+    fight.state.actives.opponent,
+  );
   const opponentDefenderTypes = activeOpponent
     ? activeOpponent.terastallized && activeOpponent.teraType
       ? [activeOpponent.teraType]

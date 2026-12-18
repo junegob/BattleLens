@@ -842,6 +842,17 @@ export function deriveBattleFxSequence(
       recordSwitch(event);
       continue;
     }
+    const isFaint =
+      event.parsed.type === 'faint' ||
+      event.reportedEffects.some((effect) => effect.type === 'faint');
+    if (isFaint && currentPrimary) {
+      // Fainting happens after taking damage: give the faint its own step so it cannot replace
+      // the hit/damage animation or start fading the Pok�mon before the damage resolves.
+      currentPrimary = createFxStep();
+      primary.push(currentPrimary);
+      currentMoveEvent = null;
+      currentHitResolved = false;
+    }
     const isMove = event.parsed.type === 'move';
     const isSwitch = event.parsed.type === 'switch';
     const isMissedTurn =

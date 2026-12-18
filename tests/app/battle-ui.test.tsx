@@ -2490,6 +2490,70 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentHp()).toBe('HP 40% (40/100)');
   });
 
+  it('plays damaging knockouts as hit/damage then faint, keeping the old active until the switch-in step', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7801'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponent = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    const opponentName = () => opponent().querySelector('.mon-name')?.textContent;
+    const opponentHp = () => opponent().querySelector('.hp-text')?.textContent;
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    expect(opponentName()).toBe('Gyarados');
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7801',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|faint|p2a: Gyarados',
+        '|upkeep',
+        '|switch|p2a: Vaporeon|Vaporeon, M|100/100',
+        '|turn|2',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+
+    // Hit/damage animation first: the faint animation has not started yet and HP waits for the hit.
+    expect(opponentName()).toBe('Gyarados');
+    expect(opponent().className).toMatch(/fx-hit/);
+    expect(opponent().className).not.toMatch(/fx-faint/);
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(container.querySelector('.battle-fx-projectile')).not.toBeNull();
+
+    await advance();
+    // Damage has landed and the Pok�mon is now fainted at 0 HP, then the faint animation plays.
+    expect(opponentName()).toBe('Gyarados');
+    expect(opponent().className).toMatch(/fx-faint/);
+    expect(opponent().className).not.toMatch(/fx-hit/);
+    expect(opponent().className).toContain('is-fainted');
+    expect(opponentHp()).toBe('HP 0% (0/100)');
+    expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+
+    await advance();
+    // Only after fainting does the replacement switch in.
+    expect(opponentName()).toBe('Vaporeon');
+    expect(opponent().className).toMatch(/fx-switch-in/);
+    expect(opponent().querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
+      'Gyarados switched out',
+    );
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(opponentName()).toBe('Vaporeon');
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+  });
+
   it('applies status icons contextually with the move/effect animation that changed them', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7790'),

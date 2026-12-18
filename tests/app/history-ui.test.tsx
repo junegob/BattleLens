@@ -641,8 +641,13 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
     expect(container.querySelector('.battle-fx-switch-overlay')).toBeNull();
 
+    // The damaging hit finishes, then the faint plays on Gyarados before the replacement switch.
     await advanceFx();
     const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Gyarados');
+    expect(opponentPanel().className).toMatch(/fx-faint/);
+    expect(opponentPanel().querySelector('.hp-text')?.textContent).toBe('HP 0% (0/100)');
+    await advanceFx();
     expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Vaporeon');
     expect(opponentPanel().className).toMatch(/fx-switch-in/);
     expect(opponentPanel().querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
@@ -882,6 +887,11 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       await click(next);
     }
     expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    await advanceFx();
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
+    expect(container.querySelector('.mon-panel-opponent .hp-text')?.textContent).toBe(
+      'HP 0% (0/100)',
+    );
     await advanceFx();
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Vaporeon');
     expect(container.querySelector('.battle-fx-switch-overlay')).not.toBeNull();
