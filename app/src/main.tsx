@@ -1,4 +1,3 @@
-import './polyfills/global';
 import { Component, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 

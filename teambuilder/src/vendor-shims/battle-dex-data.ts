@@ -1,5 +1,5 @@
-// Additive shim wiring vendored Showdown client `battle-dex-data` imports to the shared coach dex.
-// No hand-typed game data is introduced: natures and stat labels come from the shared dex.
+// Additive shim wiring the vendored Showdown `battle-teams` parser/serializer to shared coach dex
+// natures and stat labels. No hand-typed game data is introduced.
 
 import { getDex } from '@battle-lens/coach/dex';
 import type { Stat } from '../types';
@@ -50,15 +50,3 @@ export const BattleStatIDs: Record<string, Stat> = {
   Spe: 'spe',
   spe: 'spe',
 };
-
-/** Minimal Move shape for the vendored tooltip helpers; full move data lives in the shared dex. */
-export class Move {
-  id: string;
-  name: string;
-  [key: string]: unknown;
-  constructor(id: string, name = '', data: Record<string, unknown> = {}) {
-    this.id = id;
-    this.name = name;
-    Object.assign(this, data);
-  }
-}

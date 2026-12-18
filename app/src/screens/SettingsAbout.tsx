@@ -554,11 +554,10 @@ export function SettingsAbout({
               build.
             </li>
             <li>
-              The repository vendors unmodified modules from{' '}
+              The repository vendors the unmodified Showdown team text parser/serializer from{' '}
               <code>smogon/pokemon-showdown-client</code> commit{' '}
-              <code>{VENDORED_CLIENT_COMMIT}</code> under AGPL-3.0 for Showdown text import/export
-              and shared-dex shims, with attribution recorded in{' '}
-              <code>teambuilder/vendor/VENDOR.md</code>.
+              <code>{VENDORED_CLIENT_COMMIT}</code> under AGPL-3.0, with additive shared-dex shims
+              and attribution recorded in <code>teambuilder/vendor/VENDOR.md</code>.
             </li>
             <li>
               Game data and protocol libraries are provided by <code>@pkmn/dex</code>,{' '}

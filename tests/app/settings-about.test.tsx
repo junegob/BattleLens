@@ -130,7 +130,7 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     expect(container.textContent).toContain('AGPL-3.0-only');
     expect(container.textContent).toContain('@pkmn/dex');
     expect(container.textContent).toContain('MIT');
-    expect(container.textContent).toContain('unmodified modules');
+    expect(container.textContent).toContain('unmodified Showdown team text parser/serializer');
     expect(container.textContent).toContain('not affiliated with, endorsed by, or sponsored by');
   });
 

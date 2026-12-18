@@ -60,21 +60,15 @@ describe('compliance: licence, attribution, and vendored file provenance (FR-053
       expect(vendorDoc, `VENDOR.md must list vendored file ${name}`).toContain(name);
       documented.add(name);
     }
-    expect(documented.size).toBeGreaterThanOrEqual(15);
+    expect(documented.size).toBeGreaterThanOrEqual(4);
 
-    const shimFiles = [
-      ...walkFiles(resolve('teambuilder/src/vendor-shims'), ['.ts', '.js']),
-      resolve('teambuilder/src/vendor-editor-bridge.js'),
-      resolve('teambuilder/src/vendor-editor-bridge.d.ts'),
-      resolve('teambuilder/js/lib/preact.ts'),
-      resolve('app/src/components/VendoredTeamEditor.tsx'),
-    ];
+    const shimFiles = walkFiles(resolve('teambuilder/src/vendor-shims'), ['.ts', '.js']);
     for (const file of shimFiles) {
       const name = basename(file);
       expect(vendorDoc, `VENDOR.md must list local shim ${name}`).toContain(name);
     }
-    const preactShimExists = existsSync(resolve('teambuilder/js/lib/preact.ts'));
-    expect(preactShimExists).toBe(true);
+    expect(existsSync(resolve('teambuilder/src/vendor-editor-bridge.js'))).toBe(false);
+    expect(existsSync(resolve('app/src/components/VendoredTeamEditor.tsx'))).toBe(false);
   });
 
   it('keeps pinned @pkmn/* package versions and their MIT licence notices intact', () => {

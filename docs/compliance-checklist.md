@@ -521,8 +521,8 @@ removed from the committed repository.
   local URL validation;
   `tests/app/settings-about.test.tsx` validates local URL scheme/host/credentials;
   `tests/app/ipc.test.ts`; `desktop/tauri.conf.json` CSP has `connect-src ipc:
-http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` is an offline
-  rejecting stub (`tests/teambuilder/vendor.test.ts`).
+http://ipc.localhost` only; the vendored parser/serializer and its shared-dex shims contain no
+  network APIs or remote URLs (`tests/teambuilder/vendor.test.ts`).
 
 - [x] No telemetry, analytics, or crash reporting; only the signed update manifest is checked
       periodically.
@@ -591,14 +591,15 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
       `VENDOR.md` records source repo/commit/licence/files/modifications; pinned `@pkmn/*` versions
       recorded and shown in About.
 
-  **Evidence:** `tests/teambuilder/vendor.test.ts` byte-for-byte upstream file hashes, provenance
-  fields, and shim URL check (only official `play.pokemonshowdown.com`);
-  `tests/compliance/licensing-accessibility.test.ts` — "documents every vendored file and additive
+  **Evidence:** `tests/teambuilder/vendor.test.ts` byte-for-byte upstream `battle-teams.ts` and
+  `LICENSE` hashes, provenance fields, exact vendor inventory, and no-CDN/no-remote-URL check for
+  the active shims;
+  `tests/compliance/licensing-accessibility.test.ts` - "documents every vendored file and additive
   shim in VENDOR.md" and "keeps pinned @pkmn/* package versions and their MIT licence notices
   intact"; `tests/app/settings-about.test.tsx` displays all four `DataVersion` fields from
   `getDataVersion()` plus client version and attribution; `coach/src/dex/` is the single shared dex;
-  `teambuilder/vendor/VENDOR.md` was updated with the explicit `vendor-editor-bridge.d.ts` row and
-  lists every vendored file; `tests/coach/reference.test.ts` reference entries come from the shared
+  `teambuilder/vendor/VENDOR.md` lists the single unmodified upstream module (`battle-teams.ts`),
+  its licence, and the two shared-dex shims; `tests/coach/reference.test.ts` reference entries come from the shared
   dex with identical dataVersion. Species Pokédex flavor text is a generated static table
   (`coach/src/dex/species-flavor.json`, 12,652 English entries for 1,025 species numbers grouped by
   generation) produced from PokeAPI's pinned CSV export (`PokeAPI/pokeapi` commit
@@ -670,8 +671,8 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   sprite blobs) plus remote hosts exactly `https://play.pokemonshowdown.com` and
   `https://pokemonshowdown.com` (stricter than allowing any login-page frame; no remote frames are
   loaded); no direct network APIs in app/coach/teambuilder source;
-  `tests/teambuilder/vendor.test.ts` confirms vendored/shim modules use no CDN/remote script and
-  only the allowlisted image URL; offline `client-connection.js` stub rejects network calls.
+  `tests/teambuilder/vendor.test.ts` confirms the vendored parser and shared-dex shims use no
+  CDN/remote script or remote URLs; the editor-era network stubs were removed in cleanup.
   Sprite/icon images are not stored in the repository or bundled in the app: `@pkmn/img` only
   computes allowlisted URLs (species sprites and `/sprites/types/<Type>.png` type icons),
   `desktop/src/commands/sprites.rs` validates that URLs use HTTPS,
@@ -793,14 +794,18 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] No dead code/unimported vendored files; docs updated.
 
-  **Evidence:** `tests/teambuilder/vendor.test.ts` checks upstream hashes and shim wiring;
+  **Evidence:** `tests/teambuilder/vendor.test.ts` checks the unmodified `battle-teams.ts` hash,
+  shim wiring, exact active file inventories under `teambuilder/vendor/` and
+  `teambuilder/src/vendor-shims/`, and absence of editor-era leftovers;
   `tests/compliance/licensing-accessibility.test.ts` verifies every file under
   `teambuilder/vendor/` and every local shim is listed in `VENDOR.md`; `pnpm typecheck`,
   `pnpm lint`, and `pnpm build` pass; documentation updated: `README.md` (overview, build/run/test
   commands, licence source-availability note, disclaimer, status/manual-pending notes),
   `docs/usability-validation.md`, `docs/compliance-checklist.md`, `docs/protocol-notes.md`,
-  `teambuilder/vendor/VENDOR.md`, and `specs/.../contracts/desktop-ipc.md` inventory. **Manual
-  review note:** vendored reference-only panel modules remain documented in `VENDOR.md`.
+  `teambuilder/vendor/VENDOR.md`, and `specs/.../contracts/desktop-ipc.md` inventory. **Cleanup
+  note:** the unused upstream editor, picker, tooltip, search, and panel modules and their
+  editor-only shims, bridge, wrapper, browser-global polyfill, and CSS were removed; only the
+  parser/serializer imported by `teambuilder/src/teams.ts` and its two shared-dex shims remain.
 
 ## Accessibility audit results (T083)
 
@@ -815,8 +820,6 @@ Fixes applied:
 - `app/src/screens/HistoryList.tsx`: added the labelled per-entry Export log button for the full
   saved server log; `app/src/screens/HistoryViewer.tsx` keeps accessible turn-stepping controls and
   reuses the accessible Battle board/field/Battle Log components.
-- `app/src/components/VendoredTeamEditor.tsx`: added `role="group"` and
-  `aria-label="Official Showdown team editor"` plus the existing `aria-disabled` for lock state.
 - `app/src/main.tsx`: added a keyboard "Skip to main content" link targeting `#main-content`.
 - `app/src/styles/base.css`: added `text-size-adjust: 100%`, `overflow-wrap: anywhere` on body,
   and visible focus styling for the skip link; verified no fixed-pixel font sizes; existing global

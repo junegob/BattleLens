@@ -2,7 +2,7 @@
   "name": "@battle-lens/teambuilder",
   "version": "0.1.1",
   "private": true,
-  "description": "Battle Lens vendored Showdown team builder with Monotype support",
+  "description": "Battle Lens offline team builder with Monotype support",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {

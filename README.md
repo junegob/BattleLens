@@ -269,19 +269,21 @@ first-time-player usability sessions described in `docs/usability-validation.md`
 
 Battle Lens is licensed under the **GNU Affero General Public License v3.0**
 (`AGPL-3.0-only`; see [`LICENSE`](LICENSE)). The complete corresponding source of this project -
-including all `coach/`, `teambuilder/`, `app/`, and `desktop/` sources, the vendored upstream files
-and additive shims under `teambuilder/vendor/` and `teambuilder/src/vendor-shims/`, and the pinned
-dependency lockfile `pnpm-lock.yaml` - is this repository.
+including all `coach/`, `teambuilder/`, `app/`, and `desktop/` sources, the vendored
+`battle-teams.ts` parser/serializer and additive shared-dex shims under `teambuilder/vendor/` and
+`teambuilder/src/vendor-shims/`, and the pinned dependency lockfile `pnpm-lock.yaml` - is this
+repository.
 
 Under AGPL-3.0, anyone who distributes a built application or modified version MUST make the
 complete corresponding source available to recipients under the same licence. Distributors of
 Battle Lens binaries must publish or offer that corresponding source alongside the binary. Release
 assets link back to this repository, which is the complete corresponding source.
 
-Vendored files from `smogon/pokemon-showdown-client` (commit
-`1926a241109d15260626dbdb1aa3dd6edc976a54`, AGPL-3.0) are recorded in
-[`teambuilder/vendor/VENDOR.md`](teambuilder/vendor/VENDOR.md). The `@pkmn/*` packages are MIT and
-their upstream licence notices remain intact in their installed packages.
+The unmodified `battle-teams.ts` Showdown text parser/serializer vendored from
+`smogon/pokemon-showdown-client` (commit `1926a241109d15260626dbdb1aa3dd6edc976a54`, AGPL-3.0) and
+its shared-dex shims are recorded in [`teambuilder/vendor/VENDOR.md`](teambuilder/vendor/VENDOR.md).
+The `@pkmn/*` packages are MIT and their upstream licence notices remain intact in their installed
+packages.
 
 ## Sprites and third-party artwork
 

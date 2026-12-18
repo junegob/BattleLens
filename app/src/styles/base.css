@@ -3845,54 +3845,6 @@ input[type='checkbox'] {
   background: var(--accent-soft);
 }
 
-.vendored-team-editor {
-  overflow-x: auto;
-  padding: 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface-inset);
-  color: var(--text);
-}
-
-.vendored-team-editor-locked {
-  pointer-events: none;
-  opacity: 0.72;
-}
-
-.vendored-team-editor .teameditor {
-  color: inherit;
-  font-size: 0.86rem;
-}
-
-.vendored-team-editor input.textbox,
-.vendored-team-editor select {
-  max-width: 100%;
-  min-height: 2rem;
-  padding: 0.15rem 0.35rem;
-  border: 1px solid var(--border);
-  border-radius: 0.4rem;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.vendored-team-editor .set-list {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.vendored-team-editor .set-form {
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-}
-
-.vendored-team-editor .ps-icon {
-  display: inline-block;
-  min-width: 1.2em;
-  text-align: center;
-  font-weight: 600;
-}
-
 /* ---------------------------------------------------------------------------
    Team study
 --------------------------------------------------------------------------- */
