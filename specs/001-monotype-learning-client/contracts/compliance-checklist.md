@@ -184,13 +184,15 @@ saved-team entry in the Lobby includes an edit pencil shortcut that opens that t
 page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
 status with Cancel queue while searching), team preview shows both teams and lets the player pick only which Pok�mon leads (the rest keep their team order, then Confirm lead sends the order), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar header shows the logo and a larger, centered Battle Lens name with no
-tagline; below it are Play (collapsible Lobby, Battle, and Battle Log entries), Teams (opens the
-team list with an expandable mode tier containing only modes that have saved teams; clicking a
-mode expands its saved-team list with the team's own name and opening a team opens the editor),
-and History (opens saved battle history); Settings is anchored to the bottom of the sidebar.
-There are no Play/Review/Account section labels, no standalone Team editor or History viewer
-item, and a classic three-line menu icon in the sidebar header collapses the menu to an icon-only
-rail (with accessible labels/titles) and expands it again. All 48 UI state screenshots under
+tagline; below it are a single Play entry (opens the Lobby, and switches to Battle with the
+battle live indicator while a battle is in progress, returning to the battle screen when clicked),
+Teams (opens the team list with an expandable mode tier containing only modes that have saved
+teams; clicking a mode expands its saved-team list with the team's own name and opening a team
+opens the editor), and History (opens saved battle history); Settings is anchored to the bottom of
+the sidebar. There are no Lobby, Battle, or Battle Log sidebar items, no Play/Review/Account
+section labels, no standalone Team editor or History viewer item, and a classic three-line menu
+icon in the sidebar header collapses the menu to an icon-only rail (with accessible labels/titles)
+and expands it again. All 48 UI state screenshots under
 `docs/screenshots/` were regenerated from these screens.
 
 ## A. Protocol & identity

@@ -1,30 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import { listGameFormats } from '../../../coach/src/dex';
-import { Icon, type IconName } from './Icon';
-import { SCREENS, type ScreenId } from '../state/navigation';
+import { Icon } from './Icon';
+import type { ScreenId } from '../state/navigation';
 
 const TEAM_FORMATS = listGameFormats().filter((format) => format.teamMode === 'team');
-
-const NAV_GROUPS: ReadonlyArray<{
-  id: string;
-  label: string;
-  icon: IconName;
-  screens: readonly ScreenId[];
-}> = [{ id: 'play', label: 'Play', icon: 'lobby', screens: ['lobby', 'battle', 'coach-feed'] }];
-
-const NAV_ICONS: Record<ScreenId, IconName> = {
-  'sign-in': 'sign-in',
-  lobby: 'lobby',
-  battle: 'battle',
-  'coach-feed': 'coach',
-  'team-list': 'teams',
-  'team-editor': 'editor',
-  'team-study': 'study',
-  'history-list': 'history',
-  'history-viewer': 'viewer',
-  'settings-about': 'settings',
-};
 
 export interface SidebarTeam {
   id: string;
@@ -56,7 +36,6 @@ export function SidebarNav({
   onToggleCollapse,
 }: SidebarNavProps) {
   const activeTeamFormat = teams.find((team) => team.id === activeTeamId)?.format ?? null;
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ play: true });
   const [teamsOpen, setTeamsOpen] = useState(true);
   const [openModes, setOpenModes] = useState<Record<string, boolean>>(() =>
     activeTeamFormat ? { [activeTeamFormat]: true } : {},
@@ -70,77 +49,17 @@ export function SidebarNav({
     );
   }, [activeTeamFormat]);
 
-  const toggleGroup = (id: string) => {
-    setOpenGroups((previous) => ({ ...previous, [id]: !previous[id] }));
-  };
-
   const toggleMode = (id: string) => {
     setOpenModes((previous) => ({ ...previous, [id]: !previous[id] }));
-  };
-
-  const renderGroup = (group: (typeof NAV_GROUPS)[number]) => {
-    const expanded = openGroups[group.id] !== false;
-    const activeChild = group.screens.includes(displayScreen);
-    const listId = `nav-group-${group.id}`;
-    return (
-      <div class="nav-group" key={group.id}>
-        <button
-          type="button"
-          class={`nav-button nav-section-toggle${activeChild ? ' has-active' : ''}`}
-          aria-expanded={collapsed ? undefined : expanded}
-          aria-controls={collapsed ? undefined : listId}
-          aria-label={collapsed ? group.label : undefined}
-          title={group.label}
-          onClick={() => {
-            if (collapsed) {
-              setOpenGroups((previous) => ({ ...previous, [group.id]: true }));
-              onToggleCollapse?.();
-              return;
-            }
-            toggleGroup(group.id);
-          }}
-        >
-          <Icon name={group.icon} class="nav-icon" />
-          {!collapsed && <span class="nav-label">{group.label}</span>}
-          {!collapsed && <Icon name="chevron" class={`nav-chevron${expanded ? ' is-open' : ''}`} />}
-        </button>
-        {!collapsed && expanded && (
-          <ul class="nav-list nav-sub-list" id={listId}>
-            {group.screens.map((screen) => {
-              const screenMeta = SCREENS[screen];
-              const active = displayScreen === screen;
-              const live = screen === 'battle' && inBattle;
-              const searching = screen === 'lobby' && queued;
-              return (
-                <li key={screen}>
-                  <button
-                    type="button"
-                    class={`nav-button${active ? ' is-active' : ''}`}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => onNavigate(screen)}
-                  >
-                    <Icon name={NAV_ICONS[screen]} class="nav-icon" />
-                    <span class="nav-label">{screenMeta.label}</span>
-                    {(live || searching) && (
-                      <span
-                        class="nav-live-dot"
-                        data-live={live ? 'battle' : 'queue'}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    );
   };
 
   const generalTeamsActive = displayScreen === 'team-list';
   const teamsBranchActive = generalTeamsActive || Boolean(activeTeamId);
   const historyActive = displayScreen === 'history-list' || displayScreen === 'history-viewer';
+  const playActive =
+    displayScreen === 'lobby' || displayScreen === 'battle' || displayScreen === 'coach-feed';
+  const playLabel = inBattle ? 'Battle' : 'Play';
+  const playLive = inBattle ? 'battle' : queued ? 'queue' : null;
   const settingsActive = displayScreen === 'settings-about';
   const modeGroups = TEAM_FORMATS.map((format) => ({
     format,
@@ -170,7 +89,18 @@ export function SidebarNav({
       </div>
       <nav class="app-nav" aria-label="Screens">
         <div class="nav-primary">
-          {renderGroup(NAV_GROUPS[0]!)}
+          <button
+            type="button"
+            class={`nav-button nav-play-link${playActive ? ' is-active' : ''}`}
+            aria-current={playActive ? 'page' : undefined}
+            aria-label={collapsed ? playLabel : undefined}
+            title={playLabel}
+            onClick={() => onNavigate(inBattle ? 'battle' : 'lobby')}
+          >
+            <Icon name={inBattle ? 'battle' : 'lobby'} class="nav-icon" />
+            {!collapsed && <span class="nav-label">{playLabel}</span>}
+            {playLive && <span class="nav-live-dot" data-live={playLive} aria-hidden="true" />}
+          </button>
           <div class="nav-group nav-tree" role="group" aria-label="Teams">
             <div class="nav-tree-row nav-tree-root-row">
               <button

@@ -65,15 +65,7 @@ function buttonByText(text: string): HTMLButtonElement {
   return button;
 }
 
-function sectionToggle(label: string): HTMLButtonElement {
-  const button = [...container.querySelectorAll('.nav-section-toggle')].find(
-    (candidate) => candidate.textContent?.trim() === label,
-  ) as HTMLButtonElement | undefined;
-  if (!button) throw new Error(`section toggle ${label} not found`);
-  return button;
-}
-
-describe('tiered sidebar navigation', () => {
+describe('sidebar navigation', () => {
   it('shows the centered brand and Play/Teams/History with Settings anchored at the bottom', async () => {
     const onNavigate = vi.fn();
     const onOpenTeam = vi.fn();
@@ -90,7 +82,13 @@ describe('tiered sidebar navigation', () => {
     expect(primaryText).toContain('Play');
     expect(primaryText).toContain('Teams');
     expect(primaryText).toContain('History');
+    expect(primaryText).not.toContain('Lobby');
+    expect(primaryText).not.toContain('Battle Log');
     expect(primaryText).not.toContain('Settings');
+
+    const playLink = buttonByText('Play');
+    await click(playLink);
+    expect(onNavigate).toHaveBeenCalledWith('lobby');
 
     const settings = buttonByText('Settings');
     expect(settings.closest('.nav-secondary')).not.toBeNull();
@@ -127,7 +125,7 @@ describe('tiered sidebar navigation', () => {
     expect(container.querySelector('button[data-team-id="t-ou"]')).toBeNull();
   });
 
-  it('hides the mode tier when no teams exist, collapses Play and History, and expands the active team path', async () => {
+  it('hides the mode tier when no teams exist, expands the active team path, and changes Play to Battle in battle', async () => {
     await mount({ displayScreen: 'team-list', teams: [] });
     expect(container.querySelector('.nav-tree-expander')).toBeNull();
     expect(container.textContent).not.toContain('OU');
@@ -141,12 +139,24 @@ describe('tiered sidebar navigation', () => {
     const teamsLink = buttonByText('Teams');
     expect(teamsLink.className).not.toContain('is-active');
 
-    const playToggle = sectionToggle('Play');
-    expect(playToggle.getAttribute('aria-expanded')).toBe('true');
-    expect(container.textContent).toContain('Lobby');
-    await click(playToggle);
-    expect(playToggle.getAttribute('aria-expanded')).toBe('false');
-    expect(container.textContent).not.toContain('Lobby');
+    await mount({ displayScreen: 'lobby', queued: true, onNavigate });
+    const queuedPlay = buttonByText('Play');
+    expect(queuedPlay.className).toContain('is-active');
+    expect(queuedPlay.querySelector('.nav-live-dot')?.getAttribute('data-live')).toBe('queue');
+
+    await mount({ displayScreen: 'battle', inBattle: true, onNavigate });
+    const battleLink = buttonByText('Battle');
+    expect(battleLink.className).toContain('is-active');
+    expect(battleLink.querySelector('.nav-icon')).not.toBeNull();
+    expect(battleLink.querySelector('.nav-live-dot')?.getAttribute('data-live')).toBe('battle');
+    expect(container.textContent).not.toContain('Play');
+    expect(container.textContent).not.toContain('Battle Log');
+    await click(battleLink);
+    expect(onNavigate).toHaveBeenCalledWith('battle');
+
+    await mount({ displayScreen: 'history-list', inBattle: true, onNavigate });
+    expect(buttonByText('Battle')).toBeDefined();
+    expect(buttonByText('History').className).toContain('is-active');
 
     expect(container.textContent).not.toContain('History viewer');
     const historyLink = buttonByText('History');
@@ -156,7 +166,8 @@ describe('tiered sidebar navigation', () => {
 
   it('toggles the menu collapsed state with the three-line icon and keeps icon buttons accessible', async () => {
     const onToggleCollapse = vi.fn();
-    await mount({ onToggleCollapse });
+    const onNavigate = vi.fn();
+    await mount({ onToggleCollapse, onNavigate });
     const collapseButton = container.querySelector('.sidebar-collapse-button') as HTMLButtonElement;
     expect(collapseButton).not.toBeNull();
     expect(collapseButton.getAttribute('aria-label')).toBe('Collapse menu');
@@ -165,7 +176,13 @@ describe('tiered sidebar navigation', () => {
     await click(collapseButton);
     expect(onToggleCollapse).toHaveBeenCalledTimes(1);
 
-    await mount({ collapsed: true, displayScreen: 'battle', onToggleCollapse });
+    await mount({
+      collapsed: true,
+      displayScreen: 'battle',
+      inBattle: true,
+      onToggleCollapse,
+      onNavigate,
+    });
     expect(container.querySelector('.brand h1')).toBeNull();
     expect(container.querySelector('.brand-mark')).not.toBeNull();
     const expandButton = container.querySelector('.sidebar-collapse-button') as HTMLButtonElement;
@@ -176,20 +193,29 @@ describe('tiered sidebar navigation', () => {
 
     const navButtons = [...container.querySelectorAll('nav button')] as HTMLButtonElement[];
     const labels = navButtons.map((button) => button.getAttribute('aria-label'));
-    expect(labels).toEqual(expect.arrayContaining(['Play', 'Teams', 'History', 'Settings']));
+    expect(labels).toEqual(expect.arrayContaining(['Battle', 'Teams', 'History', 'Settings']));
     for (const button of navButtons) {
       expect(button.querySelector('.nav-icon')).not.toBeNull();
       expect(button.getAttribute('title')).toBeTruthy();
     }
-    const playIconButton = navButtons.find(
-      (button) => button.getAttribute('aria-label') === 'Play',
+    const battleIconButton = navButtons.find(
+      (button) => button.getAttribute('aria-label') === 'Battle',
     )!;
-    expect(playIconButton.className).toContain('has-active');
+    expect(battleIconButton.className).toContain('is-active');
 
     await click(expandButton);
     expect(onToggleCollapse).toHaveBeenCalledTimes(2);
+    await click(battleIconButton);
+    expect(onNavigate).toHaveBeenCalledWith('battle');
+    expect(onToggleCollapse).toHaveBeenCalledTimes(2);
+
+    await mount({ collapsed: true, displayScreen: 'lobby', onNavigate });
+    const playIconButton = container.querySelector(
+      'nav button[aria-label="Play"]',
+    ) as HTMLButtonElement;
+    expect(playIconButton).not.toBeNull();
     await click(playIconButton);
-    expect(onToggleCollapse).toHaveBeenCalledTimes(3);
+    expect(onNavigate).toHaveBeenCalledWith('lobby');
 
     await mount({ collapsed: true, displayScreen: 'team-editor', activeTeamId: 't-ou' });
     const teamsIconButton = container.querySelector(
