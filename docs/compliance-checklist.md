@@ -45,7 +45,9 @@ use/reveal lines update the active Item box and consumed or removed items clear 
 reveals from activation, immunity, or other ability-sourced effect lines update the active Ability
 box, including in History turn projections; the Battle Log
 ignores battle-start metadata lines and folds field changes (hazards, screens, weather, terrain,
-Tailwind) into the causing move/switch card instead of showing a duplicate field entry; hovering or focusing
+Tailwind) into the causing move/switch card instead of showing a duplicate field entry, while
+residual healing or damage caused by a held item or ability folds into that trigger card instead of
+adding a duplicate field card; hovering or focusing
 your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
 from its saved IVs, EVs, level and nature) as plain non-color-coded values, and
 hovering or focusing the opponent's active sprite shows its speed range derived from its base Speed,

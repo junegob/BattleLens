@@ -21,6 +21,26 @@ describe('item rule family', () => {
     expect(countRuleFirings(result.firings)['item.trigger']).toBe(1);
   });
 
+  it('shows Leftovers residual healing as one item card instead of a duplicate field card', () => {
+    const result = replayFixture(
+      basicBattle(['|-heal|p2a: Gyarados|60/100|[from] item: Leftovers', '|upkeep'].join('\n')),
+    );
+    const leftoversCards = result.cards.filter(
+      (card) => card.title === 'Leftovers' || /leftovers/i.test(card.summary),
+    );
+    expect(leftoversCards).toHaveLength(1);
+    expect(leftoversCards[0]!.category).toBe('item');
+    expect(leftoversCards[0]!.summary).toBe(
+      "The opposing Gyarados's Leftovers triggered; it restored HP to the opposing Gyarados.",
+    );
+    expect(
+      leftoversCards[0]!.detail.some((d) => d.label === 'Timing' && d.value === 'End of turn'),
+    ).toBe(true);
+    expect(result.cards.filter((card) => card.category === 'field')).toHaveLength(0);
+    expect(countRuleFirings(result.firings)['item.trigger']).toBe(1);
+    expect(countRuleFirings(result.firings)['residual.endturn']).toBe(1);
+  });
+
   it('merges an enditem and its follow-up heal into one item card (Sitrus Berry)', () => {
     const log = basicBattle(
       [

@@ -107,6 +107,29 @@ const residualRule: RuleDefinition = {
     const title = cause.label.charAt(0).toUpperCase() + cause.label.slice(1);
     const ref = refForCause(ctx, cause);
 
+    // A residual heal/damage caused by a held item or ability already has its trigger card;
+    // keep one entry for it and just attach the end-of-turn timing context.
+    const causeParsed = parseEffectPrefix(ctx.line.from);
+    const trigger = ctx.trigger;
+    const sideId = ctx.sideIdOf(ident);
+    const attachToTrigger = Boolean(
+      trigger &&
+      sideId &&
+      trigger.sideId === sideId &&
+      ((trigger.kind === 'item' && causeParsed.kind === 'item') ||
+        (trigger.kind === 'ability' && causeParsed.kind === 'ability')) &&
+      toID(trigger.name) === toID(causeParsed.name),
+    );
+    if (attachToTrigger && trigger) {
+      ctx.contributeTrigger({
+        detail: [{ label: 'Timing', value: 'End of turn', kind: 'text' }],
+        refs: [ref],
+        eventId,
+      });
+      trigger.draft.addEventId(eventId);
+      return;
+    }
+
     const draft = ctx.createCard({
       ruleId: 'residual.endturn',
       category: cause.category,
