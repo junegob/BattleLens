@@ -4833,6 +4833,15 @@ input[type='checkbox'] {
   background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
+/* Give held item names enough room to stay on one line. */
+.mon-panel.game-combatant .mon-detail-row.mon-detail-row-item {
+  grid-column: span 2;
+}
+
+.mon-panel.game-combatant .mon-detail-row.mon-detail-row-item .mon-item-value {
+  white-space: nowrap;
+}
+
 .mon-panel.game-combatant .mon-detail-row:last-child {
   grid-column: auto;
 }

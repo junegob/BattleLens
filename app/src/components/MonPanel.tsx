@@ -378,7 +378,7 @@ export function MonPanel({
               )}
             </dd>
           </div>
-          <div class="mon-detail-row">
+          <div class="mon-detail-row mon-detail-row-item">
             <dt>Item</dt>
             <dd data-field="item" class="mon-item-field mon-hover-field">
               {pokemon.item ? (

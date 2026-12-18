@@ -1031,6 +1031,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     ) as HTMLElement;
     expect(itemIcon).not.toBeNull();
     expect(itemIcon.style.backgroundImage).toContain('itemicons-sheet.png');
+    const battleCssForItem = readFileSync(
+      resolve(__dirname, '../../app/src/styles/base.css'),
+      'utf8',
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item\s*\{[^}]*grid-column:\s*span 2/s,
+    );
     const itemField = container.querySelector(
       '[data-side="opponent"] .mon-item-field',
     ) as HTMLElement;
