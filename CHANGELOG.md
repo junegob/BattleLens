@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Clicking an own active Pokémon's Tera box now toggles Terastallization for that slot in singles and doubles (only one slot can be marked per turn) and sends the move choice with the Showdown `terastallize` suffix.
 - Anchored active Pokémon sprites to the top of their battle HUD panels and moved the stat stages box directly underneath them to save vertical space.
 - Aligned the own team sprites with the Forfeit button on the same Battle row (team sprites left, Forfeit right).
 - Doubles battle controls now select the acting Pokémon by clicking its own active panel (highlighted as the choice target) instead of tabs, keep team sprites left-aligned and Forfeit right-aligned, and remove the targeting hint box below moves; targets are chosen directly on the battlefield panels.

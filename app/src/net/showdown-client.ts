@@ -18,7 +18,7 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/utm <packedTeam> then |/vtm <format> - explicit Validate team action',
   '<battleId>|/undo |<rqid> — explicit cancel submitted choice while waiting for the opponent',
   '<battleId>|/choose team <order> — explicit team preview order confirm',
-  '<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target]] — explicit move selection (comma-separated actions for all active slots in doubles, with target location where required)',
+  '<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target] [terastallize]] — explicit move selection (comma-separated actions for all active slots in doubles, with target location where required and terastallize suffix when Tera is toggled on)',
   '<battleId>|/choose switch <1-6>[, switch <1-6>] — explicit switch or forced replacement (comma-separated actions for doubles, mixed with moves when needed)',
   '<battleId>|/forfeit — confirmed explicit forfeit',
   '<battleId>|/leave - connection upkeep after battle end (visual only)',
@@ -123,7 +123,8 @@ export function buildTeamChoiceMessage(battleId: string, order: readonly number[
 }
 
 export type BattleChoiceAction =
-  { kind: 'move'; moveIndex: number; targetLoc?: number } | { kind: 'switch'; slot: number };
+  | { kind: 'move'; moveIndex: number; targetLoc?: number; terastallize?: boolean }
+  | { kind: 'switch'; slot: number };
 
 export function buildChoiceActionsMessage(
   battleId: string,
@@ -151,7 +152,8 @@ export function buildChoiceActionsMessage(
         action.targetLoc === undefined
           ? ''
           : ` ${action.targetLoc > 0 ? '+' : ''}${action.targetLoc}`;
-      return { kind: 'move' as const, text: `${action.moveIndex}${target}` };
+      const tera = action.terastallize === true ? ' terastallize' : '';
+      return { kind: 'move' as const, text: `${action.moveIndex}${target}${tera}` };
     }
     if (!Number.isInteger(action.slot) || action.slot < 1 || action.slot > 6) {
       throw new Error('switch_slot_invalid');

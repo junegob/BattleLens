@@ -251,6 +251,10 @@ export class BattleTracker {
             if (Number.isFinite(maxhp) && maxhp > 0) {
               this.exactHpMax[sideId].set(this.key(sideId, species), maxhp);
             }
+            const teraType = String(rawPokemon.teraType ?? '');
+            if (species && teraType) {
+              this.revealed.tera[sideId].set(this.key(sideId, species), teraType);
+            }
           }
         }
       } catch {

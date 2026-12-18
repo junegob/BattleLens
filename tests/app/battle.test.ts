@@ -1836,6 +1836,67 @@ describe('doubles format queueing, requests, and choices', () => {
     });
   });
 
+  it('toggles Terastallize on the active slot and sends the terastallize suffix', async () => {
+    const { store, sent } = createBattleStore();
+    const teraRequest = ACTIVE_REQUEST.replace('|request|{', '|request|{"rqid":51,').replace(
+      '"active":[{"moves":[',
+      '"active":[{"canTerastallize":"Electric","moves":[',
+    );
+    await store.ingestServerStream(activeBattleStream(teraRequest));
+    expect(store.getSnapshot().request?.activeSlots?.[0]?.canTerastallize).toBe('Electric');
+    expect(store.getSnapshot().teraSlots).toEqual([]);
+
+    store.toggleTera(0);
+    expect(store.getSnapshot().teraSlots).toEqual([0]);
+    await store.chooseMove(1);
+    expect(sent[sent.length - 1]).toBe('battle-gen9monotype-1234|/choose move 1 terastallize');
+    expect(store.getSnapshot().pendingChoice).toEqual({
+      kind: 'move',
+      label: 'Thunderbolt (Tera)',
+      rqid: 51,
+    });
+  });
+
+  it('toggles Tera off and only allows one active slot to be marked in doubles', async () => {
+    const { store, sent } = createBattleStore();
+    const teraRequest = DOUBLES_ACTIVE_REQUEST.replace(
+      '"active":[{',
+      '"active":[{"canTerastallize":"Electric",',
+    ).replace(
+      '"active":[{"canTerastallize":"Electric","moves":[{',
+      '"active":[{"canTerastallize":"Electric","moves":[{',
+    );
+    // Add canTerastallize to slot 1 as well.
+    const bothTera = teraRequest.replace(
+      '"moves":[{"move":"Flamethrower"',
+      '"canTerastallize":"Fire","moves":[{"move":"Flamethrower"',
+    );
+    await store.ingestServerStream(doublesStream(bothTera));
+    expect(store.getSnapshot().request?.activeSlots?.map((slot) => slot.canTerastallize)).toEqual([
+      'Electric',
+      'Fire',
+    ]);
+    store.toggleTera(0);
+    expect(store.getSnapshot().teraSlots).toEqual([0]);
+    store.toggleTera(0);
+    expect(store.getSnapshot().teraSlots).toEqual([]);
+
+    store.toggleTera(0);
+    await store.chooseMove(1, 0, 2);
+    expect(store.getSnapshot().slotChoices[0]).toMatchObject({
+      slot: 0,
+      terastallize: true,
+    });
+    store.toggleTera(1);
+    expect(store.getSnapshot().teraSlots).toEqual([1]);
+    expect(store.getSnapshot().slotChoices[0]?.terastallize).toBeUndefined();
+    await store.chooseMove(2, 1);
+    expect(sent[sent.length - 1]).toBe(
+      `${DOUBLES_BATTLE_ID}|/choose move 1 +2, move 2 terastallize`,
+    );
+    expect(store.getSnapshot().pendingChoice?.label).toBe('Thunderbolt + Heat Wave (Tera)');
+  });
+
   it('ignores fainted active slot entries in raw doubles move requests', async () => {
     const { store, sent } = createBattleStore();
     const sideWithFaintedSecond =

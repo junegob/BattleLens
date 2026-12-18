@@ -320,6 +320,7 @@ export interface BattleProps {
   onMovePreview?: (index: number, direction: -1 | 1) => Promise<void> | void;
   onSetPreviewLead?: (index: number, leadIndex?: number) => Promise<void> | void;
   onClearSlotChoice?: (activeSlot?: number) => void;
+  onToggleTera?: (activeSlot?: number) => void;
   onConfirmPreview?: () => Promise<void> | void;
   onRequestForfeit?: () => void;
   onConfirmForfeit?: () => Promise<void> | void;
@@ -391,6 +392,7 @@ export function Battle({
   onChooseSwitch,
   onSetPreviewLead,
   onClearSlotChoice,
+  onToggleTera,
   onConfirmPreview,
   onRequestForfeit,
   onConfirmForfeit,
@@ -709,9 +711,11 @@ export function Battle({
   const opponentDefenderName =
     activeOpponent?.nickname?.trim() || activeOpponent?.species || 'the opponent';
   const selfSet = findOwnTeamSet(ownTeamSets, activeSelf);
+  const activeSelfRequestSlot = request?.activeSlots?.find((slot) => slot.index === 0);
   const activeSelfDisplay = activeSelf
     ? {
         ...activeSelf,
+        teraType: activeSelf.teraType ?? activeSelfRequestSlot?.canTerastallize ?? null,
         nickname: battleDisplayName(activeSelf.species, activeSelf.nickname, selfSet?.nickname),
       }
     : null;
@@ -724,16 +728,18 @@ export function Battle({
     ? fight.state.activeSlots.opponent
     : [fight.state.actives.opponent];
   const multiSlotDisplay = rawSelfSlots.length > 1 || rawOpponentSlots.length > 1;
-  const selfPanelFor = (pokemon: ActivePokemon | null): ActivePokemon | null => {
+  const selfPanelFor = (pokemon: ActivePokemon | null, slotIndex: number): ActivePokemon | null => {
     if (!pokemon) return null;
     const set = findOwnTeamSet(ownTeamSets, pokemon);
+    const requestSlot = request?.activeSlots?.find((slot) => slot.index === slotIndex);
     return {
       ...pokemon,
+      teraType: pokemon.teraType ?? requestSlot?.canTerastallize ?? null,
       nickname: battleDisplayName(pokemon.species, pokemon.nickname, set?.nickname),
     };
   };
   const selfPanels: Array<ActivePokemon | null> = multiSlotDisplay
-    ? rawSelfSlots.map((pokemon) => selfPanelFor(pokemon))
+    ? rawSelfSlots.map((pokemon, index) => selfPanelFor(pokemon, index))
     : [activeSelfPanel];
   const opponentPanels: Array<ActivePokemon | null> = multiSlotDisplay
     ? rawOpponentSlots
@@ -920,8 +926,11 @@ export function Battle({
     const slots = moveRequestSlots.length > 0 ? moveRequestSlots.map((slot) => slot.index) : [0];
     return slots.find((slot) => !chosenSlotSet.has(slot)) ?? slots[0] ?? 0;
   };
-  const choiceLabel = (choice: BattleSlotChoice | undefined): string | null =>
-    choice ? (choice.kind === 'move' ? choice.label : `Switch to ${choice.label}`) : null;
+  const choiceLabel = (choice: BattleSlotChoice | undefined): string | null => {
+    if (!choice) return null;
+    if (choice.kind === 'switch') return `Switch to ${choice.label}`;
+    return choice.terastallize ? `${choice.label} (Tera)` : choice.label;
+  };
   const actorSelectedLabel = request?.forceSwitch ? 'Choosing replacement' : 'Choosing moves';
   const actorPickFor = (
     slotIndex: number,
@@ -954,6 +963,34 @@ export function Battle({
     };
   };
   const selfActorSingle = actorPickFor(0);
+  const teraInfoFor = (
+    slotIndex: number,
+  ): { actionable: boolean; planned: boolean; onToggle?: () => void } => {
+    if (
+      !request ||
+      status !== 'active' ||
+      request.wait ||
+      request.forceSwitch ||
+      request.teamPreview
+    ) {
+      return { actionable: false, planned: false };
+    }
+    const requestSlot = request.activeSlots?.find((slot) => slot.index === slotIndex);
+    if (!requestSlot?.canTerastallize) return { actionable: false, planned: false };
+    if (rawSelfSlots[slotIndex]?.terastallized) return { actionable: false, planned: false };
+    const planned = (battle.teraSlots ?? []).includes(slotIndex);
+    return {
+      actionable: true,
+      planned,
+      onToggle: () => {
+        if (blockedByModeration) return;
+        setSelectedControlSlot(slotIndex);
+        setTargetPrompt(null);
+        invoke(() => onToggleTera?.(slotIndex));
+      },
+    };
+  };
+  const selfTeraSingle = teraInfoFor(0);
   const previewNickname = (
     side: 'self' | 'opponent',
     species: string,
@@ -1338,6 +1375,7 @@ export function Battle({
                     <div class="battle-active-panels is-doubles">
                       {selfPanels.map((panel, panelIndex) => {
                         const actor = actorPickFor(panelIndex);
+                        const tera = teraInfoFor(panelIndex);
                         return (
                           <MonPanel
                             key={`self-${panel?.species ?? 'empty'}-${panelIndex}`}
@@ -1374,6 +1412,9 @@ export function Battle({
                             actorSelectedLabel={actorSelectedLabel}
                             actorActionLabel={actor.actionLabel}
                             onActorSelect={actor.onSelect}
+                            teraActionable={tera.actionable}
+                            teraPlanned={tera.planned}
+                            onToggleTera={tera.onToggle}
                           />
                         );
                       })}
@@ -1406,6 +1447,9 @@ export function Battle({
                       actorSelectedLabel={actorSelectedLabel}
                       actorActionLabel={selfActorSingle.actionLabel}
                       onActorSelect={selfActorSingle.onSelect}
+                      teraActionable={selfTeraSingle.actionable}
+                      teraPlanned={selfTeraSingle.planned}
+                      onToggleTera={selfTeraSingle.onToggle}
                     />
                   )}
                   <div class="battle-bench-row battle-bench-row-self">

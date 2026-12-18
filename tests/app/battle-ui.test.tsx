@@ -3877,3 +3877,141 @@ describe('doubles battle UI and team preview', () => {
     expect(sent).toContain('battle-gen9doublesou-4321|/choose team 351246');
   });
 });
+
+describe('Tera activation', () => {
+  it('toggles Terastallize by clicking the Tera box in singles and sends the suffix', async () => {
+    const teraRequest = ACTIVE_REQUEST.replace(
+      '"active":[{"moves":[',
+      '"active":[{"canTerastallize":"Electric","moves":[',
+    );
+    const { store, sent } = await createStoreWithStream(
+      battleStream(teraRequest, 'battle-gen9ou-1234'),
+    );
+    const props = {
+      onChooseMove: async (index: number, slot?: number, target?: number) =>
+        store.chooseMove(index, slot, target),
+      onToggleTera: (slot?: number) => store.toggleTera(slot),
+    };
+    const renderBattle = () => mount(h(Battle, { battle: store.getSnapshot(), ...props }));
+    await renderBattle();
+
+    const toggle = container.querySelector(
+      '.mon-panel-self .mon-tera-toggle[aria-label="Terastallize Pikachu into Electric"]',
+    ) as HTMLButtonElement;
+    expect(toggle).not.toBeNull();
+    const teraRow = toggle.closest('.mon-detail-row-tera') as HTMLElement;
+    expect(teraRow.classList.contains('is-tera-actionable')).toBe(true);
+    expect(teraRow.textContent).toContain('Electric');
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(store.getSnapshot().teraSlots).toEqual([0]);
+
+    await renderBattle();
+    const plannedRow = container.querySelector(
+      '.mon-panel-self .mon-detail-row-tera',
+    ) as HTMLElement;
+    expect(plannedRow.classList.contains('is-tera-planned')).toBe(true);
+    expect(plannedRow.getAttribute('data-tera-planned')).toBe('true');
+    const cancelToggle = plannedRow.querySelector('.mon-tera-toggle') as HTMLButtonElement;
+    expect(cancelToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(cancelToggle.getAttribute('aria-label')).toBe('Cancel Terastallize Pikachu');
+
+    const thunderbolt = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Thunderbolt') ?? false,
+    ) as HTMLButtonElement;
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9ou-1234|/choose move 1 terastallize']);
+  });
+
+  it('toggles Terastallize by clicking the Tera box in doubles and marks only one slot', async () => {
+    const doublesTeraRequest = DOUBLES_UI_REQUEST.replace(
+      '"active":[{"moves":[',
+      '"active":[{"canTerastallize":"Electric","moves":[',
+    ).replace(
+      '},{"moves":[{"move":"Heat Wave"',
+      '},{"canTerastallize":"Fire","moves":[{"move":"Heat Wave"',
+    );
+    const { store, sent } = await createStoreWithStream(doublesUiStream(doublesTeraRequest));
+    const props = {
+      onChooseMove: async (index: number, slot?: number, target?: number) =>
+        store.chooseMove(index, slot, target),
+      onToggleTera: (slot?: number) => store.toggleTera(slot),
+      onChooseSwitch: async (slot: number, activeSlot?: number) =>
+        store.chooseSwitch(slot, activeSlot),
+    };
+    const renderBattle = () => mount(h(Battle, { battle: store.getSnapshot(), ...props }));
+    await renderBattle();
+
+    const charizardToggle = container.querySelector(
+      '.mon-panel-self[data-species="Charizard"] .mon-tera-toggle[aria-label="Terastallize Charizard into Fire"]',
+    ) as HTMLButtonElement;
+    expect(charizardToggle).not.toBeNull();
+    await act(async () => {
+      charizardToggle.click();
+    });
+    await flush();
+    expect(store.getSnapshot().teraSlots).toEqual([1]);
+
+    await renderBattle();
+    const charizardPanel = container.querySelector(
+      '.mon-panel-self[data-species="Charizard"]',
+    ) as HTMLElement;
+    expect(
+      charizardPanel.querySelector('.mon-detail-row-tera')?.classList.contains('is-tera-planned'),
+    ).toBe(true);
+    const pikachuToggle = container.querySelector(
+      '.mon-panel-self[data-species="Pikachu"] .mon-tera-toggle',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      pikachuToggle.click();
+    });
+    await flush();
+    expect(store.getSnapshot().teraSlots).toEqual([0]);
+
+    await renderBattle();
+    const charizardToggleAgain = container.querySelector(
+      '.mon-panel-self[data-species="Charizard"] .mon-tera-toggle',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      charizardToggleAgain.click();
+    });
+    await flush();
+    expect(store.getSnapshot().teraSlots).toEqual([1]);
+
+    await renderBattle();
+    const heatWave = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Heat Wave') ?? false,
+    ) as HTMLButtonElement;
+    await act(async () => {
+      heatWave.click();
+    });
+    await flush();
+    expect(store.getSnapshot().slotChoices.find((choice) => choice.slot === 1)).toMatchObject({
+      slot: 1,
+      terastallize: true,
+      label: 'Heat Wave',
+    });
+
+    await renderBattle();
+    const thunderbolt = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Thunderbolt') ?? false,
+    ) as HTMLButtonElement;
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+    const target = container.querySelector(
+      '.mon-target-pick[aria-label="Target Vaporeon"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      target.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +2, move 1 terastallize']);
+  });
+});

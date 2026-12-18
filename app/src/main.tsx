@@ -189,6 +189,7 @@ interface BattleActions {
   chooseSwitch: (slot: number, activeSlot?: number) => Promise<void>;
   setPreviewLead: (index: number, leadIndex?: number) => Promise<void>;
   clearSlotChoice: (activeSlot?: number) => void;
+  toggleTera: (activeSlot?: number) => void;
   confirmPreview: () => Promise<void>;
   requestForfeit: () => void;
   confirmForfeit: () => Promise<void>;
@@ -303,6 +304,7 @@ function renderScreen(props: ScreenContentProps) {
         onChooseSwitch={battleActions.chooseSwitch}
         onSetPreviewLead={battleActions.setPreviewLead}
         onClearSlotChoice={battleActions.clearSlotChoice}
+        onToggleTera={battleActions.toggleTera}
         onConfirmPreview={battleActions.confirmPreview}
         onRequestForfeit={battleActions.requestForfeit}
         onConfirmForfeit={battleActions.confirmForfeit}
@@ -1193,6 +1195,9 @@ export function AppShell({
     },
     clearSlotChoice: (activeSlot) => {
       battleRef.current?.clearSlotChoice(activeSlot);
+    },
+    toggleTera: (activeSlot) => {
+      battleRef.current?.toggleTera(activeSlot);
     },
     confirmPreview: async () => {
       await battleRef.current?.confirmTeamPreview();

@@ -56,6 +56,10 @@ export interface MonPanelProps {
   actorSelectedLabel?: string;
   actorActionLabel?: string;
   onActorSelect?: () => void;
+  /** Whether this own active Pokemon may Terastallize and the Tera box toggles it. */
+  teraActionable?: boolean;
+  teraPlanned?: boolean;
+  onToggleTera?: () => void;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -212,6 +216,9 @@ export function MonPanel({
   actorSelectedLabel = 'Choosing moves',
   actorActionLabel,
   onActorSelect,
+  teraActionable = false,
+  teraPlanned = false,
+  onToggleTera,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -582,10 +589,32 @@ export function MonPanel({
           </div>
           {teraAllowed && (
             <div
-              class={`mon-detail-row mon-detail-row-tera${teraActive ? ' is-terastallized' : ''}`}
+              class={`mon-detail-row mon-detail-row-tera${teraActive ? ' is-terastallized' : ''}${teraActionable ? ' is-tera-actionable' : ''}${teraPlanned ? ' is-tera-planned' : ''}`}
               data-type={teraType ?? undefined}
               data-terastallized={teraActive ? 'true' : 'false'}
+              data-tera-planned={teraPlanned ? 'true' : undefined}
             >
+              {teraActionable && onToggleTera && (
+                <button
+                  type="button"
+                  class="mon-tera-toggle"
+                  aria-pressed={teraPlanned}
+                  aria-label={
+                    teraPlanned
+                      ? `Cancel Terastallize ${displayName}`
+                      : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
+                  }
+                  title={
+                    teraPlanned
+                      ? 'Cancel Terastallize'
+                      : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onToggleTera();
+                  }}
+                />
+              )}
               <dt>Tera</dt>
               <dd data-field="tera">
                 {teraActive ? (

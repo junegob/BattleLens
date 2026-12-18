@@ -113,7 +113,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/utm <packedTeam>` then `|/vtm <format>` | Explicit "Validate team" action for the team's format |
 | `<battleId>|/undo |<rqid>` | Explicit cancel choice click while waiting for the opponent (when the server request allows cancel) |
 | `<battleId>|/choose team <order>` | Explicit team preview order confirm |
-| `<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target]]` | Explicit move selection (comma-separated actions for all active slots in doubles, with target location where required) |
+| `<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target] [terastallize]]` | Explicit move selection (comma-separated actions for all active slots in doubles, with target location where required and terastallize suffix when Tera is toggled on) |
 | `<battleId>|/choose switch <1-6>[, switch <1-6>]` | Explicit switch or forced replacement (comma-separated actions for all forced slots in doubles) |
 | `<battleId>|/forfeit` | Confirmed explicit forfeit |
 | `<battleId>|/leave` | Connection upkeep after battle end (visual only, no gameplay effect) |
