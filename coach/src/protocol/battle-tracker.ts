@@ -278,9 +278,8 @@ export class BattleTracker {
     }
 
     if (cmd === 'faint') {
-      const ident = String(args[1] ?? '');
-      const slotted = this.parseSlottedIdent(ident);
-      if (slotted) this.setActiveSlotSpecies(slotted.sideId, slotted.slot, null);
+      // Keep the fainted species in its active slot so panels can still show the fainted
+      // Pokemon (for example while choosing a doubles replacement).
       return;
     }
 

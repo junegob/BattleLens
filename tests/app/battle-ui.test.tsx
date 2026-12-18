@@ -3598,21 +3598,32 @@ describe('doubles battle UI and team preview', () => {
     expect(container.querySelectorAll('.battle-double-slot')).toHaveLength(1);
     expect(container.querySelectorAll('.battle-active-panels.is-doubles')).toHaveLength(2);
 
-    const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
-    expect(tabs).toHaveLength(2);
-    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
-    expect(tabs[0]?.textContent).toContain('Pikachu');
-    expect(tabs[1]?.textContent).toContain('Charizard');
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    expect(container.querySelector('.battle-slot-tabs')).toBeNull();
+    const selectedActor = container.querySelector(
+      '.mon-panel-self.is-actor-selected',
+    ) as HTMLElement;
+    expect(selectedActor?.getAttribute('data-species')).toBe('Pikachu');
+    expect(selectedActor?.querySelector('.mon-actor-badge')?.textContent).toBe('Choosing moves');
+    expect(
+      container.querySelector(
+        '.mon-panel-self .mon-actor-pick[aria-label="Choose moves for Charizard"]',
+      ),
+    ).not.toBeNull();
 
     const controls = container.querySelector('.battle-controls') as HTMLElement;
-    const tabList = controls.querySelector('.battle-slot-tabs') as HTMLElement;
     const benchBar = controls.querySelector('.battle-control-bench') as HTMLElement;
     expect(benchBar).not.toBeNull();
-    expect(tabList.nextElementSibling).toBe(benchBar);
     expect(benchBar.querySelector('.battle-team-strip-self')).not.toBeNull();
+    expect(controls.querySelector('.battle-double-slot')?.previousElementSibling).toBe(benchBar);
     expect(container.querySelectorAll('.battle-team-strip-self')).toHaveLength(1);
     expect(container.querySelector('.battle-bench-row-self .battle-team-strip-self')).toBeNull();
     expect(controls.textContent).not.toContain('Switch to Blastoise');
+    const battleCss = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(battleCss).toMatch(/\.battle-control-bench\s*\{[^}]*justify-content:\s*flex-start/s);
+    expect(battleCss).toMatch(
+      /\.battle-bench-row-self \.battle-arena-aside-forfeit\s*\{[^}]*margin-left:\s*auto/s,
+    );
 
     const thunderbolt = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.includes('Thunderbolt') ?? false,
@@ -3622,8 +3633,8 @@ describe('doubles battle UI and team preview', () => {
       thunderbolt.click();
     });
     await flush();
-    const prompt = container.querySelector('.battle-target-prompt') as HTMLElement;
-    expect(prompt).not.toBeNull();
+    expect(container.querySelector('.battle-target-prompt')).toBeNull();
+    expect(container.textContent).not.toContain('Click a Pokémon on the field to target');
     expect(container.querySelectorAll('.mon-target-pick')).toHaveLength(3);
     expect(container.querySelectorAll('.mon-panel.is-targetable')).toHaveLength(3);
     const targetButtons = [
@@ -3634,6 +3645,9 @@ describe('doubles battle UI and team preview', () => {
       'Target Vaporeon',
       'Target Charizard',
     ]);
+    expect(
+      container.querySelector('.mon-actor-pick[aria-label="Cancel target for Pikachu"]'),
+    ).not.toBeNull();
     expect(sent).toEqual([]);
 
     const target = targetButtons.find(
@@ -3652,8 +3666,9 @@ describe('doubles battle UI and team preview', () => {
     });
     await renderBattle();
     expect(container.textContent).toContain('Chosen: Thunderbolt');
-    const nextTabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
-    expect(nextTabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(
+      container.querySelector('.mon-panel-self.is-actor-selected')?.getAttribute('data-species'),
+    ).toBe('Charizard');
     expect(container.querySelector('.battle-double-slot')?.textContent).toContain('Heat Wave');
     expect(container.querySelector('.battle-double-slot')?.textContent).not.toContain(
       'Thunderbolt',
@@ -3671,16 +3686,24 @@ describe('doubles battle UI and team preview', () => {
     expect(container.textContent).toContain('Selected move: Thunderbolt + Heat Wave');
   });
 
-  it('switches active tabs manually and highlights spread-move targets on hover', async () => {
+  it('selects the acting Pokemon by clicking its own panel and highlights spread-move targets on hover', async () => {
     const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
     const { store, sent } = active;
     await mountBattle(store, sent);
-    const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    const charizardPicker = container.querySelector(
+      '.mon-actor-pick[aria-label="Choose moves for Charizard"]',
+    ) as HTMLButtonElement;
+    expect(charizardPicker).not.toBeNull();
     await act(async () => {
-      tabs[1]!.click();
+      charizardPicker.click();
     });
     await flush();
-    expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(
+      container.querySelector('.mon-panel-self.is-actor-selected')?.getAttribute('data-species'),
+    ).toBe('Charizard');
+    expect(
+      container.querySelector('.mon-actor-pick[aria-label="Choose moves for Pikachu"]'),
+    ).not.toBeNull();
     const slot = container.querySelector('.battle-double-slot') as HTMLElement;
     expect(slot.textContent).toContain('Earthquake');
     expect(slot.textContent).not.toContain('Thunderbolt');
@@ -3734,8 +3757,9 @@ describe('doubles battle UI and team preview', () => {
       { slot: 0, kind: 'switch', switchSlot: 3, label: 'Blastoise' },
     ]);
     await renderBattle();
-    const nextTabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
-    expect(nextTabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(
+      container.querySelector('.mon-panel-self.is-actor-selected')?.getAttribute('data-species'),
+    ).toBe('Charizard');
     const heatWave = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.includes('Heat Wave') ?? false,
     ) as HTMLButtonElement;
@@ -3762,9 +3786,15 @@ describe('doubles battle UI and team preview', () => {
     const { store, sent } = active;
     expect(store.getSnapshot().request?.activeSlots?.map((slot) => slot.index)).toEqual([0]);
     await mountBattle(store, sent);
-    const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]?.textContent).toContain('Pikachu');
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    const selectedActor = container.querySelector(
+      '.mon-panel-self.is-actor-selected',
+    ) as HTMLElement;
+    expect(selectedActor?.getAttribute('data-species')).toBe('Pikachu');
+    expect(selectedActor?.querySelector('.mon-actor-badge')?.textContent).toBe('Choosing moves');
+    expect(
+      container.querySelector('.mon-actor-pick[aria-label="Choose moves for Charizard"]'),
+    ).toBeNull();
     const battleText = container.textContent ?? '';
     expect(battleText).toContain('Thunderbolt');
     expect(battleText).not.toContain('Heat Wave');

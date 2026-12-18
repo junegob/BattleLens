@@ -527,6 +527,18 @@ export function Battle({
   ]);
 
   useEffect(() => {
+    if (!targetPrompt) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setTargetPrompt(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [targetPrompt]);
+
+  useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
     return fxSettings.subscribe((next) => setAnimationsEnabled(next.battleAnimations !== false));
   }, [fxSettings]);
@@ -910,60 +922,38 @@ export function Battle({
   };
   const choiceLabel = (choice: BattleSlotChoice | undefined): string | null =>
     choice ? (choice.kind === 'move' ? choice.label : `Switch to ${choice.label}`) : null;
-  const selectControlSlot = (slotIndex: number): void => {
-    setSelectedControlSlot(slotIndex);
-    setTargetPrompt(null);
-  };
-  const renderControlTabs = (slotIndices: readonly number[]) => {
-    if (slotIndices.length === 0) return null;
-    const focusSlot = (slotIndex: number): void => {
-      selectControlSlot(slotIndex);
-      const tab = document.getElementById(`battle-control-tab-${slotIndex}`) as HTMLElement | null;
-      tab?.focus();
+  const actorSelectedLabel = request?.forceSwitch ? 'Choosing replacement' : 'Choosing moves';
+  const actorPickFor = (
+    slotIndex: number,
+  ): { selectable: boolean; selected: boolean; actionLabel?: string; onSelect?: () => void } => {
+    if (!isDoublesTurn || !request || request.teamPreview) {
+      return { selectable: false, selected: false };
+    }
+    if (!controlSlotIndices.includes(slotIndex)) return { selectable: false, selected: false };
+    const selected = currentControlSlot === slotIndex;
+    if (targetPrompt) {
+      if (selected && !targetPickFor('self', slotIndex)) {
+        return {
+          selectable: true,
+          selected,
+          actionLabel: `Cancel target for ${activeSlotLabel(slotIndex)}`,
+          onSelect: () => setTargetPrompt(null),
+        };
+      }
+      return { selectable: false, selected };
+    }
+    if (selected) return { selectable: false, selected };
+    return {
+      selectable: true,
+      selected,
+      actionLabel: `${request.forceSwitch ? 'Choose replacement for' : 'Choose moves for'} ${activeSlotLabel(slotIndex)}`,
+      onSelect: () => {
+        setSelectedControlSlot(slotIndex);
+        setTargetPrompt(null);
+      },
     };
-    return (
-      <div class="battle-slot-tabs" role="tablist" aria-label="Active Pokémon">
-        {slotIndices.map((slotIndex) => {
-          const selected = slotIndex === currentControlSlot;
-          const chosen = choiceLabel(slotChoiceBySlot.get(slotIndex));
-          return (
-            <button
-              type="button"
-              role="tab"
-              key={`control-tab-${slotIndex}`}
-              id={`battle-control-tab-${slotIndex}`}
-              aria-selected={selected}
-              aria-controls={`battle-control-panel-${slotIndex}`}
-              tabIndex={selected ? 0 : -1}
-              class={`battle-slot-tab${selected ? ' is-active' : ''}${chosen ? ' has-choice' : ''}`}
-              disabled={blockedByModeration}
-              onClick={() => selectControlSlot(slotIndex)}
-              onKeyDown={(event) => {
-                if (slotIndices.length < 2) return;
-                const position = Math.max(0, slotIndices.indexOf(currentControlSlot ?? slotIndex));
-                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  focusSlot(slotIndices[(position + 1) % slotIndices.length]!);
-                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  focusSlot(slotIndices[(position - 1 + slotIndices.length) % slotIndices.length]!);
-                } else if (event.key === 'Home') {
-                  event.preventDefault();
-                  focusSlot(slotIndices[0]!);
-                } else if (event.key === 'End') {
-                  event.preventDefault();
-                  focusSlot(slotIndices[slotIndices.length - 1]!);
-                }
-              }}
-            >
-              <span class="battle-slot-tab-name">{activeSlotLabel(slotIndex)}</span>
-              {chosen && <span class="battle-slot-tab-choice">{chosen}</span>}
-            </button>
-          );
-        })}
-      </div>
-    );
   };
+  const selfActorSingle = actorPickFor(0);
   const previewNickname = (
     side: 'self' | 'opponent',
     species: string,
@@ -1363,39 +1353,47 @@ export function Battle({
                 <div class="battle-arena-combatant battle-arena-combatant-self">
                   {selfPanels.length > 1 ? (
                     <div class="battle-active-panels is-doubles">
-                      {selfPanels.map((panel, panelIndex) => (
-                        <MonPanel
-                          key={`self-${panel?.species ?? 'empty'}-${panelIndex}`}
-                          side="self"
-                          pokemon={panel}
-                          pokemonSet={findOwnTeamSet(ownTeamSets, panel)}
-                          teraAllowed={teraAllowed}
-                          fxClass={panelFxClass(fx, 'self')}
-                          fxToken={fx?.token ?? 0}
-                          fxStatus={panelIndex === 0 ? (fx?.self.status ?? null) : null}
-                          fxBoost={panelIndex === 0 ? (fx?.self.boost ?? null) : null}
-                          fxProtect={panelIndex === 0 ? (fx?.self.protect ?? null) : null}
-                          fxItem={panelIndex === 0 ? (fx?.self.item ?? null) : null}
-                          fxSwitchLabel={panelIndex === 0 ? (fx?.self.switchLabel ?? null) : null}
-                          fxSwitchOut={panelIndex === 0 ? (fx?.self.switchOut ?? null) : null}
-                          fxSwitchOutLabel={
-                            panelIndex === 0 ? (fx?.self.switchOutLabel ?? null) : null
-                          }
-                          fxSwitchOutShiny={
-                            panelIndex === 0 ? (fx?.self.switchOutShiny ?? false) : false
-                          }
-                          fxIncap={panelIndex === 0 ? (fx?.self.incap ?? null) : null}
-                          fxSubstituteNotice={
-                            panelIndex === 0 ? (fx?.self.substituteNotice ?? null) : null
-                          }
-                          toxicStage={selfToxicStage}
-                          targetPreview={previewTargetKeys.has(`self:${panelIndex}`)}
-                          targetable={
-                            !blockedByModeration && Boolean(targetPickFor('self', panelIndex))
-                          }
-                          onTargetSelect={targetPickFor('self', panelIndex) ?? undefined}
-                        />
-                      ))}
+                      {selfPanels.map((panel, panelIndex) => {
+                        const actor = actorPickFor(panelIndex);
+                        return (
+                          <MonPanel
+                            key={`self-${panel?.species ?? 'empty'}-${panelIndex}`}
+                            side="self"
+                            pokemon={panel}
+                            pokemonSet={findOwnTeamSet(ownTeamSets, panel)}
+                            teraAllowed={teraAllowed}
+                            fxClass={panelFxClass(fx, 'self')}
+                            fxToken={fx?.token ?? 0}
+                            fxStatus={panelIndex === 0 ? (fx?.self.status ?? null) : null}
+                            fxBoost={panelIndex === 0 ? (fx?.self.boost ?? null) : null}
+                            fxProtect={panelIndex === 0 ? (fx?.self.protect ?? null) : null}
+                            fxItem={panelIndex === 0 ? (fx?.self.item ?? null) : null}
+                            fxSwitchLabel={panelIndex === 0 ? (fx?.self.switchLabel ?? null) : null}
+                            fxSwitchOut={panelIndex === 0 ? (fx?.self.switchOut ?? null) : null}
+                            fxSwitchOutLabel={
+                              panelIndex === 0 ? (fx?.self.switchOutLabel ?? null) : null
+                            }
+                            fxSwitchOutShiny={
+                              panelIndex === 0 ? (fx?.self.switchOutShiny ?? false) : false
+                            }
+                            fxIncap={panelIndex === 0 ? (fx?.self.incap ?? null) : null}
+                            fxSubstituteNotice={
+                              panelIndex === 0 ? (fx?.self.substituteNotice ?? null) : null
+                            }
+                            toxicStage={selfToxicStage}
+                            targetPreview={previewTargetKeys.has(`self:${panelIndex}`)}
+                            targetable={
+                              !blockedByModeration && Boolean(targetPickFor('self', panelIndex))
+                            }
+                            onTargetSelect={targetPickFor('self', panelIndex) ?? undefined}
+                            actorSelectable={actor.selectable}
+                            actorSelected={actor.selected}
+                            actorSelectedLabel={actorSelectedLabel}
+                            actorActionLabel={actor.actionLabel}
+                            onActorSelect={actor.onSelect}
+                          />
+                        );
+                      })}
                     </div>
                   ) : (
                     <MonPanel
@@ -1420,6 +1418,11 @@ export function Battle({
                       targetPreview={previewTargetKeys.has('self:0')}
                       targetable={!blockedByModeration && Boolean(targetPickFor('self', 0))}
                       onTargetSelect={targetPickFor('self', 0) ?? undefined}
+                      actorSelectable={selfActorSingle.selectable}
+                      actorSelected={selfActorSingle.selected}
+                      actorSelectedLabel={actorSelectedLabel}
+                      actorActionLabel={selfActorSingle.actionLabel}
+                      onActorSelect={selfActorSingle.onSelect}
                     />
                   )}
                   <div class="battle-bench-row battle-bench-row-self">
@@ -1525,7 +1528,6 @@ export function Battle({
                             </button>
                           </div>
                         )}
-                        {renderControlTabs(moveRequestSlots.map((slot) => slot.index))}
                         {renderDoublesBench()}
                         {activeMoveSlot
                           ? (() => {
@@ -1585,30 +1587,6 @@ export function Battle({
                                       />
                                     ))}
                                   </div>
-                                  {targetPrompt && targetPrompt.slot === slotIndex && (
-                                    <div
-                                      class="battle-target-prompt"
-                                      role="group"
-                                      aria-label={`Choose target for ${targetPrompt.move.name}`}
-                                    >
-                                      <p>
-                                        Click a Pokémon on the field to target{' '}
-                                        {targetPrompt.move.name}.
-                                      </p>
-                                      <button
-                                        type="button"
-                                        class="button button-small"
-                                        onClick={() => setTargetPrompt(null)}
-                                      >
-                                        Cancel target
-                                      </button>
-                                      {targetPromptCandidates.length === 0 && (
-                                        <p class="battle-target-empty">
-                                          No valid targets are available.
-                                        </p>
-                                      )}
-                                    </div>
-                                  )}
                                 </section>
                               );
                             })()
@@ -1644,7 +1622,6 @@ export function Battle({
                       </div>
                       {isDoublesTurn && (
                         <div class="move-controls move-controls-doubles">
-                          {renderControlTabs(forceSwitchSlots)}
                           {renderDoublesBench()}
                           {activeReplacementSlot !== null
                             ? (() => {

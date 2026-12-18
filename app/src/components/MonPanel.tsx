@@ -50,6 +50,12 @@ export interface MonPanelProps {
   /** True while this panel is a valid clickable target for the pending move. */
   targetable?: boolean;
   onTargetSelect?: () => void;
+  /** Click this own active panel to choose which Pokemon is receiving move orders. */
+  actorSelectable?: boolean;
+  actorSelected?: boolean;
+  actorSelectedLabel?: string;
+  actorActionLabel?: string;
+  onActorSelect?: () => void;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -201,6 +207,11 @@ export function MonPanel({
   targetPreview = false,
   targetable = false,
   onTargetSelect,
+  actorSelectable = false,
+  actorSelected = false,
+  actorSelectedLabel = 'Choosing moves',
+  actorActionLabel,
+  onActorSelect,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -354,7 +365,7 @@ export function MonPanel({
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${targetable ? ' is-targetable' : ''}${fxClass ? ` ${fxClass}` : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${targetable ? ' is-targetable' : ''}${actorSelected ? ' is-actor-selected' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
@@ -362,7 +373,7 @@ export function MonPanel({
       data-type={primaryType}
       data-type2={types[1] ?? undefined}
     >
-      {targetable && onTargetSelect && (
+      {targetable && onTargetSelect ? (
         <button
           type="button"
           class="mon-target-pick"
@@ -372,7 +383,18 @@ export function MonPanel({
             onTargetSelect();
           }}
         />
-      )}
+      ) : actorSelectable && onActorSelect ? (
+        <button
+          type="button"
+          class="mon-actor-pick"
+          aria-label={actorActionLabel ?? `Choose moves for ${displayName}`}
+          title={actorActionLabel ?? `Choose moves for ${displayName}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onActorSelect();
+          }}
+        />
+      ) : null}
       <div class="mon-info">
         <header class="mon-panel-header">
           <div class="mon-title">
@@ -397,6 +419,7 @@ export function MonPanel({
             )}
           </div>
           <span class="mon-badges">
+            {actorSelected && <span class="badge mon-actor-badge">{actorSelectedLabel}</span>}
             {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
             {pokemon.substitute && !pokemon.fainted && (
               <span class="badge badge-substitute" title="Substitute is in place">
