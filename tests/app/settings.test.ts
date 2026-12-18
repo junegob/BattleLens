@@ -49,6 +49,7 @@ describe('settings store', () => {
     expect(settings.coachFeedVisible).toBe(true);
     expect(settings.battleAnimations).toBe(true);
     expect(settings.lastTeamId).toBeNull();
+    expect(settings.lastFormatId).toBeNull();
     expect(settings.theme).toBe('system');
     expect(settings.favoriteFormats).toEqual([]);
     expect(storage.reads).toEqual([SETTINGS_PATH]);
@@ -65,12 +66,14 @@ describe('settings store', () => {
       coachFeedVisible: false,
       battleAnimations: false,
       lastTeamId: 'team-1',
+      lastFormatId: 'gen9doublesou',
       theme: 'dark',
       favoriteFormats: ['gen9monotype', 'gen9ou'],
     });
     expect(updated.serverMode).toBe('local');
     expect(updated.coachFeedVisible).toBe(false);
     expect(updated.battleAnimations).toBe(false);
+    expect(updated.lastFormatId).toBe('gen9doublesou');
     expect(updated.theme).toBe('dark');
     expect(updated.favoriteFormats).toEqual(['gen9monotype', 'gen9ou']);
     expect(storage.writes).toContain(SETTINGS_PATH);
@@ -82,6 +85,7 @@ describe('settings store', () => {
       coachFeedVisible: false,
       battleAnimations: false,
       lastTeamId: 'team-1',
+      lastFormatId: 'gen9doublesou',
       theme: 'dark',
       favoriteFormats: ['gen9monotype', 'gen9ou'],
     });
@@ -101,6 +105,7 @@ describe('settings store', () => {
         coachFeedVisible: 'yes',
         battleAnimations: 'yes',
         lastTeamId: 7,
+        lastFormatId: 'bad format!',
         theme: 'neon',
         favoriteFormats: ['bad format!', 7],
       }),
@@ -112,6 +117,7 @@ describe('settings store', () => {
       coachFeedVisible: true,
       battleAnimations: true,
       lastTeamId: null,
+      lastFormatId: null,
       theme: 'system',
       favoriteFormats: [],
     });

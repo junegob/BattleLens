@@ -11,6 +11,8 @@ export interface Settings {
   coachFeedVisible: boolean;
   battleAnimations: boolean;
   lastTeamId: string | null;
+  /** Last game format the player selected in the Lobby, restored on launch. */
+  lastFormatId: string | null;
   theme: ThemePreference;
   /** Favorite format ids, persisted locally and shown first in format pickers. */
   favoriteFormats: string[];
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   coachFeedVisible: true,
   battleAnimations: true,
   lastTeamId: null,
+  lastFormatId: null,
   theme: 'system',
   favoriteFormats: [],
 });
@@ -58,6 +61,9 @@ export function sanitizeSettings(value: unknown): Settings {
       : DEFAULT_SETTINGS.battleAnimations;
   const lastTeamId =
     typeof raw.lastTeamId === 'string' && raw.lastTeamId.length > 0 ? raw.lastTeamId : null;
+  const rawLastFormat =
+    typeof raw.lastFormatId === 'string' ? raw.lastFormatId.trim().toLowerCase() : '';
+  const lastFormatId = /^[a-z0-9][a-z0-9-]{0,63}$/.test(rawLastFormat) ? rawLastFormat : null;
   const theme: ThemePreference =
     raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : 'system';
   const favoriteFormats = Array.isArray(raw.favoriteFormats)
@@ -76,6 +82,7 @@ export function sanitizeSettings(value: unknown): Settings {
     coachFeedVisible,
     battleAnimations,
     lastTeamId,
+    lastFormatId,
     theme,
     favoriteFormats,
   };
@@ -122,6 +129,7 @@ export class SettingsStore {
       coachFeedVisible: this.settings.coachFeedVisible,
       battleAnimations: this.settings.battleAnimations,
       lastTeamId: this.settings.lastTeamId,
+      lastFormatId: this.settings.lastFormatId,
       theme: this.settings.theme,
       favoriteFormats: [...this.settings.favoriteFormats],
     };

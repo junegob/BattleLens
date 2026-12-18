@@ -509,6 +509,8 @@ export function AppShell({
   const teamsRef = useRef<LobbyTeam[]>([]);
   const selectedRef = useRef<string | null>(null);
   const selectedFormatRef = useRef('gen9monotype');
+  const pendingSavedFormatRef = useRef<string | null>(null);
+  const formatPinnedRef = useRef(false);
   const serverValidatorRef = useRef<ReturnType<typeof createServerValidator> | null>(null);
   const editorTeamIdRef = useRef<string | null>(null);
 
@@ -530,6 +532,22 @@ export function AppShell({
     setSelectedTeamId(team?.id ?? null);
     lobbyRef.current?.selectTeam(team?.id ?? null);
     setLobbyError(null);
+  };
+
+  const restoreSavedFormat = (formatId: string): void => {
+    formatPinnedRef.current = true;
+    const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
+    if (info) {
+      pendingSavedFormatRef.current = null;
+      applyFormat(info.id);
+      return;
+    }
+    // Server-advertised formats outside the local catalog may not be resolvable until the
+    // session delivers |formats|; keep the saved id pending until then.
+    selectedFormatRef.current = formatId;
+    setSelectedFormatId(formatId);
+    lobbyRef.current?.setFormat(formatId);
+    pendingSavedFormatRef.current = formatId;
   };
 
   useEffect(() => {
@@ -689,6 +707,17 @@ export function AppShell({
       if (advertisedFormats.length > 0) controller.setAdvertisedFormats(advertisedFormats);
       else controller.setAdvertisedFormatIds(advertised);
       if (
+        pendingSavedFormatRef.current &&
+        (advertised.length > 0 || advertisedFormats.length > 0)
+      ) {
+        const pending = pendingSavedFormatRef.current;
+        pendingSavedFormatRef.current = null;
+        const pendingInfo = resolveFormatInfo(pending, advertisedFormats);
+        if (pendingInfo && (advertised.length === 0 || advertised.includes(pendingInfo.id))) {
+          applyFormat(pendingInfo.id);
+        }
+      }
+      if (
         !controller.isQueued() &&
         advertised.length > 0 &&
         !advertised.includes(selectedFormatRef.current)
@@ -804,6 +833,7 @@ export function AppShell({
             mode: loaded.serverMode,
             localServerUrl: loaded.localServerUrl,
           });
+          if (loaded.lastFormatId) restoreSavedFormat(loaded.lastFormatId);
         } catch {
           // Default official server settings remain in effect.
           setSettingsError('Could not read saved settings.');
@@ -829,13 +859,16 @@ export function AppShell({
         const preferred = settingsStore.get().lastTeamId;
         const preferredTeam = preferred ? list.find((team) => team.id === preferred) : undefined;
         const currentFormat = selectedFormatRef.current;
-        const initial =
-          (preferredTeam && (preferredTeam.format ?? 'gen9monotype') === currentFormat
+        const matchingPreferred =
+          preferredTeam && (preferredTeam.format ?? 'gen9monotype') === currentFormat
             ? preferredTeam
-            : undefined) ??
-          list.find((team) => (team.format ?? 'gen9monotype') === currentFormat) ??
-          preferredTeam ??
-          list[0];
+            : undefined;
+        const matchingFormat = list.find(
+          (team) => (team.format ?? 'gen9monotype') === currentFormat,
+        );
+        const initial = formatPinnedRef.current
+          ? (matchingPreferred ?? matchingFormat)
+          : (matchingPreferred ?? matchingFormat ?? preferredTeam ?? list[0]);
         if (initial) {
           const initialFormat = initial.format ?? 'gen9monotype';
           if (initialFormat !== currentFormat) {
@@ -960,8 +993,19 @@ export function AppShell({
   };
 
   const onSelectFormat = (formatId: string): void => {
-    if (!resolveFormatInfo(formatId, sessionStore.get().advertisedFormats)) return;
-    applyFormat(formatId);
+    const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
+    if (!info) return;
+    formatPinnedRef.current = true;
+    pendingSavedFormatRef.current = null;
+    applyFormat(info.id);
+    if (settingsStore.get().lastFormatId !== info.id) {
+      void settingsStore
+        .update({ lastFormatId: info.id })
+        .then(setSettings)
+        .catch(() => {
+          // Remembering the last mode is best-effort; the selection still applies now.
+        });
+    }
   };
 
   const onJoinQueue = async (teamId: string | null): Promise<void> => {

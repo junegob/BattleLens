@@ -305,7 +305,7 @@ Lobby use an overhauled grouped format picker with server-provided sections/colu
 tabs (`All`, Gen 9 through Gen 1 where present; generation detection uses the explicit `[Gen N]`
 prefix or the single digit after `gen`, so formats such as `gen91v1` and `gen92v2doubles` stay in
 Gen 9), search across names/ids/sections, a favorite star toggle on every option with favorites
-persisted in `settings.json` and pinned in a Favorites section, and keyboard selection. Local
+persisted in `settings.json` and pinned in a Favorites section, keyboard selection, and the last selected mode persisted as `lastFormatId` in `settings.json` so the Lobby restores that mode on launch instead of always defaulting to Gen 9 Monotype (server-only saved modes restore once the server format list advertises them, and saved teams load without replacing a pinned last mode). Local
 team-builder options come from all pinned `@pkmn/sim` formats across generations
 and modes (singles, doubles, randomized/factory, National Dex, 1v1/2v2, Free-For-All, OMs), while
 the Lobby also lists and queues server-advertised modes outside the local catalog (such as
