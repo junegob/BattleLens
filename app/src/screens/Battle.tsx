@@ -10,6 +10,7 @@ import {
 import type { BattleRequestMove, BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
+import { effectivenessDisplay, moveTypeMultiplier } from '../../../coach/src/rules/effectiveness';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import { BattleChat } from '../components/BattleChat';
@@ -104,6 +105,8 @@ interface BattleMoveSelectionCardProps {
   move: BattleRequestMove;
   index: number;
   blocked: boolean;
+  defenderTypes: readonly string[];
+  defenderName: string;
   onChooseMove?: (moveIndex: number) => Promise<void> | void;
 }
 
@@ -111,6 +114,8 @@ function BattleMoveSelectionCard({
   move,
   index,
   blocked,
+  defenderTypes,
+  defenderName,
   onChooseMove,
 }: BattleMoveSelectionCardProps) {
   const [open, setOpen] = useState(false);
@@ -121,6 +126,19 @@ function BattleMoveSelectionCard({
   const entry = buildReferenceEntry('move', move.id || move.name);
   const showTooltip = open && entry !== null && position !== null;
   const tipId = `battle-move-tip-${(move.id || move.name).replace(/[^a-zA-Z0-9_-]/g, '-')}-${index}`;
+  const isStatusMove = details.category === 'Status';
+  const multiplier =
+    !isStatusMove && defenderTypes.length > 0
+      ? moveTypeMultiplier(details.type, defenderTypes)
+      : null;
+  const effectivenessText = isStatusMove
+    ? '—'
+    : multiplier !== null
+      ? effectivenessDisplay(multiplier)
+      : 'Unknown';
+  const effectivenessTitle = isStatusMove
+    ? 'Status moves do not use type effectiveness for damage.'
+    : `Type effectiveness against ${defenderName} (${defenderTypes.join('/') || 'unknown typing'}).`;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -181,6 +199,14 @@ function BattleMoveSelectionCard({
           <span class="selected-move-stat">
             <span>Priority</span>
             <strong>{details.priority}</strong>
+          </span>
+          <span
+            class="selected-move-stat battle-move-effectiveness"
+            data-multiplier={multiplier ?? undefined}
+            title={effectivenessTitle}
+          >
+            <span>Effectiveness</span>
+            <strong>{effectivenessText}</strong>
           </span>
         </span>
         <span class="selected-move-desc battle-move-desc">{details.description}</span>
@@ -335,6 +361,13 @@ export function Battle({
   const leadSlot = teamPreview.order[0] ?? 1;
   const activeSelf = fight.state.actives.self;
   const activeOpponent = fight.state.actives.opponent;
+  const opponentDefenderTypes = activeOpponent
+    ? activeOpponent.terastallized && activeOpponent.teraType
+      ? [activeOpponent.teraType]
+      : safeTypes(activeOpponent.species)
+    : [];
+  const opponentDefenderName =
+    activeOpponent?.nickname?.trim() || activeOpponent?.species || 'the opponent';
   const selfSet = findOwnTeamSet(ownTeamSets, activeSelf);
   const ownParty =
     fight.state.party.self.length > 0
@@ -646,6 +679,8 @@ export function Battle({
                             move={move}
                             index={index}
                             blocked={blockedByModeration}
+                            defenderTypes={opponentDefenderTypes}
+                            defenderName={opponentDefenderName}
                             onChooseMove={onChooseMove}
                           />
                         ))}

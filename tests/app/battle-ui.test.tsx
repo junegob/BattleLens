@@ -1190,6 +1190,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(thunderboltText).toContain(
       thunderboltDetails.shortDesc || thunderboltDetails.desc || 'No description available.',
     );
+    const thunderboltEffectiveness = thunderbolt.querySelector('.battle-move-effectiveness');
+    expect(thunderboltEffectiveness?.textContent).toContain('Effectiveness');
+    expect(thunderboltEffectiveness?.textContent).toMatch(/Super effective \(4/);
+    expect(thunderboltEffectiveness?.getAttribute('data-multiplier')).toBe('4');
+    expect(thunderboltEffectiveness?.getAttribute('title')).toContain('Gyarados');
+    expect(surf.querySelector('.battle-move-effectiveness')?.textContent).toMatch(
+      /Not very effective \(0\.5/,
+    );
     expect(surf.textContent).toContain('15/15');
     expect(surf.querySelector('.battle-move-desc')?.textContent).toBe(
       getMove('Surf').shortDesc || getMove('Surf').desc || 'No description available.',
@@ -1220,6 +1228,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const dexMove = getMove('Morning Sun');
     expect(morningSun.querySelector('.battle-move-desc')?.textContent).toBe(
       dexMove.shortDesc || dexMove.desc || 'No description available.',
+    );
+    expect(morningSun.querySelector('.battle-move-effectiveness')?.textContent).toContain('—');
+    expect(morningSun.querySelector('.battle-move-effectiveness')?.getAttribute('title')).toMatch(
+      /Status moves do not use type effectiveness/i,
     );
 
     await act(async () => {

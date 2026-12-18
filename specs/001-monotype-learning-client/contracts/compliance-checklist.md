@@ -22,7 +22,7 @@ bar; the panel keeps a fixed 23rem maximum width while typing, and the Saved acc
 only for an actually saved session (not for text typed into the username field). Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
 username at the top right instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move cards showing full inline details like the team builder
-(type and category icons, power, accuracy, current/max PP, priority, and description); all battle move cards share equal dimensions in the 2x2 grid regardless of description length, and moves sit merged inside the main battle box below the active arena with no separate Your moves heading or box, switching uses
+(type and category icons, power, accuracy, current/max PP, priority, type effectiveness against the opposing active Pokémon's current typing, and description); all battle move cards share equal dimensions in the 2x2 grid regardless of description length, and moves sit merged inside the main battle box below the active arena with no separate Your moves heading or box, switching uses
 the clickable bench Pokémon icons in the team strip (there is no separate Switch Pokémon box, only
 a replacement prompt when a forced switch is required), and Battle chat is a collapsible widget docked
 to the bottom window edge near the right side with a small right-edge gap, keeping the collapsed bar
@@ -50,9 +50,11 @@ type/category/item icons where available with tightly spaced type chips, and the
 compact auto-width label column so its chips sit closely beside the Types label aligned with the
 base-stat rows; move tooltips show the full dex mechanics description (including weather- and
 item-dependent healing amounts for Morning Sun, Moonlight, and Synthesis) instead of only the
-short teambuilder summary, battle move selection cards keep their equal-size inline summary and
-open the same full move reference card on hover or keyboard focus (with target, base PP, and
-Escape dismissal), and each Pokémon card description shows a randomly selected
+short teambuilder summary, battle move selection cards keep their equal-size inline summary,
+show each move's type effectiveness against the opposing active Pokémon's current typing (using
+its Tera type when Terastallized, with status moves showing —), and open the same full move
+reference card on hover or keyboard focus (with target, base PP, and Escape dismissal), and each
+Pokémon card description shows a randomly selected
 generation's English Pokédex flavor entry from the static
 shared-dex table instead of a generated type sentence; tooltips are fixed to the
 viewport above the chat widget and positioned before first paint so they neither flash at the
