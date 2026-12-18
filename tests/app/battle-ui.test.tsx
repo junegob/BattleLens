@@ -3648,11 +3648,11 @@ describe('doubles battle UI and team preview', () => {
     ) as HTMLElement;
     expect(selectedActor?.getAttribute('data-species')).toBe('Pikachu');
     expect(selectedActor?.querySelector('.mon-actor-badge')?.textContent).toBe('Choosing moves');
-    expect(
-      container.querySelector(
-        '.mon-panel-self .mon-actor-pick[aria-label="Choose moves for Charizard"]',
-      ),
-    ).not.toBeNull();
+    const charizardPicker = container.querySelector(
+      '.mon-panel-self .mon-actor-pick[aria-label="Choose moves for Charizard"]',
+    ) as HTMLButtonElement | null;
+    expect(charizardPicker).not.toBeNull();
+    expect(charizardPicker?.getAttribute('title')).toBeNull();
 
     const controls = container.querySelector('.battle-controls') as HTMLElement;
     expect(container.querySelector('.battle-control-bench')).toBeNull();
