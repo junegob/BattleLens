@@ -2777,6 +2777,7 @@ input[type='checkbox'] {
   width: min(24rem, 80vw);
   max-height: none;
   overflow: visible;
+  pointer-events: none;
   padding: 0.8rem 0.9rem;
   border: 1px solid var(--border-strong);
   border-radius: 0.75rem;

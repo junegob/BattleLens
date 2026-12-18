@@ -1254,6 +1254,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       dexMove.shortDesc || dexMove.desc || 'No description available.',
     );
     expect(morningSun.querySelector('.battle-move-effectiveness')).toBeNull();
+    const referenceCardRule =
+      /\.reference-card\s*\{[^}]*\}/s.exec(
+        readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8'),
+      )?.[0] ?? '';
+    expect(referenceCardRule).toContain('pointer-events: none');
 
     await act(async () => {
       moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));

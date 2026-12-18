@@ -55,7 +55,9 @@ short teambuilder summary, battle move selection cards keep their equal-size inl
 show each move's type effectiveness against the opposing active Pokémon's current typing as a
 color-coded multiplier glyph (0×, 0.5×, 2×, 4×, etc.) inline to the right of the move name,
 using its Tera type when Terastallized and showing nothing for neutral or status moves, and open the same full move
-reference card on hover or keyboard focus (with target, base PP, and Escape dismissal), and each
+reference card on hover or keyboard focus (with target, base PP, and Escape dismissal; reference
+cards are pointer-transparent so moving across adjacent move cards closes or switches the tooltip
+and never blocks selecting another card), and each
 Pokémon card description shows a randomly selected
 generation's English Pokédex flavor entry from the static
 shared-dex table instead of a generated type sentence; tooltips are fixed to the
