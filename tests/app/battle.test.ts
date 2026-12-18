@@ -723,6 +723,7 @@ describe('lightweight retrospective battle animation cues', () => {
       category: 'Special',
       sameSide: false,
       missed: false,
+      outcome: null,
     });
     expect(panelFxClass(fx, 'self')).toContain('fx-lunge-up');
     expect(panelFxClass(fx, 'opponent')).toContain('fx-hit');
@@ -771,6 +772,7 @@ describe('lightweight retrospective battle animation cues', () => {
       moveType: 'Water',
       category: 'Physical',
       missed: true,
+      outcome: 'miss',
     });
     expect(fx!.self.animation).toBe('lunge-up');
     expect(fx!.opponent.animation).toBe('dodge');
@@ -799,11 +801,34 @@ describe('lightweight retrospective battle animation cues', () => {
       moveType: 'Ground',
       category: 'Physical',
       missed: true,
+      outcome: 'no-effect',
     });
     expect(fx!.self.animation).toBe('lunge-up');
     expect(fx!.opponent.animation).toBe('dodge');
     expect(panelFxClass(fx, 'opponent')).toContain('fx-dodge');
     expect(panelFxClass(fx, 'opponent')).not.toContain('fx-hit');
+  });
+
+  it('records critical hits on the move animation step', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Waterfall|p2a: Gyarados',
+          '|-crit|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|20/100',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const fx = deriveBattleFx(events.slice(moveIndex), 13);
+    expect(fx!.projectile).toMatchObject({
+      missed: false,
+      outcome: 'critical',
+    });
+    expect(fx!.opponent.animation).toBe('hit');
   });
 
   it('stages status cues on the same step as the move and clears them on cure steps', async () => {

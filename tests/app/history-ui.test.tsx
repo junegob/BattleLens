@@ -459,6 +459,29 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('button[aria-label="Export log"]')).toBeNull();
   });
 
+  it('shows an opponent ability revealed by an immunity effect in the selected turn', async () => {
+    const entry = makeEntry('battle-gen9monotype-9102', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p2a: Gyarados|Toxic|p1a: Pikachu',
+        '|-immune|p1a: Pikachu|[from] ability: Immunity',
+      ].join('\n'),
+      { p1: 'Bob', p2: 'Alice' },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const opponentAbility = () =>
+      container.querySelector('.mon-panel-opponent [data-field="ability"]') as HTMLElement;
+    expect(opponentAbility().textContent).toBe('Not revealed');
+
+    await click(buttonByText(/next turn/i));
+    expect(opponentAbility().textContent).toBe('Immunity');
+  });
+
   it('shows the board state for the selected turn instead of the final fainted state', async () => {
     const entry = makeEntry('battle-gen9monotype-9401', {
       opponent: 'Bob',
@@ -573,7 +596,10 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       'is-missed',
     );
     expect(container.querySelector('.battle-fx-impact')).toBeNull();
-    expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
+    expect(container.querySelector('.battle-fx-miss')).toBeNull();
+    expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
+      'Waterfall: Miss',
+    );
     expect(opponentPanel.className).toMatch(/fx-lunge-down/);
     expect(selfPanel.className).toMatch(/fx-dodge/);
     expect(selfPanel.className).not.toMatch(/fx-hit/);

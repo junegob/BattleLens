@@ -136,6 +136,25 @@ describe('revealed-only battle projection boundary', () => {
     expect(teraProjection.terastallized).toBe(true);
   });
 
+  it('records abilities revealed by immunity and other ability-sourced effects', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(PRE_REVEAL_STREAM);
+    const opponentAbility = () => tracker.getProjection().actives.opponent!.ability;
+    expect(opponentAbility()).toBeNull();
+
+    tracker.add('|-immune|p2a: Gyarados|[from] ability: Immunity');
+    expect(opponentAbility()).toBe('Immunity');
+
+    tracker.add('|-damage|p1a: Pikachu|90/100|[from] ability: Rough Skin|[of] p2a: Gyarados');
+    expect(opponentAbility()).toBe('Rough Skin');
+
+    tracker.add('|-activate|p2a: Gyarados|ability: Disguise');
+    expect(opponentAbility()).toBe('Disguise');
+
+    tracker.add('|-start|p2a: Gyarados|ability: Flash Fire');
+    expect(opponentAbility()).toBe('Flash Fire');
+  });
+
   it('updates active items on reveal/use and clears them when consumed or removed', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add(PRE_REVEAL_STREAM);

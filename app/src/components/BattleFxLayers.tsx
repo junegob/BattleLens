@@ -12,7 +12,21 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
   const actorProtect = actorMove?.protect ?? null;
   const moveName = actorMove?.moveName ?? null;
   const moveType = actorMove?.moveType ?? null;
-  const showMoveName = Boolean(moveName && !(actorProtect && actorProtect === moveName));
+  const outcome = fx.projectile?.outcome ?? null;
+  const outcomeLabel =
+    outcome === 'miss'
+      ? 'Miss'
+      : outcome === 'no-effect'
+        ? 'No effect'
+        : outcome === 'critical'
+          ? 'Critical Hit'
+          : null;
+  const moveLabelText = moveName
+    ? outcomeLabel
+      ? `${moveName}: ${outcomeLabel}`
+      : moveName
+    : outcomeLabel;
+  const showMoveName = Boolean(moveLabelText && !(actorProtect && actorProtect === moveName));
   return (
     <>
       <span
@@ -35,16 +49,7 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
             data-type={fx.projectile.moveType}
             data-category={fx.projectile.category}
           />
-          {fx.projectile.missed ? (
-            <span
-              key={`fx-miss-${fx.token}`}
-              class={`battle-fx-miss is-target-${fx.projectile.targetSide}`}
-              data-type={fx.projectile.moveType}
-              data-category={fx.projectile.category}
-            >
-              Miss
-            </span>
-          ) : (
+          {!fx.projectile.missed && (
             <span
               key={`fx-impact-${fx.token}`}
               class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
@@ -56,11 +61,11 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
             <span
               key={`fx-move-${fx.token}`}
               class={`battle-fx-move-label is-target-${fx.projectile.targetSide}${
-                fx.projectile.missed ? ' is-missed' : ''
+                outcome ? ` is-outcome-${outcome}` : ''
               }`}
               data-type={moveType ?? undefined}
             >
-              {moveName}
+              {moveLabelText}
             </span>
           )}
         </div>

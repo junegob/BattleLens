@@ -41,7 +41,9 @@ adjacent arena rows so the card is never clipped, with ability and item detail t
 a body-level fixed layer clamped inside the viewport so arena scroll containers cannot cut them
 off; the active Pokémon Item detail box spans wider
 so held item names such as Heavy-Duty Boots fit on one line; item triggers from server
-use/reveal lines update the active Item box and consumed or removed items clear it; the Battle Log
+use/reveal lines update the active Item box and consumed or removed items clear it, and ability
+reveals from activation, immunity, or other ability-sourced effect lines update the active Ability
+box, including in History turn projections; the Battle Log
 ignores battle-start metadata lines and folds field changes (hazards, screens, weather, terrain,
 Tailwind) into the causing move/switch card instead of showing a duplicate field entry; hovering or focusing
 your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
@@ -92,8 +94,9 @@ in greyscale with an FNT badge, and clicking an available own bench icon perform
 explicit switch action as the switch cards; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, physical slash connecting at impact
 versus special orb/burst versus status ring/wave, target flash/shake with delayed hit reaction,
-target dodge with veering projectile and Miss label for missed or immune (0x no-effect) moves, HP bar drain, faint fade/fall, move-name pill
-near the target impact flare that appears after the flare starts and lingers with a longer 950ms
+target dodge with veering projectile for missed or immune (0x no-effect) moves, HP bar drain, faint fade/fall, a single
+outcome pill near the target impact flare that combines the move name with any Miss, Critical Hit,
+or No effect result and appears after the flare starts, lingering with a longer 950ms
 step/500ms impact flare so it can be read, status tint with pulse ring, stat-change sparkle, Protect shield overlay
 with its name label, weather overlays for rain/sun/sand/snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued
 so each move in a turn plays in order one step at a time rather than simultaneously, with

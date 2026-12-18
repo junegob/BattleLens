@@ -58,6 +58,7 @@ export interface ProjectileFx {
   category: 'Physical' | 'Special' | 'Status';
   sameSide: boolean;
   missed: boolean;
+  outcome: 'miss' | 'no-effect' | 'critical' | null;
 }
 
 export type FieldFxKind = 'terrain' | 'hazard' | 'screen' | 'tailwind';
@@ -371,6 +372,7 @@ function eventHasFx(event: BattleEvent): boolean {
   if (event.parsed.type === 'move' || event.parsed.type === 'faint') {
     return Boolean(event.actor?.side);
   }
+  if (/^\|-crit(\||$)/i.test(event.rawMessage)) return true;
   if (itemFromEvent(event) || weatherFromEvent(event)) return true;
   return event.reportedEffects.some(
     (effect) =>
@@ -422,6 +424,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
         category: info.category,
         sameSide: actorSide === targetSide,
         missed: announcedMiss,
+        outcome: announcedMiss ? 'miss' : null,
       };
       touched = true;
     }
@@ -435,6 +438,10 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
   const weatherInfo = weatherFromEvent(event);
   if (weatherInfo) {
     fx.weather = weatherInfo;
+    touched = true;
+  }
+  if (/^\|-crit(\||$)/i.test(event.rawMessage) && fx.projectile) {
+    if (fx.projectile.outcome === null) fx.projectile.outcome = 'critical';
     touched = true;
   }
 
@@ -469,6 +476,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
     } else if (effect.type === 'miss' || effect.type === 'immune') {
       if (fx.projectile) {
         fx.projectile.missed = true;
+        fx.projectile.outcome = effect.type === 'immune' ? 'no-effect' : 'miss';
         if (fx.projectile.targetSide !== fx.projectile.actorSide) {
           const panel = fx[fx.projectile.targetSide];
           if (panel.animation !== 'faint') panel.animation = 'dodge';

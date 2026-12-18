@@ -2366,11 +2366,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
     expect(projectile.className).toContain('is-missed');
     expect(container.querySelector('.battle-fx-impact')).toBeNull();
-    expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
+    expect(container.querySelector('.battle-fx-miss')).toBeNull();
     expect(selfPanel.className).toMatch(/fx-lunge-up/);
     const missedMoveLabel = container.querySelector('.battle-fx-move-label');
-    expect(missedMoveLabel?.textContent).toBe('Thunderbolt');
-    expect(missedMoveLabel?.className).toContain('is-missed');
+    expect(missedMoveLabel?.textContent).toBe('Thunderbolt: Miss');
+    expect(missedMoveLabel?.className).toContain('is-outcome-miss');
+    expect(container.querySelectorAll('.battle-fx-move-label')).toHaveLength(1);
     expect(selfPanel.querySelector('.battle-fx-move-label')).toBeNull();
     expect(opponentPanel.className).toMatch(/fx-dodge/);
     expect(opponentPanel.className).not.toMatch(/fx-hit/);
@@ -2382,7 +2383,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
-    expect(container.querySelector('.battle-fx-miss')).toBeNull();
+    expect(container.querySelector('.battle-fx-move-label')).toBeNull();
     expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).not.toMatch(
       /fx-dodge/,
     );
@@ -2405,12 +2406,38 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
     expect(container.querySelector('.battle-fx-projectile')?.className).toContain('is-missed');
     expect(container.querySelector('.battle-fx-impact')).toBeNull();
-    expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
-    expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
-      'Earthquake',
-    );
+    expect(container.querySelector('.battle-fx-miss')).toBeNull();
+    const immuneLabel = container.querySelector('.battle-fx-layer .battle-fx-move-label');
+    expect(immuneLabel?.textContent).toBe('Earthquake: No effect');
+    expect(immuneLabel?.className).toContain('is-outcome-no-effect');
+    expect(container.querySelectorAll('.battle-fx-move-label')).toHaveLength(1);
     expect(opponentPanel.className).toMatch(/fx-dodge/);
     expect(opponentPanel.className).not.toMatch(/fx-hit/);
+  });
+
+  it('combines the move name and Critical Hit outcome in one label', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7793'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7793',
+        '|move|p1a: Pikachu|Waterfall|p2a: Gyarados',
+        '|-crit|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|20/100',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const critLabel = container.querySelector('.battle-fx-layer .battle-fx-move-label');
+    expect(critLabel?.textContent).toBe('Waterfall: Critical Hit');
+    expect(critLabel?.className).toContain('is-outcome-critical');
+    expect(container.querySelectorAll('.battle-fx-move-label')).toHaveLength(1);
+    expect(container.querySelector('.battle-fx-impact')).not.toBeNull();
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
+      /fx-hit/,
+    );
   });
 
   it('updates the active item box when an item is used and clears it when consumed', async () => {

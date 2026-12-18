@@ -243,11 +243,22 @@ export class BattleTracker {
       const ident = String(args[1] ?? '');
       const sideId = this.sideIdFromIdent(ident);
       const ability = String(args[2] ?? '');
-      if (!sideId || !ability || ability === 'none') return;
-      const species = this.speciesForIdent(ident);
-      if (!species) return;
-      const key = this.key(sideId, species);
-      this.revealed.ability[sideId].set(key, ability);
+      if (sideId && ability && ability !== 'none') {
+        this.setRevealedAbility(sideId, ident, ability);
+      }
+      const sourceAbilityFrom =
+        typeof kwArgs.from === 'string' ? /^ability:\s*(.+)$/i.exec(kwArgs.from.trim()) : null;
+      if (sourceAbilityFrom) {
+        const sourceIdent =
+          typeof kwArgs.of === 'string' && kwArgs.of.trim()
+            ? kwArgs.of.trim()
+            : String(args[1] ?? '');
+        const sourceSideId = this.sideIdFromIdent(sourceIdent);
+        const sourceAbility = (sourceAbilityFrom[1] ?? '').trim();
+        if (sourceSideId && sourceAbility && sourceAbility !== 'none') {
+          this.setRevealedAbility(sourceSideId, sourceIdent, sourceAbility);
+        }
+      }
       return;
     }
 
@@ -268,27 +279,36 @@ export class BattleTracker {
       return;
     }
 
-    if (cmd === '-activate' || cmd === '-block') {
+    if (cmd === '-activate' || cmd === '-block' || cmd === '-start') {
+      const ident = String(args[1] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
       const effect = String(args[2] ?? '');
-      if (effect.startsWith('item: ')) {
-        const ident = String(args[1] ?? '');
-        const sideId = this.sideIdFromIdent(ident);
+      if (sideId && effect.startsWith('item: ')) {
         const item = effect.slice(6).trim();
-        if (sideId && item) this.setRevealedItem(sideId, ident, item);
+        if (item) this.setRevealedItem(sideId, ident, item);
+      } else if (sideId && effect.startsWith('ability: ')) {
+        const ability = effect.slice(9).trim();
+        if (ability && ability !== 'none') this.setRevealedAbility(sideId, ident, ability);
       }
-      return;
+      if (cmd === '-activate' || cmd === '-block') return;
     }
 
     const fromRaw = typeof kwArgs.from === 'string' ? kwArgs.from.trim() : '';
+    const sourceIdent =
+      typeof kwArgs.of === 'string' && kwArgs.of.trim() ? kwArgs.of.trim() : String(args[1] ?? '');
     const itemFrom = /^item:\s*(.+)$/i.exec(fromRaw);
     if (itemFrom) {
       const item = (itemFrom[1] ?? '').trim();
-      const ident =
-        typeof kwArgs.of === 'string' && kwArgs.of.trim()
-          ? kwArgs.of.trim()
-          : String(args[1] ?? '');
-      const sideId = this.sideIdFromIdent(ident);
-      if (sideId && item) this.setRevealedItem(sideId, ident, item);
+      const sideId = this.sideIdFromIdent(sourceIdent);
+      if (sideId && item) this.setRevealedItem(sideId, sourceIdent, item);
+    }
+    const abilityFrom = /^ability:\s*(.+)$/i.exec(fromRaw);
+    if (abilityFrom) {
+      const ability = (abilityFrom[1] ?? '').trim();
+      const sideId = this.sideIdFromIdent(sourceIdent);
+      if (sideId && ability && ability !== 'none') {
+        this.setRevealedAbility(sideId, sourceIdent, ability);
+      }
     }
 
     if (cmd === '-terastallize') {
@@ -323,6 +343,12 @@ export class BattleTracker {
       this.timer = null;
       return;
     }
+  }
+
+  private setRevealedAbility(sideId: SideId, ident: string, ability: string): void {
+    const species = this.speciesForIdent(ident);
+    if (!species) return;
+    this.revealed.ability[sideId].set(this.key(sideId, species), ability);
   }
 
   private setRevealedItem(sideId: SideId, ident: string, item: string, heldNow = false): void {
