@@ -2017,9 +2017,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:/s);
     const chatRule = /\.battle-chat\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
     expect(chatRule).toContain('position: fixed');
-    expect(chatRule).toMatch(/right:\s*0;/);
+    expect(chatRule).toMatch(/right:\s*1rem;/);
     expect(chatRule).toMatch(/bottom:\s*0;/);
-    expect(chatRule).toContain('border-radius: 0.25rem 0 0 0');
+    expect(chatRule).toContain('width: min(26rem, calc(100vw - 2rem))');
+    expect(chatRule).toContain('border-radius: 0.25rem 0.25rem 0 0');
     expect(css).toContain('html:has(.battle-layout)');
     expect(css).toMatch(
       /\.battle-side-column \.coach-feed-scroll\s*\{[^}]*flex:\s*1 1 600px[^}]*min-height:\s*0/s,
