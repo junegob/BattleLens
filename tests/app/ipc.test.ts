@@ -71,7 +71,7 @@ describe('typed frontend IPC wrappers', () => {
     const wsOpts = {
       url: 'wss://sim3.psim.us/showdown/websocket',
       clientName: 'Battle Lens',
-      clientVersion: '0.1.0',
+      clientVersion: '0.1.1',
     };
     await wsConnect(wsOpts);
     expect(invokeMock).toHaveBeenLastCalledWith('ws_connect', { opts: wsOpts });
