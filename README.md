@@ -24,9 +24,6 @@ play client built around one question: **what just happened in this battle, and 
 - **Learn by playing.** Queue a supported Gen 9 format on the official server, then read plain
   explanations of completed turns, moves, abilities, items, statuses, field effects, and stat
   changes as the battle unfolds.
-- **No hidden-information coaching.** The Battle Log and History viewer explain only what is
-  visible in the battle log and your own team. The coach never predicts, recommends a move, or
-  computes damage or speed for your decision.
 - **Build legal teams offline.** The team builder checks species, moves, abilities, items, EVs,
   IVs, natures, and format-specific team rules locally, imports/exports standard Showdown teams,
   and only enables queueing after server-sourced validation accepts the team.
@@ -39,8 +36,6 @@ play client built around one question: **what just happened in this battle, and 
 - **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
   reduced-motion support, keyboard navigation, visible focus states, and an optional Battle
   animations toggle.
-- **Updates built in.** Future signed releases are published on GitHub Releases and can be checked
-  and installed from **Settings & About → Application → Updates**.
 
 ## Screenshots
 
