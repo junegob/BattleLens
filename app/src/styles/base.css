@@ -5485,6 +5485,10 @@ input[type='checkbox'] {
   gap: 0.32rem;
 }
 
+.mon-panel.game-combatant .mon-info .mon-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .mon-panel.game-combatant .mon-detail-row {
   padding: 0.3rem 0.45rem;
   border-radius: 0.5rem;
@@ -5558,6 +5562,11 @@ input[type='checkbox'] {
 }
 
 .mon-panel.game-combatant .mon-detail-row.mon-detail-row-item .mon-item-value {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -9464,6 +9473,8 @@ input.stat-iv-number:focus {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mon-item-icon {
@@ -9532,6 +9543,11 @@ input.stat-iv-number:focus {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mon-item-desc {
@@ -11987,6 +12003,7 @@ input.set-nickname-input:focus-visible {
 .mon-hover-anchor {
   position: relative;
   display: inline-flex;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -11994,6 +12011,8 @@ input.set-nickname-input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
   padding: 0;
   border: none;
   border-bottom: 1px dotted color-mix(in srgb, var(--text-muted) 62%, transparent);

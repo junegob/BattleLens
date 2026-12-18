@@ -1312,6 +1312,15 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item\s*\{[^}]*grid-column:\s*span 2/s,
     );
     expect(battleCssForItem).toMatch(
+      /\.mon-panel\.game-combatant \.mon-info \.mon-details\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item \.mon-item-value\s*\{[^}]*min-width:\s*0[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-detail-row dd\.mon-item-field\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/s,
+    );
+    expect(battleCssForItem).toMatch(
       /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-ability\s*\{[^}]*grid-column:\s*span 2/s,
     );
     expect(battleCssForItem).toMatch(

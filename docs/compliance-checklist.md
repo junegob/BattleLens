@@ -42,7 +42,8 @@ full descriptions out of the battle box and show them only in hover/focus cards 
 adjacent arena rows so the card is never clipped, with ability and item detail tooltips rendered in
 a body-level fixed layer clamped inside the viewport so arena scroll containers cannot cut them
 off; the active Pokémon Item detail box spans wider
-so held item names such as Heavy-Duty Boots fit on one line; item triggers from server
+and keeps its icon/name content contained inside the card with min-width-safe single-line ellipsis
+truncation so held item names such as Heavy-Duty Boots cannot overflow the box; item triggers from server
 use/reveal lines update the active Item box, and consumed single-use or knocked-off items stay in the box greyed out until another item is acquired, and ability
 reveals from activation, immunity, or other ability-sourced effect lines update the active Ability
 box, including in History turn projections; the Battle Log

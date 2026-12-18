@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Contained active Item card content so long item names ellipsize inside the card instead of overflowing its border.
 - Kept the Tera type crystal/badge aligned on the same row as the regular type badges by giving the type line its own full-width row beside the sprite.
 - Made the ended-battle Queue again button re-queue the same format/team in place instead of clearing the battle and navigating to the Lobby, with busy/queued/error feedback on the result panel.
 - Stacked stat-stage chips vertically inside the sprite-side stat stages box during doubles battles.
