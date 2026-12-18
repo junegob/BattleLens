@@ -4007,6 +4007,26 @@ describe('doubles battle UI and team preview', () => {
     expect(opponentPanels[0]?.className).not.toMatch(/fx-hit|fx-lunge/);
   });
 
+  it('keeps both opponent doubles panels populated after a volatile form change', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
+    await flush();
+    await store.ingestServerStream(
+      [
+        '>battle-gen9doublesou-4321',
+        '|-formechange|p2a: Gyarados|Gyarados-Mega||[from] ability: Mold Breaker',
+      ].join('\n'),
+    );
+    await renderBattle();
+    await flush();
+    const opponentPanels = [...container.querySelectorAll('.mon-panel-opponent')] as HTMLElement[];
+    expect(opponentPanels).toHaveLength(2);
+    expect(opponentPanels[0]?.textContent).toContain('Gyarados-Mega');
+    expect(opponentPanels[1]?.textContent).toContain('Vaporeon');
+    expect(container.textContent).not.toContain('No active Pokémon');
+  });
+
   it('asks for only one replacement when both doubles actives fainted and one bench Pokémon remains', async () => {
     const side =
       '"side":{"id":"p1","name":"Alice","pokemon":[' +

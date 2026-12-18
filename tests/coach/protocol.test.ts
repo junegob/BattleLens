@@ -496,6 +496,41 @@ describe('revealed-only battle projection boundary', () => {
     expect(previewOnly).toEqual([]);
   });
 
+  it('keeps an opponent active Pokémon visible after a volatile form change', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|2',
+        '|gametype|doubles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, L80, M|',
+        '|poke|p1|Charizard, L80, M|',
+        '|poke|p2|Minior, L80|',
+        '|poke|p2|Floatzel, L86, M|',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, L80, M|100/100',
+        '|switch|p1b: Charizard|Charizard, L80, M|100/100',
+        '|switch|p2a: Minior|Minior, L80|100/100',
+        '|switch|p2b: Floatzel|Floatzel, L86, M|100/100',
+        '|turn|1',
+        '|-formechange|p2a: Minior|Minior-Meteor||[from] ability: Shields Down',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.activeSlots.opponent.map((pokemon) => pokemon?.species)).toEqual([
+      'Minior-Meteor',
+      'Floatzel',
+    ]);
+    expect(projection.actives.opponent?.species).toBe('Minior-Meteor');
+    const minior = projection.party.opponent.find((member) => member.species === 'Minior-Meteor');
+    expect(minior).toMatchObject({ active: true });
+    expect(projection.party.opponent.some((member) => member.species === 'Minior')).toBe(false);
+  });
+
   it('keeps unrevealed opponent bench health and status hidden', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add(

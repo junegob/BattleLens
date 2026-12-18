@@ -316,6 +316,18 @@ export class BattleTracker {
       }
     }
 
+    if (cmd === '-formechange') {
+      const ident = String(args[1] ?? '');
+      const details = String(args[2] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      const species = speciesFromDetails(details);
+      if (!sideId || !species) return;
+      const slotted = this.parseSlottedIdent(ident);
+      if (slotted) this.setActiveSlotSpecies(slotted.sideId, slotted.slot, species);
+      this.revealed.species[sideId].add(this.key(sideId, species));
+      return;
+    }
+
     if (
       cmd === 'switch' ||
       cmd === 'drag' ||
@@ -520,15 +532,21 @@ export class BattleTracker {
       const clientActives = side.active.filter((pokemon): pokemon is ClientActivePokemon =>
         Boolean(pokemon),
       );
-      return tracked.map((species) => {
+      const matchesTracked = (candidate: ClientActivePokemon, species: string): boolean => {
+        if (canonicalSpeciesName(candidate.speciesForme) === species) return true;
+        const baseSpecies = (candidate as unknown as { baseSpeciesForme?: string })
+          .baseSpeciesForme;
+        return typeof baseSpecies === 'string' && canonicalSpeciesName(baseSpecies) === species;
+      };
+      return tracked.map((species, slotIndex) => {
+        // Prefer the live slot occupant so volatile form changes (for example Minior-Meteor or
+        // a transformed Pokémon) never make an active panel disappear.
+        const activeAtSlot = side.active[slotIndex];
+        if (activeAtSlot) return this.activeProjection(sideId, isSelf, activeAtSlot);
         if (!species) return null;
         const pokemon =
-          clientActives.find(
-            (candidate) => canonicalSpeciesName(candidate.speciesForme) === species,
-          ) ??
-          [...side.team]
-            .reverse()
-            .find((candidate) => canonicalSpeciesName(candidate.speciesForme) === species);
+          clientActives.find((candidate) => matchesTracked(candidate, species)) ??
+          [...side.team].reverse().find((candidate) => matchesTracked(candidate, species));
         return pokemon ? this.activeProjection(sideId, isSelf, pokemon) : null;
       });
     }
