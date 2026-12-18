@@ -3696,6 +3696,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       /\.battle-fx-impact\.is-target-opponent\s*\{[^}]*animation:\s*fx-impact 500ms 280ms/s,
     );
     expect(css).toMatch(/\.battle-fx-move-label\s*\{[^}]*animation:\s*fx-move-name 600ms 320ms/s);
+    expect(css).toMatch(
+      /\.battle-fx-layer\.is-doubles \.battle-fx-projectile\.is-actor-slot-0\s*\{[^}]*--fx-actor-x:\s*calc\(25% - 0\.1625rem\)/s,
+    );
+    expect(css).toMatch(
+      /\.battle-fx-layer\.is-doubles \.battle-fx-impact\.is-target-slot-1,\s*\.battle-fx-layer\.is-doubles \.battle-fx-move-label\.is-target-slot-1\s*\{[^}]*left:\s*calc\(75% \+ 0\.1625rem\)/s,
+    );
+    expect(css).toMatch(/@keyframes fx-proj-up\s*\{[^}]*left:\s*var\(--fx-actor-x\)/s);
+    expect(css).toContain('left: calc(var(--fx-target-x) - 26%);');
   });
 });
 
@@ -4005,6 +4013,45 @@ describe('doubles battle UI and team preview', () => {
     expect(selfPanels[1]?.className).not.toMatch(/fx-lunge|fx-hit/);
     expect(opponentPanels[1]?.className).toMatch(/fx-hit/);
     expect(opponentPanels[0]?.className).not.toMatch(/fx-hit|fx-lunge/);
+    expect(container.querySelector('.battle-fx-layer')?.className).toContain('is-doubles');
+    const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
+    expect(projectile.className).toContain('is-actor-slot-0');
+    expect(projectile.className).toContain('is-target-slot-1');
+    expect(projectile.className).not.toContain('is-target-slot-0');
+    const impacts = [...container.querySelectorAll('.battle-fx-impact')] as HTMLElement[];
+    expect(impacts).toHaveLength(1);
+    expect(impacts[0]?.className).toContain('is-target-slot-1');
+    expect(container.querySelector('.battle-fx-move-label')?.className).toContain(
+      'is-target-slot-1',
+    );
+  });
+
+  it('cleaves spread moves across both target slots instead of the middle', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
+    await flush();
+    await store.ingestServerStream(
+      [
+        '>battle-gen9doublesou-4321',
+        '|move|p1b: Charizard|Heat Wave|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|55/100',
+        '|-damage|p2b: Vaporeon|45/100',
+      ].join('\n'),
+    );
+    await renderBattle();
+    await flush();
+    const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
+    expect(projectile.className).toContain('is-cleave');
+    expect(projectile.className).toContain('is-actor-slot-1');
+    expect(projectile.className).not.toContain('is-target-slot-');
+    const impacts = [...container.querySelectorAll('.battle-fx-impact')] as HTMLElement[];
+    expect(impacts).toHaveLength(2);
+    expect(impacts.map((impact) => impact.className).join(' ')).toContain('is-target-slot-0');
+    expect(impacts.map((impact) => impact.className).join(' ')).toContain('is-target-slot-1');
+    expect(container.querySelector('.battle-fx-move-label')?.className).not.toContain(
+      'is-target-slot-',
+    );
   });
 
   it('keeps both opponent doubles panels populated after a volatile form change', async () => {

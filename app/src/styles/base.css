@@ -13139,8 +13139,10 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-fx-projectile {
+  --fx-actor-x: 50%;
+  --fx-target-x: 50%;
   position: absolute;
-  left: 50%;
+  left: var(--fx-target-x);
   width: 1.05rem;
   height: 1.05rem;
   border-radius: 50%;
@@ -13166,6 +13168,22 @@ button.battle-team-icon.is-clickable:focus-visible {
     transparent 100%
   );
   box-shadow: 0 0 16px 2px color-mix(in srgb, var(--type-color, var(--accent)) 70%, transparent);
+}
+
+.battle-fx-layer.is-doubles .battle-fx-projectile.is-actor-slot-0 {
+  --fx-actor-x: calc(25% - 0.1625rem);
+}
+
+.battle-fx-layer.is-doubles .battle-fx-projectile.is-actor-slot-1 {
+  --fx-actor-x: calc(75% + 0.1625rem);
+}
+
+.battle-fx-layer.is-doubles .battle-fx-projectile.is-target-slot-0 {
+  --fx-target-x: calc(25% - 0.1625rem);
+}
+
+.battle-fx-layer.is-doubles .battle-fx-projectile.is-target-slot-1 {
+  --fx-target-x: calc(75% + 0.1625rem);
 }
 
 .battle-fx-projectile[data-category='Status'] {
@@ -13252,6 +13270,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-proj-up {
   0% {
     top: 70%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.6);
   }
@@ -13260,6 +13279,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   100% {
     top: 28%;
+    left: var(--fx-target-x);
     opacity: 0.95;
     transform: translate(-50%, -50%) scale(1.15);
   }
@@ -13268,6 +13288,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-proj-down {
   0% {
     top: 28%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.6);
   }
@@ -13276,6 +13297,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   100% {
     top: 70%;
+    left: var(--fx-target-x);
     opacity: 0.95;
     transform: translate(-50%, -50%) scale(1.15);
   }
@@ -13299,6 +13321,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-physical-up {
   0% {
     top: 70%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) rotate(-38deg) scaleX(0.35);
   }
@@ -13307,6 +13330,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   46% {
     top: 30%;
+    left: var(--fx-target-x);
     opacity: 1;
     transform: translate(-50%, -50%) rotate(-38deg) scaleX(1.25);
   }
@@ -13325,6 +13349,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-physical-down {
   0% {
     top: 28%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) rotate(38deg) scaleX(0.35);
   }
@@ -13333,6 +13358,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   46% {
     top: 68%;
+    left: var(--fx-target-x);
     opacity: 1;
     transform: translate(-50%, -50%) rotate(38deg) scaleX(1.25);
   }
@@ -13351,7 +13377,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-miss-up {
   0% {
     top: 70%;
-    left: 50%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) rotate(-38deg) scaleX(0.35);
   }
@@ -13360,12 +13386,12 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   55% {
     top: 35%;
-    left: 53%;
+    left: calc(var(--fx-target-x) + 3%);
     opacity: 0.95;
   }
   100% {
     top: 20%;
-    left: 76%;
+    left: calc(var(--fx-target-x) + 26%);
     opacity: 0;
     transform: translate(-50%, -50%) rotate(-62deg) scaleX(1.25);
   }
@@ -13374,7 +13400,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-miss-down {
   0% {
     top: 28%;
-    left: 50%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) rotate(38deg) scaleX(0.35);
   }
@@ -13383,12 +13409,12 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   55% {
     top: 63%;
-    left: 47%;
+    left: calc(var(--fx-target-x) - 3%);
     opacity: 0.95;
   }
   100% {
     top: 80%;
-    left: 24%;
+    left: calc(var(--fx-target-x) - 26%);
     opacity: 0;
     transform: translate(-50%, -50%) rotate(62deg) scaleX(1.25);
   }
@@ -13412,6 +13438,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-special-up {
   0% {
     top: 70%;
+    left: var(--fx-actor-x);
     opacity: 0;
     filter: brightness(1.5);
     transform: translate(-50%, -50%) scale(0.55);
@@ -13424,6 +13451,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   100% {
     top: 29%;
+    left: var(--fx-target-x);
     opacity: 0.9;
     filter: brightness(1.1);
     transform: translate(-50%, -50%) scale(1.35);
@@ -13433,6 +13461,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-special-down {
   0% {
     top: 28%;
+    left: var(--fx-actor-x);
     opacity: 0;
     filter: brightness(1.5);
     transform: translate(-50%, -50%) scale(0.55);
@@ -13445,6 +13474,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   100% {
     top: 69%;
+    left: var(--fx-target-x);
     opacity: 0.9;
     filter: brightness(1.1);
     transform: translate(-50%, -50%) scale(1.35);
@@ -13469,6 +13499,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-status-wave-up {
   0% {
     top: 70%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.75) rotate(0deg);
   }
@@ -13477,6 +13508,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   100% {
     top: 31%;
+    left: var(--fx-target-x);
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.55) rotate(160deg);
   }
@@ -13485,6 +13517,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 @keyframes fx-status-wave-down {
   0% {
     top: 28%;
+    left: var(--fx-actor-x);
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.75) rotate(0deg);
   }
@@ -13493,6 +13526,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
   100% {
     top: 67%;
+    left: var(--fx-target-x);
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.55) rotate(-160deg);
   }
@@ -14813,6 +14847,16 @@ button.battle-team-icon.is-clickable:focus-visible {
   top: 72%;
 }
 
+.battle-fx-layer.is-doubles .battle-fx-impact.is-target-slot-0,
+.battle-fx-layer.is-doubles .battle-fx-move-label.is-target-slot-0 {
+  left: calc(25% - 0.1625rem);
+}
+
+.battle-fx-layer.is-doubles .battle-fx-impact.is-target-slot-1,
+.battle-fx-layer.is-doubles .battle-fx-move-label.is-target-slot-1 {
+  left: calc(75% + 0.1625rem);
+}
+
 .battle-fx-move-label.is-outcome-miss,
 .battle-fx-move-label.is-outcome-no-effect {
   border-color: color-mix(in srgb, var(--danger) 48%, var(--border));
@@ -16128,6 +16172,23 @@ body:has(.battle-layout) {
 @media (max-width: 720px) {
   .battle-active-panels.is-doubles {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .battle-fx-layer.is-doubles .battle-fx-projectile.is-actor-slot-0,
+  .battle-fx-layer.is-doubles .battle-fx-projectile.is-actor-slot-1 {
+    --fx-actor-x: 50%;
+  }
+
+  .battle-fx-layer.is-doubles .battle-fx-projectile.is-target-slot-0,
+  .battle-fx-layer.is-doubles .battle-fx-projectile.is-target-slot-1 {
+    --fx-target-x: 50%;
+  }
+
+  .battle-fx-layer.is-doubles .battle-fx-impact.is-target-slot-0,
+  .battle-fx-layer.is-doubles .battle-fx-impact.is-target-slot-1,
+  .battle-fx-layer.is-doubles .battle-fx-move-label.is-target-slot-0,
+  .battle-fx-layer.is-doubles .battle-fx-move-label.is-target-slot-1 {
+    left: 50%;
   }
 }
 

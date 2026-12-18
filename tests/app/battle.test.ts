@@ -841,7 +841,10 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(fx!.opponent.status).toBe('par');
     expect(fx!.projectile).toEqual({
       actorSide: 'self',
+      actorSlot: 0,
       targetSide: 'opponent',
+      targetSlot: 0,
+      cleave: false,
       moveType: 'Electric',
       category: 'Special',
       sameSide: false,
@@ -1022,6 +1025,14 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(panelFxClassForSlot(steps[0]!, 'opponent', 1)).toContain('fx-hit');
     expect(panelFxForSlot(steps[0]!, 'opponent', 1)?.hp?.hp).toBe(40);
     expect(panelFxForSlot(steps[0]!, 'opponent', 0)?.hp).toBeNull();
+    expect(steps[0]!.projectile).toMatchObject({
+      actorSide: 'self',
+      actorSlot: 0,
+      targetSide: 'opponent',
+      targetSlot: 1,
+      cleave: false,
+    });
+    expect(steps[0]!.projectileTargets).toEqual([{ side: 'opponent', slot: 1 }]);
 
     const spreadStore = createBattleStore();
     await spreadStore.store.ingestServerStream(
@@ -1050,6 +1061,17 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(faintStep).toBeDefined();
     expect(panelFxClassForSlot(faintStep!, 'opponent', 1)).toContain('fx-faint');
     expect(panelFxClassForSlot(faintStep!, 'opponent', 0)).toBe('');
+    expect(steps[0]!.projectile).toMatchObject({
+      actorSide: 'self',
+      actorSlot: 1,
+      targetSide: 'opponent',
+      targetSlot: null,
+      cleave: true,
+    });
+    expect(steps[0]!.projectileTargets).toEqual([
+      { side: 'opponent', slot: 0 },
+      { side: 'opponent', slot: 1 },
+    ]);
   });
 
   it('marks missed attacks with a miss cue and target dodge instead of a hit', async () => {

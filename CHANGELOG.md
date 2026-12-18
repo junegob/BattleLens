@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Aligned doubles battle animations to the acting and targeted left/right active slots, with spread/cleave moves showing impacts across every hit slot instead of a single middle hit.
 - Fixed doubles battles where an opponent Pokémon changing form in place (such as Minior-Meteor) could leave an empty "No active Pokémon" panel and hide that Pokémon from the party strip.
 - Removed the "Battle —" prefix from the battle title in the top bar so it shows just the format label.
 - Scoped attack projectile, impact, and move-label overlays to the active Pokémon rows instead of the whole arena box, so hits on the player's Pokémon no longer land low over the move controls in singles.

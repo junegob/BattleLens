@@ -3,10 +3,12 @@ import type { BattleFxState } from '../state/battle-animations';
 export interface BattleFxLayersProps {
   fx: BattleFxState | null;
   onLifecycleEnd?: () => void;
+  /** True when the arena renders left/right active slots per side (doubles/multi battles). */
+  doubles?: boolean;
 }
 
 /** Shared CSS-only battle animation layers for live and saved battles. */
-export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
+export function BattleFxLayers({ fx, onLifecycleEnd, doubles = false }: BattleFxLayersProps) {
   if (!fx) return null;
   const actorMove = fx.projectile ? fx[fx.projectile.actorSide] : null;
   const actorProtect = actorMove?.protect ?? null;
@@ -27,6 +29,19 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
       : moveName
     : outcomeLabel;
   const showMoveName = Boolean(moveLabelText && !(actorProtect && actorProtect === moveName));
+  const slotClass = (slot: number | null): string =>
+    slot === 0 || slot === 1 ? ` is-target-slot-${slot}` : '';
+  const projectile = fx.projectile;
+  const impactTargets =
+    projectile && fx.projectileTargets.length > 0
+      ? projectile.cleave
+        ? fx.projectileTargets
+        : [fx.projectileTargets[0]!]
+      : projectile
+        ? [{ side: projectile.targetSide, slot: null as number | null }]
+        : [];
+  const actorSlot = projectile ? (projectile.actorSlot === 1 ? 1 : 0) : 0;
+  const targetSlotClass = projectile ? slotClass(projectile.targetSlot) : '';
   return (
     <>
       <span
@@ -35,32 +50,35 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
         aria-hidden="true"
         onAnimationEnd={onLifecycleEnd}
       />
-      {fx.projectile && (
-        <div class="battle-fx-layer" aria-hidden="true">
+      {projectile && (
+        <div class={`battle-fx-layer${doubles ? ' is-doubles' : ''}`} aria-hidden="true">
           <span
             key={`fx-projectile-${fx.token}`}
             class={`battle-fx-projectile ${
-              fx.projectile.sameSide
-                ? `is-same-side is-target-${fx.projectile.targetSide}`
-                : fx.projectile.actorSide === 'self'
+              projectile.sameSide
+                ? `is-same-side is-target-${projectile.targetSide}`
+                : projectile.actorSide === 'self'
                   ? 'is-self-to-opponent'
                   : 'is-opponent-to-self'
-            }${fx.projectile.missed ? ' is-missed' : ''}`}
-            data-type={fx.projectile.moveType}
-            data-category={fx.projectile.category}
+            } is-actor-slot-${actorSlot}${targetSlotClass}${projectile.cleave ? ' is-cleave' : ''}${
+              projectile.missed ? ' is-missed' : ''
+            }`}
+            data-type={projectile.moveType}
+            data-category={projectile.category}
           />
-          {!fx.projectile.missed && (
-            <span
-              key={`fx-impact-${fx.token}`}
-              class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
-              data-type={fx.projectile.moveType}
-              data-category={fx.projectile.category}
-            />
-          )}
+          {!projectile.missed &&
+            impactTargets.map((target) => (
+              <span
+                key={`fx-impact-${fx.token}-${target.side}-${target.slot ?? 'center'}`}
+                class={`battle-fx-impact is-target-${target.side}${slotClass(target.slot)}`}
+                data-type={projectile.moveType}
+                data-category={projectile.category}
+              />
+            ))}
           {showMoveName && (
             <span
               key={`fx-move-${fx.token}`}
-              class={`battle-fx-move-label is-target-${fx.projectile.targetSide}${
+              class={`battle-fx-move-label is-target-${projectile.targetSide}${targetSlotClass}${
                 outcome ? ` is-outcome-${outcome}` : ''
               }`}
               data-type={moveType ?? undefined}

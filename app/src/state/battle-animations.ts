@@ -120,7 +120,12 @@ export interface DisplayedHpState {
 
 export interface ProjectileFx {
   actorSide: BattleFxSide;
+  actorSlot: number;
   targetSide: BattleFxSide;
+  /** Primary target slot for single-target moves; null for cleave/field-wide moves. */
+  targetSlot: number | null;
+  /** True when the move hits multiple active Pokémon (spread/cleave). */
+  cleave: boolean;
   moveType: string;
   category: 'Physical' | 'Special' | 'Status';
   sameSide: boolean;
@@ -624,6 +629,10 @@ function applyEventFx(
         }
       }
       const announcedMiss = /\[miss\]/i.test(event.rawMessage);
+      const isSideFieldTarget =
+        targetType === 'foeside' || targetType === 'allyside' || targetType === 'allyteam';
+      const isCleaveTarget =
+        targetType === 'alladjacentfoes' || targetType === 'alladjacent' || targetType === 'all';
       const targetRefs: Array<{ side: BattleFxSide; slot: number }> = [];
       if (targetType === 'alladjacentfoes') {
         targetRefs.push({ side: otherSide(actorSide), slot: 0 });
@@ -637,7 +646,7 @@ function applyEventFx(
         targetRefs.push({ side: 'self', slot: 1 });
         targetRefs.push({ side: 'opponent', slot: 0 });
         targetRefs.push({ side: 'opponent', slot: 1 });
-      } else {
+      } else if (!isSideFieldTarget) {
         const resolvedSide = explicitTarget?.side ?? targetSide;
         const resolvedSlot = explicitTarget
           ? slotIndexFromRef(explicitTarget, resolvedSide === actorSide ? actorSlot : 0)
@@ -646,7 +655,10 @@ function applyEventFx(
             : 0;
         targetRefs.push({ side: resolvedSide, slot: resolvedSlot });
       }
-      for (const target of targetRefs) {
+      const impactRefs = isCleaveTarget
+        ? targetRefs.filter((target) => !(target.side === actorSide && target.slot === actorSlot))
+        : targetRefs;
+      for (const target of impactRefs) {
         if (target.side === actorSide && target.slot === actorSlot) continue;
         const panel = slotPanel(target.side, target.slot);
         if (panel.animation !== 'faint') {
@@ -664,10 +676,15 @@ function applyEventFx(
               : 'hit';
         }
       }
-      fx.projectileTargets = targetRefs;
+      const targetSlot =
+        !isCleaveTarget && !isSideFieldTarget && targetRefs.length > 0 ? targetRefs[0]!.slot : null;
+      fx.projectileTargets = impactRefs;
       fx.projectile = {
         actorSide,
+        actorSlot,
         targetSide,
+        targetSlot,
+        cleave: isCleaveTarget,
         moveType: info.type,
         category: info.category,
         sameSide: actorSide === targetSide,

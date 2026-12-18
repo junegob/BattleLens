@@ -1584,6 +1584,7 @@ export function Battle({
                 </div>
                 <BattleFxLayers
                   fx={fx}
+                  doubles={multiSlotDisplay}
                   onLifecycleEnd={() => {
                     if (!fx || activeFxRef.current?.token !== fx.token) return;
                     completeActiveFx();
