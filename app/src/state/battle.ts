@@ -58,6 +58,8 @@ export interface BattleRequest {
 export interface TeamPreviewState {
   self: string[];
   opponent: string[];
+  selfNicknames: (string | null)[];
+  opponentNicknames: (string | null)[];
   order: number[];
   selfShiny: boolean[];
   opponentShiny: boolean[];
@@ -140,6 +142,21 @@ function isShinyDetails(details: string): boolean {
   return details.split(',').some((part) => part.trim().toLowerCase() === 'shiny');
 }
 
+function nicknameFromIdent(ident: string): string {
+  const colon = ident.indexOf(':');
+  return colon >= 0 ? ident.slice(colon + 1).trim() : '';
+}
+
+function distinctPreviewNickname(
+  species: string,
+  nickname: string | null | undefined,
+): string | null {
+  const value = (nickname ?? '').trim();
+  if (!value) return null;
+  const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return normalize(value) === normalize(species) ? null : value;
+}
+
 function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -169,6 +186,10 @@ export class BattleStore {
   private selfSide: SideId = 'p1';
   private sideNames: Record<SideId, string> = { p1: '', p2: '' };
   private previewBySide: Record<SideId, string[]> = { p1: [], p2: [] };
+  private previewNicknameBySide: Record<SideId, Map<string, string>> = {
+    p1: new Map(),
+    p2: new Map(),
+  };
   private previewShinyBySide: Record<SideId, Map<string, boolean>> = {
     p1: new Map(),
     p2: new Map(),
@@ -221,6 +242,15 @@ export class BattleStore {
     const opponentShiny = opponentPreview.map(
       (species) => this.previewShinyBySide[otherSide(this.selfSide)].get(species) === true,
     );
+    const selfNicknames = selfPreview.map((species) =>
+      distinctPreviewNickname(species, this.previewNicknameBySide[this.selfSide].get(species)),
+    );
+    const opponentNicknames = opponentPreview.map((species) =>
+      distinctPreviewNickname(
+        species,
+        this.previewNicknameBySide[otherSide(this.selfSide)].get(species),
+      ),
+    );
     const order = this.resolvedOrder(selfPreview.length);
     const result = projection.result ?? this.derivedResult;
     const players = {
@@ -264,6 +294,8 @@ export class BattleStore {
       teamPreview: {
         self: selfPreview,
         opponent: opponentPreview,
+        selfNicknames,
+        opponentNicknames,
         order,
         selfShiny,
         opponentShiny,
@@ -580,6 +612,8 @@ export class BattleStore {
           const details = String(pokemon.details ?? '');
           const species = speciesFromDetails(details);
           if (species) {
+            const nickname = nicknameFromIdent(String(pokemon.ident ?? ''));
+            if (nickname) this.previewNicknameBySide[this.selfSide].set(species, nickname);
             const shiny = isShinyDetails(details);
             if (shiny || !this.previewShinyBySide[this.selfSide].has(species)) {
               this.previewShinyBySide[this.selfSide].set(species, shiny);

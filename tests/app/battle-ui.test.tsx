@@ -1296,6 +1296,41 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(onChooseMove).toHaveBeenCalledWith(1);
   });
 
+  it('shows own nicknames with the species in team preview lead selection', async () => {
+    const preview = await createStoreWithStream(
+      PREVIEW_STREAM.replace('"ident":"p1: Pikachu"', '"ident":"p1: Sparky"').replace(
+        '"ident":"p1: Charizard"',
+        '"ident":"p1: Blaze"',
+      ),
+    );
+    await mount(h(Battle, { battle: preview.store.getSnapshot() }));
+    const selfItems = [...container.querySelectorAll('.preview-team-self .team-preview-item')];
+    expect(selfItems[0]?.querySelector('.preview-species')?.textContent).toBe('Sparky');
+    expect(selfItems[0]?.querySelector('.preview-species-sub')?.textContent).toBe('Pikachu');
+    expect(selfItems[1]?.querySelector('.preview-species')?.textContent).toBe('Blaze');
+    expect(selfItems[1]?.querySelector('.preview-species-sub')?.textContent).toBe('Charizard');
+    expect(selfItems[2]?.querySelector('.preview-species')?.textContent).toBe('Blastoise');
+    expect(selfItems[2]?.querySelector('.preview-species-sub')).toBeNull();
+    expect(container.querySelector('button[aria-label="Set Blaze as lead"]')).not.toBeNull();
+    const opponentFirst = container.querySelector(
+      '.preview-team-opponent .preview-species',
+    )?.textContent;
+    expect(opponentFirst).toBe('Gyarados');
+
+    // Own saved team sets provide a fallback when the stream has no preview nickname.
+    const plain = await createStoreWithStream(PREVIEW_STREAM);
+    const pikachu = createSetForSpecies('Pikachu', 'Electric');
+    await mount(
+      h(Battle, {
+        battle: plain.store.getSnapshot(),
+        ownTeamSets: [{ ...pikachu, nickname: 'Pika' }],
+      }),
+    );
+    const firstSelf = container.querySelector('.preview-team-self .team-preview-item');
+    expect(firstSelf?.querySelector('.preview-species')?.textContent).toBe('Pika');
+    expect(firstSelf?.querySelector('.preview-species-sub')?.textContent).toBe('Pikachu');
+  });
+
   it('supports team preview lead selection/confirm, switches, forced replacement, and confirmed forfeit', async () => {
     const preview = await createStoreWithStream(PREVIEW_STREAM);
     await mount(
@@ -1447,6 +1482,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const nickRequest = ACTIVE_REQUEST.replace(
       '"ident":"p1: Pikachu","details":"Pikachu, M"',
       '"ident":"p1: Sparky","details":"Pikachu, M"',
+    ).replace(
+      '"ident":"p1: Charizard","details":"Charizard, M"',
+      '"ident":"p1: Blaze","details":"Charizard, M"',
     );
     const stream = battleStream(nickRequest)
       .replace('|switch|p1a: Pikachu|Pikachu, M|', '|switch|p1a: Sparky|Pikachu, M|')
@@ -1465,6 +1503,30 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentTitle = opponentPanel.querySelector('.mon-title')?.textContent ?? '';
     expect(opponentTitle.indexOf('Gary')).toBeGreaterThanOrEqual(0);
     expect(opponentTitle.indexOf('Gyarados')).toBeGreaterThan(opponentTitle.indexOf('Gary'));
+    const blaze = container.querySelector(
+      '.battle-team-strip-self button[aria-label="Switch to Blaze"]',
+    ) as HTMLButtonElement;
+    expect(blaze).not.toBeNull();
+    await act(async () => {
+      blaze.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tip = container.querySelector('.battle-team-strip-self [role="tooltip"]') as HTMLElement;
+    expect(tip?.querySelector('strong')?.textContent).toBe('Blaze');
+    expect(tip?.querySelector('.battle-team-tooltip-species')?.textContent).toBe('Charizard');
+
+    // The saved own-team nickname is a fallback when the stream omits a nickname.
+    const plain = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const pikachu = createSetForSpecies('Pikachu', 'Electric');
+    await mount(
+      h(Battle, {
+        battle: plain.store.getSnapshot(),
+        ownTeamSets: [{ ...pikachu, nickname: 'Pika' }],
+      }),
+    );
+    const fallbackSelf = container.querySelector('[data-side="self"]') as HTMLElement;
+    expect(fallbackSelf.querySelector('.mon-name')?.textContent).toBe('Pika');
+    expect(fallbackSelf.querySelector('.mon-species-sub')?.textContent).toBe('Pikachu');
   });
 
   it('shows hover/focus tooltips for every field condition row', async () => {

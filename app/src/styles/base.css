@@ -2475,11 +2475,25 @@ input[type='checkbox'] {
   font-weight: 750;
 }
 
-.preview-species {
+.preview-name {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 0.05rem;
   min-width: 6rem;
+}
+
+.preview-species {
   font-size: 0.86rem;
   font-weight: 650;
+  line-height: 1.2;
+}
+
+.preview-species-sub {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .team-preview-controls {
@@ -11272,9 +11286,22 @@ button.battle-team-icon.is-clickable:focus-visible {
   gap: 0.45rem;
 }
 
+.battle-team-tooltip-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
 .battle-team-tooltip-head strong {
   font-size: 0.78rem;
   font-weight: 750;
+}
+
+.battle-team-tooltip-species {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
 }
 
 .battle-team-tooltip-state {

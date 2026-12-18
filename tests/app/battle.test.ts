@@ -402,6 +402,8 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
       'Keldeo',
     ]);
     expect(snapshot.request?.teamPreview).toBe(true);
+    expect(snapshot.teamPreview.selfNicknames).toEqual(Array(6).fill(null));
+    expect(snapshot.teamPreview.opponentNicknames).toEqual(Array(6).fill(null));
     expect(sent).toEqual([]);
 
     // Choosing a lead puts that Pokémon first and keeps the rest in their relative order.
@@ -418,6 +420,18 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
 
     await store.confirmTeamPreview();
     expect(sent).toEqual(['battle-gen9monotype-1234|/choose team 213456']);
+  });
+
+  it('tracks own team preview nicknames from request idents', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      previewStream()
+        .replace('"ident":"p1: Pikachu"', '"ident":"p1: Sparky"')
+        .replace('"ident":"p1: Charizard"', '"ident":"p1: Blaze"'),
+    );
+    const preview = store.getSnapshot().teamPreview;
+    expect(preview.selfNicknames).toEqual(['Sparky', 'Blaze', null, null, null, null]);
+    expect(preview.opponentNicknames).toEqual(Array(6).fill(null));
   });
 
   it('tracks shiny flags from team preview and switch request details', async () => {

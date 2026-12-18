@@ -87,6 +87,8 @@ export interface ActivePokemon {
 /** One party member's publicly known (or own-side) condition for the battle HUD strips. */
 export interface PartyPokemon {
   species: string;
+  /** Revealed or own-side nickname when it differs from the species name. */
+  nickname?: string | null;
   shiny: boolean;
   hp: number | null;
   hpMax: number | null;

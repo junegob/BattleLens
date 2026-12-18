@@ -47,6 +47,19 @@ function speciesFromDetails(details: string): string {
   return canonicalSpeciesName(details.split(',')[0]!.trim());
 }
 
+function nicknameFromIdent(ident: unknown): string {
+  if (typeof ident !== 'string') return '';
+  const colon = ident.indexOf(':');
+  return colon >= 0 ? ident.slice(colon + 1).trim() : ident.trim();
+}
+
+function displayNickname(name: unknown, ident: unknown, species: string): string {
+  const fromName = typeof name === 'string' ? name.trim() : '';
+  if (fromName) return fromName;
+  const fromIdent = nicknameFromIdent(ident);
+  return fromIdent || species;
+}
+
 function statusFromPokemon(pokemon: { status?: string; fainted?: boolean }): string | null {
   if (pokemon.fainted) return null;
   return pokemon.status ?? null;
@@ -387,8 +400,8 @@ export class BattleTracker {
       boosts[stat] = typeof value === 'number' ? value : 0;
     }
 
-    const rawName = typeof pokemon.name === 'string' ? pokemon.name.trim() : '';
-    const nickname = rawName || species;
+    const raw = pokemon as unknown as { name?: string; originalIdent?: string; ident?: string };
+    const nickname = displayNickname(raw.name, raw.originalIdent ?? raw.ident, species);
 
     return {
       species,
@@ -438,6 +451,9 @@ export class BattleTracker {
 
     const add = (pokemon: {
       speciesForme: string;
+      name?: string;
+      originalIdent?: string;
+      ident?: string;
       shiny?: boolean;
       hp?: number;
       maxhp?: number;
@@ -454,8 +470,14 @@ export class BattleTracker {
       const hp = healthKnown
         ? Math.max(0, Math.min(hpMax, typeof pokemon.hp === 'number' ? pokemon.hp : 0))
         : null;
+      const nickname = displayNickname(
+        pokemon.name,
+        pokemon.originalIdent ?? pokemon.ident,
+        species,
+      );
       out.push({
         species,
+        nickname,
         shiny: Boolean(pokemon.shiny),
         hp,
         hpMax: healthKnown ? hpMax : null,
@@ -480,6 +502,7 @@ export class BattleTracker {
         if (already) continue;
         add({
           speciesForme: species,
+          name: set.name || species,
           shiny: Boolean(set.shiny),
           hp: 0,
           maxhp: 0,

@@ -80,7 +80,7 @@ menu sprites, show an at-a-glance HP bar and status badge on every icon for the 
 for opponent members whose condition has been revealed (unrevealed opponent bench shows an unknown
 HP bar and no status badge), keep fuller quick info on hover/focus, stat stages shown as a full-width row of colored +/- chips instead of a cramped detail cell, keep fainted members visible
 in greyscale with an FNT badge, and clicking an available own bench icon performs the same
-explicit switch action as the switch cards; fielded active Pokémon headings show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
+explicit switch action as the switch cards; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, type-coloured projectile/impact burst,
 target flash/shake, HP bar drain, faint fade/fall, status tint, and stat-change sparkle) with
 animationend cleanup, no timers, no new assets or hosts, and no hidden-information inference; the

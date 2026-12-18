@@ -188,6 +188,40 @@ describe('revealed-only battle projection boundary', () => {
     expect(projection.remaining.self).toEqual(['Wooper-Paldea']);
   });
 
+  it('projects nicknames from request idents and switch lines for active and party Pokemon', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2|',
+        '|teamsize|p2|2|',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p1|Charizard, M|',
+        '|poke|p2|Gyarados, M|',
+        '|poke|p2|Dragonite, M|',
+        '|teampreview',
+        '|start|',
+        '|switch|p1a: Sparky|Pikachu, M|100/100',
+        '|switch|p2a: Gary|Gyarados, M|100/100',
+        '|turn|1|',
+        '|request|{"side":{"id":"p1","name":"Alice","pokemon":[{"ident":"p1: Sparky","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},{"ident":"p1: Blaze","details":"Charizard, M","condition":"100/100","moves":[],"active":false}]},"active":[{"moves":[]}]}',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self?.nickname).toBe('Sparky');
+    expect(projection.actives.opponent?.nickname).toBe('Gary');
+    expect(projection.party.self.find((member) => member.species === 'Charizard')?.nickname).toBe(
+      'Blaze',
+    );
+    expect(
+      projection.party.opponent.find((member) => member.species === 'Gyarados')?.nickname,
+    ).toBe('Gary');
+  });
+
   it('projects the active Pokemon after switching when the request lists actives at party index', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add(

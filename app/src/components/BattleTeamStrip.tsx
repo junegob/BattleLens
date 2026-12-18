@@ -7,6 +7,8 @@ import { TypeBadge } from './TypeIcon';
 
 export interface TeamStripMember {
   species: string;
+  /** Revealed or own-side nickname when it differs from the species name. */
+  nickname?: string | null;
   shiny?: boolean;
   active?: boolean;
   fainted?: boolean;
@@ -58,6 +60,13 @@ function safeTypes(species: string): string[] {
   } catch {
     return [];
   }
+}
+
+function memberDisplayName(member: TeamStripMember): string {
+  const nickname = (member.nickname ?? '').trim();
+  if (!nickname) return member.species;
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return normalize(nickname) === normalize(member.species) ? member.species : nickname;
 }
 
 function iconDimensions(icon: { css?: Record<string, string | number> }): {
@@ -137,6 +146,8 @@ export function BattleTeamStrip({
         const open = openIndex === index;
         const tipId = `battle-${side}-team-tip-${index}`;
         const types = safeTypes(member.species);
+        const displayName = memberDisplayName(member);
+        const hasNickname = displayName !== member.species;
         const clickable =
           side === 'self' &&
           !disabled &&
@@ -189,7 +200,10 @@ export function BattleTeamStrip({
         const tooltip = open ? (
           <span class="battle-team-tooltip" role="tooltip" id={tipId}>
             <span class="battle-team-tooltip-head">
-              <strong>{member.species}</strong>
+              <span class="battle-team-tooltip-name">
+                <strong>{displayName}</strong>
+                {hasNickname && <span class="battle-team-tooltip-species">{member.species}</span>}
+              </span>
               <span
                 class="battle-team-tooltip-state"
                 data-state={
@@ -228,7 +242,7 @@ export function BattleTeamStrip({
               <button
                 type="button"
                 class={classes}
-                aria-label={`Switch to ${member.species}`}
+                aria-label={`Switch to ${displayName}`}
                 aria-describedby={open ? tipId : undefined}
                 {...handlers}
                 onClick={() => onChooseSwitch?.(member.switchSlot as number)}
@@ -253,7 +267,7 @@ export function BattleTeamStrip({
               <span
                 class={classes}
                 tabIndex={0}
-                aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${member.species} (${stateLabel})`}
+                aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${displayName} (${stateLabel})`}
                 aria-describedby={open ? tipId : undefined}
                 {...handlers}
               >

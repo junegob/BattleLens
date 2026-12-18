@@ -41,6 +41,24 @@ function speciesKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+/** A nickname only when it is present and actually differs from the species name. */
+function distinctNickname(nickname: string | null | undefined, species: string): string | null {
+  const value = (nickname ?? '').trim();
+  if (!value) return null;
+  return speciesKey(value) === speciesKey(species) ? null : value;
+}
+
+function battleDisplayName(
+  species: string,
+  ...nicknames: Array<string | null | undefined>
+): string {
+  for (const nickname of nicknames) {
+    const value = distinctNickname(nickname, species);
+    if (value) return value;
+  }
+  return species;
+}
+
 function findOwnTeamSet(
   sets: readonly PokemonSet[] | undefined,
   active: { species: string; nickname?: string } | null,
@@ -382,11 +400,38 @@ export function Battle({
   const opponentDefenderName =
     activeOpponent?.nickname?.trim() || activeOpponent?.species || 'the opponent';
   const selfSet = findOwnTeamSet(ownTeamSets, activeSelf);
-  const ownParty =
+  const activeSelfDisplay = activeSelf
+    ? {
+        ...activeSelf,
+        nickname: battleDisplayName(activeSelf.species, activeSelf.nickname, selfSet?.nickname),
+      }
+    : null;
+  const previewNickname = (
+    side: 'self' | 'opponent',
+    species: string,
+    index: number,
+  ): string | null => {
+    if (side === 'self') {
+      const fromStream = distinctNickname(teamPreview.selfNicknames?.[index], species);
+      if (fromStream) return fromStream;
+      const indexedSet = ownTeamSets?.[index];
+      if (indexedSet && speciesKey(indexedSet.species) === speciesKey(species)) {
+        const indexedNickname = distinctNickname(indexedSet.nickname, species);
+        if (indexedNickname) return indexedNickname;
+      }
+      const matchedSet = ownTeamSets?.find(
+        (set) => speciesKey(set.species) === speciesKey(species),
+      );
+      return distinctNickname(matchedSet?.nickname, species);
+    }
+    return distinctNickname(teamPreview.opponentNicknames?.[index], species);
+  };
+  const ownPartyBase =
     fight.state.party.self.length > 0
       ? fight.state.party.self
       : teamPreview.self.map((species, index) => ({
           species,
+          nickname: previewNickname('self', species, index),
           shiny: teamPreview.selfShiny[index] === true,
           hp: null,
           hpMax: null,
@@ -396,11 +441,22 @@ export function Battle({
           active: Boolean(activeSelf && speciesKey(activeSelf.species) === speciesKey(species)),
           healthKnown: false,
         }));
-  const opponentParty =
+  const ownParty = ownPartyBase.map((member) => ({
+    ...member,
+    nickname:
+      distinctNickname(member.nickname, member.species) ??
+      distinctNickname(
+        ownTeamSets?.find((set) => speciesKey(set.species) === speciesKey(member.species))
+          ?.nickname,
+        member.species,
+      ),
+  }));
+  const opponentPartyBase =
     fight.state.party.opponent.length > 0
       ? fight.state.party.opponent
       : teamPreview.opponent.map((species, index) => ({
           species,
+          nickname: previewNickname('opponent', species, index),
           shiny: teamPreview.opponentShiny[index] === true,
           hp: null,
           hpMax: null,
@@ -412,6 +468,10 @@ export function Battle({
           ),
           healthKnown: false,
         }));
+  const opponentParty = opponentPartyBase.map((member) => ({
+    ...member,
+    nickname: distinctNickname(member.nickname, member.species),
+  }));
   const partyHpLabel = (member: (typeof ownParty)[number]): string | null =>
     member.healthKnown && member.hpPercent !== null && member.hp !== null && member.hpMax !== null
       ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
@@ -421,6 +481,7 @@ export function Battle({
     const option = request?.switches.find((entry) => speciesKey(entry.species) === key);
     return {
       species: member.species,
+      nickname: member.nickname,
       shiny: member.shiny || option?.shiny === true,
       active: member.active,
       fainted: member.fainted,
@@ -433,6 +494,7 @@ export function Battle({
   });
   const opponentMembers = opponentParty.map((member) => ({
     species: member.species,
+    nickname: member.nickname,
     shiny: member.shiny,
     active: member.active,
     fainted: member.fainted,
@@ -497,6 +559,8 @@ export function Battle({
               <ol class="team-preview-list">
                 {teamPreview.self.map((species, index) => {
                   const isLead = index + 1 === leadSlot;
+                  const nickname = previewNickname('self', species, index);
+                  const displayName = nickname ?? species;
                   return (
                     <li
                       key={`${species}-${index}`}
@@ -510,7 +574,10 @@ export function Battle({
                         shiny={teamPreview.selfShiny?.[index] === true}
                         class="preview-sprite"
                       />
-                      <span class="preview-species">{species}</span>
+                      <span class="preview-name">
+                        <span class="preview-species">{displayName}</span>
+                        {nickname && <span class="preview-species-sub">{species}</span>}
+                      </span>
                       <span class="preview-types">
                         {safeTypes(species).map((type) => (
                           <TypeBadge type={type} class="mon-type-chip" key={type} />
@@ -526,7 +593,7 @@ export function Battle({
                           <button
                             type="button"
                             class="button button-small preview-lead-button"
-                            aria-label={`Set ${species} as lead`}
+                            aria-label={`Set ${displayName} as lead`}
                             disabled={blockedByModeration}
                             onClick={() => invoke(() => onSetPreviewLead?.(index))}
                           >
@@ -542,27 +609,34 @@ export function Battle({
             <div class="preview-team-card preview-team-opponent">
               <h5>Opponent team</h5>
               <ul class="team-preview-list opponent-preview-list">
-                {teamPreview.opponent.map((species, index) => (
-                  <li
-                    key={`${species}-${index}`}
-                    class="team-preview-item"
-                    data-type={safeTypes(species)[0] ?? 'Normal'}
-                    data-type2={safeTypes(species)[1] ?? undefined}
-                  >
-                    <span class="preview-slot">{index + 1}</span>
-                    <SpeciesSprite
-                      species={species}
-                      shiny={teamPreview.opponentShiny?.[index] === true}
-                      class="preview-sprite"
-                    />
-                    <span class="preview-species">{species}</span>
-                    <span class="preview-types">
-                      {safeTypes(species).map((type) => (
-                        <TypeBadge type={type} class="mon-type-chip" key={type} />
-                      ))}
-                    </span>
-                  </li>
-                ))}
+                {teamPreview.opponent.map((species, index) => {
+                  const nickname = previewNickname('opponent', species, index);
+                  const displayName = nickname ?? species;
+                  return (
+                    <li
+                      key={`${species}-${index}`}
+                      class="team-preview-item"
+                      data-type={safeTypes(species)[0] ?? 'Normal'}
+                      data-type2={safeTypes(species)[1] ?? undefined}
+                    >
+                      <span class="preview-slot">{index + 1}</span>
+                      <SpeciesSprite
+                        species={species}
+                        shiny={teamPreview.opponentShiny?.[index] === true}
+                        class="preview-sprite"
+                      />
+                      <span class="preview-name">
+                        <span class="preview-species">{displayName}</span>
+                        {nickname && <span class="preview-species-sub">{species}</span>}
+                      </span>
+                      <span class="preview-types">
+                        {safeTypes(species).map((type) => (
+                          <TypeBadge type={type} class="mon-type-chip" key={type} />
+                        ))}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
@@ -611,7 +685,7 @@ export function Battle({
                 <div class="battle-arena-combatant battle-arena-combatant-self">
                   <MonPanel
                     side="self"
-                    pokemon={fight.state.actives.self}
+                    pokemon={activeSelfDisplay}
                     pokemonSet={selfSet}
                     teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'self')}
