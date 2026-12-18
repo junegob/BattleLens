@@ -748,8 +748,6 @@ export function Battle({
                     teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'opponent')}
                     fxToken={fx?.token ?? 0}
-                    fxMoveName={fx?.opponent.moveName ?? null}
-                    fxMoveType={fx?.opponent.moveType ?? null}
                     fxStatus={fx?.opponent.status ?? null}
                     fxBoost={fx?.opponent.boost ?? null}
                     fxProtect={fx?.opponent.protect ?? null}
@@ -766,8 +764,6 @@ export function Battle({
                     teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'self')}
                     fxToken={fx?.token ?? 0}
-                    fxMoveName={fx?.self.moveName ?? null}
-                    fxMoveType={fx?.self.moveType ?? null}
                     fxStatus={fx?.self.status ?? null}
                     fxBoost={fx?.self.boost ?? null}
                     fxProtect={fx?.self.protect ?? null}

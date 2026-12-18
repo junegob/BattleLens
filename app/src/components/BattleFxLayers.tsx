@@ -8,6 +8,11 @@ export interface BattleFxLayersProps {
 /** Shared CSS-only battle animation layers for live and saved battles. */
 export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
   if (!fx) return null;
+  const actorMove = fx.projectile ? fx[fx.projectile.actorSide] : null;
+  const actorProtect = actorMove?.protect ?? null;
+  const moveName = actorMove?.moveName ?? null;
+  const moveType = actorMove?.moveType ?? null;
+  const showMoveName = Boolean(moveName && !(actorProtect && actorProtect === moveName));
   return (
     <>
       <span
@@ -46,6 +51,17 @@ export function BattleFxLayers({ fx, onLifecycleEnd }: BattleFxLayersProps) {
               data-type={fx.projectile.moveType}
               data-category={fx.projectile.category}
             />
+          )}
+          {showMoveName && (
+            <span
+              key={`fx-move-${fx.token}`}
+              class={`battle-fx-move-label is-target-${fx.projectile.targetSide}${
+                fx.projectile.missed ? ' is-missed' : ''
+              }`}
+              data-type={moveType ?? undefined}
+            >
+              {moveName}
+            </span>
           )}
         </div>
       )}

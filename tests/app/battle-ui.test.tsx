@@ -2114,10 +2114,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
     expect(selfPanel.className).toMatch(/fx-lunge-up/);
     expect(opponentPanel.className).toMatch(/fx-hit/);
-    expect(selfPanel.querySelector('.battle-fx-move-label')?.textContent).toBe('Thunderbolt');
-    expect(selfPanel.querySelector('.battle-fx-move-label')?.getAttribute('data-type')).toBe(
-      'Electric',
-    );
+    const moveLabel = container.querySelector('.battle-fx-layer .battle-fx-move-label');
+    expect(moveLabel?.textContent).toBe('Thunderbolt');
+    expect(moveLabel?.getAttribute('data-type')).toBe('Electric');
+    expect(moveLabel?.className).toContain('is-target-opponent');
+    expect(selfPanel.querySelector('.battle-fx-move-label')).toBeNull();
     expect(opponentPanel.querySelector('.battle-fx-move-label')).toBeNull();
     const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
     expect(projectile).not.toBeNull();
@@ -2182,10 +2183,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-category')).toBe(
       'Physical',
     );
-    expect(container.querySelector('.mon-panel-self .battle-fx-move-label')).toBeNull();
-    expect(container.querySelector('.mon-panel-opponent .battle-fx-move-label')?.textContent).toBe(
-      'Waterfall',
-    );
+    const moveLabel2 = container.querySelector('.battle-fx-layer .battle-fx-move-label');
+    expect(moveLabel2?.textContent).toBe('Waterfall');
+    expect(moveLabel2?.className).toContain('is-target-self');
+    expect(container.querySelector('.mon-panel .battle-fx-move-label')).toBeNull();
     expect((container.querySelector('.mon-panel-self') as HTMLElement).className).toMatch(/fx-hit/);
     expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
       /fx-lunge-down/,
@@ -2367,7 +2368,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.battle-fx-impact')).toBeNull();
     expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
     expect(selfPanel.className).toMatch(/fx-lunge-up/);
-    expect(selfPanel.querySelector('.battle-fx-move-label')?.textContent).toBe('Thunderbolt');
+    const missedMoveLabel = container.querySelector('.battle-fx-move-label');
+    expect(missedMoveLabel?.textContent).toBe('Thunderbolt');
+    expect(missedMoveLabel?.className).toContain('is-missed');
+    expect(selfPanel.querySelector('.battle-fx-move-label')).toBeNull();
     expect(opponentPanel.className).toMatch(/fx-dodge/);
     expect(opponentPanel.className).not.toMatch(/fx-hit/);
 
@@ -2505,7 +2509,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     expect(container.querySelector('.battle-fx-protect-label')?.textContent).toBe('Protect');
     expect(container.querySelector('.battle-fx-protect-overlay')).not.toBeNull();
-    expect(container.querySelector('.mon-panel-self .battle-fx-move-label')).toBeNull();
+    expect(container.querySelector('.battle-fx-move-label')).toBeNull();
 
     const advance = async () => {
       await act(async () => {
@@ -2594,5 +2598,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(
       /\.battle-arena-row:hover,\s*\.battle-arena-row:focus-within\s*\{[^}]*z-index:\s*12[^}]*\}/s,
     );
+    expect(css).toMatch(/\.battle-fx-lifecycle\s*\{[^}]*animation:\s*fx-lifecycle 950ms/s);
+    expect(css).toMatch(
+      /\.battle-fx-impact\.is-target-opponent\s*\{[^}]*animation:\s*fx-impact 500ms 280ms/s,
+    );
+    expect(css).toMatch(/\.battle-fx-move-label\s*\{[^}]*animation:\s*fx-move-name 600ms 320ms/s);
   });
 });

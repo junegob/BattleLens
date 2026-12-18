@@ -93,7 +93,8 @@ explicit switch action as the switch cards; team preview lead selection shows ow
 effects derived from already-logged events (attacker lunge, physical slash connecting at impact
 versus special orb/burst versus status ring/wave, target flash/shake with delayed hit reaction,
 target dodge with veering projectile and Miss label for missed moves, HP bar drain, faint fade/fall, move-name pill
-on the acting Pokémon, status tint with pulse ring, stat-change sparkle, Protect shield overlay
+near the target impact flare that appears after the flare starts and lingers with a longer 950ms
+step/500ms impact flare so it can be read, status tint with pulse ring, stat-change sparkle, Protect shield overlay
 with its name label, weather overlays for rain/sun/sand/snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued
 so each move in a turn plays in order one step at a time rather than simultaneously, with
 item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps

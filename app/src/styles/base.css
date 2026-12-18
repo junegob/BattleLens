@@ -11977,7 +11977,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   height: 0;
   opacity: 0;
   pointer-events: none;
-  animation: fx-lifecycle 700ms linear both;
+  animation: fx-lifecycle 950ms linear both;
 }
 
 @keyframes fx-lifecycle {
@@ -12425,12 +12425,12 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .battle-fx-impact.is-target-opponent {
   top: 28%;
-  animation: fx-impact 300ms 330ms ease-out both;
+  animation: fx-impact 500ms 280ms ease-out both;
 }
 
 .battle-fx-impact.is-target-self {
   top: 72%;
-  animation: fx-impact 300ms 330ms ease-out both;
+  animation: fx-impact 500ms 280ms ease-out both;
 }
 
 .battle-fx-impact[data-category='Physical'].is-target-opponent {
@@ -12451,8 +12451,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-fx-impact[data-category='Status'].is-target-opponent,
 .battle-fx-impact[data-category='Status'].is-target-self {
   animation-name: fx-impact-status;
-  animation-duration: 360ms;
-  animation-delay: 300ms;
+  animation-duration: 500ms;
+  animation-delay: 280ms;
 }
 
 .battle-fx-miss {
@@ -13191,18 +13191,10 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
 }
 
-.battle-fx-move-overlay {
-  position: absolute;
-  top: 0.5rem;
-  left: 0;
-  right: 0;
-  z-index: 8;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
 .battle-fx-move-label {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
   padding: 0.14rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 65%, var(--border));
   border-radius: 999px;
@@ -13212,25 +13204,42 @@ button.battle-team-icon.is-clickable:focus-visible {
   font-size: 0.68rem;
   font-weight: 800;
   white-space: nowrap;
-  animation: fx-move-name 700ms ease-out both;
+  pointer-events: none;
+  animation: fx-move-name 600ms 320ms ease-out both;
+}
+
+.battle-fx-move-label.is-target-opponent {
+  top: 28%;
+}
+
+.battle-fx-move-label.is-target-self {
+  top: 72%;
+}
+
+.battle-fx-move-label.is-missed.is-target-opponent {
+  top: calc(28% - 2.8rem);
+}
+
+.battle-fx-move-label.is-missed.is-target-self {
+  top: calc(72% + 2.8rem);
 }
 
 @keyframes fx-move-name {
   0% {
     opacity: 0;
-    transform: translateY(6px) scale(0.88);
+    transform: translate(-50%, -35%) scale(0.86);
   }
-  22% {
+  18% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(-50%, -50%) scale(1.04);
   }
-  72% {
+  80% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(-50%, -50%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translate(-50%, -62%) scale(0.98);
   }
 }
 
@@ -13569,7 +13578,6 @@ button.battle-team-icon.is-clickable:focus-visible {
   .battle-fx-layer,
   .battle-fx-weather,
   .battle-fx-field,
-  .battle-fx-move-overlay,
   .battle-fx-status-overlay,
   .battle-fx-boost-overlay,
   .battle-fx-protect-overlay,
