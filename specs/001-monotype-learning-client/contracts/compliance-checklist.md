@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 422 tests, `pnpm build`, `pnpm test:coach` 21 files /
-132 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 178 tests,
+`pnpm format:check`, `pnpm test` 54 files / 423 tests, `pnpm build`, `pnpm test:coach` 21 files /
+132 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 179 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -49,7 +49,9 @@ type/category/item icons where available with tightly spaced type chips, and the
 compact auto-width label column so its chips sit closely beside the Types label aligned with the
 base-stat rows; move tooltips show the full dex mechanics description (including weather- and
 item-dependent healing amounts for Morning Sun, Moonlight, and Synthesis) instead of only the
-short teambuilder summary, and each Pokémon card description shows a randomly selected
+short teambuilder summary, battle move selection cards keep their equal-size inline summary and
+open the same full move reference card on hover or keyboard focus (with target, base PP, and
+Escape dismissal), and each Pokémon card description shows a randomly selected
 generation's English Pokédex flavor entry from the static
 shared-dex table instead of a generated type sentence; tooltips are fixed to the
 viewport above the chat widget and positioned before first paint so they neither flash at the

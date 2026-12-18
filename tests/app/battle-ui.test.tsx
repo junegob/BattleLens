@@ -1177,6 +1177,67 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await flush();
   });
 
+  it('shows the full move detail tooltip on hover and focus in the move selection area', async () => {
+    const morningSunRequest =
+      `|request|{${OWN_POKEMON},"active":[{"moves":[` +
+      '{"move":"Morning Sun","id":"morningsun","pp":8,"maxpp":8,"disabled":false},' +
+      '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false}]}]}';
+    const { store } = await createStoreWithStream(battleStream(morningSunRequest));
+    const onChooseMove = vi.fn();
+    await mount(h(Battle, { battle: store.getSnapshot(), onChooseMove }));
+
+    const morningSun = [...container.querySelectorAll('.battle-move-button')].find((button) =>
+      /Morning Sun/.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(morningSun).toBeTruthy();
+    const moveSlot = morningSun.closest('.battle-move-slot') as HTMLElement;
+    expect(moveSlot).not.toBeNull();
+    const dexMove = getMove('Morning Sun');
+    expect(morningSun.querySelector('.battle-move-desc')?.textContent).toBe(
+      dexMove.shortDesc || dexMove.desc || 'No description available.',
+    );
+
+    await act(async () => {
+      moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tip = moveSlot.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(morningSun.getAttribute('aria-describedby')).toBe(tip.id);
+    expect(tip.textContent).toContain('Morning Sun');
+    expect(tip.textContent).toContain(dexMove.desc || dexMove.shortDesc);
+    expect(tip.textContent).toContain('2/3');
+    expect(tip.textContent).toContain('1/4');
+    expect(tip.textContent).toContain('The user');
+    expect(tip.textContent).toContain('PP');
+    expect(tip.style.left).toMatch(/px$/);
+
+    await act(async () => {
+      moveSlot.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => {
+      morningSun.focus();
+    });
+    await flush();
+    expect(moveSlot.querySelector('[role="tooltip"]')).not.toBeNull();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => {
+      morningSun.click();
+    });
+    await flush();
+    expect(onChooseMove).toHaveBeenCalledWith(1);
+  });
+
   it('supports team preview lead selection/confirm, switches, forced replacement, and confirmed forfeit', async () => {
     const preview = await createStoreWithStream(PREVIEW_STREAM);
     await mount(

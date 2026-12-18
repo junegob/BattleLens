@@ -7,8 +7,9 @@ import {
   prefersReducedMotion,
   type BattleFxState,
 } from '../state/battle-animations';
-import type { BattleSnapshot } from '../state/battle';
+import type { BattleRequestMove, BattleSnapshot } from '../state/battle';
 import { formatLabel, getMove } from '../../../coach/src/dex';
+import { buildReferenceEntry } from '../../../coach/src/reference/entries';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import { BattleChat } from '../components/BattleChat';
@@ -19,9 +20,11 @@ import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
 import { Icon } from '../components/Icon';
 import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
+import { ReferenceCard } from '../components/ReferenceCard';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge } from '../components/TypeIcon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { useReferenceTooltipPosition } from '../components/Tooltip';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
 
@@ -95,6 +98,105 @@ function battleMoveDetails(moveName: string, moveId: string): BattleMoveDetails 
     priority: move ? (move.priority > 0 ? `+${move.priority}` : String(move.priority)) : '-',
     description: move?.shortDesc || move?.desc || 'No description available.',
   };
+}
+
+interface BattleMoveSelectionCardProps {
+  move: BattleRequestMove;
+  index: number;
+  blocked: boolean;
+  onChooseMove?: (moveIndex: number) => Promise<void> | void;
+}
+
+function BattleMoveSelectionCard({
+  move,
+  index,
+  blocked,
+  onChooseMove,
+}: BattleMoveSelectionCardProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const position = useReferenceTooltipPosition(open, triggerRef, cardRef);
+  const details = battleMoveDetails(move.name, move.id);
+  const entry = buildReferenceEntry('move', move.id || move.name);
+  const showTooltip = open && entry !== null && position !== null;
+  const tipId = `battle-move-tip-${(move.id || move.name).replace(/[^a-zA-Z0-9_-]/g, '-')}-${index}`;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  return (
+    <div
+      class="battle-move-slot"
+      onMouseEnter={() => setOpen(true)}
+      onMouseOver={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onMouseOut={(event) => {
+        const next = (event as MouseEvent).relatedTarget as Node | null;
+        const current = event.currentTarget as HTMLElement | null;
+        if (!next || !current || !current.contains(next)) setOpen(false);
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        class="button battle-move-button move-card battle-move-card"
+        data-type={details.type}
+        data-category={details.category || undefined}
+        disabled={move.disabled || blocked}
+        aria-describedby={showTooltip ? tipId : undefined}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={() => invoke(() => onChooseMove?.(index + 1))}
+      >
+        <span class="selected-move-head battle-move-head">
+          <span class="move-card-name">{move.name}</span>
+          <TypeBadge type={details.type} class="move-type-chip" />
+          {details.category && <MoveCategoryIcon category={details.category} />}
+        </span>
+        <span class="selected-move-stats battle-move-stats">
+          <span class="selected-move-stat">
+            <span>Power</span>
+            <strong>{details.power}</strong>
+          </span>
+          <span class="selected-move-stat">
+            <span>Accuracy</span>
+            <strong>{details.accuracy}</strong>
+          </span>
+          <span class="selected-move-stat">
+            <span>PP</span>
+            <strong>
+              {move.pp}/{move.maxpp}
+            </strong>
+          </span>
+          <span class="selected-move-stat">
+            <span>Priority</span>
+            <strong>{details.priority}</strong>
+          </span>
+        </span>
+        <span class="selected-move-desc battle-move-desc">{details.description}</span>
+      </button>
+      {showTooltip && entry && (
+        <ReferenceCard
+          entry={entry}
+          id={tipId}
+          style={position}
+          elementRef={(node) => {
+            cardRef.current = node;
+          }}
+        />
+      )}
+    </div>
+  );
 }
 
 export interface BattleProps {
@@ -538,51 +640,15 @@ export function Battle({
                   ) : request && request.moves.length > 0 ? (
                     <div class="move-controls">
                       <div class="button-row move-grid">
-                        {request.moves.map((move, index) => {
-                          const details = battleMoveDetails(move.name, move.id);
-                          return (
-                            <button
-                              type="button"
-                              class="button battle-move-button move-card battle-move-card"
-                              key={`${move.id}-${index}`}
-                              data-type={details.type}
-                              data-category={details.category || undefined}
-                              disabled={move.disabled || blockedByModeration}
-                              onClick={() => invoke(() => onChooseMove?.(index + 1))}
-                            >
-                              <span class="selected-move-head battle-move-head">
-                                <span class="move-card-name">{move.name}</span>
-                                <TypeBadge type={details.type} class="move-type-chip" />
-                                {details.category && (
-                                  <MoveCategoryIcon category={details.category} />
-                                )}
-                              </span>
-                              <span class="selected-move-stats battle-move-stats">
-                                <span class="selected-move-stat">
-                                  <span>Power</span>
-                                  <strong>{details.power}</strong>
-                                </span>
-                                <span class="selected-move-stat">
-                                  <span>Accuracy</span>
-                                  <strong>{details.accuracy}</strong>
-                                </span>
-                                <span class="selected-move-stat">
-                                  <span>PP</span>
-                                  <strong>
-                                    {move.pp}/{move.maxpp}
-                                  </strong>
-                                </span>
-                                <span class="selected-move-stat">
-                                  <span>Priority</span>
-                                  <strong>{details.priority}</strong>
-                                </span>
-                              </span>
-                              <span class="selected-move-desc battle-move-desc">
-                                {details.description}
-                              </span>
-                            </button>
-                          );
-                        })}
+                        {request.moves.map((move, index) => (
+                          <BattleMoveSelectionCard
+                            key={`${move.id}-${index}`}
+                            move={move}
+                            index={index}
+                            blocked={blockedByModeration}
+                            onChooseMove={onChooseMove}
+                          />
+                        ))}
                       </div>
                     </div>
                   ) : null}

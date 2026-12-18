@@ -32,6 +32,7 @@ const KIND_LABELS: Record<ReferenceEntry['kind'], string> = {
 
 const PROPERTY_LABELS: Record<string, string> = {
   types: 'Types',
+  pp: 'PP',
   hp: 'HP',
   attack: 'Attack',
   defense: 'Defense',

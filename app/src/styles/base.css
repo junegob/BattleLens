@@ -12889,6 +12889,16 @@ button.status-pill {
 }
 
 /* Battle move cards show the full move details inline, matching the team builder */
+.battle-move-slot {
+  display: flex;
+  min-width: 0;
+}
+
+.battle-move-slot > .battle-move-card {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .battle-move-card {
   align-items: stretch;
   justify-content: flex-start;

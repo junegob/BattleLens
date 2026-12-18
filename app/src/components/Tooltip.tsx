@@ -70,31 +70,17 @@ function computeTooltipStyle(trigger: HTMLElement, cardHeight: number | null): J
     width: `${width}px`,
   };
 }
-/**
- * Hover/focus reference tooltip (FR-026, FR-045):
- * - opens on pointer hover or keyboard focus,
- * - closes on pointer leave, blur, a second click, or Escape,
- * - exposes the reference card with role="tooltip" and aria-describedby,
- * - positions the fixed card relative to the viewport so scroll containers cannot clip it.
- */
-export function Tooltip({ label, entry, id }: TooltipProps) {
-  const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<JSX.CSSProperties | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const tipId = id ?? `reference-tip-${(entry?.id ?? label).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+/**
+ * Position a fixed reference card relative to its trigger, measuring the rendered card so it opens
+ * fully inside the viewport above other content and without an internal scrollbar.
+ */
+export function useReferenceTooltipPosition(
+  open: boolean,
+  triggerRef: { current: HTMLElement | null },
+  cardRef: { current: HTMLDivElement | null },
+): JSX.CSSProperties | null {
+  const [position, setPosition] = useState<JSX.CSSProperties | null>(null);
 
   const updatePosition = () => {
     const trigger = triggerRef.current;
@@ -123,6 +109,35 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
   useLayoutEffect(() => {
     if (open) updatePosition();
   });
+
+  return position;
+}
+
+/**
+ * Hover/focus reference tooltip (FR-026, FR-045):
+ * - opens on pointer hover or keyboard focus,
+ * - closes on pointer leave, blur, a second click, or Escape,
+ * - exposes the reference card with role="tooltip" and aria-describedby,
+ * - positions the fixed card relative to the viewport so scroll containers cannot clip it.
+ */
+export function Tooltip({ label, entry, id }: TooltipProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const position = useReferenceTooltipPosition(open, triggerRef, cardRef);
+  const tipId = id ?? `reference-tip-${(entry?.id ?? label).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   if (!entry) {
     return <span class="reference-plain-label">{label}</span>;
