@@ -90,7 +90,10 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
 
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
-    expect(buildQueueMessages('', 'gen9randombattle')).toEqual(['|/search gen9randombattle']);
+    expect(buildQueueMessages('', 'gen9randombattle')).toEqual([
+      '|/utm null',
+      '|/search gen9randombattle',
+    ]);
     expect(() => buildQueueMessages('PACKED', 'bad format!')).toThrow(/format/i);
     expect(() => buildValidateMessages('PACKED', 'bad format!')).toThrow(/format/i);
     expect(() => buildTrnMessage('Alice', 'bad\n|/search gen9ou')).toThrow();

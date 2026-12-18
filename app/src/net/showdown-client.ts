@@ -13,7 +13,7 @@ export const SUPPORTED_FORMAT = 'gen9monotype' as const;
 export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/trn <name>,0,<assertion> - explicit sign-in/reconnect or single launch-restore login upkeep',
   '|/utm <packedTeam> then |/search <format> - explicit Join queue action for a team format',
-  '|/search <format> - explicit Join queue action for a random format',
+  '|/utm null then |/search <format> - explicit Join queue action for a random format (clears any previously uploaded team)',
   '|/cancelsearch - explicit Cancel queue action',
   '|/utm <packedTeam> then |/vtm <format> - explicit Validate team action',
   '<battleId>|/choose team <order> — explicit team preview order confirm',
@@ -77,7 +77,10 @@ export function buildQueueMessages(
 ): string[] {
   const format = ensureFormat(formatId);
   const rawTeam = typeof packedTeam === 'string' ? packedTeam.trim() : '';
-  if (!rawTeam) return [`|/search ${format}`];
+  // Random formats take no user team. Always clear any team previously uploaded with /utm during
+  // this session, otherwise the server rejects the search ("doesn't let you use your own team")
+  // without sending |updatesearch|, leaving the queue UI stuck.
+  if (!rawTeam) return ['|/utm null', `|/search ${format}`];
   const team = ensurePackedTeam(rawTeam);
   return [`|/utm ${team}`, `|/search ${format}`];
 }

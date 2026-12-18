@@ -300,7 +300,7 @@ removed from the committed repository.
   auto-sends on construction", "keeps wsSend call sites limited to the transport/IPC boundary and
   audited action paths", and "keeps local server settings changes free of automatic reconnect or
   sign-in calls". Inventory lives in `app/src/net/showdown-client.ts` (`OUTGOING_MESSAGE_INVENTORY`:
-  `/trn`, `/utm` + `/search <format>`, `/search <format>` (random formats, no team), `/cancelsearch`, `/utm` + `/vtm <format>`,
+  `/trn`, `/utm` + `/search <format>`, `/utm null` + `/search <format>` (random formats; also clears any previously uploaded team), `/cancelsearch`, `/utm` + `/vtm <format>`,
   `<battleId>|/choose team`, `/choose move`, `/choose switch`, `/forfeit`, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat); the contract table was updated to the
   exact command forms. Chat messages must be non-empty single lines of at most 300 characters and

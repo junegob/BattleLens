@@ -250,12 +250,11 @@ describe('queueing and format availability (FR-007, FR-014, FR-034)', () => {
     expect(sent).toEqual(['|/utm OUPACKED', '|/search gen9ou']);
     await lobby.cancelQueue();
 
-    // Random formats queue without uploading a team.
+    // Random formats clear any team set earlier in the session, then search with no team.
     lobby.setFormat('gen9randombattle');
     const randomJoined = await lobby.joinQueue(null);
     expect(randomJoined.ok).toBe(true);
-    expect(sent).toContain('|/search gen9randombattle');
-    expect(sent[sent.length - 1]).not.toContain('/utm');
+    expect(sent.slice(-2)).toEqual(['|/utm null', '|/search gen9randombattle']);
     lobby.handleServerMessage('|updatesearch|{"searching":["gen9randombattle"],"games":null}');
     expect(lobby.isQueued()).toBe(true);
 

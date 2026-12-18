@@ -108,7 +108,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/trn <name>,0,<assertion>` | Explicit sign-in/reconnect (login upkeep) |
 | Battle room join as instructed by server/lobby protocol | Explicit "Join ladder queue" / accept battle? (queue command only) |
 | `|/utm <packedTeam>` then `|/search <format>` | Explicit join queue click for a team format (format chosen from server-advertised supported formats) |
-| `|/search <format>` | Explicit join queue click for a random format (no team upload) |
+| `|/utm null` then `|/search <format>` | Explicit join queue click for a random format (clears any previously uploaded team, then searches without a team) |
 | `|/cancelsearch` | Explicit cancel queue click |
 | `|/utm <packedTeam>` then `|/vtm <format>` | Explicit "Validate team" action for the team's format |
 | `<battleId>|/choose team <order>` | Explicit team preview order confirm |
