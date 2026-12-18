@@ -43,7 +43,8 @@ Pokémon, moves, items, abilities, types, statuses, field effects and other refe
 inline links with the same hover/focus reference cards instead of a separate References list
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
 Pokémon tooltips show base stats as label/bar/value rows and possible abilities including hidden
-abilities, and cards use official type/category/item icons where available; tooltips are fixed to the
+abilities with their descriptions inline (no nested hover menu), and cards use official
+type/category/item icons where available with tightly spaced type chips; tooltips are fixed to the
 viewport above the chat widget and positioned before first paint so they neither flash at the
 top-left nor get clipped by the Battle Log scroll box, and hover cards expand to fit their full
 content without ever showing an internal scrollbar); the

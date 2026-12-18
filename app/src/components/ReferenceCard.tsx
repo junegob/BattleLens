@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
-import { getSpecies } from '../../../coach/src/dex';
+import { getAbility, getSpecies } from '../../../coach/src/dex';
 import { ItemIcon } from './ItemIcon';
 import { MoveCategoryIcon } from './MoveCategoryIcon';
 import { SpeciesSprite } from './SpeciesSprite';
@@ -117,6 +117,45 @@ function displayProperties(entry: ReferenceEntry): Array<[string, string | numbe
   return ordered;
 }
 
+interface SpeciesAbilityInfo {
+  name: string;
+  hidden: boolean;
+  description: string | null;
+}
+
+function speciesAbilitiesForEntry(entry: ReferenceEntry): SpeciesAbilityInfo[] {
+  if (entry.kind !== 'species') return [];
+  try {
+    const species = getSpecies(entry.name);
+    if (!species.exists) return [];
+    const entries = Object.entries(species.abilities ?? {})
+      .filter(([, name]) => typeof name === 'string' && name.trim().length > 0)
+      .sort(([left], [right]) => {
+        const rank = (slot: string) => (slot === '0' ? 0 : slot === '1' ? 1 : slot === 'H' ? 2 : 3);
+        return rank(left) - rank(right);
+      });
+    const seen = new Set<string>();
+    const abilities: SpeciesAbilityInfo[] = [];
+    for (const [slot, rawName] of entries) {
+      const name = rawName!.trim();
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      let description: string | null = null;
+      try {
+        const ability = getAbility(name);
+        if (ability?.exists) description = ability.shortDesc || ability.desc || null;
+      } catch {
+        description = null;
+      }
+      abilities.push({ name, hidden: slot === 'H', description });
+    }
+    return abilities;
+  } catch {
+    return [];
+  }
+}
+
 const STAT_DISPLAY: Record<string, { short: string; full: string }> = {
   hp: { short: 'HP', full: 'HP' },
   attack: { short: 'Atk', full: 'Attack' },
@@ -203,8 +242,37 @@ export function ReferenceCard({ entry, id, style, elementRef }: ReferenceCardPro
                 </div>
               );
             }
+            if (entry.kind === 'species' && key === 'abilities') {
+              const abilities = speciesAbilitiesForEntry(entry);
+              if (abilities.length > 0) {
+                return (
+                  <div class="reference-card-property reference-card-abilities-row" key={key}>
+                    <dt>{propertyLabel(key)}</dt>
+                    <dd>
+                      <ul class="reference-ability-list">
+                        {abilities.map((ability) => (
+                          <li class="reference-ability-item" key={ability.name}>
+                            <strong class="reference-ability-name">
+                              {ability.hidden ? `${ability.name} (Hidden)` : ability.name}
+                            </strong>
+                            {ability.description && (
+                              <span class="reference-ability-desc">{ability.description}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                );
+              }
+            }
             return (
-              <div class="reference-card-property" key={key}>
+              <div
+                class={`reference-card-property${
+                  entry.kind === 'species' && key === 'types' ? ' reference-card-types-row' : ''
+                }`}
+                key={key}
+              >
                 <dt>{propertyLabel(key)}</dt>
                 <dd>{referenceValue(entry, key, value)}</dd>
               </div>
