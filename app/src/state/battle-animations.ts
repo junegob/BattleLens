@@ -379,6 +379,7 @@ function eventHasFx(event: BattleEvent): boolean {
       effect.type === 'status' ||
       effect.type === 'curestatus' ||
       effect.type === 'miss' ||
+      effect.type === 'immune' ||
       effect.type === 'boost' ||
       effect.type === 'unboost' ||
       effect.type === 'protect' ||
@@ -465,13 +466,17 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       panel.status = null;
       panel.statusCleared = true;
       touched = true;
-    } else if (effect.type === 'miss') {
+    } else if (effect.type === 'miss' || effect.type === 'immune') {
       if (fx.projectile) {
         fx.projectile.missed = true;
         if (fx.projectile.targetSide !== fx.projectile.actorSide) {
           const panel = fx[fx.projectile.targetSide];
           if (panel.animation !== 'faint') panel.animation = 'dodge';
         }
+        touched = true;
+      } else if (effect.type === 'immune') {
+        const panel = fx[effect.target.side];
+        if (panel.animation !== 'faint') panel.animation = 'dodge';
         touched = true;
       }
     } else if (effect.type === 'boost' || effect.type === 'unboost') {

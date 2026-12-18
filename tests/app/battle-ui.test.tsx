@@ -2388,6 +2388,31 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
+  it('shows the miss animation for 0x immune moves', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7792'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7792',
+        '|move|p1a: Pikachu|Earthquake|p2a: Gyarados',
+        '|-immune|p2a: Gyarados',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(container.querySelector('.battle-fx-projectile')?.className).toContain('is-missed');
+    expect(container.querySelector('.battle-fx-impact')).toBeNull();
+    expect(container.querySelector('.battle-fx-miss')?.textContent).toBe('Miss');
+    expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
+      'Earthquake',
+    );
+    expect(opponentPanel.className).toMatch(/fx-dodge/);
+    expect(opponentPanel.className).not.toMatch(/fx-hit/);
+  });
+
   it('updates the active item box when an item is used and clears it when consumed', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8800'),

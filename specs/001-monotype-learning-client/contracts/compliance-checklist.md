@@ -92,7 +92,7 @@ in greyscale with an FNT badge, and clicking an available own bench icon perform
 explicit switch action as the switch cards; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, physical slash connecting at impact
 versus special orb/burst versus status ring/wave, target flash/shake with delayed hit reaction,
-target dodge with veering projectile and Miss label for missed moves, HP bar drain, faint fade/fall, move-name pill
+target dodge with veering projectile and Miss label for missed or immune (0x no-effect) moves, HP bar drain, faint fade/fall, move-name pill
 near the target impact flare that appears after the flare starts and lingers with a longer 950ms
 step/500ms impact flare so it can be read, status tint with pulse ring, stat-change sparkle, Protect shield overlay
 with its name label, weather overlays for rain/sun/sand/snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued

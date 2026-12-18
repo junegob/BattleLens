@@ -778,6 +778,34 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(panelFxClass(fx, 'opponent')).not.toContain('fx-hit');
   });
 
+  it('uses the miss animation for 0x immune moves', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Earthquake|p2a: Gyarados',
+          '|-immune|p2a: Gyarados',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const fx = deriveBattleFx(events.slice(moveIndex), 12);
+    expect(fx).not.toBeNull();
+    expect(fx!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Ground',
+      category: 'Physical',
+      missed: true,
+    });
+    expect(fx!.self.animation).toBe('lunge-up');
+    expect(fx!.opponent.animation).toBe('dodge');
+    expect(panelFxClass(fx, 'opponent')).toContain('fx-dodge');
+    expect(panelFxClass(fx, 'opponent')).not.toContain('fx-hit');
+  });
+
   it('stages status cues on the same step as the move and clears them on cure steps', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(
