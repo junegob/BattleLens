@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   RoomsStore,
   buildRoomShareLink,
+  groupchatRoomIdFor,
   normalizeRoomId,
   parseRoomDeepLink,
   parseRoomInput,
@@ -52,6 +53,9 @@ describe('room IDs, links, and invite parsing', () => {
 
     expect(buildRoomShareLink('Lobby')).toBe('battlelens://room/lobby');
     expect(() => buildRoomShareLink('bad room')).toThrow(/room_id_invalid/);
+    expect(groupchatRoomIdFor('Alice', 'Monotype Night')).toBe('groupchat-alice-monotypenight');
+    expect(groupchatRoomIdFor('', 'Room')).toBeNull();
+    expect(groupchatRoomIdFor('Alice', '---')).toBeNull();
 
     expect(parseRoomDeepLink('battlelens://room/monotype')).toEqual({
       ok: true,

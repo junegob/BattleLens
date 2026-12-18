@@ -14,6 +14,7 @@ export interface RoomProps {
   selfName: string;
   onBack: () => void;
   onJoinRoom: (roomInput: string) => Promise<{ ok: boolean; error?: string }>;
+  onInvite?: (roomId: string, username: string) => Promise<{ ok: boolean; error?: string }>;
   onSendChat: (roomId: string, text: string) => Promise<void>;
   onLeaveRoom: (roomId: string) => Promise<void>;
 }
@@ -28,10 +29,13 @@ export function Room({
   selfName,
   onBack,
   onJoinRoom,
+  onInvite,
   onSendChat,
   onLeaveRoom,
 }: RoomProps) {
   const [draft, setDraft] = useState('');
+  const [inviteUsername, setInviteUsername] = useState('');
+  const [inviting, setInviting] = useState(false);
   const [sending, setSending] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -72,6 +76,40 @@ export function Room({
       }
     } finally {
       setRetrying(false);
+    }
+  };
+
+  const submitInvite = async () => {
+    if (inviting || !onInvite) return;
+    if (!canSend) {
+      setFeedback({ kind: 'error', text: 'Sign in and connect before sending invites.' });
+      return;
+    }
+    const username = inviteUsername.trim();
+    if (!username) {
+      setFeedback({ kind: 'error', text: 'Enter a Showdown username to invite.' });
+      return;
+    }
+    setInviting(true);
+    setFeedback(null);
+    try {
+      const result = await onInvite(roomId, username);
+      if (!result.ok) {
+        setFeedback({ kind: 'error', text: result.error ?? 'Could not send the room invite.' });
+      } else {
+        setFeedback({
+          kind: 'ok',
+          text: `Invite request sent to ${username} for room ${roomId}.`,
+        });
+        setInviteUsername('');
+      }
+    } catch (error) {
+      setFeedback({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not send the room invite.',
+      });
+    } finally {
+      setInviting(false);
     }
   };
 
@@ -167,6 +205,46 @@ export function Room({
             </button>
           </div>
         </div>
+        {onInvite && (
+          <div class="room-share-field">
+            <label class="field-label" for="room-invite-user">
+              Invite a Showdown player
+            </label>
+            <div class="room-share-row">
+              <input
+                id="room-invite-user"
+                class="text-input"
+                type="text"
+                value={inviteUsername}
+                placeholder="Online Showdown username"
+                autocomplete="off"
+                spellcheck={false}
+                onInput={(event) => {
+                  setInviteUsername(event.currentTarget.value);
+                  if (feedback) setFeedback(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void submitInvite();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                class="button"
+                disabled={!canSend || inviting || inviteUsername.trim().length === 0}
+                onClick={() => void submitInvite()}
+              >
+                Send invite
+              </button>
+            </div>
+            <p class="field-hint">
+              Group chats are temporary and invite-only. Invite an online player, or share the room
+              ID or link with players who can join it.
+            </p>
+          </div>
+        )}
         {feedback && (
           <p
             class={`lobby-room-feedback${feedback.kind === 'error' ? ' is-error' : ''}`}

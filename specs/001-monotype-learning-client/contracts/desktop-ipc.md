@@ -126,6 +126,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/join <roomId>` | Explicit Join room action from a room ID, Showdown room link, or `battlelens://room/<roomid>` link |
 | `|/pm <username>, /invite <roomId>` | Explicit Send invite action from the Lobby rooms panel (official Showdown room-invite PM form) |
 | `<roomId>|<message text>` | Explicit chat message from a joined room chat box (single line, no leading slash) |
+| `<hostRoomId>|/makegroupchat <roomTitle>` | Explicit Create room action from the Lobby rooms panel (temporary Showdown group chat; sent from a joined room, joining Lobby first when needed) |
 
 No other messages are sent. The inventory is mirrored in `docs/compliance-checklist.md` and tested.
 

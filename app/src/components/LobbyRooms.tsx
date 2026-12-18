@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 
 import { Icon } from './Icon';
+import { createRoomTitleError } from '../net/showdown-client';
 import { copyTextToClipboard } from '../state/clipboard';
 import {
   buildRoomShareLink,
@@ -20,8 +21,11 @@ export interface LobbyRoomsProps {
   pendingRoomId: string | null;
   connected: boolean;
   blocked: boolean;
+  creatingRoom?: boolean;
+  createRoomError?: string | null;
   onJoinRoom: (roomInput: string) => Promise<RoomActionResult>;
   onInvite: (roomId: string, username: string) => Promise<RoomActionResult>;
+  onCreateRoom: (title: string) => Promise<RoomActionResult>;
   onDismissInvite: (id: string) => void;
   onOpenRoom: (roomId: string) => void;
 }
@@ -34,19 +38,30 @@ export function LobbyRooms({
   pendingRoomId,
   connected,
   blocked,
+  creatingRoom = false,
+  createRoomError = null,
   onJoinRoom,
   onInvite,
+  onCreateRoom,
   onDismissInvite,
   onOpenRoom,
 }: LobbyRoomsProps) {
   const [roomInput, setRoomInput] = useState('');
   const [inviteUsername, setInviteUsername] = useState('');
+  const [roomTitle, setRoomTitle] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [busy, setBusy] = useState<'join' | 'invite' | null>(null);
+  const [busy, setBusy] = useState<'join' | 'invite' | 'create' | null>(null);
   const parsedInput = parseRoomInput(roomInput);
   const activeRoomId = parsedInput.ok ? parsedInput.roomId : null;
   const canSend = connected && !blocked;
   const visibleRooms = rooms.filter((room) => room.status !== 'left');
+  const statusMessage = feedback
+    ? { kind: feedback.kind, text: feedback.text }
+    : creatingRoom
+      ? { kind: 'ok' as const, text: 'Creating room...' }
+      : createRoomError
+        ? { kind: 'error' as const, text: createRoomError }
+        : null;
 
   const copyText = async (text: string, label: string) => {
     const copied = await copyTextToClipboard(text);
@@ -84,6 +99,36 @@ export function LobbyRooms({
       setFeedback({
         kind: 'error',
         text: error instanceof Error ? error.message : 'Could not join the room.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const submitCreateRoom = async () => {
+    if (busy || creatingRoom) return;
+    if (!canSend) {
+      setFeedback({ kind: 'error', text: 'Sign in and connect before creating a room.' });
+      return;
+    }
+    const titleError = createRoomTitleError(roomTitle);
+    if (titleError) {
+      setFeedback({ kind: 'error', text: titleError });
+      return;
+    }
+    setBusy('create');
+    setFeedback(null);
+    try {
+      const result = await onCreateRoom(roomTitle.trim());
+      if (!result.ok) {
+        setFeedback({ kind: 'error', text: result.error ?? 'Could not create the room.' });
+      } else {
+        setRoomTitle('');
+      }
+    } catch (error) {
+      setFeedback({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not create the room.',
       });
     } finally {
       setBusy(null);
@@ -363,12 +408,52 @@ export function LobbyRooms({
         </div>
       </div>
 
-      {feedback && (
+      <div class="lobby-room-create">
+        <h5>Start your own room</h5>
+        <label class="sr-only" for="lobby-room-create-name">
+          Room name
+        </label>
+        <div class="lobby-room-invite-row">
+          <input
+            id="lobby-room-create-name"
+            class="text-input"
+            type="text"
+            value={roomTitle}
+            placeholder="Room name"
+            autocomplete="off"
+            spellcheck={false}
+            onInput={(event) => {
+              setRoomTitle(event.currentTarget.value);
+              if (feedback) setFeedback(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void submitCreateRoom();
+              }
+            }}
+          />
+          <button
+            type="button"
+            class="button button-primary"
+            disabled={!canSend || busy !== null || creatingRoom}
+            onClick={() => void submitCreateRoom()}
+          >
+            Create room
+          </button>
+        </div>
+        <p class="field-hint">
+          Creates a temporary invite-only Showdown group chat owned by your account. Showdown
+          requires a trusted account (public room driver or global voice) to create one.
+        </p>
+      </div>
+
+      {statusMessage && (
         <p
-          class={`lobby-room-feedback${feedback.kind === 'error' ? ' is-error' : ''}`}
-          role={feedback.kind === 'error' ? 'alert' : 'status'}
+          class={`lobby-room-feedback${statusMessage.kind === 'error' ? ' is-error' : ''}`}
+          role={statusMessage.kind === 'error' ? 'alert' : 'status'}
         >
-          {feedback.text}
+          {statusMessage.text}
         </p>
       )}
 

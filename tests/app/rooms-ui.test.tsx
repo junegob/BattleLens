@@ -116,6 +116,7 @@ function lobbyRoomsProps(overrides: Partial<LobbyRoomsProps> = {}): LobbyRoomsPr
     blocked: false,
     onJoinRoom: vi.fn(async () => ({ ok: true })),
     onInvite: vi.fn(async () => ({ ok: true })),
+    onCreateRoom: vi.fn(async () => ({ ok: true })),
     onDismissInvite: vi.fn(),
     onOpenRoom: vi.fn(),
     ...overrides,
@@ -249,6 +250,53 @@ describe('LobbyRooms room sharing and invites', () => {
     expect(props.onDismissInvite).toHaveBeenCalledWith('alice:lobby');
   });
 
+  it('validates and submits a new room name, showing creation state and server errors', async () => {
+    const onCreateRoom = vi.fn(async () => ({ ok: true }));
+    const props = lobbyRoomsProps({ onCreateRoom });
+    await mount(h(LobbyRooms, props));
+    const nameInput = container.querySelector('#lobby-room-create-name') as HTMLInputElement;
+    expect(nameInput).not.toBeNull();
+
+    await click(buttonByText('Create room'));
+    expect(onCreateRoom).not.toHaveBeenCalled();
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toMatch(
+      /enter a room name/i,
+    );
+
+    await act(async () => setInputValue(nameInput, 'Bad-Name'));
+    await flush();
+    await click(buttonByText('Create room'));
+    expect(onCreateRoom).not.toHaveBeenCalled();
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toMatch(/hyphens/i);
+
+    await act(async () => setInputValue(nameInput, 'x'.repeat(32)));
+    await flush();
+    await click(buttonByText('Create room'));
+    expect(onCreateRoom).not.toHaveBeenCalled();
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toMatch(/under 32/i);
+
+    await act(async () => setInputValue(nameInput, 'Monotype Night'));
+    await flush();
+    await click(buttonByText('Create room'));
+    expect(onCreateRoom).toHaveBeenCalledWith('Monotype Night');
+    expect(nameInput.value).toBe('');
+
+    await mount(h(LobbyRooms, lobbyRoomsProps({ creatingRoom: true })));
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe('Creating room...');
+    expect(buttonByText('Create room').disabled).toBe(true);
+
+    await mount(
+      h(
+        LobbyRooms,
+        lobbyRoomsProps({ createRoomError: 'You must be trusted to make a groupchat.' }),
+      ),
+    );
+    expect(container.querySelector('.lobby-room-feedback')?.getAttribute('role')).toBe('alert');
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
+      'You must be trusted to make a groupchat.',
+    );
+  });
+
   it('shows pending deep-link rooms, joined rooms, and blocks actions while disconnected', async () => {
     const props = lobbyRoomsProps({
       pendingRoomId: 'groupchat-friends',
@@ -308,6 +356,7 @@ describe('Room screen', () => {
       selfName: 'Bob',
       onBack: vi.fn(),
       onJoinRoom: vi.fn(async () => ({ ok: true })),
+      onInvite: vi.fn(async () => ({ ok: true })),
       onSendChat: vi.fn(async () => {}),
       onLeaveRoom: vi.fn(async () => {}),
       ...overrides,
@@ -370,6 +419,33 @@ describe('Room screen', () => {
     await click(send);
     expect(props.onSendChat).toHaveBeenCalledWith('lobby', 'New message');
     expect(chatInput.value).toBe('');
+  });
+
+  it('sends a room invite from the Room screen and reports invite failures', async () => {
+    const onInvite = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, error: 'This user is currently blocking room invites.' });
+    await mount(h(Room, roomProps({ onInvite })));
+    const inviteInput = container.querySelector('#room-invite-user') as HTMLInputElement;
+    expect(inviteInput).not.toBeNull();
+    expect(container.querySelector('.room-share-panel')?.textContent).toContain('invite-only');
+    await act(async () => setInputValue(inviteInput, 'Alice'));
+    await flush();
+    await click(buttonByText('Send invite'));
+    expect(onInvite).toHaveBeenCalledWith('lobby', 'Alice');
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
+      'Invite request sent to Alice for room lobby.',
+    );
+    expect(inviteInput.value).toBe('');
+
+    await act(async () => setInputValue(inviteInput, 'Bob'));
+    await flush();
+    await click(buttonByText('Send invite'));
+    expect(onInvite).toHaveBeenLastCalledWith('lobby', 'Bob');
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
+      'This user is currently blocking room invites.',
+    );
   });
 
   it('validates chat text and surfaces send failures', async () => {

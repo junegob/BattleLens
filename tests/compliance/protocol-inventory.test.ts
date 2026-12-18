@@ -7,6 +7,7 @@ import {
   ShowdownProtocolClient,
   buildCancelSearchMessage,
   buildChatMessage,
+  buildCreateRoomMessage,
   buildForfeitMessage,
   chatMessageError,
   buildJoinRoomMessage,
@@ -19,6 +20,7 @@ import {
   buildTrnMessage,
   buildUndoMessage,
   buildValidateMessages,
+  createRoomTitleError,
 } from '../../app/src/net/showdown-client';
 import { LobbyController } from '../../app/src/state/lobby';
 import { createSettingsStore } from '../../app/src/state/settings';
@@ -39,6 +41,7 @@ const ALLOWED_PROTOCOL_COMMANDS = [
   'leave',
   'join',
   'pm',
+  'makegroupchat',
 ];
 
 function protocolCommandsInStrings(strings: readonly string[]): string[] {
@@ -111,6 +114,24 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     expect(() => buildRoomInviteMessage('lobby', 'Bad|Name')).toThrow(/username_invalid/);
     expect(() => buildRoomInviteMessage('lobby', 'Line\nBreak')).toThrow();
 
+    // Creating a group chat must be sent from a joined room and follow Showdown title rules.
+    expect(createRoomTitleError('Monotype Night')).toBeNull();
+    expect(createRoomTitleError('  ')).toMatch(/enter a room name/i);
+    expect(createRoomTitleError('x'.repeat(32))).toMatch(/under 32/i);
+    expect(createRoomTitleError('bad-name')).toMatch(/hyphens/i);
+    expect(createRoomTitleError('bad,name')).toMatch(/commas/i);
+    expect(createRoomTitleError('bad|name')).toMatch(/pipes/i);
+    expect(createRoomTitleError('bad[name')).toMatch(/brackets/i);
+    expect(createRoomTitleError('line1\nline2')).toMatch(/single line/i);
+    expect(buildCreateRoomMessage('lobby', ' Monotype Night ')).toBe(
+      'lobby|/makegroupchat Monotype Night',
+    );
+    expect(buildCreateRoomMessage('groupchat-alice-test', 'Test')).toBe(
+      'groupchat-alice-test|/makegroupchat Test',
+    );
+    expect(() => buildCreateRoomMessage('bad room', 'Test')).toThrow(/room_id_invalid/);
+    expect(() => buildCreateRoomMessage('lobby', 'Bad-Name')).toThrow(/room_title_invalid/);
+
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
     expect(buildQueueMessages('', 'gen9randombattle')).toEqual([
@@ -144,10 +165,11 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/join <roomId>',
       '/pm <username>, /invite <roomId>',
       '<roomId>|<message text>',
+      '<hostRoomId>|/makegroupchat <roomTitle>',
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(16);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(17);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -169,6 +191,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/join <roomId>',
       '/pm <username>, /invite <roomId>',
       '<roomId>|<message text>',
+      '<hostRoomId>|/makegroupchat <roomTitle>',
     ]) {
       expect(section, `contract inventory missing ${token}`).toContain(token);
     }
@@ -281,6 +304,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     await client.joinRoom('lobby');
     await client.inviteToRoom('lobby', 'Alice');
     await client.sendChat('lobby', 'Hello room');
+    await client.createRoom('lobby', 'Test Room');
     await client.leaveRoom('lobby');
     expect(sent).toEqual([
       '|/utm PACKED',
@@ -297,6 +321,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '|/join lobby',
       '|/pm Alice, /invite lobby',
       'lobby|Hello room',
+      'lobby|/makegroupchat Test Room',
       'lobby|/leave',
     ]);
   });
