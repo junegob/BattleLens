@@ -1882,7 +1882,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       'Cancel move',
     );
     const battleCss = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
-    expect(battleCss).toMatch(/\.battle-pending-choice\s*\{[^}]*flex-direction:\s*column/s);
+    expect(battleCss).toMatch(
+      /\.battle-waiting\.has-pending-choice\s*\{[^}]*align-items:\s*center/s,
+    );
+    expect(battleCss).toMatch(
+      /\.battle-pending-choice\s*\{[^}]*flex-direction:\s*row[^}]*align-items:\s*center/s,
+    );
     expect(battleCss).toMatch(
       /\.battle-pending-choice \.battle-cancel-choice-button\s*\{[^}]*margin-left:\s*0/s,
     );

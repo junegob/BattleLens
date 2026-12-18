@@ -2519,7 +2519,7 @@ input[type='checkbox'] {
 }
 
 .battle-waiting.has-pending-choice {
-  align-items: flex-start;
+  align-items: center;
 }
 
 .battle-waiting-line {
@@ -2530,10 +2530,11 @@ input[type='checkbox'] {
 }
 
 .battle-pending-choice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.45rem;
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
   min-width: 0;
 }
 

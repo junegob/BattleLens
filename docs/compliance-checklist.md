@@ -135,7 +135,7 @@ type badges to the Tera type, and recolour the active panel background and borde
 when the window is unfocused, finding a battle or a new player turn requests OS taskbar attention
 (Windows taskbar flash) and clears it on focus, a submitted move, switch, or team-preview choice
 shows a Cancel action while waiting for the opponent (only when the server request allows cancel)
-with the Cancel move/switch/choice button stacked directly below the selected move/switch/actions text
+with the Cancel move/switch/choice button inline on the same waiting-status line as the selected move/switch/actions text
 and restores the previous choice controls after the `/undo` command; the Chosen/selected actions summary with its Clear choices button renders below the move grid in both singles and doubles, and in doubles partial per-slot
 choices can be cleared before all active slots are chosen, then both actions are sent together, active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the

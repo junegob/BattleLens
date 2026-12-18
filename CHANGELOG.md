@@ -12,7 +12,7 @@
 - Fixed History playback for doubles battles: both active Pokémon per side, per-slot HP staging across turns, left/right-targeted animations, and post-upkeep replacements in the correct slot.
 - Fixed consumed berries animating twice in live battles by applying each multi-line server message atomically before deriving animation steps.
 - Locked move, target, and Tera selection until queued battle animations finish, so actions cannot be chosen while the turn is still animating.
-- Moved the Cancel move/switch/choice button directly below the selected move summary while waiting for the server instead of beside it.
+- Kept the Cancel move/switch/choice button inline with the waiting-status and selected move/switch/actions text instead of wrapping it onto a separate line.
 - Aligned doubles battle animations to the acting and targeted left/right active slots, with spread/cleave moves showing impacts across every hit slot instead of a single middle hit.
 - Fixed doubles battles where an opponent Pokémon changing form in place (such as Minior-Meteor) could leave an empty "No active Pokémon" panel and hide that Pokémon from the party strip.
 - Removed the "Battle —" prefix from the battle title in the top bar so it shows just the format label.
