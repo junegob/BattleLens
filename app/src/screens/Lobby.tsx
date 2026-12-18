@@ -83,7 +83,6 @@ export function Lobby({
     (isRandomFormat || (Boolean(selectedTeam) && isTeamQueueable(selectedTeam?.validation)));
 
   const notice = session.moderationNotice;
-  const selectedQueueable = Boolean(selectedTeam) && isTeamQueueable(selectedTeam?.validation);
 
   const chooseFormat = (formatId: string) => {
     setLocalFormatId(formatId);
@@ -332,12 +331,7 @@ export function Lobby({
               ) : (
                 <>
                   <div class="lobby-action-note">
-                    {!isRandomFormat && selectedTeam && !selectedQueueable ? (
-                      <p class="queue-gate-note">
-                        Preview (not final): only a team accepted by the server validator can start
-                        the queue.
-                      </p>
-                    ) : !canJoin ? (
+                    {!canJoin ? (
                       <p class="queue-gate-note">
                         {connected && Boolean(session.username) && !moderationBlocked
                           ? 'Select a server-validated team and make sure this format is available to start the queue.'

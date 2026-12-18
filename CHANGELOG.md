@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Removed the "Preview (not final): only a team accepted by the server validator can start the queue." note from the lobby; the queue button remains disabled until a server-validated team is selected.
 - Battle and History HP labels now show the exact `current/max` HP only when the Pokémon's total HP is known (such as your own request data); otherwise they show just the percentage instead of an out-of-100 fraction.
 - The team builder Pokémon details card now has top-right Copy and Import from clipboard actions for individual Showdown-format Pokémon sets.
 - Team builder move, item, and species search now accepts composable Discord-style filters with autocomplete: moves by type, physical/special/status category, rules text, and stat comparisons (`>=`, `<=`, `>`, `<`, `=` for power, accuracy, PP, and priority); items by rules text; and Pokémon by one or more types, possible abilities, and base-stat comparisons (`hp`, `attack`, `defense`, `spatk`, `spdef`, `speed`, `bst`).

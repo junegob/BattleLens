@@ -272,7 +272,7 @@ describe('application shell and workflow affordances', () => {
     ) as HTMLButtonElement;
     expect(start).toBeTruthy();
     expect(start.disabled).toBe(true);
-    expect(actionBar.textContent).toMatch(/preview \(not final\)/i);
-    expect(actionBar.textContent).toMatch(/server validator/i);
+    expect(actionBar.textContent).toMatch(/server-validated team/i);
+    expect(actionBar.textContent).not.toMatch(/only a team accepted by the server validator/i);
   });
 });
