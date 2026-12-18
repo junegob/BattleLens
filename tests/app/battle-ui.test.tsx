@@ -2219,6 +2219,35 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     }
   });
 
+  it('holds active HP until the move animation hit completes', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7777'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentHp = () => container.querySelector('.mon-panel-opponent .hp-text')?.textContent;
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7777',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|40/100',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentHp()).toBe('HP 40% (40/100)');
+  });
+
   it('renders distinct status, protect, weather, and field animation layers', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-6666'),

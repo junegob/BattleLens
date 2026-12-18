@@ -8,14 +8,19 @@ import { Icon } from '../components/Icon';
 import { MonPanel } from '../components/MonPanel';
 import { replayFixture } from '../../../coach/src/replay';
 import { BattleTracker } from '../../../coach/src/protocol/battle-tracker';
-import type { BattleProjection } from '../../../coach/src/protocol/types';
+import type { ActivePokemon, BattleProjection } from '../../../coach/src/protocol/types';
 import { isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import {
+  activeWithDisplayedHp,
+  alignDisplayedHpWithActives,
   deriveBattleFxSequence,
+  displayedHpAfterFx,
   panelFxClass,
   prefersReducedMotion,
+  syncDisplayedHp,
   type BattleFxState,
+  type DisplayedHpState,
 } from '../state/battle-animations';
 import type { BattleHistoryEntry } from '../state/history';
 import { settingsStore, type SettingsStore } from '../state/settings';
@@ -135,10 +140,19 @@ export function HistoryViewer({
     () => fxSettings.get().battleAnimations !== false,
   );
   const [fx, setFx] = useState<BattleFxState | null>(null);
+  const [displayedHp, setDisplayedHp] = useState<DisplayedHpState>({
+    self: null,
+    opponent: null,
+  });
   const fxTokenRef = useRef(0);
   const activeFxRef = useRef<BattleFxState | null>(null);
   const pendingFxRef = useRef<BattleFxState[]>([]);
   const fxKeyRef = useRef<string | null>(null);
+  const displayedEntryRef = useRef<string | null | undefined>(undefined);
+  const snapshotActivesRef = useRef<{
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  }>({ self: null, opponent: null });
 
   const showNextFx = (): void => {
     const next = pendingFxRef.current.shift() ?? null;
@@ -150,6 +164,22 @@ export function HistoryViewer({
     pendingFxRef.current = [];
     activeFxRef.current = null;
     setFx(null);
+  };
+
+  const completeActiveFx = (): void => {
+    const completed = activeFxRef.current;
+    if (!completed) return;
+    setDisplayedHp((previous) =>
+      displayedHpAfterFx(previous, completed, snapshotActivesRef.current),
+    );
+    const next = pendingFxRef.current.shift() ?? null;
+    activeFxRef.current = next;
+    if (next) {
+      setFx(next);
+    } else {
+      setFx(null);
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+    }
   };
 
   const selfSide = useMemo(
@@ -186,11 +216,25 @@ export function HistoryViewer({
     if (!entry || typeof log !== 'string' || !replay.result) return null;
     return projectionAtTurn(log, currentTurn, selfSide) ?? replay.result.battle;
   }, [entry, log, replay.result, currentTurn, selfSide]);
+  const currentProjection = turnProjection ?? replay.result?.battle ?? null;
+  const snapshotActives = currentProjection?.actives ?? { self: null, opponent: null };
+  snapshotActivesRef.current = snapshotActives;
 
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
     return fxSettings.subscribe((next) => setAnimationsEnabled(next.battleAnimations !== false));
   }, [fxSettings]);
+
+  useEffect(() => {
+    const entryId = entry?.id ?? null;
+    setDisplayedHp((previous) => {
+      if (displayedEntryRef.current !== entryId) {
+        displayedEntryRef.current = entryId;
+        return syncDisplayedHp(snapshotActivesRef.current);
+      }
+      return alignDisplayedHpWithActives(previous, snapshotActivesRef.current);
+    });
+  }, [entry?.id, snapshotActives.self?.species ?? null, snapshotActives.opponent?.species ?? null]);
 
   useEffect(() => {
     setTurnIndex(0);
@@ -200,16 +244,23 @@ export function HistoryViewer({
     if (!animationsEnabled) {
       fxKeyRef.current = null;
       clearFxQueue();
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
     const key = `${entry?.id ?? ''}|${currentTurn}|${typeof log === 'string' ? log.length : 0}`;
     if (fxKeyRef.current === key) return;
     fxKeyRef.current = key;
     clearFxQueue();
-    if (prefersReducedMotion() || !replay.result) return;
+    if (!replay.result || prefersReducedMotion()) {
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      return;
+    }
     const turnEvents = replay.result.events.filter((event) => event.turn === currentTurn);
     const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1);
-    if (steps.length === 0) return;
+    if (steps.length === 0) {
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      return;
+    }
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
     if (!activeFxRef.current) showNextFx();
@@ -270,6 +321,8 @@ export function HistoryViewer({
       }
     : null;
   const activeOpponent = projection.actives.opponent;
+  const activeSelfPanel = activeWithDisplayedHp(activeSelf, displayedHp.self);
+  const activeOpponentPanel = activeWithDisplayedHp(activeOpponent, displayedHp.opponent);
 
   const partyHpLabel = (member: (typeof projection.party.self)[number]): string | null =>
     member.healthKnown && member.hpPercent !== null && member.hp !== null && member.hpMax !== null
@@ -412,7 +465,7 @@ export function HistoryViewer({
                 </div>
                 <MonPanel
                   side="opponent"
-                  pokemon={activeOpponent}
+                  pokemon={activeOpponentPanel}
                   teraAllowed={teraAllowed}
                   fxClass={panelFxClass(fx, 'opponent')}
                   fxToken={fx?.token ?? 0}
@@ -426,7 +479,7 @@ export function HistoryViewer({
               <div class="battle-arena-combatant battle-arena-combatant-self">
                 <MonPanel
                   side="self"
-                  pokemon={activeSelf}
+                  pokemon={activeSelfPanel}
                   pokemonSet={selfSet}
                   teraAllowed={teraAllowed}
                   fxClass={panelFxClass(fx, 'self')}
@@ -446,7 +499,7 @@ export function HistoryViewer({
               fx={fx}
               onLifecycleEnd={() => {
                 if (!fx || activeFxRef.current?.token !== fx.token) return;
-                showNextFx();
+                completeActiveFx();
               }}
             />
           </div>

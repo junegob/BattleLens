@@ -465,11 +465,26 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
 
     await click(next);
     expect(container.textContent).toMatch(/Viewing turn 1/);
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50% (50/100)');
+    // HP waits for the hit animation to finish before dropping.
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100% (100/100)');
     expect(selfPanel().querySelector('[data-field="boosts"]')?.textContent).toMatch(/Atk\s*-1/);
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50% (50/100)');
 
     await click(next);
     expect(container.textContent).toMatch(/Viewing turn 2/);
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50% (50/100)');
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
     expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 20% (20/100)');
 
     // Opponent names identify the player's side even when the saved player was p2.

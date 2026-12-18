@@ -2,7 +2,7 @@
 // No network assets, no prediction, no hidden-information inference.
 
 import { getMove } from '../../../coach/src/dex';
-import type { BattleEvent, SideRef, Stat } from '../../../coach/src/protocol/types';
+import type { ActivePokemon, BattleEvent, SideRef, Stat } from '../../../coach/src/protocol/types';
 
 export type BattleFxSide = 'self' | 'opponent';
 export type PanelFxAnimation = 'lunge-up' | 'lunge-down' | 'hit' | 'faint';
@@ -13,11 +13,30 @@ export interface PanelBoostFx {
   stages: number;
 }
 
+export interface PanelHpFx {
+  hp: number;
+  hpMax: number | null;
+  fainted: boolean;
+}
+
 export interface PanelFx {
   animation: PanelFxAnimation | null;
   status: string | null;
   boost: PanelBoostFx | null;
   protect: string | null;
+  hp: PanelHpFx | null;
+}
+
+export interface DisplayedHp {
+  speciesKey: string;
+  hp: number;
+  hpMax: number;
+  fainted: boolean;
+}
+
+export interface DisplayedHpState {
+  self: DisplayedHp | null;
+  opponent: DisplayedHp | null;
 }
 
 export interface ProjectileFx {
@@ -61,7 +80,113 @@ const STAT_LABEL: Record<Stat, string> = {
 };
 
 function emptyPanelFx(): PanelFx {
-  return { animation: null, status: null, boost: null, protect: null };
+  return { animation: null, status: null, boost: null, protect: null, hp: null };
+}
+
+function hpSpeciesKey(species: string): string {
+  return species.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** Initial or synced displayed HP for an active Pokemon. */
+export function displayedHpFromActive(
+  pokemon: ActivePokemon | null | undefined,
+): DisplayedHp | null {
+  if (!pokemon) return null;
+  const hpMax = pokemon.hpMax > 0 ? pokemon.hpMax : Math.max(0, pokemon.hp);
+  const hp = Math.max(0, Math.min(hpMax, pokemon.hp));
+  return {
+    speciesKey: hpSpeciesKey(pokemon.species),
+    hp,
+    hpMax,
+    fainted: pokemon.fainted || hp <= 0,
+  };
+}
+
+export function syncDisplayedHp(actives: {
+  self: ActivePokemon | null | undefined;
+  opponent: ActivePokemon | null | undefined;
+}): DisplayedHpState {
+  return {
+    self: displayedHpFromActive(actives.self),
+    opponent: displayedHpFromActive(actives.opponent),
+  };
+}
+
+/** Keep displayed HP for the same active species, resetting when the active switches. */
+export function alignDisplayedHpWithActives(
+  current: DisplayedHpState,
+  actives: {
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  },
+): DisplayedHpState {
+  const align = (
+    existing: DisplayedHp | null,
+    active: ActivePokemon | null | undefined,
+  ): DisplayedHp | null => {
+    const fresh = displayedHpFromActive(active);
+    if (!fresh) return null;
+    return existing && existing.speciesKey === fresh.speciesKey ? existing : fresh;
+  };
+  const self = align(current.self, actives.self);
+  const opponent = align(current.opponent, actives.opponent);
+  if (self === current.self && opponent === current.opponent) return current;
+  return { self, opponent };
+}
+
+/** Apply the delayed HP change carried by a completed animation step. */
+export function displayedHpAfterFx(
+  current: DisplayedHpState,
+  fx: BattleFxState,
+  actives: {
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  },
+): DisplayedHpState {
+  const nextSide = (
+    side: BattleFxSide,
+    existing: DisplayedHp | null,
+    active: ActivePokemon | null | undefined,
+  ): DisplayedHp | null => {
+    const hpFx = fx[side].hp;
+    if (!hpFx || !active) return existing;
+    const key = hpSpeciesKey(active.species);
+    if (existing && existing.speciesKey !== key) return existing;
+    const fallbackMax = existing ? existing.hpMax : active.hpMax;
+    const hpMax = hpFx.hpMax && hpFx.hpMax > 0 ? hpFx.hpMax : fallbackMax;
+    const safeMax = hpMax > 0 ? hpMax : active.hp;
+    const hp = Math.max(0, Math.min(safeMax, hpFx.hp));
+    return {
+      speciesKey: key,
+      hp,
+      hpMax: safeMax,
+      fainted: hpFx.fainted || hp <= 0,
+    };
+  };
+  const self = nextSide('self', current.self, actives.self);
+  const opponent = nextSide('opponent', current.opponent, actives.opponent);
+  if (self === current.self && opponent === current.opponent) return current;
+  return { self, opponent };
+}
+
+/** Return a copy of the active Pokemon using the delayed displayed HP values. */
+export function activeWithDisplayedHp(
+  pokemon: ActivePokemon | null,
+  displayed: DisplayedHp | null,
+): ActivePokemon | null {
+  if (!pokemon || !displayed || displayed.speciesKey !== hpSpeciesKey(pokemon.species)) {
+    return pokemon;
+  }
+  const hpMax = displayed.hpMax > 0 ? displayed.hpMax : pokemon.hpMax;
+  const hp = Math.max(0, Math.min(hpMax, displayed.hp));
+  const hpPercent = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100))) : 0;
+  return {
+    ...pokemon,
+    hp,
+    hpMax,
+    hpPercent,
+    fainted: displayed.fainted || hp <= 0,
+  };
 }
 
 function otherSide(side: BattleFxSide): BattleFxSide {
@@ -146,6 +271,11 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
     if (effect.type === 'damage') {
       const panel = fx[effect.target.side];
       if (panel.animation !== 'faint') panel.animation = 'hit';
+      panel.hp = {
+        hp: effect.hpAfter,
+        hpMax: effect.hpMax > 0 ? effect.hpMax : null,
+        fainted: effect.hpAfter <= 0,
+      };
       touched = true;
     } else if (effect.type === 'status') {
       fx[effect.target.side].status = effect.status;
@@ -178,6 +308,11 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       panel.status = null;
       panel.boost = null;
       panel.protect = null;
+      panel.hp = {
+        hp: 0,
+        hpMax: panel.hp?.hpMax ?? null,
+        fainted: true,
+      };
       touched = true;
     }
   }
@@ -190,6 +325,11 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       panel.status = null;
       panel.boost = null;
       panel.protect = null;
+      panel.hp = {
+        hp: 0,
+        hpMax: panel.hp?.hpMax ?? null,
+        fainted: true,
+      };
       touched = true;
     }
   }

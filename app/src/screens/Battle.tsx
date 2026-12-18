@@ -2,12 +2,18 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { settingsStore, type SettingsStore } from '../state/settings';
 import {
+  activeWithDisplayedHp,
+  alignDisplayedHpWithActives,
   deriveBattleFxSequence,
+  displayedHpAfterFx,
   panelFxClass,
   prefersReducedMotion,
+  syncDisplayedHp,
   type BattleFxState,
+  type DisplayedHpState,
 } from '../state/battle-animations';
 import type { BattleRequestMove, BattleSnapshot } from '../state/battle';
+import type { ActivePokemon } from '../../../coach/src/protocol/types';
 import { formatLabel, getMove, isTeraAllowedInFormat } from '../../../coach/src/dex';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
 import { effectivenessDisplay, moveTypeMultiplier } from '../../../coach/src/rules/effectiveness';
@@ -328,12 +334,23 @@ export function Battle({
   ownTeamSets,
 }: BattleProps) {
   const fxSettings = settings ?? settingsStore;
+  const snapshotActives = battle?.battle.state.actives ?? { self: null, opponent: null };
   const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(
     () => fxSettings.get().battleAnimations !== false,
   );
   const [fx, setFx] = useState<BattleFxState | null>(null);
+  const [displayedHp, setDisplayedHp] = useState<DisplayedHpState>({
+    self: null,
+    opponent: null,
+  });
   const processedSeqRef = useRef<number | null>(null);
   const battleIdRef = useRef<string | null>(null);
+  const displayedBattleIdRef = useRef<string | null | undefined>(undefined);
+  const snapshotActivesRef = useRef<{
+    self: ActivePokemon | null | undefined;
+    opponent: ActivePokemon | null | undefined;
+  }>({ self: null, opponent: null });
+  snapshotActivesRef.current = snapshotActives;
   const fxTokenRef = useRef(0);
   const activeFxRef = useRef<BattleFxState | null>(null);
   const pendingFxRef = useRef<BattleFxState[]>([]);
@@ -350,14 +367,46 @@ export function Battle({
     setFx(null);
   };
 
+  const completeActiveFx = (): void => {
+    const completed = activeFxRef.current;
+    if (!completed) return;
+    setDisplayedHp((previous) =>
+      displayedHpAfterFx(previous, completed, snapshotActivesRef.current),
+    );
+    const next = pendingFxRef.current.shift() ?? null;
+    activeFxRef.current = next;
+    if (next) {
+      setFx(next);
+    } else {
+      setFx(null);
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+    }
+  };
+
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
     return fxSettings.subscribe((next) => setAnimationsEnabled(next.battleAnimations !== false));
   }, [fxSettings]);
 
   useEffect(() => {
+    const battleId = battle?.battle.id ?? null;
+    setDisplayedHp((previous) => {
+      if (displayedBattleIdRef.current !== battleId) {
+        displayedBattleIdRef.current = battleId;
+        return syncDisplayedHp(snapshotActivesRef.current);
+      }
+      return alignDisplayedHpWithActives(previous, snapshotActivesRef.current);
+    });
+  }, [
+    battle?.battle.id,
+    battle?.battle.state.actives.self?.species ?? null,
+    battle?.battle.state.actives.opponent?.species ?? null,
+  ]);
+
+  useEffect(() => {
     if (!animationsEnabled) {
       clearFxQueue();
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
     const events = battle?.battle.events ?? [];
@@ -376,9 +425,16 @@ export function Battle({
     const fresh = events.filter((event) => event.seq > (processedSeqRef.current as number));
     if (fresh.length === 0) return;
     processedSeqRef.current = fresh[fresh.length - 1]!.seq;
-    if (battle?.battle.status === 'preview' || prefersReducedMotion()) return;
+    if (battle?.battle.status === 'preview' || prefersReducedMotion()) {
+      clearFxQueue();
+      setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      return;
+    }
     const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1);
-    if (steps.length === 0) return;
+    if (steps.length === 0) {
+      if (!activeFxRef.current) setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+      return;
+    }
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
     if (!activeFxRef.current) showNextFx();
@@ -420,6 +476,8 @@ export function Battle({
         nickname: battleDisplayName(activeSelf.species, activeSelf.nickname, selfSet?.nickname),
       }
     : null;
+  const activeSelfPanel = activeWithDisplayedHp(activeSelfDisplay, displayedHp.self);
+  const activeOpponentPanel = activeWithDisplayedHp(activeOpponent, displayedHp.opponent);
   const previewNickname = (
     side: 'self' | 'opponent',
     species: string,
@@ -686,7 +744,7 @@ export function Battle({
                   </div>
                   <MonPanel
                     side="opponent"
-                    pokemon={fight.state.actives.opponent}
+                    pokemon={activeOpponentPanel}
                     teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'opponent')}
                     fxToken={fx?.token ?? 0}
@@ -700,7 +758,7 @@ export function Battle({
                 <div class="battle-arena-combatant battle-arena-combatant-self">
                   <MonPanel
                     side="self"
-                    pokemon={activeSelfDisplay}
+                    pokemon={activeSelfPanel}
                     pokemonSet={selfSet}
                     teraAllowed={teraAllowed}
                     fxClass={panelFxClass(fx, 'self')}
@@ -816,7 +874,7 @@ export function Battle({
                 fx={fx}
                 onLifecycleEnd={() => {
                   if (!fx || activeFxRef.current?.token !== fx.token) return;
-                  showNextFx();
+                  completeActiveFx();
                 }}
               />
             </div>
