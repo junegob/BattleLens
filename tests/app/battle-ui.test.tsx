@@ -114,6 +114,18 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
     expect(container.querySelector('label[for="signin-password"]')?.textContent).toMatch(
       /password/i,
     );
+    // Typing a username must not fabricate a saved-account block or change panel width.
+    await act(async () => {
+      setInputValue(username, 'junegob');
+    });
+    await flush();
+    expect(container.querySelector('.saved-session-panel')).toBeNull();
+    expect(container.querySelector('.state-empty')).not.toBeNull();
+    expect(container.textContent).not.toContain('Saved account');
+    const signInCss = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    const signInScreenRule = /\.sign-in-screen\s*\{[^}]*\}/s.exec(signInCss)?.[0] ?? '';
+    expect(signInScreenRule).toContain('width: 100%');
+    expect(signInScreenRule).toContain('max-width: 23rem');
 
     await mount(h(SignIn, { session: makeSession(), onSignIn, onSignOut: vi.fn(), loading: true }));
     expect(container.querySelector('[role="status"]')?.textContent).toMatch(/signing in/i);
@@ -224,6 +236,17 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
       ),
     ).toBe(false);
     expect(container.textContent).not.toMatch(/Connection:/i);
+    expect(container.querySelector('.saved-session-panel')?.textContent).toContain(
+      'Saved account: Alice',
+    );
+    const savedUsername = container.querySelector('input[name="username"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(savedUsername, 'Bob');
+    });
+    await flush();
+    expect(container.querySelector('.saved-session-panel')?.textContent).toContain(
+      'Saved account: Alice',
+    );
   });
 });
 

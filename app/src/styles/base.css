@@ -5480,6 +5480,8 @@ body {
 }
 
 .sign-in-screen {
+  width: 100%;
+  max-width: 23rem;
   align-items: center;
   padding-top: 0;
 }

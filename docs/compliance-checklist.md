@@ -18,7 +18,8 @@ evidence notes and in the Sign-off section; they are **not** claimed as passed.
 a compact status bar, flat surfaces, small radii and no marketing hero or landing-page copy.
 Signed-out users see a plain username/password form inside a small centered panel (no sidebar or
 app navigation) with connection status/Reconnect and an icon-only theme toggle in the top status
-bar. Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
+bar; the panel keeps a fixed 23rem maximum width while typing, and the Saved account block appears
+only for an actually saved session (not for text typed into the username field). Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
 username at the top right instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move cards showing full inline details like the team builder
 (type and category icons, power, accuracy, current/max PP, priority, and description); all battle move cards share equal dimensions in the 2x2 grid regardless of description length, and moves sit merged inside the main battle box below the active arena with no separate Your moves heading or box, switching uses

@@ -120,14 +120,14 @@ export function SignIn({
           </section>
         ) : (
           <div class="sign-in-body">
-            {!username && !hasSavedSession ? (
+            {!hasSavedSession ? (
               <EmptyState
                 title="Not signed in"
                 description="Sign in with your existing Pokémon Showdown account."
               />
             ) : (
               <section class="state-panel saved-session-panel" aria-label="Saved session">
-                <p>Saved account: {username || session.username}</p>
+                <p>Saved account: {session.username}</p>
                 <button
                   type="button"
                   class="button"
