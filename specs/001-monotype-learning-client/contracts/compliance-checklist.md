@@ -356,7 +356,13 @@ removed from the committed repository.
   `|/pm <username>, /invite <roomId>` explicit room invite, `<roomId>|<message text>` explicit
   joined-room chat, and the explicit friend-challenge forms `|/utm <packedTeam or null>` +
   `|/challenge <username>, <format>`, `|/accept <username>`, `|/reject <username>`, and
-  `|/cancelchallenge <username>`); the contract table was updated to the exact command forms.
+  `|/cancelchallenge <username>`, and `|/cmd roomlist <format>,<minElo>,<usernamePrefix>`
+  explicit Spectate list query); the contract table was updated to the exact command forms.
+  Spectate roomlist responses are handled by `app/src/state/spectate.ts` (`SpectateStore`,
+  `parseSpectateRoomListLine`) and tested by `tests/app/spectate.test.ts` and
+  `tests/app/spectate-ui.test.tsx`; the list query is sent only on Spectate screen open,
+  Refresh, or filter apply/clear (no polling timer), and spectated battles set a read-only
+  `spectate` flag that suppresses play controls and History saved entries.
   Friend challenge state is handled by `app/src/state/challenges.ts` (`ChallengesStore`,
   `parseUpdateChallengesLine`, `parseChallengePmLine`), tested by `tests/app/challenges.test.ts`
   and `tests/app/challenges-ui.test.tsx`; Room invites and

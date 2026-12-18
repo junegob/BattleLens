@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added a Spectate section under Play: filter and refresh active public Showdown battles, join as a read-only spectator without saving to History, see the currently watched battle, and return to it or the Spectate list. Spectated battles use spectator chat and hide play controls.
 - Added Import replay in History: paste a Showdown replay log or choose a .log/.txt file, automatically detect the format, players, result, and revealed team preview, save it locally, and open it in the existing History viewer. Duplicate imports are detected by content/header id.
 - Added a persistent local Recent friends list in the Play a friend panel, populated from players you challenge or who challenge you, with quick Challenge and Remove actions.
 - Added friend challenges in the Lobby: challenge an online Showdown player in the selected server-advertised challenge format with a server-validated team (or random format), accept or reject incoming challenges, cancel outgoing challenges, and show server popup errors.

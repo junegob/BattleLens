@@ -4,6 +4,7 @@ export const SCREEN_IDS = [
   'sign-in',
   'lobby',
   'room',
+  'spectate',
   'battle',
   'coach-feed',
   'team-list',
@@ -40,6 +41,12 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
     id: 'room',
     label: 'Room',
     description: 'View a joined Showdown room, share its room ID or link, and chat.',
+    requiresConnection: true,
+  },
+  spectate: {
+    id: 'spectate',
+    label: 'Spectate',
+    description: 'Watch active public Showdown battles without joining as a player.',
     requiresConnection: true,
   },
   battle: {

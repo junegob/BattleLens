@@ -127,6 +127,8 @@ export interface Battle {
   resultReason: string | null;
   log: string;
   status: BattleStatus;
+  /** True when this battle room is being watched as a spectator. */
+  spectating: boolean;
 }
 
 export interface BattleSnapshot {
@@ -159,6 +161,8 @@ export interface BattleStoreOptions {
   battleId?: string;
   /** Signed-in display name so the player's side is known before the first request line. */
   playerName?: string;
+  /** Watch the battle as a spectator: never save it to local history or expose play controls. */
+  spectate?: boolean;
 }
 
 type SideId = 'p1' | 'p2';
@@ -355,10 +359,12 @@ export class BattleStore {
   private teamUsed: BattleHistoryTeamUsed;
   private initialTeamSnapshot: BattleHistoryTeamMember[];
   private snapshotSelfSide: SideId = 'p1';
+  private readonly spectating: boolean;
   private readonly listeners = new Set<BattleListener>();
 
   constructor(options: BattleStoreOptions) {
     this.send = options.send;
+    this.spectating = options.spectate === true;
     this.storage = options.storage ?? defaultHistoryStorage;
     this.historyStorage = this.storage;
     this.now = options.now ?? (() => new Date().toISOString());
@@ -435,6 +441,7 @@ export class BattleStore {
       resultReason: this.resultReason,
       log: this.coach.getLog(),
       status: this.status,
+      spectating: this.spectating,
     };
     return {
       battle,
@@ -486,7 +493,7 @@ export class BattleStore {
         .map((choice) => ({ ...choice })),
       teraSlots: [...this.teraSlots].sort((left, right) => left - right),
       pendingForfeit: this.pendingForfeit,
-      canQueueAgain: this.status === 'ended' && result !== null,
+      canQueueAgain: this.status === 'ended' && result !== null && !this.spectating,
       teamUsed: {
         id: this.teamUsed.id,
         name: this.teamUsed.name,
@@ -909,7 +916,7 @@ export class BattleStore {
       this.pendingChoice = null;
       this.slotChoices.clear();
       this.teraSlots.clear();
-      if (!this.derivedResult) this.derivedResult = 'loss';
+      if (!this.derivedResult && !this.spectating) this.derivedResult = 'loss';
       if (!this.resultReason) {
         this.resultReason = `Disconnected before the battle ended: ${reason}`;
       }
@@ -1308,7 +1315,7 @@ export class BattleStore {
   }
 
   private async finalizeHistory(): Promise<void> {
-    if (this.historyFinalized || !this.battleId) return;
+    if (this.spectating || this.historyFinalized || !this.battleId) return;
     this.historyFinalized = true;
     const snapshot = this.getSnapshot();
     const result = snapshot.battle.result ?? 'loss';

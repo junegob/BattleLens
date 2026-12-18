@@ -327,16 +327,33 @@ export function BattleHeaderInfo({ battle, compact = false }: BattleHeaderInfoPr
           {formatLabel(fight.format)}
         </h3>
         <p class="battle-players">
-          <span class="player-chip player-self">
-            <Icon name="user" class="player-chip-icon" />
-            You: {fight.players.self.name || 'Unknown'}
-          </span>
-          <span class="versus" aria-hidden="true">
-            vs
-          </span>
-          <span class="player-chip player-opponent">
-            Opponent: {fight.players.opponent.name || 'Unknown'}
-          </span>
+          {fight.spectating ? (
+            <>
+              <span class="player-chip player-self">
+                <Icon name="eye" class="player-chip-icon" />
+                Spectating: {fight.players.self.name || 'Player 1'}
+              </span>
+              <span class="versus" aria-hidden="true">
+                vs
+              </span>
+              <span class="player-chip player-opponent">
+                {fight.players.opponent.name || 'Player 2'}
+              </span>
+            </>
+          ) : (
+            <>
+              <span class="player-chip player-self">
+                <Icon name="user" class="player-chip-icon" />
+                You: {fight.players.self.name || 'Unknown'}
+              </span>
+              <span class="versus" aria-hidden="true">
+                vs
+              </span>
+              <span class="player-chip player-opponent">
+                Opponent: {fight.players.opponent.name || 'Unknown'}
+              </span>
+            </>
+          )}
         </p>
       </div>
       <div class="battle-header-side">
@@ -388,9 +405,24 @@ export interface BattleProps {
   onRetryCoach?: () => void;
   /** Saved sets for the team you brought into battle, used for your own active stat totals. */
   ownTeamSets?: readonly PokemonSet[];
+  /** Signed-in username used to highlight the viewer's own messages while spectating. */
+  viewerName?: string;
+  /** Return to the Spectate list from a finished spectated battle. */
+  onBackToSpectate?: () => void;
 }
 
-function resultHeading(result: 'win' | 'loss' | 'tie' | null): string {
+function resultHeading(
+  result: 'win' | 'loss' | 'tie' | null,
+  spectating = false,
+  selfName = '',
+  opponentName = '',
+): string {
+  if (spectating) {
+    if (result === 'win') return `${selfName || 'Player 1'} won the battle`;
+    if (result === 'loss') return `${opponentName || 'Player 2'} won the battle`;
+    if (result === 'tie') return 'Tie — the battle ended even';
+    return 'Battle ended';
+  }
   if (result === 'win') return 'Victory — you won the battle';
   if (result === 'loss') return 'Defeat — you lost the battle';
   if (result === 'tie') return 'Tie — the battle ended even';
@@ -525,6 +557,8 @@ export function Battle({
   settings,
   onRetryCoach,
   ownTeamSets,
+  viewerName,
+  onBackToSpectate,
 }: BattleProps) {
   const fxSettings = settings ?? settingsStore;
   const snapshotActives = battle?.battle.state.actives ?? { self: null, opponent: null };
@@ -1459,7 +1493,13 @@ export function Battle({
         </section>
       )}
 
-      {status === 'preview' && (
+      {status === 'preview' && fight.spectating && (
+        <section class="state-panel battle-spectate-preview" role="status">
+          <p>Team preview — waiting for players to choose their leads.</p>
+        </section>
+      )}
+
+      {status === 'preview' && !fight.spectating && (
         <section class="team-preview state-panel" aria-label="Team preview">
           <header class="section-intro">
             <div>
@@ -1779,8 +1819,9 @@ export function Battle({
                         <BattleTeamStrip
                           side="self"
                           members={ownMembers}
-                          disabled={blockedByModeration}
+                          disabled={blockedByModeration || fight.spectating}
                           onChooseSwitch={(slot) => {
+                            if (fight.spectating) return;
                             const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
                             setTargetPrompt(null);
                             setSelectedControlSlot(null);
@@ -1793,7 +1834,7 @@ export function Battle({
                         />
                       )}
                       <div class="battle-arena-aside battle-arena-aside-forfeit">
-                        {status !== 'ended' && (
+                        {!fight.spectating && status !== 'ended' && (
                           <section class="forfeit-section" aria-label="Forfeit">
                             {!battle.pendingForfeit ? (
                               <button
@@ -1846,7 +1887,7 @@ export function Battle({
                   }}
                 />
               </div>
-              {status === 'active' && !request?.teamPreview && (
+              {status === 'active' && !request?.teamPreview && !fight.spectating && (
                 <section
                   class={`battle-controls${movesLocked ? ' is-locked' : ''}`}
                   aria-label="Battle controls"
@@ -2030,7 +2071,14 @@ export function Battle({
                   <Icon name={fight.result === 'win' ? 'shield' : 'info'} />
                 </span>
                 <div class="battle-result-body">
-                  <h4>{resultHeading(fight.result)}</h4>
+                  <h4>
+                    {resultHeading(
+                      fight.result,
+                      fight.spectating,
+                      fight.players.self.name,
+                      fight.players.opponent.name,
+                    )}
+                  </h4>
                   {fight.resultReason && (
                     <p class="battle-result-reason">Reason: {fight.resultReason}</p>
                   )}
@@ -2040,25 +2088,36 @@ export function Battle({
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  class="button button-primary queue-again-button"
-                  disabled={queued || queueAgainBusy || blockedByModeration}
-                  onClick={() => invoke(onQueueAgain)}
-                >
-                  {queueAgainBusy
-                    ? 'Queueing...'
-                    : queued
-                      ? 'Queued - waiting for match...'
-                      : 'Queue again'}
-                </button>
+                {fight.spectating ? (
+                  <button
+                    type="button"
+                    class="button button-primary"
+                    onClick={() => invoke(onBackToSpectate)}
+                  >
+                    Back to Spectate
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    class="button button-primary queue-again-button"
+                    disabled={queued || queueAgainBusy || blockedByModeration}
+                    onClick={() => invoke(onQueueAgain)}
+                  >
+                    {queueAgainBusy
+                      ? 'Queueing...'
+                      : queued
+                        ? 'Queued - waiting for match...'
+                        : 'Queue again'}
+                  </button>
+                )}
               </section>
             )}
 
             <BattleChat
               serverMessages={battle.serverMessages}
-              selfName={fight.players.self.name}
+              selfName={fight.spectating ? (viewerName ?? '') : fight.players.self.name}
               opponentName={fight.players.opponent.name}
+              spectating={fight.spectating}
               disabled={
                 status === 'ended' ||
                 blockedByModeration ||

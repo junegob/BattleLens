@@ -130,6 +130,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/utm <packedTeam or null>` then `|/accept <username>` | Explicit Accept challenge action for an incoming friend challenge |
 | `|/reject <username>` | Explicit Reject incoming challenge action |
 | `|/cancelchallenge <username>` | Explicit Cancel outgoing challenge action |
+| `|/cmd roomlist <format>,<minElo>,<usernamePrefix>` | Explicit Spectate screen open/Refresh or Apply filters action for the public battle list |
 
 No other messages are sent. The inventory is mirrored in `docs/compliance-checklist.md` and tested.
 

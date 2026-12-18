@@ -155,6 +155,29 @@
   for Discord; pasted Showdown room URLs (`https://play.pokemonshowdown.com/<roomid>`) are
   also parsed locally without fetching.
 
+## Spectating public battles (Spectate)
+
+- Public battle list query: the official client's `BattlesRoom.refresh` sends
+  `/cmd roomlist FORMAT,MINELO,USERPREFIX` (roomless wire form
+  `|/cmd roomlist ,,` for the default unfiltered list). Verified in server master
+  `71f3f3178ae50583272f9686a29c6c3a877f3e6f` (`server/chat-commands/core.ts` `crq`/`roomlist`,
+  `server/rooms.ts` `getBattles`) and client commit
+  `1926a241109d15260626dbdb1aa3dd6edc976a54` (`panel-battle.tsx` `BattlesRoom`,
+  `panel-mainmenu.tsx` `roomlist` query response handling).
+- The server replies with the global message `|queryresponse|roomlist|JSON` where `JSON` is
+  `{"rooms":{"<battle-roomid>":{"p1":"Alice","p2":"Bob","minElo":1500}}}` (or
+  `"minElo":"tour"` for tournament battles; `minElo` may be absent for unrated battles).
+  Only active, non-private battle rooms with both players are listed, capped at 100.
+- Joining as a spectator uses the normal global `|/join <battle-...>` command. The server sends
+  the battle room init and full log (`>battle-...\n|init|battle\n|title|...\n...`), with no
+  `|request|` for spectators. Battle Lens opens it with a read-only spectator BattleStore
+  (no move/switch/forfeit/team-preview controls, no queue-again action, and no History entry).
+  Join failures arrive as `>battle-...\n|noinit|joinfailed|MESSAGE` (for example private or
+  invite-only battle rooms).
+- Battle Lens sends the roomlist query only for an explicit action: first opening the Spectate
+  screen while connected, pressing Refresh, or applying/clearing filters. There is no polling
+  timer or background loop.
+
 ## Timer and battle lifecycle messages
 
 - `|inactive|TIME_MESSAGE` messages carry server timer/grace info; `|inactiveoff|` turns the timer

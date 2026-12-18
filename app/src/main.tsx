@@ -7,6 +7,7 @@ import { CoachFeed } from './screens/CoachFeed';
 import { SignIn } from './screens/SignIn';
 import { Lobby } from './screens/Lobby';
 import { Room } from './screens/Room';
+import { Spectate } from './screens/Spectate';
 import { Battle, BattleHeaderInfo } from './screens/Battle';
 import { TeamList } from './screens/TeamList';
 import { TeamEditor } from './screens/TeamEditor';
@@ -24,6 +25,7 @@ import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, isTeamQueueable, type LobbyTeam } from './state/lobby';
 import { ChallengesStore, type ChallengesSnapshot } from './state/challenges';
 import { RecentPlayersStore, type RecentPlayer } from './state/recent-players';
+import { SpectateStore, type SpectateSnapshot } from './state/spectate';
 import {
   RoomsStore,
   normalizeRoomId,
@@ -59,6 +61,8 @@ import {
   buildRejectChallengeMessage,
   buildRoomInviteMessage,
   buildRoomLeaveMessage,
+  buildSpectateListMessage,
+  type SpectateListFilters,
 } from './net/showdown-client';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
@@ -178,6 +182,11 @@ interface ScreenContentProps {
   onLeaveRoom: (roomId: string) => Promise<void>;
   onDismissRoomInvite: (id: string) => void;
   onOpenRoom: (roomId: string) => void;
+  spectateSnapshot: SpectateSnapshot;
+  onRefreshSpectate: (filters: SpectateListFilters) => Promise<{ ok: boolean; error?: string }>;
+  onWatchSpectate: (battleId: string) => Promise<{ ok: boolean; error?: string }>;
+  onOpenSpectateBattle: () => void;
+  onBackToSpectate: () => void;
   onChallengePlayer: (username: string) => Promise<{ ok: boolean; error?: string }>;
   onAcceptChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
   onRejectChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
@@ -272,6 +281,11 @@ function renderScreen(props: ScreenContentProps) {
     onLeaveRoom,
     onDismissRoomInvite,
     onOpenRoom,
+    spectateSnapshot,
+    onRefreshSpectate,
+    onWatchSpectate,
+    onOpenSpectateBattle,
+    onBackToSpectate,
     onChallengePlayer,
     onAcceptChallenge,
     onRejectChallenge,
@@ -395,6 +409,24 @@ function renderScreen(props: ScreenContentProps) {
       />
     );
   }
+  if (screen === 'spectate') {
+    return (
+      <Spectate
+        connected={session.connectionState === 'connected' && Boolean(session.username)}
+        blocked={session.moderationBlocked}
+        loading={spectateSnapshot.loading}
+        battles={spectateSnapshot.battles}
+        error={spectateSnapshot.error}
+        joiningRoomId={spectateSnapshot.joiningRoomId}
+        advertisedFormatIds={session.advertisedFormatIds}
+        advertisedFormats={session.advertisedFormats}
+        activeBattle={battleSnapshot}
+        onRefresh={onRefreshSpectate}
+        onSpectate={onWatchSpectate}
+        onOpenBattle={onOpenSpectateBattle}
+      />
+    );
+  }
   if (screen === 'room') {
     const normalizedRoomId = normalizeRoomId(roomId);
     if (!normalizedRoomId) {
@@ -446,6 +478,8 @@ function renderScreen(props: ScreenContentProps) {
         onCancelChoice={battleActions.cancelChoice}
         onQueueAgain={battleActions.queueAgain}
         onSendChat={battleActions.sendChat}
+        viewerName={session.username}
+        onBackToSpectate={onBackToSpectate}
         headerInTopbar
       />
     );
@@ -614,6 +648,13 @@ export function AppShell({
   const [challengesSnapshot, setChallengesSnapshot] = useState<ChallengesSnapshot>(() =>
     challengesStore.getState(),
   );
+  const spectateRef = useRef<SpectateStore | null>(null);
+  if (!spectateRef.current) spectateRef.current = new SpectateStore();
+  const spectateStore = spectateRef.current;
+  const [spectateSnapshot, setSpectateSnapshot] = useState<SpectateSnapshot>(() =>
+    spectateStore.getState(),
+  );
+  const pendingSpectateRoomRef = useRef<string | null>(null);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const awaitingChallengeResponseRef = useRef(false);
   const recentPlayersRef = useRef<RecentPlayersStore | null>(null);
@@ -713,9 +754,13 @@ export function AppShell({
   }, [editorTeamId]);
 
   useEffect(() => {
-    const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+    const inBattle = Boolean(
+      battleSnapshot &&
+      battleSnapshot.battle.status !== 'ended' &&
+      !battleSnapshot.battle.spectating,
+    );
     appTeamStore.setEditLock({ queued, inBattle });
-  }, [queued, battleSnapshot?.battle.status]);
+  }, [queued, battleSnapshot?.battle.status, battleSnapshot?.battle.spectating]);
 
   useEffect(() => {
     queueAgainBusyRef.current = false;
@@ -834,6 +879,7 @@ export function AppShell({
     const unsubscribeSettings = settingsStore.subscribe(setSettings);
     const unsubSession = sessionStore.subscribe(setSession);
     const unsubscribeRecentPlayers = recentPlayersStore.subscribe(setRecentPlayers);
+    const unsubscribeSpectate = spectateStore.subscribe(setSpectateSnapshot);
     let previousChallengePlayers = new Map<string, string>();
     const unsubscribeChallenges = challengesStore.subscribe((snapshot) => {
       setChallengesSnapshot(snapshot);
@@ -927,6 +973,11 @@ export function AppShell({
             const current = battleRef.current;
             const currentId = current?.getSnapshot().battle.id ?? '';
             if (!current || (currentId && currentId !== roomId)) {
+              const spectating = pendingSpectateRoomRef.current === roomId;
+              if (spectating) {
+                pendingSpectateRoomRef.current = null;
+                spectateStore.setJoining(null);
+              }
               const selected = teamsRef.current.find((team) => team.id === selectedRef.current);
               const store = new BattleStore({
                 send: (message) => wsSend(message),
@@ -934,24 +985,41 @@ export function AppShell({
                   read: (path) => storageRead(path),
                   write: (path, contents) => storageWrite(path, contents),
                 },
-                teamUsed: selected
-                  ? {
-                      id: selected.id,
-                      name: selected.name,
-                      pokemon: (selected.members ?? []).slice(0, 6).map((member) => ({
-                        species: member.species,
-                        shiny: member.shiny === true,
-                        ...(member.nickname ? { nickname: member.nickname } : {}),
-                      })),
-                    }
-                  : { id: '', name: '', pokemon: [] },
+                teamUsed: spectating
+                  ? { id: '', name: '', pokemon: [] }
+                  : selected
+                    ? {
+                        id: selected.id,
+                        name: selected.name,
+                        pokemon: (selected.members ?? []).slice(0, 6).map((member) => ({
+                          species: member.species,
+                          shiny: member.shiny === true,
+                          ...(member.nickname ? { nickname: member.nickname } : {}),
+                        })),
+                      }
+                    : { id: '', name: '', pokemon: [] },
                 battleId: roomId,
                 playerName: sessionStore.get().username || undefined,
+                spectate: spectating,
               });
               store.subscribe(setBattleSnapshot);
               battleRef.current = store;
               setBattleSnapshot(store.getSnapshot());
               navigation.navigate('battle');
+            }
+          } else if (pendingSpectateRoomRef.current) {
+            for (const block of splitRoomBlocks(text)) {
+              if (block.roomId !== pendingSpectateRoomRef.current) continue;
+              const noinit = block.lines.find((line) => line.startsWith('|noinit|'));
+              if (noinit) {
+                const parts = noinit.split('|');
+                pendingSpectateRoomRef.current = null;
+                spectateStore.setJoining(null);
+                spectateStore.setError(
+                  parts.slice(3).join('|') || 'Could not join that battle room.',
+                );
+              }
+              break;
             }
           }
           if (battleRef.current) {
@@ -960,6 +1028,7 @@ export function AppShell({
           serverValidatorRef.current?.handleServerMessage(text);
           await sessionStore.handleServerMessage(text);
           roomsStore.ingestServerText(text, sessionStore.get().username);
+          spectateStore.ingestServerText(text);
           challengesStore.ingestServerText(text, sessionStore.get().username);
           let challengeUpdateSeen = false;
           for (const rawLine of text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')) {
@@ -988,6 +1057,8 @@ export function AppShell({
       },
       onClose: (event) => {
         enqueue(async () => {
+          pendingSpectateRoomRef.current = null;
+          spectateStore.cancelPending();
           challengesStore.reset();
           awaitingChallengeResponseRef.current = false;
           setChallengeError(null);
@@ -1112,6 +1183,7 @@ export function AppShell({
       unsubscribeSettings();
       unsubSession();
       unsubscribeRecentPlayers();
+      unsubscribeSpectate();
       unsubscribeChallenges();
       unsubscribeRooms();
       unsubscribeTeamStore();
@@ -1193,6 +1265,8 @@ export function AppShell({
     battleRef.current = null;
     setBattleSnapshot(null);
     roomsStore.reset();
+    pendingSpectateRoomRef.current = null;
+    spectateStore.reset();
     challengesStore.reset();
     awaitingChallengeResponseRef.current = false;
     setChallengeError(null);
@@ -1381,6 +1455,69 @@ export function AppShell({
     void joinRoom(roomId);
     // joinRoom is recreated each render; the state deps below are the triggers for a pending link.
   }, [pendingRoomLink, session.username, session.connectionState, session.moderationBlocked]);
+
+  const refreshSpectate = async (
+    filters: SpectateListFilters,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect to load active battles.' };
+    }
+    let message: string;
+    try {
+      message = buildSpectateListMessage(filters);
+    } catch {
+      return { ok: false, error: 'Choose valid Spectate filters.' };
+    }
+    spectateStore.beginLoad();
+    try {
+      await wsSend(message);
+      return { ok: true };
+    } catch {
+      spectateStore.setError('Could not request the active battle list.');
+      return { ok: false, error: 'Could not request the active battle list.' };
+    }
+  };
+
+  const watchSpectateBattle = async (
+    battleId: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const normalized = normalizeRoomId(battleId);
+    if (!normalized || !normalized.startsWith('battle-')) {
+      return { ok: false, error: 'That battle room is not valid.' };
+    }
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before spectating a battle.' };
+    }
+    const activeBattle = battleRef.current?.getSnapshot();
+    if (activeBattle && activeBattle.battle.status !== 'ended' && !activeBattle.battle.spectating) {
+      return { ok: false, error: 'Finish your current battle before spectating.' };
+    }
+    if (lobbyRef.current?.isQueued()) {
+      return { ok: false, error: 'Cancel your queue before spectating.' };
+    }
+    pendingSpectateRoomRef.current = normalized;
+    spectateStore.setError(null);
+    spectateStore.setJoining(normalized);
+    try {
+      await wsSend(buildJoinRoomMessage(normalized));
+      return { ok: true };
+    } catch {
+      pendingSpectateRoomRef.current = null;
+      spectateStore.setJoining(null);
+      spectateStore.setError('Could not send the spectate request.');
+      return { ok: false, error: 'Could not send the spectate request.' };
+    }
+  };
 
   const removeRecentPlayer = async (userId: string): Promise<void> => {
     await recentPlayersStore.remove(userId);
@@ -1611,7 +1748,11 @@ export function AppShell({
     },
     study: (teamId) => {
       if (!teamId) return;
-      const active = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+      const active = Boolean(
+        battleSnapshot &&
+        battleSnapshot.battle.status !== 'ended' &&
+        !battleSnapshot.battle.spectating,
+      );
       if (queued || active) return;
       if (!teamRecords.some((team) => team.id === teamId)) return;
       navigation.navigate('team-study', { teamId });
@@ -1917,7 +2058,10 @@ export function AppShell({
     },
   };
 
-  const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
+  const inBattle = Boolean(
+    battleSnapshot && battleSnapshot.battle.status !== 'ended' && !battleSnapshot.battle.spectating,
+  );
+  const spectating = Boolean(battleSnapshot?.battle.spectating);
   const editLocked = queued || inBattle;
   const lockReason = queued
     ? 'You are queued for matchmaking.'
@@ -2024,6 +2168,7 @@ export function AppShell({
           activeTeamId={activeTeamId}
           inBattle={inBattle}
           queued={queued}
+          spectating={spectating}
           updateAvailableVersion={updateAvailableVersion}
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
@@ -2118,6 +2263,11 @@ export function AppShell({
               onLeaveRoom: leaveRoom,
               onDismissRoomInvite: dismissRoomInvite,
               onOpenRoom: openRoom,
+              spectateSnapshot,
+              onRefreshSpectate: refreshSpectate,
+              onWatchSpectate: watchSpectateBattle,
+              onOpenSpectateBattle: () => navigation.navigate('battle'),
+              onBackToSpectate: () => navigation.navigate('spectate'),
               onChallengePlayer: sendChallenge,
               onAcceptChallenge: acceptChallenge,
               onRejectChallenge: rejectChallenge,

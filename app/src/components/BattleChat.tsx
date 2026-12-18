@@ -14,6 +14,8 @@ export interface BattleChatProps {
   serverMessages: readonly string[];
   selfName: string;
   opponentName: string;
+  /** True while watching a battle as a spectator. */
+  spectating?: boolean;
   disabled?: boolean;
   onSendChat?: (text: string) => Promise<void> | void;
 }
@@ -63,6 +65,7 @@ export function BattleChat({
   serverMessages,
   selfName,
   opponentName,
+  spectating = false,
   disabled = false,
   onSendChat,
 }: BattleChatProps) {
@@ -113,7 +116,11 @@ export function BattleChat({
     }
   };
 
-  const headerLabel = opponentName ? `Chat with ${opponentName}` : 'Chat with your opponent';
+  const headerLabel = spectating
+    ? 'Spectate room chat'
+    : opponentName
+      ? `Chat with ${opponentName}`
+      : 'Chat with your opponent';
 
   return (
     <section
@@ -196,7 +203,11 @@ export function BattleChat({
               name="battle-chat"
               autocomplete="off"
               placeholder={
-                inputDisabled ? 'Chat is unavailable right now.' : 'Message your opponent'
+                inputDisabled
+                  ? 'Chat is unavailable right now.'
+                  : spectating
+                    ? 'Message this battle room'
+                    : 'Message your opponent'
               }
               aria-label="Chat message"
               value={draft}

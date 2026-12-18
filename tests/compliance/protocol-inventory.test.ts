@@ -18,6 +18,7 @@ import {
   buildRejectChallengeMessage,
   buildRoomInviteMessage,
   buildRoomLeaveMessage,
+  buildSpectateListMessage,
   buildSwitchMessage,
   buildTeamChoiceMessage,
   buildTrnMessage,
@@ -47,6 +48,7 @@ const ALLOWED_PROTOCOL_COMMANDS = [
   'accept',
   'reject',
   'cancelchallenge',
+  'cmd',
 ];
 
 function protocolCommandsInStrings(strings: readonly string[]): string[] {
@@ -145,6 +147,21 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     expect(() => buildRejectChallengeMessage('')).toThrow(/username_/);
     expect(() => buildCancelChallengeMessage('Bad/Name')).toThrow(/username_invalid/);
 
+    // Spectate battle-list query uses the official client's /cmd roomlist form.
+    expect(buildSpectateListMessage()).toBe('|/cmd roomlist ,,');
+    expect(
+      buildSpectateListMessage({
+        format: ' gen9monotype ',
+        minElo: '1500',
+        usernamePrefix: ' Ali,ce ',
+      }),
+    ).toBe('|/cmd roomlist gen9monotype,1500,alice');
+    expect(
+      buildSpectateListMessage({ format: '[Gen 9] OU', minElo: 1300, usernamePrefix: 'Bad|Name' }),
+    ).toBe('|/cmd roomlist gen9ou,1300,badname');
+    expect(() => buildSpectateListMessage({ minElo: '1500;evil' })).toThrow(/elo_filter_invalid/);
+    expect(() => buildSpectateListMessage({ minElo: 123456 })).toThrow(/elo_filter_invalid/);
+
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
     expect(buildQueueMessages('', 'gen9randombattle')).toEqual([
@@ -182,10 +199,11 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/accept <username>',
       '/reject <username>',
       '/cancelchallenge <username>',
+      '/cmd roomlist <format>,<minElo>,<usernamePrefix>',
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(20);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(21);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -211,6 +229,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/accept <username>',
       '/reject <username>',
       '/cancelchallenge <username>',
+      '/cmd roomlist <format>,<minElo>,<usernamePrefix>',
     ]) {
       expect(section, `contract inventory missing ${token}`).toContain(token);
     }
@@ -328,6 +347,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     await client.acceptChallenge('PACKED', 'Bob');
     await client.rejectChallenge('Carol');
     await client.cancelChallenge('Dave');
+    await client.spectateList({ format: '', minElo: '', usernamePrefix: '' });
     expect(sent).toEqual([
       '|/utm PACKED',
       '|/search gen9monotype',
@@ -350,6 +370,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '|/accept Bob',
       '|/reject Carol',
       '|/cancelchallenge Dave',
+      '|/cmd roomlist ,,',
     ]);
   });
 

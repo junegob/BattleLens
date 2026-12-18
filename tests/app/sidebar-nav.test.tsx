@@ -164,6 +164,33 @@ describe('sidebar navigation', () => {
     expect(onNavigate).toHaveBeenCalledWith('history-list');
   });
 
+  it('places Spectate under Play and marks it active while spectating', async () => {
+    const onNavigate = vi.fn();
+    await mount({ onNavigate });
+    const spectate = buttonByText('Spectate');
+    expect(spectate.closest('.nav-play-group')).not.toBeNull();
+    expect(spectate.closest('.nav-sub-list')).not.toBeNull();
+    await click(spectate);
+    expect(onNavigate).toHaveBeenCalledWith('spectate');
+
+    await mount({ displayScreen: 'spectate', onNavigate });
+    expect(buttonByText('Spectate').className).toContain('is-active');
+    expect(buttonByText('Play').className).not.toContain('is-active');
+
+    await mount({ displayScreen: 'battle', spectating: true, onNavigate });
+    expect(buttonByText('Spectate').className).toContain('is-active');
+    expect(buttonByText('Spectate').querySelector('.nav-live-dot')).not.toBeNull();
+    expect(buttonByText('Play').className).not.toContain('is-active');
+
+    await mount({ collapsed: true, displayScreen: 'spectate', onNavigate });
+    const collapsedSpectate = container.querySelector(
+      'nav button[aria-label="Spectate"]',
+    ) as HTMLButtonElement;
+    expect(collapsedSpectate).not.toBeNull();
+    expect(collapsedSpectate.querySelector('.nav-icon')).not.toBeNull();
+    expect(collapsedSpectate.getAttribute('title')).toBe('Spectate');
+  });
+
   it('flags an available update on Settings in both expanded and collapsed menus', async () => {
     await mount({ updateAvailableVersion: '0.2.0' });
     const settings = container.querySelector('.nav-settings-link') as HTMLButtonElement;

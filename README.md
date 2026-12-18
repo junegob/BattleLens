@@ -37,6 +37,9 @@ play client built around one question: **what just happened in this battle, and 
   IDs for Discord, share `battlelens://room/<roomid>` links that open Battle Lens and join
   directly, and send direct friend battle challenges in server-advertised formats with a local
   Recent friends list for quick rematches.
+- **Spectate public battles.** Open **Spectate** under Play to browse active public Showdown
+  battles by format, rating, or username prefix, then watch them read-only with the same HUD,
+  animations, Battle Log, and chat without saving them to your History.
 - **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
   reduced-motion support, keyboard navigation, visible focus states, and an optional Battle
   animations toggle.

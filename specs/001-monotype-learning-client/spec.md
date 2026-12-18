@@ -261,7 +261,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 
 - Playing other formats (National Dex Monotype, older generations, doubles, Random Battles, other tiers).
 - In-app account creation and settings (registration, password recovery, avatar/profile management), which remain on the official website.
-- Spectating other battles, tournaments, and private messages beyond explicit room-invite notices. Joined public/group chat rooms are supported only through explicit room IDs, links, or invites, and friend challenges are supported only through explicit challenge requests and responses.
+- Tournaments, private messages beyond explicit room-invite notices, and other non-battle room flows. Joined public/group chat rooms are supported only through explicit room IDs, links, or invites, friend challenges are supported only through explicit challenge requests and responses, and spectating supports only active public battle rooms in read-only mode without saving them to History.
 - Automated play of any kind, AI-generated explanations, and every form of decision support or competitive advantage: move or switch recommendations, "best move" advice, damage ranges or speed comparisons for actions being considered, knockout estimates, win probabilities, opponent set/EV prediction, opponent-type inference from team preview, real-time threat alerts, and cross-battle opponent scouting or note-taking.
 - Practice or puzzle modes against scripted opponents; these may be proposed as a later feature.
 - macOS, Linux, mobile, and browser-hosted versions; auto-update infrastructure.

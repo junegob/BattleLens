@@ -31,6 +31,7 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/utm <packedTeam or null> then |/accept <username> - explicit Accept challenge action',
   '|/reject <username> - explicit Reject challenge action',
   '|/cancelchallenge <username> - explicit Cancel challenge action',
+  '|/cmd roomlist <format>,<minElo>,<usernamePrefix> - explicit Load/Refresh action or Spectate screen open for the public battle list',
 ]);
 
 function ensureSingleLine(value: string, label: string): string {
@@ -225,6 +226,33 @@ export function chatMessageError(text: string): string | null {
   return null;
 }
 
+export interface SpectateListFilters {
+  format?: string;
+  minElo?: string | number;
+  usernamePrefix?: string;
+}
+
+/** Explicit Spectate battle-list query: roomless `/cmd roomlist format,minElo,prefix`. */
+export function buildSpectateListMessage(filters: SpectateListFilters = {}): string {
+  const format =
+    typeof filters.format === 'string'
+      ? filters.format
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '')
+      : '';
+  const elo = String(filters.minElo ?? '').trim();
+  if (!/^[0-9]{0,5}$/.test(elo)) throw new Error('elo_filter_invalid');
+  const prefix =
+    typeof filters.usernamePrefix === 'string'
+      ? filters.usernamePrefix
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '')
+          .slice(0, 20)
+      : '';
+  return `|/cmd roomlist ${format},${elo},${prefix}`;
+}
+
 /** Explicit room join: roomless `/join <roomId>` (official Showdown client room join form). */
 export function buildJoinRoomMessage(roomId: string): string {
   return `|/join ${ensureStandardRoomId(roomId)}`;
@@ -372,6 +400,10 @@ export class ShowdownProtocolClient {
 
   async cancelChallenge(username: string): Promise<void> {
     await this.sendAll([buildCancelChallengeMessage(username)]);
+  }
+
+  async spectateList(filters: SpectateListFilters = {}): Promise<void> {
+    await this.sendAll([buildSpectateListMessage(filters)]);
   }
 
   async leaveRoom(roomId: string): Promise<void> {
