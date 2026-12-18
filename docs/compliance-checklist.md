@@ -352,8 +352,13 @@ removed from the committed repository.
   `/trn`, `/utm` + `/search <format>`, `/utm null` + `/search <format>` (random formats; also clears any previously uploaded team), `/cancelsearch`, `/utm` + `/vtm <format>`,
   `<battleId>|/undo |<rqid>` (explicit cancel while waiting for the opponent),
   `<battleId>|/choose team`, `/choose move` (with target locations and terastallize suffix where needed) and `/choose switch` (comma-separated per-slot actions in doubles, with `pass` for a spare forced slot), `/forfeit`, `/leave`, and
-  `<battleId>|<message text>` explicit battle-room chat); the contract table was updated to the
-  exact command forms. Chat messages must be non-empty single lines of at most 300 characters and
+  `<battleId>|<message text>` explicit battle-room chat, `|/join <roomId>` explicit room join,
+  `|/pm <username>, /invite <roomId>` explicit room invite, and `<roomId>|<message text>` explicit
+  joined-room chat); the contract table was updated to the exact command forms. Room invites and
+  room links are handled by `app/src/state/rooms.ts` (`RoomsStore`, `parseRoomInput`,
+  `parseRoomInviteLine`, `splitRoomBlocks`), tested by `tests/app/rooms.test.ts` and
+  `tests/app/rooms-ui.test.tsx`; opening a `battlelens://room/<roomid>` link is the explicit user
+  action for the resulting `/join`, with no timers or background retries. Chat messages must be non-empty single lines of at most 300 characters and
   cannot start with a slash, so chat text can never become a protocol command. Team validation messages live only in
   `teambuilder/src/validation.ts`; its timeout callback only resolves an error result and contains
   no send. The only app `setInterval` is in `app/src/state/update-manager.ts` for automatic signed
@@ -453,7 +458,8 @@ removed from the committed repository.
 - [x] No ladder gaming, win-trading, timer manipulation, or own-account battling features exist.
 
   **Evidence:** `tests/compliance/protocol-inventory.test.ts` (only queue/search/cancel/validate/
-  choose/forfeit/leave documented commands; no challenge/lookup/ladder-gaming messages);
+  choose/forfeit/leave plus explicit room join/invite/chat documented commands; no
+  challenge/lookup/ladder-gaming messages);
   `tests/app/battle.test.ts` timer is display-only and never acts; `tests/app/battle-ui.test.tsx`
   shows timer text only; source review of `app/src/screens/` shows no such features. **Manual review
   note:** final UI/release review should confirm no hidden or non-inventoried affordances.
@@ -535,9 +541,12 @@ removed from the committed repository.
   **Evidence:** `tests/compliance/host-allowlist.test.ts` — no non-Showdown host URLs in
   app/coach/teambuilder/desktop source, no direct browser network APIs (`fetch`, `XMLHttpRequest`,
   `new WebSocket`), CSP confinement to local assets plus official Showdown image hosts, Tauri
-  capability confinement to event/window/update permissions (including
+  capability confinement to event/window/update permissions plus `deep-link:default` for the
+  `battlelens` custom room-link scheme (including
   `core:window:allow-request-user-attention` for unfocused battle/turn taskbar flashing, verified by
-  `tests/app/battle-attention.test.tsx`), signed GitHub Releases updater
+  `tests/app/battle-attention.test.tsx`), `tauri-plugin-deep-link` + single-instance deep-link
+  registration in `desktop/src/main.rs`/`Cargo.toml` with local-only scheme parsing in
+  `app/src/state/rooms.ts` (no external network), signed GitHub Releases updater
   endpoint/pubkey configuration, desktop `ws.rs`/`login.rs`/`links.rs` allowlist assertions
   (`rundll32` on Windows, `xdg-open` on Linux), and official endpoint defaults plus loopback-only
   local URL validation;

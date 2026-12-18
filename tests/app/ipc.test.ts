@@ -23,6 +23,7 @@ import {
   storageList,
   storageRead,
   storageWrite,
+  subscribeDeepLinks,
   subscribeWsEvents,
   wsConnect,
   wsDisconnect,
@@ -122,6 +123,13 @@ describe('typed frontend IPC wrappers', () => {
       cached: true,
     });
     expect(invokeMock).toHaveBeenLastCalledWith('sprite_cache_fetch', { url: spriteUrl });
+  });
+
+  it('returns a no-op deep-link unsubscriber outside the Tauri runtime', async () => {
+    const unlisten = await subscribeDeepLinks(() => {});
+    expect(typeof unlisten).toBe('function');
+    unlisten();
+    expect(listenMock).not.toHaveBeenCalled();
   });
 
   it('subscribes to the four ws bridge events', async () => {

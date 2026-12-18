@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
+import { LobbyRooms, type LobbyRoomsProps } from '../components/LobbyRooms';
 import { formatLabel } from '../../../coach/src/dex';
 import type { AdvertisedFormat } from '../../../coach/src/protocol/stream';
 import { advertisedFormatOptions, resolveFormatInfo } from '../state/format-options';
@@ -36,6 +37,7 @@ export interface LobbyProps {
   onCancelQueue: () => Promise<void> | void;
   onEditTeam?: (teamId: string) => void;
   editLocked?: boolean;
+  rooms?: LobbyRoomsProps;
 }
 
 /**
@@ -61,6 +63,7 @@ export function Lobby({
   onCancelQueue,
   onEditTeam,
   editLocked = false,
+  rooms,
 }: LobbyProps) {
   const [localFormatId, setLocalFormatId] = useState(selectedFormatId ?? 'gen9monotype');
   useEffect(() => {
@@ -324,6 +327,7 @@ export function Lobby({
                 </ul>
               </fieldset>
             )}
+            {rooms && <LobbyRooms {...rooms} />}
             <div class="lobby-action-bar">
               {queued ? (
                 <>

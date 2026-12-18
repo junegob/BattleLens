@@ -6,6 +6,7 @@ import './styles/base.css';
 import { CoachFeed } from './screens/CoachFeed';
 import { SignIn } from './screens/SignIn';
 import { Lobby } from './screens/Lobby';
+import { Room } from './screens/Room';
 import { Battle, BattleHeaderInfo } from './screens/Battle';
 import { TeamList } from './screens/TeamList';
 import { TeamEditor } from './screens/TeamEditor';
@@ -13,7 +14,7 @@ import { TeamStudy } from './screens/TeamStudy';
 import { HistoryList } from './screens/HistoryList';
 import { HistoryViewer } from './screens/HistoryViewer';
 import { SettingsAbout, type SettingsSavePayload } from './screens/SettingsAbout';
-import { ErrorState } from './components/States';
+import { EmptyState, ErrorState } from './components/States';
 import { Icon, type IconName } from './components/Icon';
 import { AccountMenu } from './components/AccountMenu';
 import { ConnectionStatus } from './components/ConnectionStatus';
@@ -21,6 +22,14 @@ import { SidebarNav } from './components/SidebarNav';
 import { navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
+import {
+  RoomsStore,
+  normalizeRoomId,
+  parseRoomDeepLink,
+  parseRoomInput,
+  splitRoomBlocks,
+  type RoomsSnapshot,
+} from './state/rooms';
 import { BattleStore, type BattleSnapshot } from './state/battle';
 import { createHistoryStore, type BattleHistoryEntry } from './state/history';
 import { settingsStore, type Settings, type ThemePreference } from './state/settings';
@@ -35,9 +44,16 @@ import {
   storageList,
   storageRead,
   storageWrite,
+  subscribeDeepLinks,
   subscribeWsEvents,
   wsSend,
 } from './net/ipc';
+import {
+  buildChatMessage,
+  buildJoinRoomMessage,
+  buildRoomInviteMessage,
+  buildRoomLeaveMessage,
+} from './net/showdown-client';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
 import { isMonotypeFormat } from '../../coach/src/dex';
@@ -144,6 +160,15 @@ interface ScreenContentProps {
   lockReason: string | null;
   selectedTeamId: string | null;
   selectedFormatId: string;
+  roomId: string | null;
+  roomsSnapshot: RoomsSnapshot;
+  pendingRoomLink: string | null;
+  onJoinRoom: (roomInput: string) => Promise<{ ok: boolean; error?: string }>;
+  onInviteToRoom: (roomId: string, username: string) => Promise<{ ok: boolean; error?: string }>;
+  onSendRoomChat: (roomId: string, text: string) => Promise<void>;
+  onLeaveRoom: (roomId: string) => Promise<void>;
+  onDismissRoomInvite: (id: string) => void;
+  onOpenRoom: (roomId: string) => void;
   queued: boolean;
   queueAgainBusy: boolean;
   queueAgainError: string | null;
@@ -220,6 +245,15 @@ function renderScreen(props: ScreenContentProps) {
     lockReason,
     selectedTeamId,
     selectedFormatId,
+    roomId,
+    roomsSnapshot,
+    pendingRoomLink,
+    onJoinRoom,
+    onInviteToRoom,
+    onSendRoomChat,
+    onLeaveRoom,
+    onDismissRoomInvite,
+    onOpenRoom,
     onSelectFormat,
     queued,
     queueAgainBusy,
@@ -290,6 +324,41 @@ function renderScreen(props: ScreenContentProps) {
         onCancelQueue={onCancelQueue}
         onEditTeam={teamActions.open}
         editLocked={editLocked}
+        rooms={{
+          invites: roomsSnapshot.invites,
+          rooms: Object.values(roomsSnapshot.rooms),
+          pendingRoomId: pendingRoomLink,
+          connected: session.connectionState === 'connected' && Boolean(session.username),
+          blocked: session.moderationBlocked,
+          onJoinRoom,
+          onInvite: onInviteToRoom,
+          onDismissInvite: onDismissRoomInvite,
+          onOpenRoom,
+        }}
+      />
+    );
+  }
+  if (screen === 'room') {
+    const normalizedRoomId = normalizeRoomId(roomId);
+    if (!normalizedRoomId) {
+      return (
+        <EmptyState
+          title="Room not found"
+          description="Enter a room ID or open a Battle Lens room link from the Lobby."
+        />
+      );
+    }
+    return (
+      <Room
+        roomId={normalizedRoomId}
+        room={roomsSnapshot.rooms[normalizedRoomId] ?? null}
+        connectionState={session.connectionState}
+        blocked={session.moderationBlocked}
+        selfName={session.username}
+        onBack={() => navigation.navigate('lobby')}
+        onJoinRoom={onJoinRoom}
+        onSendChat={onSendRoomChat}
+        onLeaveRoom={onLeaveRoom}
       />
     );
   }
@@ -475,6 +544,11 @@ export function AppShell({
   const [queueAgainBusy, setQueueAgainBusy] = useState(false);
   const [queueAgainError, setQueueAgainError] = useState<string | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
+  const roomsRef = useRef<RoomsStore | null>(null);
+  if (!roomsRef.current) roomsRef.current = new RoomsStore();
+  const roomsStore = roomsRef.current;
+  const [roomsSnapshot, setRoomsSnapshot] = useState<RoomsSnapshot>(() => roomsStore.getState());
+  const [pendingRoomLink, setPendingRoomLink] = useState<string | null>(null);
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
   const [historyEntries, setHistoryEntries] = useState<BattleHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -686,6 +760,7 @@ export function AppShell({
     };
     const unsubscribeSettings = settingsStore.subscribe(setSettings);
     const unsubSession = sessionStore.subscribe(setSession);
+    const unsubscribeRooms = roomsStore.subscribe(setRoomsSnapshot);
 
     const controller = new LobbyController({
       send: (message) => wsSend(message),
@@ -747,8 +822,12 @@ export function AppShell({
     };
 
     const incomingBattleRoomId = (text: string): string | null => {
-      const match = />battle-[^\s\n]+/.exec(text);
-      return match ? match[0].slice(1) : null;
+      for (const block of splitRoomBlocks(text)) {
+        if (!block.roomId || !block.roomId.startsWith('battle-')) continue;
+        if (block.lines.some((line) => line.startsWith('|noinit|'))) continue;
+        return block.roomId;
+      }
+      return null;
     };
 
     void subscribeWsEvents({
@@ -791,6 +870,7 @@ export function AppShell({
           }
           serverValidatorRef.current?.handleServerMessage(text);
           await sessionStore.handleServerMessage(text);
+          roomsStore.ingestServerText(text, sessionStore.get().username);
           refreshLobbyFromSession();
           controller.handleServerMessage(text);
           setQueued(controller.isQueued());
@@ -913,6 +993,7 @@ export function AppShell({
       disposed = true;
       unsubscribeSettings();
       unsubSession();
+      unsubscribeRooms();
       unsubscribeTeamStore();
       unlisten?.();
     };
@@ -991,6 +1072,8 @@ export function AppShell({
     await sessionStore.signOut();
     battleRef.current = null;
     setBattleSnapshot(null);
+    roomsStore.reset();
+    setPendingRoomLink(null);
     setQueued(false);
     lobbyRef.current?.selectTeam(selectedRef.current);
     navigation.navigate('sign-in');
@@ -1049,6 +1132,132 @@ export function AppShell({
     setQueued(controller.isQueued());
     setLobbyError(result.ok ? null : (result.error ?? 'Could not cancel the queue.'));
   };
+
+  const joinRoom = async (roomInput: string): Promise<{ ok: boolean; error?: string }> => {
+    const parsed = parseRoomInput(roomInput);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before joining a room.' };
+    }
+    roomsStore.markRoomJoining(parsed.roomId);
+    try {
+      await wsSend(buildJoinRoomMessage(parsed.roomId));
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Could not send the room join request.';
+      roomsStore.markRoomError(parsed.roomId, message);
+      return { ok: false, error: message };
+    }
+    navigation.navigate('room', { roomId: parsed.roomId });
+    return { ok: true };
+  };
+
+  const inviteToRoom = async (
+    roomId: string,
+    username: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return { ok: false, error: 'Sign in and connect before sending invites.' };
+    }
+    try {
+      await wsSend(buildRoomInviteMessage(roomId, username));
+      return { ok: true };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/username_invalid/.test(message)) {
+        return { ok: false, error: 'Enter a valid Showdown username.' };
+      }
+      if (/room_id_invalid/.test(message)) {
+        return { ok: false, error: 'Enter a valid room ID first.' };
+      }
+      return { ok: false, error: 'Could not send the room invite.' };
+    }
+  };
+
+  const sendRoomChat = async (roomId: string, text: string): Promise<void> => {
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      throw new Error('action_blocked');
+    }
+    await wsSend(buildChatMessage(roomId, text));
+  };
+
+  const leaveRoom = async (roomId: string): Promise<void> => {
+    try {
+      await wsSend(buildRoomLeaveMessage(roomId));
+    } catch {
+      // Closing the local room view still succeeds if the connection already dropped.
+    }
+    roomsStore.removeRoom(roomId);
+    const current = navigation.get();
+    if (current.screen === 'room' && current.params.roomId === roomId) {
+      navigation.navigate('lobby');
+    }
+  };
+
+  const dismissRoomInvite = (id: string): void => {
+    roomsStore.dismissInvite(id);
+  };
+
+  const openRoom = (roomId: string): void => {
+    const normalized = normalizeRoomId(roomId);
+    if (!normalized) return;
+    navigation.navigate('room', { roomId: normalized });
+  };
+
+  // Custom URL protocol handler: battlelens://room/<roomid> opens and joins the room directly
+  // once signed in and connected. Opening the link is the explicit user action.
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    const seen = new Set<string>();
+    const onUrls = (urls: string[]) => {
+      for (const url of urls) {
+        if (typeof url !== 'string' || seen.has(url)) continue;
+        seen.add(url);
+        const parsed = parseRoomDeepLink(url);
+        if (parsed.ok) setPendingRoomLink(parsed.roomId);
+      }
+    };
+    void subscribeDeepLinks(onUrls).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingRoomLink) return;
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return;
+    }
+    const roomId = pendingRoomLink;
+    setPendingRoomLink(null);
+    void joinRoom(roomId);
+    // joinRoom is recreated each render; the state deps below are the triggers for a pending link.
+  }, [pendingRoomLink, session.username, session.connectionState, session.moderationBlocked]);
 
   const teamActions: TeamActions = {
     open: (teamId) => {
@@ -1588,6 +1797,15 @@ export function AppShell({
               lockReason,
               selectedTeamId,
               selectedFormatId,
+              roomId: state.params.roomId ?? null,
+              roomsSnapshot,
+              pendingRoomLink,
+              onJoinRoom: joinRoom,
+              onInviteToRoom: inviteToRoom,
+              onSendRoomChat: sendRoomChat,
+              onLeaveRoom: leaveRoom,
+              onDismissRoomInvite: dismissRoomInvite,
+              onOpenRoom: openRoom,
               queued,
               queueAgainBusy,
               queueAgainError,

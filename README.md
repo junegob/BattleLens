@@ -33,6 +33,8 @@ play client built around one question: **what just happened in this battle, and 
 - **Review and learn from past battles.** Local History stores your logs; the viewer steps through
   turns, replays lightweight CSS battle animations, and lets you search, filter, export, or delete
   entries. Nothing is uploaded.
+- **Share rooms.** Join or invite players to Showdown rooms from the Lobby, copy room IDs for
+  Discord, or share `battlelens://room/<roomid>` links that open Battle Lens and join directly.
 - **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
   reduced-motion support, keyboard navigation, visible focus states, and an optional Battle
   animations toggle.
@@ -92,7 +94,7 @@ take time to build.
 
 Prerequisites:
 
-- **Windows:** Windows 10/11 x64 with the WebView2 runtime, Rust stable (1.90 or newer) with MSVC
+- **Windows:** Windows 10/11 x64 with the WebView2 runtime, Rust stable (1.94 or newer) with MSVC
   build tools (Desktop development with C++).
 - **Linux:** x86_64 with `build-essential`, `libwebkit2gtk-4.1-dev`,
   `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, `libxdo-dev`, `libssl-dev`,

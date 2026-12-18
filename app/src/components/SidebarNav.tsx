@@ -59,7 +59,10 @@ export function SidebarNav({
   const teamsBranchActive = generalTeamsActive || Boolean(activeTeamId);
   const historyActive = displayScreen === 'history-list' || displayScreen === 'history-viewer';
   const playActive =
-    displayScreen === 'lobby' || displayScreen === 'battle' || displayScreen === 'coach-feed';
+    displayScreen === 'lobby' ||
+    displayScreen === 'room' ||
+    displayScreen === 'battle' ||
+    displayScreen === 'coach-feed';
   const playLabel = inBattle ? 'Battle' : 'Play';
   const playLive = inBattle ? 'battle' : queued ? 'queue' : null;
   const settingsActive = displayScreen === 'settings-about';

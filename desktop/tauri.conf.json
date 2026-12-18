@@ -43,6 +43,11 @@
     "createUpdaterArtifacts": true
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["battlelens"]
+      }
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQwQTA3NTZBQTRGMzk4MEYKUldRUG1QT2thbldnUU9oUXV3M3J1UzlqaW9pSnhGUWkrZ0FBcFNjOVZxNGJrZU5BT29UTTFnbG0K",
       "endpoints": ["https://github.com/junegob/BattleLens/releases/latest/download/latest.json"],

@@ -5,7 +5,7 @@ description = "Battle Lens desktop shell (Tauri v2)"
 authors = ["Battle Lens contributors"]
 license = "AGPL-3.0-only"
 edition = "2021"
-rust-version = "1.90"
+rust-version = "1.94"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -22,6 +22,8 @@ reqwest = { version = "0.13", default-features = false, features = ["form", "nat
 base64 = "0.21"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+tauri-plugin-deep-link = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3.6", default-features = false, features = ["windows-native"] }

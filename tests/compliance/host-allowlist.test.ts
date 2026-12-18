@@ -145,6 +145,7 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
       'core:event:allow-unlisten',
       'core:window:allow-destroy',
       'core:window:allow-request-user-attention',
+      'deep-link:default',
       'updater:default',
       'process:allow-restart',
     ]);
@@ -172,6 +173,12 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     const main = stripRustTestModules(readText(resolve('desktop/src/main.rs')));
     expect(main).toContain('tauri_plugin_updater::Builder::new().build()');
     expect(main).toContain('tauri_plugin_process::init()');
+    expect(main).toContain('tauri_plugin_single_instance::init');
+    expect(main).toContain('tauri_plugin_deep_link::init()');
+    expect(main).toContain('register_all()');
+    const deepLinkConfig = (config.plugins as Record<string, unknown>)['deep-link'] as
+      { desktop?: { schemes?: string[] } } | undefined;
+    expect(deepLinkConfig?.desktop?.schemes).toEqual(['battlelens']);
 
     const updaterSource = readText(resolve('app/src/state/updater.ts'));
     expect(updaterSource).toContain("import('@tauri-apps/plugin-updater')");
@@ -203,6 +210,10 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     expect(links).toContain('"xdg-open"');
 
     const cargo = readText(resolve('desktop/Cargo.toml'));
+    expect(cargo).toContain('tauri-plugin-deep-link = "2"');
+    expect(cargo).toContain(
+      'tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }',
+    );
     expect(cargo).toContain('target_os = "windows"');
     expect(cargo).toContain('features = ["windows-native"]');
     expect(cargo).toContain('target_os = "linux"');

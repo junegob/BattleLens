@@ -24,6 +24,9 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '<battleId>|/leave - connection upkeep after battle end (visual only)',
   '<battleId>|<message text> - explicit battle-room chat message from the Battle chat box',
   'Battle room join as instructed by server/lobby protocol - queue command only',
+  '|/join <roomId> - explicit Join room action from a room ID, Showdown room link, or battlelens:// room link',
+  '|/pm <username>, /invite <roomId> - explicit Send invite action from the Lobby rooms panel',
+  '<roomId>|<message text> - explicit chat message from a joined room chat box',
 ]);
 
 function ensureSingleLine(value: string, label: string): string {
@@ -57,6 +60,18 @@ function ensureFormat(formatId: string): string {
 function ensureUsername(username: string): string {
   const value = ensureSingleLine(username, 'username').trim();
   if (!value || /[|,<>]/.test(value)) throw new Error('username_invalid');
+  return value;
+}
+
+function ensureStandardRoomId(roomId: string): string {
+  const value = typeof roomId === 'string' ? roomId.trim().toLowerCase() : '';
+  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(value)) throw new Error('room_id_invalid');
+  return value;
+}
+
+function ensureInviteUsername(username: string): string {
+  const value = ensureUsername(username);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/.test(value)) throw new Error('username_invalid');
   return value;
 }
 
@@ -206,6 +221,18 @@ export function chatMessageError(text: string): string | null {
   return null;
 }
 
+/** Explicit room join: roomless `/join <roomId>` (official Showdown client room join form). */
+export function buildJoinRoomMessage(roomId: string): string {
+  return `|/join ${ensureStandardRoomId(roomId)}`;
+}
+
+/** Explicit room invite PM: `/pm <username>, /invite <roomId>` (official Showdown DM form). */
+export function buildRoomInviteMessage(roomId: string, username: string): string {
+  const room = ensureStandardRoomId(roomId);
+  const target = ensureInviteUsername(username);
+  return `|/pm ${target}, /invite ${room}`;
+}
+
 /** Explicit room chat line: `<roomId>|<message text>` (single line, never a slash command). */
 export function buildChatMessage(roomId: string, text: string): string {
   const room = ensureRoomId(roomId);
@@ -287,11 +314,19 @@ export class ShowdownProtocolClient {
     await this.sendAll([buildForfeitMessage(battleId)]);
   }
 
-  async leaveRoom(battleId: string): Promise<void> {
-    await this.sendAll([buildRoomLeaveMessage(battleId)]);
+  async joinRoom(roomId: string): Promise<void> {
+    await this.sendAll([buildJoinRoomMessage(roomId)]);
   }
 
-  async sendChat(battleId: string, text: string): Promise<void> {
-    await this.sendAll([buildChatMessage(battleId, text)]);
+  async inviteToRoom(roomId: string, username: string): Promise<void> {
+    await this.sendAll([buildRoomInviteMessage(roomId, username)]);
+  }
+
+  async leaveRoom(roomId: string): Promise<void> {
+    await this.sendAll([buildRoomLeaveMessage(roomId)]);
+  }
+
+  async sendChat(roomId: string, text: string): Promise<void> {
+    await this.sendAll([buildChatMessage(roomId, text)]);
   }
 }

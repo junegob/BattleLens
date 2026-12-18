@@ -101,6 +101,46 @@
   currently selected format is absent from the list the app shows it unavailable and disables
   queueing; the player can explicitly choose another advertised format.
 
+## Room invites, room joining, and Battle Lens room links
+
+- Showdown has no dedicated room-invite message type: a room invite is an ordinary private
+  message whose text is `/invite <roomid>`. Commands were verified in server master
+  `71f3f3178ae50583272f9686a29c6c3a877f3e6f` (`server/chat-commands/core.ts`,
+  `server/chat.ts`, `server/private-messages/index.ts`, `server/rooms.ts`,
+  `server/users.ts`) and client behavior in pinned commit
+  `1926a241109d15260626dbdb1aa3dd6edc976a54` (`panel-mainmenu.tsx`, `battle-log.ts`,
+  `panels.tsx`, `panel-chat.tsx`); the current `PROTOCOL.md` does not document this command.
+- Outgoing room invite (the official client's DM/global form):
+  `|/pm USERNAME, /invite ROOMID`. In a room, the official client instead sends
+  `<roomid>|/invite USERNAME`. The server resolves the room, checks the recipient's
+  `blockInvites` setting, checks that the recipient is not already in the room, and for
+  modjoined/invite-only rooms attempts `/roomvoice USERNAME` before sending the PM.
+- Server-to-client invite (sent to both sender and recipient):
+  `|pm|<senderIdentity>|<receiverIdentity>|/invite <roomid>`. Identities may include rank
+  symbols; the room id is lowercase letters/digits/hyphens (Showdown `toRoomid`).
+  The official client handles `|pm|`, creates/reuses the DM room, and renders the `/invite`
+  text as a notice with a `[Join <roomid>]` button. There is no server-side pending room-invite
+  list or accept/reject step; joining the room is the acceptance.
+- Joining a room uses the global command `|/join <roomid>`. On success the server sends
+  `><roomid>\n|init|chat\n|title|TITLE\n|users|COUNT,...\n|:|TIMESTAMP\n...` followed by
+  room-scoped chat lines `|c:|TIMESTAMP|USER|MESSAGE` or `|c|USER|MESSAGE` (and possible
+  `|raw|`/`|html|` notices). Failures arrive as
+  `><roomid>\n|noinit|joinfailed|MESSAGE` (for example invite-only),
+  `|noinit|nonexistent|MESSAGE`, or `|noinit|namerequired|MESSAGE`; `|deinit|` means the
+  room was left or expired.
+- Recipients can opt out with `/blockinvites [rank]` / `/unblockinvites`
+  (`settings.blockInvites`); the server also rejects PMs matching `^<<.*>>$` when blocked.
+- Battle Lens adds a desktop custom URL protocol for sharing rooms directly:
+  `battlelens://room/<roomid>` (with `battlelens://join/<roomid>` accepted as an alias).
+  It is registered through `tauri-plugin-deep-link` plus
+  `tauri-plugin-single-instance` (feature `deep-link`), with the `battlelens` scheme in
+  `desktop/tauri.conf.json` and runtime `register_all()` on Windows/Linux so installed and
+  portable builds receive links. Link parsing is purely local (no network request); opening a
+  link is the explicit user action that sends `|/join <roomid>` once signed in and connected.
+  Room IDs shown by Battle Lens are lowercase letters/digits/hyphens and can be copied directly
+  for Discord; pasted Showdown room URLs (`https://play.pokemonshowdown.com/<roomid>`) are
+  also parsed locally without fetching.
+
 ## Timer and battle lifecycle messages
 
 - `|inactive|TIME_MESSAGE` messages carry server timer/grace info; `|inactiveoff|` turns the timer

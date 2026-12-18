@@ -3,6 +3,7 @@
 export const SCREEN_IDS = [
   'sign-in',
   'lobby',
+  'room',
   'battle',
   'coach-feed',
   'team-list',
@@ -33,6 +34,12 @@ export const SCREENS: Record<ScreenId, ScreenMeta> = {
     id: 'lobby',
     label: 'Lobby',
     description: 'Choose an advertised game format and a validated team to join the queue.',
+    requiresConnection: true,
+  },
+  room: {
+    id: 'room',
+    label: 'Room',
+    description: 'View a joined Showdown room, share its room ID or link, and chat.',
     requiresConnection: true,
   },
   battle: {

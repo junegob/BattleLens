@@ -200,3 +200,27 @@ export function onWsClose(handler: (event: WsCloseEvent) => void): Promise<Unlis
 export function onWsError(handler: (event: WsErrorEvent) => void): Promise<UnlistenFn> {
   return listen<WsErrorEvent>('ws:error', (event) => handler(event.payload));
 }
+
+/** Subscribe to Battle Lens room deep links (battlelens://room/<roomid>) inside Tauri. */
+export async function subscribeDeepLinks(handler: (urls: string[]) => void): Promise<UnlistenFn> {
+  if (typeof window === 'undefined') return () => {};
+  const tauriWindow = window as unknown as {
+    __TAURI_INTERNALS__?: unknown;
+    __TAURI__?: unknown;
+  };
+  if (!tauriWindow.__TAURI_INTERNALS__ && !tauriWindow.__TAURI__) return () => {};
+  let unlisten: UnlistenFn = () => {};
+  try {
+    const deepLink = await import('@tauri-apps/plugin-deep-link');
+    unlisten = await deepLink.onOpenUrl((urls) => handler(urls));
+    try {
+      const current = await deepLink.getCurrent();
+      if (Array.isArray(current) && current.length > 0) handler(current);
+    } catch {
+      // No launch URL is available; the event listener remains active for later links.
+    }
+    return unlisten;
+  } catch {
+    return () => {};
+  }
+}

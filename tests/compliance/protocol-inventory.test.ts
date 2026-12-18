@@ -9,8 +9,10 @@ import {
   buildChatMessage,
   buildForfeitMessage,
   chatMessageError,
+  buildJoinRoomMessage,
   buildMoveMessage,
   buildQueueMessages,
+  buildRoomInviteMessage,
   buildRoomLeaveMessage,
   buildSwitchMessage,
   buildTeamChoiceMessage,
@@ -35,6 +37,8 @@ const ALLOWED_PROTOCOL_COMMANDS = [
   'choose switch',
   'forfeit',
   'leave',
+  'join',
+  'pm',
 ];
 
 function protocolCommandsInStrings(strings: readonly string[]): string[] {
@@ -92,6 +96,21 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       /chat_message_too_long/,
     );
 
+    // Room join and room invite use the official Showdown global /join and DM /invite forms.
+    expect(buildJoinRoomMessage('Lobby')).toBe('|/join lobby');
+    expect(buildJoinRoomMessage('battle-gen9monotype-1234')).toBe(
+      '|/join battle-gen9monotype-1234',
+    );
+    expect(buildRoomInviteMessage('lobby', 'Alice')).toBe('|/pm Alice, /invite lobby');
+    expect(buildRoomInviteMessage(' Monotype ', 'Bob')).toBe('|/pm Bob, /invite monotype');
+    expect(() => buildJoinRoomMessage('bad room')).toThrow(/room_id_invalid/);
+    expect(() => buildJoinRoomMessage('')).toThrow(/room_id_invalid/);
+    expect(() => buildJoinRoomMessage('line1\nline2')).toThrow(/room_id_invalid/);
+    expect(() => buildRoomInviteMessage('bad room', 'Alice')).toThrow(/room_id_invalid/);
+    expect(() => buildRoomInviteMessage('lobby', 'Bad,Name')).toThrow(/username_invalid/);
+    expect(() => buildRoomInviteMessage('lobby', 'Bad|Name')).toThrow(/username_invalid/);
+    expect(() => buildRoomInviteMessage('lobby', 'Line\nBreak')).toThrow();
+
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
     expect(buildQueueMessages('', 'gen9randombattle')).toEqual([
@@ -122,10 +141,13 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/forfeit',
       '/leave',
       '<battleId>|<message text>',
+      '/join <roomId>',
+      '/pm <username>, /invite <roomId>',
+      '<roomId>|<message text>',
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(13);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(16);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -144,6 +166,9 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/forfeit',
       '/leave',
       '<battleId>|<message text>',
+      '/join <roomId>',
+      '/pm <username>, /invite <roomId>',
+      '<roomId>|<message text>',
     ]) {
       expect(section, `contract inventory missing ${token}`).toContain(token);
     }
@@ -253,6 +278,10 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     await client.forfeit('battle-gen9monotype-2');
     await client.leaveRoom('battle-gen9monotype-2');
     await client.sendChat('battle-gen9monotype-2', 'Good luck!');
+    await client.joinRoom('lobby');
+    await client.inviteToRoom('lobby', 'Alice');
+    await client.sendChat('lobby', 'Hello room');
+    await client.leaveRoom('lobby');
     expect(sent).toEqual([
       '|/utm PACKED',
       '|/search gen9monotype',
@@ -265,6 +294,10 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       'battle-gen9monotype-2|/forfeit',
       'battle-gen9monotype-2|/leave',
       'battle-gen9monotype-2|Good luck!',
+      '|/join lobby',
+      '|/pm Alice, /invite lobby',
+      'lobby|Hello room',
+      'lobby|/leave',
     ]);
   });
 
