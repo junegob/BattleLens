@@ -9424,6 +9424,11 @@ input.stat-iv-number:focus {
   border-radius: 0.2rem;
 }
 
+.mon-item-trigger.is-removed {
+  filter: grayscale(1);
+  opacity: 0.48;
+}
+
 /* Inline selected-item details */
 
 .current-item {

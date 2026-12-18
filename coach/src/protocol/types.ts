@@ -78,6 +78,8 @@ export interface ActivePokemon {
   boosts: Record<Stat, number>;
   ability: string | null;
   item: string | null;
+  /** True when the revealed item has been consumed, used up, or knocked off. */
+  itemRemoved: boolean;
   teraType: string | null;
   terastallized: boolean;
   shiny: boolean;

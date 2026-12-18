@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Greyed out consumed single-use items and knocked-off items in the active Item box instead of hiding them, preserving the item name and icon.
 - Fixed doubles forced-replacement UI asking for two replacements when both active Pokémon fainted but only one bench Pokémon remained; only available replacements are requested and any spare forced slot is sent as `pass`.
 - Fainted active Pokémon boxes now stay greyscale and their animated sprites freeze on a static frame until the Pokémon is swapped out.
 - Rearranged battle HUD headers: own sprites anchor top left and opponent sprites top right, level badges sit on the opposite horizontal side, names/types are centered between them, and long names truncate with ellipses.

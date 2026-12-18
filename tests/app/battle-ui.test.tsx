@@ -3329,28 +3329,51 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
-  it('updates the active item box when an item is used and clears it when consumed', async () => {
+  it('updates the active item box and greys out consumed single-use or knocked-off items', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8800'),
     );
     await mount(h(Battle, { battle: active.store.getSnapshot() }));
     const opponentItem = () =>
       container.querySelector('.mon-panel-opponent [data-field="item"]') as HTMLElement;
+    const opponentTrigger = () =>
+      opponentItem().querySelector('.mon-item-trigger') as HTMLButtonElement;
+    const ingest = async (lines: string[]) => {
+      await active.store.ingestServerStream(['>battle-gen9monotype-8800', ...lines].join('\n'));
+      await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    };
     expect(opponentItem().textContent).toBe('Not revealed');
 
-    await active.store.ingestServerStream(
-      '>battle-gen9monotype-8800\n|-heal|p2a: Gyarados|60/100|[from] item: Leftovers',
-    );
-    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await ingest(['|-heal|p2a: Gyarados|60/100|[from] item: Leftovers']);
     expect(opponentItem().textContent).toContain('Leftovers');
     expect(opponentItem().querySelector('.mon-item-icon')).not.toBeNull();
+    expect(opponentItem().classList.contains('is-removed')).toBe(false);
+    expect(opponentItem().getAttribute('data-item-removed')).toBeNull();
 
-    await active.store.ingestServerStream(
-      '>battle-gen9monotype-8800\n|-enditem|p2a: Gyarados|Leftovers|[from] move: Knock Off|[of] p1a: Pikachu',
+    await ingest(['|-enditem|p2a: Gyarados|Leftovers|[from] move: Knock Off|[of] p1a: Pikachu']);
+    expect(opponentItem().textContent).toContain('Leftovers');
+    expect(opponentItem().querySelector('.mon-item-icon')).not.toBeNull();
+    expect(opponentItem().classList.contains('is-removed')).toBe(true);
+    expect(opponentItem().getAttribute('data-item-removed')).toBe('true');
+    expect(opponentTrigger().classList.contains('is-removed')).toBe(true);
+
+    await ingest([
+      '|-item|p2a: Gyarados|Sitrus Berry',
+      '|-enditem|p2a: Gyarados|Sitrus Berry|[eat]',
+      '|-heal|p2a: Gyarados|75/100|[from] item: Sitrus Berry',
+    ]);
+    expect(opponentItem().textContent).toContain('Sitrus Berry');
+    expect(opponentItem().querySelector('.mon-item-icon')).not.toBeNull();
+    expect(opponentItem().classList.contains('is-removed')).toBe(true);
+
+    await ingest(['|-item|p2a: Gyarados|Air Balloon']);
+    expect(opponentItem().textContent).toContain('Air Balloon');
+    expect(opponentItem().classList.contains('is-removed')).toBe(false);
+    expect(opponentTrigger().classList.contains('is-removed')).toBe(false);
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(
+      /\.mon-item-trigger\.is-removed\s*\{[^}]*filter:\s*grayscale\(1\)[^}]*opacity:/s,
     );
-    await mount(h(Battle, { battle: active.store.getSnapshot() }));
-    expect(opponentItem().textContent).toBe('Not revealed');
-    expect(opponentItem().querySelector('.mon-item-icon')).toBeNull();
   });
 
   it('plays item triggers and weather after both moves and applies their HP changes then', async () => {

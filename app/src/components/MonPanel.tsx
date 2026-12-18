@@ -551,13 +551,17 @@ export function MonPanel({
           </div>
           <div class="mon-detail-row mon-detail-row-item">
             <dt>Item</dt>
-            <dd data-field="item" class="mon-item-field mon-hover-field">
+            <dd
+              data-field="item"
+              data-item-removed={pokemon.itemRemoved ? 'true' : undefined}
+              class={`mon-item-field mon-hover-field${pokemon.itemRemoved ? ' is-removed' : ''}`}
+            >
               {pokemon.item ? (
                 <span class="mon-hover-anchor">
                   <button
                     ref={itemTriggerRef}
                     type="button"
-                    class="mon-hover-trigger mon-item-trigger"
+                    class={`mon-hover-trigger mon-item-trigger${pokemon.itemRemoved ? ' is-removed' : ''}`}
                     aria-describedby={
                       openTip === 'item' && revealedItemDescription
                         ? `battle-item-tip-${side}`

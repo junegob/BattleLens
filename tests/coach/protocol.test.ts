@@ -212,37 +212,52 @@ describe('revealed-only battle projection boundary', () => {
     expect(opponentAbility()).toBe('Flash Fire');
   });
 
-  it('updates active items on reveal/use and clears them when consumed or removed', () => {
+  it('keeps the item name and marks it removed when consumed, used up, or knocked off', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add(PRE_REVEAL_STREAM);
-    const opponentItem = () => tracker.getProjection().actives.opponent!.item;
-    const selfItem = () => tracker.getProjection().actives.self!.item;
+    const opponent = () => tracker.getProjection().actives.opponent!;
+    const self = () => tracker.getProjection().actives.self!;
 
-    expect(opponentItem()).toBeNull();
-    expect(selfItem()).toBeNull();
+    expect(opponent().item).toBeNull();
+    expect(opponent().itemRemoved).toBe(false);
+    expect(self().item).toBeNull();
 
     // Using an item reveals it in the status panel (Leftovers heal, Rocky Helmet recoil owner).
     tracker.add('|-heal|p2a: Gyarados|70/100|[from] item: Leftovers');
-    expect(opponentItem()).toBe('Leftovers');
+    expect(opponent().item).toBe('Leftovers');
+    expect(opponent().itemRemoved).toBe(false);
     tracker.add('|-damage|p1a: Pikachu|90/100|[from] item: Rocky Helmet|[of] p2a: Gyarados');
-    expect(opponentItem()).toBe('Rocky Helmet');
+    expect(opponent().item).toBe('Rocky Helmet');
+    expect(opponent().itemRemoved).toBe(false);
 
-    // Consumed/removed items clear the item box and are not resurrected by their follow-up heal.
+    // Consumed/removed items stay visible for the greyed-out item box and are not resurrected
+    // as held items by their follow-up heal.
     tracker.add('|-enditem|p2a: Gyarados|Sitrus Berry|[eat]');
-    expect(opponentItem()).toBeNull();
+    expect(opponent().item).toBe('Sitrus Berry');
+    expect(opponent().itemRemoved).toBe(true);
     tracker.add('|-heal|p2a: Gyarados|75/100|[from] item: Sitrus Berry');
-    expect(opponentItem()).toBeNull();
+    expect(opponent().item).toBe('Sitrus Berry');
+    expect(opponent().itemRemoved).toBe(true);
 
-    // Acquiring another item updates it again, and using it up clears it.
+    // Knocking off an item also keeps its name greyed out.
+    tracker.add('|-enditem|p2a: Gyarados|Focus Sash|[from] move: Knock Off|[of] p1a: Pikachu');
+    expect(opponent().item).toBe('Focus Sash');
+    expect(opponent().itemRemoved).toBe(true);
+
+    // Acquiring another item clears the removed state, and using it up marks it again.
     tracker.add('|-item|p2a: Gyarados|Leftovers');
-    expect(opponentItem()).toBe('Leftovers');
+    expect(opponent().item).toBe('Leftovers');
+    expect(opponent().itemRemoved).toBe(false);
     tracker.add('|-enditem|p2a: Gyarados|Leftovers');
-    expect(opponentItem()).toBeNull();
+    expect(opponent().item).toBe('Leftovers');
+    expect(opponent().itemRemoved).toBe(true);
 
     tracker.add('|-item|p1a: Pikachu|Light Ball|[from] move: Trick');
-    expect(selfItem()).toBe('Light Ball');
+    expect(self().item).toBe('Light Ball');
+    expect(self().itemRemoved).toBe(false);
     tracker.add('|-enditem|p1a: Pikachu|Light Ball');
-    expect(selfItem()).toBeNull();
+    expect(self().item).toBe('Light Ball');
+    expect(self().itemRemoved).toBe(true);
   });
 
   it('does not leak unrevealed opponent fields for team-preview-only members', () => {

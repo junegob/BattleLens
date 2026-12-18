@@ -354,8 +354,9 @@ export class BattleTracker {
     if (cmd === '-enditem') {
       const ident = String(args[1] ?? '');
       const sideId = this.sideIdFromIdent(ident);
+      const item = String(args[2] ?? '').trim();
       if (!sideId) return;
-      this.forgetRevealedItem(sideId, ident);
+      this.forgetRevealedItem(sideId, ident, item);
       return;
     }
 
@@ -449,11 +450,13 @@ export class BattleTracker {
     this.revealed.item[sideId].set(key, item);
   }
 
-  private forgetRevealedItem(sideId: SideId, ident: string): void {
+  private forgetRevealedItem(sideId: SideId, ident: string, itemName = ''): void {
     const species = this.speciesForIdent(ident);
     if (!species) return;
     const key = this.key(sideId, species);
-    this.revealed.item[sideId].delete(key);
+    const item = itemName.trim();
+    // Keep the item name for the greyed-out item box, while marking it as no longer held.
+    if (item) this.revealed.item[sideId].set(key, item);
     this.removedItems.add(key);
   }
 
@@ -544,9 +547,10 @@ export class BattleTracker {
     let item: string | null = null;
     if (revealedItem) {
       item = revealedItem;
-    } else if (isSelf && itemId && !this.removedItems.has(key)) {
+    } else if (isSelf && itemId) {
       item = this.dex.items.get(itemId).name || itemId;
     }
+    const itemRemoved = item !== null && this.removedItems.has(key);
 
     let level: number | null = null;
     if (isSelf) {
@@ -590,6 +594,7 @@ export class BattleTracker {
       boosts,
       ability,
       item,
+      itemRemoved,
       teraType,
       terastallized,
       shiny: Boolean(pokemon.shiny),
