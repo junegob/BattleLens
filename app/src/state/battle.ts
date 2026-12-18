@@ -941,6 +941,14 @@ export class BattleStore {
       if (existing >= 0) this.cards[existing] = card;
       else this.cards.push(card);
     }
+    // Reconnect/room replays can resume mid-battle without replaying |start; any turn, move,
+    // switch, or effect line proves the opening team preview is already over.
+    if (
+      this.status === 'preview' &&
+      /^\|(?:turn|move|switch|drag|replace|faint|cant|-)/.test(raw)
+    ) {
+      this.status = 'active';
+    }
 
     if (raw.startsWith('|player|')) {
       const parts = raw.split('|');
@@ -1165,6 +1173,7 @@ export class BattleStore {
     const forceSwitch = forceSwitchSlots.some(Boolean) || rawForceSwitch === true;
     this.slotChoices.clear();
     this.teraSlots.clear();
+    if (this.status !== 'ended') this.status = 'active';
     if (wait && moves.length === 0 && !forceSwitch) {
       this.request = {
         teamPreview: false,
@@ -1179,7 +1188,6 @@ export class BattleStore {
       return;
     }
     this.pendingChoice = null;
-    if (this.status !== 'ended') this.status = 'active';
     this.request = {
       teamPreview: false,
       forceSwitch,

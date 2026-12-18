@@ -454,6 +454,39 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(berrySteps[0]!.opponent.item?.tone).toBe('heal');
   });
 
+  it('recovers active battle status from a reconnect stream even without a start line', async () => {
+    const waiting = createBattleStore();
+    await waiting.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teampreview',
+        '|request|{"wait":true,"side":{"id":"p1","name":"Alice","pokemon":[]}}',
+      ].join('\n'),
+    );
+    expect(waiting.store.getSnapshot().battle.status).toBe('active');
+    expect(waiting.store.getSnapshot().request?.teamPreview).toBe(false);
+    expect(waiting.store.getSnapshot().request?.wait).toBe(true);
+
+    const progressed = createBattleStore();
+    await progressed.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teampreview',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|3',
+      ].join('\n'),
+    );
+    const snapshot = progressed.store.getSnapshot();
+    expect(snapshot.battle.status).toBe('active');
+    expect(snapshot.battle.state.actives.self?.species).toBe('Pikachu');
+    expect(snapshot.battle.state.actives.opponent?.species).toBe('Gyarados');
+  });
+
   it('parses team preview for both players, orders it, and confirms only on explicit action', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(previewStream());
