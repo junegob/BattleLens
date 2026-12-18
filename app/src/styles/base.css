@@ -15786,6 +15786,56 @@ body:has(.battle-layout) {
     0 14px 30px -18px var(--accent);
 }
 
+.battle-control-bench {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.battle-control-bench .battle-team-strip {
+  justify-content: center;
+}
+
+.battle-double-slot-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.mon-panel.is-targetable {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 78%, transparent);
+  outline-offset: 2px;
+  cursor: crosshair;
+}
+
+.mon-panel.is-targetable:hover,
+.mon-panel.is-targetable:focus-within {
+  outline-style: solid;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 14px 30px -18px var(--accent);
+}
+
+.mon-target-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.mon-target-pick:hover,
+.mon-target-pick:focus-visible {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 720px) {
   .battle-active-panels.is-doubles {
     grid-template-columns: minmax(0, 1fr);

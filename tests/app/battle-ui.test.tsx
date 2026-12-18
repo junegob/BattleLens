@@ -3604,6 +3604,16 @@ describe('doubles battle UI and team preview', () => {
     expect(tabs[0]?.textContent).toContain('Pikachu');
     expect(tabs[1]?.textContent).toContain('Charizard');
 
+    const controls = container.querySelector('.battle-controls') as HTMLElement;
+    const tabList = controls.querySelector('.battle-slot-tabs') as HTMLElement;
+    const benchBar = controls.querySelector('.battle-control-bench') as HTMLElement;
+    expect(benchBar).not.toBeNull();
+    expect(tabList.nextElementSibling).toBe(benchBar);
+    expect(benchBar.querySelector('.battle-team-strip-self')).not.toBeNull();
+    expect(container.querySelectorAll('.battle-team-strip-self')).toHaveLength(1);
+    expect(container.querySelector('.battle-bench-row-self .battle-team-strip-self')).toBeNull();
+    expect(controls.textContent).not.toContain('Switch to Blastoise');
+
     const thunderbolt = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.includes('Thunderbolt') ?? false,
     ) as HTMLButtonElement;
@@ -3614,9 +3624,11 @@ describe('doubles battle UI and team preview', () => {
     await flush();
     const prompt = container.querySelector('.battle-target-prompt') as HTMLElement;
     expect(prompt).not.toBeNull();
-    const targetButtons = [...prompt.querySelectorAll('button')].filter((button) =>
-      (button.getAttribute('aria-label') ?? '').startsWith('Target '),
-    );
+    expect(container.querySelectorAll('.mon-target-pick')).toHaveLength(3);
+    expect(container.querySelectorAll('.mon-panel.is-targetable')).toHaveLength(3);
+    const targetButtons = [
+      ...container.querySelectorAll('.mon-target-pick'),
+    ] as HTMLButtonElement[];
     expect(targetButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Target Gyarados',
       'Target Vaporeon',
@@ -3705,6 +3717,35 @@ describe('doubles battle UI and team preview', () => {
     expect(highlightedSelf[0]?.getAttribute('data-species')).toBe('Pikachu');
   });
 
+  it('switches from the team sprites under the active tabs', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
+    const benchSwitch = container.querySelector(
+      '.battle-control-bench button[aria-label="Switch to Blastoise"]',
+    ) as HTMLButtonElement;
+    expect(benchSwitch).not.toBeNull();
+    await act(async () => {
+      benchSwitch.click();
+    });
+    await flush();
+    expect(sent).toEqual([]);
+    expect(store.getSnapshot().slotChoices).toEqual([
+      { slot: 0, kind: 'switch', switchSlot: 3, label: 'Blastoise' },
+    ]);
+    await renderBattle();
+    const nextTabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    expect(nextTabs[1]?.getAttribute('aria-selected')).toBe('true');
+    const heatWave = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Heat Wave') ?? false,
+    ) as HTMLButtonElement;
+    await act(async () => {
+      heatWave.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9doublesou-4321|/choose switch 3, move 1']);
+  });
+
   it('hides fainted active Pokémon moves when only one living Pokémon remains', async () => {
     const deadCharizardSide =
       '"side":{"id":"p1","name":"Alice","pokemon":[' +
@@ -3735,11 +3776,14 @@ describe('doubles battle UI and team preview', () => {
       thunderbolt.click();
     });
     await flush();
-    const targetLabels = [...container.querySelectorAll('.battle-target-prompt button')]
-      .map((button) => button.getAttribute('aria-label'))
-      .filter((label): label is string => Boolean(label?.startsWith('Target ')));
-    expect(targetLabels).toEqual(['Target Gyarados', 'Target Vaporeon']);
-    const target = [...container.querySelectorAll('.battle-target-prompt button')].find(
+    const targetButtons = [
+      ...container.querySelectorAll('.mon-target-pick'),
+    ] as HTMLButtonElement[];
+    expect(targetButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Target Gyarados',
+      'Target Vaporeon',
+    ]);
+    const target = targetButtons.find(
       (button) => button.getAttribute('aria-label') === 'Target Gyarados',
     ) as HTMLButtonElement;
     await act(async () => {

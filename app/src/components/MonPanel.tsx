@@ -47,6 +47,9 @@ export interface MonPanelProps {
   toxicStage?: number;
   /** Highlight this panel as a target of the currently hovered spread move. */
   targetPreview?: boolean;
+  /** True while this panel is a valid clickable target for the pending move. */
+  targetable?: boolean;
+  onTargetSelect?: () => void;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -196,6 +199,8 @@ export function MonPanel({
   fxSubstituteNotice = null,
   toxicStage = 1,
   targetPreview = false,
+  targetable = false,
+  onTargetSelect,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -349,7 +354,7 @@ export function MonPanel({
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${fxClass ? ` ${fxClass}` : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${targetable ? ' is-targetable' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
@@ -357,6 +362,17 @@ export function MonPanel({
       data-type={primaryType}
       data-type2={types[1] ?? undefined}
     >
+      {targetable && onTargetSelect && (
+        <button
+          type="button"
+          class="mon-target-pick"
+          aria-label={`Target ${displayName}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onTargetSelect();
+          }}
+        />
+      )}
       <div class="mon-info">
         <header class="mon-panel-header">
           <div class="mon-title">

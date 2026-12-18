@@ -818,6 +818,21 @@ export function Battle({
   const targetPromptCandidates = targetPrompt
     ? targetCandidatesFor(targetPrompt.slot, targetPrompt.move)
     : [];
+  const targetPickFor = (side: 'self' | 'opponent', slotIndex: number): (() => void) | null => {
+    if (!targetPrompt) return null;
+    const sideKey = side === 'opponent' ? 'foe' : 'ally';
+    const candidate = targetPromptCandidates.find(
+      (entry) => entry.side === sideKey && entry.slotIndex === slotIndex,
+    );
+    if (!candidate) return null;
+    return () => {
+      if (blockedByModeration) return;
+      const prompt = targetPrompt;
+      setTargetPrompt(null);
+      setSelectedControlSlot(null);
+      invoke(() => onChooseMove?.(prompt.moveIndex, prompt.slot, candidate.loc));
+    };
+  };
   const defenders: BattleMoveDefender[] = rawOpponentSlots.flatMap((pokemon, index) => {
     if (!livingActive(pokemon)) return [];
     const types =
@@ -1051,6 +1066,22 @@ export function Battle({
     healthKnown: member.healthKnown,
     switchSlot: null,
   }));
+  const renderDoublesBench = () =>
+    ownMembers.length > 0 ? (
+      <div class="battle-control-bench">
+        <BattleTeamStrip
+          side="self"
+          members={ownMembers}
+          disabled={blockedByModeration}
+          onChooseSwitch={(slot) => {
+            const targetSlot = firstSwitchTargetSlot();
+            setTargetPrompt(null);
+            setSelectedControlSlot(null);
+            invoke(() => onChooseSwitch?.(slot, targetSlot));
+          }}
+        />
+      </div>
+    ) : null;
 
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
@@ -1295,6 +1326,10 @@ export function Battle({
                           }
                           toxicStage={opponentToxicStage}
                           targetPreview={previewTargetKeys.has(`opponent:${panelIndex}`)}
+                          targetable={
+                            !blockedByModeration && Boolean(targetPickFor('opponent', panelIndex))
+                          }
+                          onTargetSelect={targetPickFor('opponent', panelIndex) ?? undefined}
                         />
                       ))}
                     </div>
@@ -1318,6 +1353,8 @@ export function Battle({
                       fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
                       toxicStage={opponentToxicStage}
                       targetPreview={previewTargetKeys.has('opponent:0')}
+                      targetable={!blockedByModeration && Boolean(targetPickFor('opponent', 0))}
+                      onTargetSelect={targetPickFor('opponent', 0) ?? undefined}
                     />
                   )}
                 </div>
@@ -1353,6 +1390,10 @@ export function Battle({
                           }
                           toxicStage={selfToxicStage}
                           targetPreview={previewTargetKeys.has(`self:${panelIndex}`)}
+                          targetable={
+                            !blockedByModeration && Boolean(targetPickFor('self', panelIndex))
+                          }
+                          onTargetSelect={targetPickFor('self', panelIndex) ?? undefined}
                         />
                       ))}
                     </div>
@@ -1377,26 +1418,36 @@ export function Battle({
                       fxSubstituteNotice={fx?.self.substituteNotice ?? null}
                       toxicStage={selfToxicStage}
                       targetPreview={previewTargetKeys.has('self:0')}
+                      targetable={!blockedByModeration && Boolean(targetPickFor('self', 0))}
+                      onTargetSelect={targetPickFor('self', 0) ?? undefined}
                     />
                   )}
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />
-                    {ownMembers.length > 0 && (
-                      <BattleTeamStrip
-                        side="self"
-                        members={ownMembers}
-                        disabled={blockedByModeration}
-                        onChooseSwitch={(slot) => {
-                          const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
-                          setSelectedControlSlot(null);
-                          invoke(() =>
-                            isDoublesTurn
-                              ? onChooseSwitch?.(slot, targetSlot)
-                              : onChooseSwitch?.(slot),
-                          );
-                        }}
-                      />
-                    )}
+                    {ownMembers.length > 0 &&
+                      !(
+                        isDoublesTurn &&
+                        status === 'active' &&
+                        request &&
+                        !request.wait &&
+                        !request.teamPreview
+                      ) && (
+                        <BattleTeamStrip
+                          side="self"
+                          members={ownMembers}
+                          disabled={blockedByModeration}
+                          onChooseSwitch={(slot) => {
+                            const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
+                            setTargetPrompt(null);
+                            setSelectedControlSlot(null);
+                            invoke(() =>
+                              isDoublesTurn
+                                ? onChooseSwitch?.(slot, targetSlot)
+                                : onChooseSwitch?.(slot),
+                            );
+                          }}
+                        />
+                      )}
                     <div class="battle-arena-aside battle-arena-aside-forfeit">
                       {status !== 'ended' && (
                         <section class="forfeit-section" aria-label="Forfeit">
@@ -1475,6 +1526,7 @@ export function Battle({
                           </div>
                         )}
                         {renderControlTabs(moveRequestSlots.map((slot) => slot.index))}
+                        {renderDoublesBench()}
                         {activeMoveSlot
                           ? (() => {
                               const slotIndex = activeMoveSlot.index;
@@ -1539,76 +1591,22 @@ export function Battle({
                                       role="group"
                                       aria-label={`Choose target for ${targetPrompt.move.name}`}
                                     >
-                                      <p>Choose a target for {targetPrompt.move.name}:</p>
-                                      <div class="button-row">
-                                        {targetPromptCandidates.map((candidate) => (
-                                          <button
-                                            type="button"
-                                            key={`${candidate.side}-${candidate.loc}-${candidate.label}`}
-                                            class="button button-small"
-                                            data-target-side={candidate.side}
-                                            aria-label={`Target ${candidate.label}`}
-                                            disabled={blockedByModeration}
-                                            onClick={() => {
-                                              const prompt = targetPrompt;
-                                              setTargetPrompt(null);
-                                              setSelectedControlSlot(null);
-                                              invoke(() =>
-                                                onChooseMove?.(
-                                                  prompt.moveIndex,
-                                                  prompt.slot,
-                                                  candidate.loc,
-                                                ),
-                                              );
-                                            }}
-                                          >
-                                            {candidate.label}
-                                          </button>
-                                        ))}
-                                        <button
-                                          type="button"
-                                          class="button button-small"
-                                          onClick={() => setTargetPrompt(null)}
-                                        >
-                                          Cancel target
-                                        </button>
-                                      </div>
+                                      <p>
+                                        Click a Pokémon on the field to target{' '}
+                                        {targetPrompt.move.name}.
+                                      </p>
+                                      <button
+                                        type="button"
+                                        class="button button-small"
+                                        onClick={() => setTargetPrompt(null)}
+                                      >
+                                        Cancel target
+                                      </button>
                                       {targetPromptCandidates.length === 0 && (
                                         <p class="battle-target-empty">
                                           No valid targets are available.
                                         </p>
                                       )}
-                                    </div>
-                                  )}
-                                  {request.switches.length > 0 && (
-                                    <div class="battle-double-switch-row">
-                                      <span class="battle-double-switch-label">Switch:</span>
-                                      <div class="button-row">
-                                        {request.switches.map((option) => (
-                                          <button
-                                            key={`${slotIndex}-${option.slot}`}
-                                            type="button"
-                                            class={`button button-small${
-                                              chosen?.kind === 'switch' &&
-                                              chosen.switchSlot === option.slot
-                                                ? ' is-selected-choice'
-                                                : ''
-                                            }`}
-                                            aria-label={`Switch ${activeSlotLabel(
-                                              slotIndex,
-                                            )} to ${option.species}`}
-                                            disabled={blockedByModeration}
-                                            onClick={() => {
-                                              setSelectedControlSlot(null);
-                                              invoke(() =>
-                                                onChooseSwitch?.(option.slot, slotIndex),
-                                              );
-                                            }}
-                                          >
-                                            Switch to {option.species}
-                                          </button>
-                                        ))}
-                                      </div>
                                     </div>
                                   )}
                                 </section>
@@ -1647,6 +1645,7 @@ export function Battle({
                       {isDoublesTurn && (
                         <div class="move-controls move-controls-doubles">
                           {renderControlTabs(forceSwitchSlots)}
+                          {renderDoublesBench()}
                           {activeReplacementSlot !== null
                             ? (() => {
                                 const slotIndex = activeReplacementSlot;
@@ -1667,30 +1666,9 @@ export function Battle({
                                         </span>
                                       )}
                                     </header>
-                                    <div class="button-row">
-                                      {request.switches.map((option) => (
-                                        <button
-                                          key={`${slotIndex}-${option.slot}`}
-                                          type="button"
-                                          class={`button button-small${
-                                            chosen?.kind === 'switch' &&
-                                            chosen.switchSlot === option.slot
-                                              ? ' is-selected-choice'
-                                              : ''
-                                          }`}
-                                          aria-label={`Switch ${activeSlotLabel(
-                                            slotIndex,
-                                          )} to ${option.species}`}
-                                          disabled={blockedByModeration}
-                                          onClick={() => {
-                                            setSelectedControlSlot(null);
-                                            invoke(() => onChooseSwitch?.(option.slot, slotIndex));
-                                          }}
-                                        >
-                                          Switch to {option.species}
-                                        </button>
-                                      ))}
-                                    </div>
+                                    <p class="battle-double-slot-hint">
+                                      Click a team sprite above to send in a replacement.
+                                    </p>
                                   </section>
                                 );
                               })()
