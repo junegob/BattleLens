@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Made the information in History list entries easier to read with larger titles, metadata labels and values, reason text, and team sprites.
 - Fixed live battle animation ordering when a knockout arrives in separate server frames: the move and hit/damage animations now finish before the faint animation, and a queued replacement switch and next-turn moves wait for their own steps instead of showing the replacement early or playing the faint animation on it.
 
 ## [0.1.2] - 2026-12-18

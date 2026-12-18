@@ -435,6 +435,10 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(css).not.toMatch(/\.badge\.history-result-/);
     expect(css).toMatch(/\.history-summary-row\s*\{[^}]*align-items:\s*center/s);
     expect(css).not.toMatch(/\.history-confirm\s*\{/);
+    expect(css).toMatch(/\.history-entry-title\s*\{[^}]*font-size:\s*1\.2rem/s);
+    expect(css).toMatch(/\.history-meta-item dt\s*\{[^}]*font-size:\s*0\.72rem/s);
+    expect(css).toMatch(/\.history-meta-item dd\s*\{[^}]*font-size:\s*0\.95rem/s);
+    expect(css).toMatch(/\.history-team-sprite\s*\{[^}]*width:\s*1\.9rem[^}]*height:\s*1\.9rem/s);
   });
 
   it('is keyboard operable with focusable controls, visible focus CSS, and text/symbol meaning', async () => {
