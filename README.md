@@ -148,9 +148,11 @@ standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For 
   `tools/generate-species-flavor.mjs` (PokeAPI's BSD-3-Clause notice is retained in
   `coach/src/dex/SPECIES_FLAVOR_LICENSE`). The app reads the table locally and makes no runtime
   request to PokeAPI; the flavor text remains the property of its respective rights holders.
-- **Team builder**: unmodified upstream Showdown team-editor modules vendored from
+- **Team builder**: Battle Lens's own offline TypeScript/Preact team editor backed by the shared
+  pinned `@pkmn/dex` data and `@pkmn/sim` format definitions, with format-aware validation and
+  Showdown text import/export. The Showdown text parser/serializer is vendored unmodified from
   [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
-  (AGPL-3.0) with additive shared-dex shims and format-aware validation.
+  (AGPL-3.0) with an additive shared-dex shim.
 - **Pinned data version**: surfaced in the Settings & About screen from the canonical
   `DataVersion` object (`getDataVersion()`).
 - **Game formats**: team building and battling support the Gen 9 singles formats from the pinned
@@ -241,7 +243,7 @@ the automated test suite.
 ## Project status and documentation
 
 Spec-driven development (SDD), Phases 1-8 complete: workspace scaffold, foundation, US1
-retrospective coach engine and feed, US2 account session/lobby/battle/history, US3 offline vendored
+retrospective coach engine and feed, US2 account session/lobby/battle/history, US3 offline
 team builder, US4 static own-team type-chart analysis view, US5 offline battle history review, and
 Phase 8 polish (compliance audits, Settings & About, English-only copy audit, accessibility audit
 and screenshots, performance validation, documentation, and validation gates). Version 0.1.0 adds
