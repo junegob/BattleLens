@@ -2275,14 +2275,24 @@ input[type='checkbox'] {
 
 .battle-waiting {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem 0.6rem;
   color: var(--text-muted);
   font-size: 0.84rem;
 }
 
 .battle-waiting p {
   margin: 0;
+}
+
+.battle-pending-choice-label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.battle-cancel-choice-button {
+  margin-left: auto;
 }
 
 .waiting-dots {

@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 500 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 244 tests,
+`pnpm format:check`, `pnpm test` 60 files / 502 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 246 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -129,7 +129,9 @@ held until the step's hit animation completes (for both live and history playbac
 Pok�mon display a highlighted Tera type box with a crystal and type badge, switch their displayed
 type badges to the Tera type, and recolour the active panel background and border to that type;
 when the window is unfocused, finding a battle or a new player turn requests OS taskbar attention
-(Windows taskbar flash) and clears it on focus, active status
+(Windows taskbar flash) and clears it on focus, a submitted move, switch, or team-preview choice
+shows a Cancel action while waiting for the opponent (only when the server request allows cancel)
+and restores the previous choice controls after the `/undo` command, active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the
 status tint is timed to the effect's impact rather than the start of the step, with
 animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
@@ -309,6 +311,7 @@ removed from the committed repository.
   audited action paths", and "keeps local server settings changes free of automatic reconnect or
   sign-in calls". Inventory lives in `app/src/net/showdown-client.ts` (`OUTGOING_MESSAGE_INVENTORY`:
   `/trn`, `/utm` + `/search <format>`, `/utm null` + `/search <format>` (random formats; also clears any previously uploaded team), `/cancelsearch`, `/utm` + `/vtm <format>`,
+  `<battleId>|/undo |<rqid>` (explicit cancel while waiting for the opponent),
   `<battleId>|/choose team`, `/choose move`, `/choose switch`, `/forfeit`, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat); the contract table was updated to the
   exact command forms. Chat messages must be non-empty single lines of at most 300 characters and
@@ -675,7 +678,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 500 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 502 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

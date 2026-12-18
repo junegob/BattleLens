@@ -111,6 +111,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/utm null` then `|/search <format>` | Explicit join queue click for a random format (clears any previously uploaded team, then searches without a team) |
 | `|/cancelsearch` | Explicit cancel queue click |
 | `|/utm <packedTeam>` then `|/vtm <format>` | Explicit "Validate team" action for the team's format |
+| `<battleId>|/undo |<rqid>` | Explicit cancel choice click while waiting for the opponent (when the server request allows cancel) |
 | `<battleId>|/choose team <order>` | Explicit team preview order confirm |
 | `<battleId>|/choose move <1-4>` | Explicit move selection |
 | `<battleId>|/choose switch <1-6>` | Explicit switch or forced replacement |

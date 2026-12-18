@@ -15,6 +15,7 @@ import {
   buildSwitchMessage,
   buildTeamChoiceMessage,
   buildTrnMessage,
+  buildUndoMessage,
   buildValidateMessages,
 } from '../../app/src/net/showdown-client';
 import { LobbyController } from '../../app/src/state/lobby';
@@ -28,6 +29,7 @@ const ALLOWED_PROTOCOL_COMMANDS = [
   'search',
   'cancelsearch',
   'vtm',
+  'undo',
   'choose team',
   'choose move',
   'choose switch',
@@ -58,6 +60,8 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     expect(buildQueueMessages('PACKED')).toEqual(['|/utm PACKED', '|/search gen9monotype']);
     expect(buildCancelSearchMessage()).toBe('|/cancelsearch');
     expect(buildValidateMessages('PACKED')).toEqual(['|/utm PACKED', '|/vtm gen9monotype']);
+    expect(buildUndoMessage('battle-gen9monotype-1', 12)).toBe('battle-gen9monotype-1|/undo |12');
+    expect(() => buildUndoMessage('battle-gen9monotype-1', -1)).toThrow(/rqid/i);
     expect(buildTeamChoiceMessage('battle-gen9monotype-1', [2, 1, 3, 4, 5, 6])).toMatch(
       /^battle-gen9monotype-1\|\/choose team [1-6]{6}$/,
     );
@@ -111,6 +115,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/search <format>',
       '/cancelsearch',
       '/vtm <format>',
+      '/undo |<rqid>',
       '/choose team',
       '/choose move',
       '/choose switch',
@@ -120,7 +125,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     ]) {
       expect(inventory).toContain(token);
     }
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(12);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(13);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -132,6 +137,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/search <format>',
       '/cancelsearch',
       '/vtm <format>',
+      '/undo |<rqid>',
       '/choose team',
       '/choose move',
       '/choose switch',

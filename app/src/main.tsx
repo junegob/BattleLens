@@ -190,6 +190,7 @@ interface BattleActions {
   requestForfeit: () => void;
   confirmForfeit: () => Promise<void>;
   cancelForfeit: () => void;
+  cancelChoice: () => Promise<void>;
   queueAgain: () => Promise<void>;
   sendChat: (text: string) => Promise<void>;
 }
@@ -292,6 +293,7 @@ function renderScreen(props: ScreenContentProps) {
         onRequestForfeit={battleActions.requestForfeit}
         onConfirmForfeit={battleActions.confirmForfeit}
         onCancelForfeit={battleActions.cancelForfeit}
+        onCancelChoice={battleActions.cancelChoice}
         onQueueAgain={battleActions.queueAgain}
         onSendChat={battleActions.sendChat}
       />
@@ -1142,6 +1144,9 @@ export function AppShell({
     },
     cancelForfeit: () => {
       battleRef.current?.cancelForfeit();
+    },
+    cancelChoice: async () => {
+      await battleRef.current?.cancelChoice();
     },
     queueAgain: async () => {
       battleRef.current = null;

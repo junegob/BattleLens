@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Submitted moves, switches, and team-preview choices can now be canceled with the Showdown `/undo` command while waiting for the opponent, restoring the choice controls.
 - The app now flashes its Windows taskbar button (and requests attention on other platforms) when a battle is found or a new turn is waiting for your action while the window is unfocused, clearing when you return to the window.
 - Terastallized Pok�mon now show a highlighted Tera type box with a crystal and type badge, replace their displayed type badges with the Tera type, and tint the active panel background and border to that type.
 - Added Substitute visuals: a Substitute sprite and in-place badge on the active panel, create/block/break animations with status callouts, and Battle Log lines for creating, blocking with, and breaking a Substitute.

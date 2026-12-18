@@ -21,6 +21,7 @@ import {
   buildSwitchMessage,
   buildTeamChoiceMessage,
   buildTrnMessage,
+  buildUndoMessage,
   buildValidateMessages,
 } from '../../app/src/net/showdown-client';
 
@@ -539,6 +540,7 @@ describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop
     expect(buildQueueMessages('PACKED')).toEqual(['|/utm PACKED', '|/search gen9monotype']);
     expect(buildCancelSearchMessage()).toBe('|/cancelsearch');
     expect(buildValidateMessages('PACKED')).toEqual(['|/utm PACKED', '|/vtm gen9monotype']);
+    expect(buildUndoMessage('battle-gen9monotype-1', 12)).toBe('battle-gen9monotype-1|/undo |12');
     expect(buildTeamChoiceMessage('battle-gen9monotype-1', [2, 1, 3, 4, 5, 6])).toBe(
       'battle-gen9monotype-1|/choose team 213456',
     );
@@ -587,6 +589,7 @@ describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop
     await client.chooseTeam('battle-gen9monotype-2', [1, 2, 3, 4, 5, 6]);
     await client.chooseMove('battle-gen9monotype-2', 1);
     await client.chooseSwitch('battle-gen9monotype-2', 3);
+    await client.cancelChoice('battle-gen9monotype-2', 9);
     await client.forfeit('battle-gen9monotype-2');
     await client.leaveRoom('battle-gen9monotype-2');
 
@@ -599,6 +602,7 @@ describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop
       'battle-gen9monotype-2|/choose team 123456',
       'battle-gen9monotype-2|/choose move 1',
       'battle-gen9monotype-2|/choose switch 3',
+      'battle-gen9monotype-2|/undo |9',
       'battle-gen9monotype-2|/forfeit',
       'battle-gen9monotype-2|/leave',
     ]);

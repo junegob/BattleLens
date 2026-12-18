@@ -16,6 +16,7 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/utm null then |/search <format> - explicit Join queue action for a random format (clears any previously uploaded team)',
   '|/cancelsearch - explicit Cancel queue action',
   '|/utm <packedTeam> then |/vtm <format> - explicit Validate team action',
+  '<battleId>|/undo |<rqid> — explicit cancel submitted choice while waiting for the opponent',
   '<battleId>|/choose team <order> — explicit team preview order confirm',
   '<battleId>|/choose move <1-4> — explicit move selection',
   '<battleId>|/choose switch <1-6> — explicit switch or forced replacement',
@@ -96,6 +97,14 @@ export function buildValidateMessages(
   const format = ensureFormat(formatId);
   const team = ensurePackedTeam(packedTeam);
   return [`|/utm ${team}`, `|/vtm ${format}`];
+}
+
+export function buildUndoMessage(battleId: string, rqid: number): string {
+  const room = ensureRoomId(battleId);
+  if (!Number.isInteger(rqid) || rqid < 0) {
+    throw new Error('rqid_invalid');
+  }
+  return `${room}|/undo |${rqid}`;
 }
 
 export function buildTeamChoiceMessage(battleId: string, order: readonly number[]): string {
@@ -208,6 +217,10 @@ export class ShowdownProtocolClient {
 
   async validateTeam(packedTeam: string, formatId: string = SUPPORTED_FORMAT): Promise<void> {
     await this.sendAll(buildValidateMessages(packedTeam, formatId));
+  }
+
+  async cancelChoice(battleId: string, rqid: number): Promise<void> {
+    await this.sendAll([buildUndoMessage(battleId, rqid)]);
   }
 
   async chooseTeam(battleId: string, order: readonly number[]): Promise<void> {

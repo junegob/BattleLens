@@ -20,6 +20,7 @@ import {
   buildMoveMessage,
   buildSwitchMessage,
   buildTeamChoiceMessage,
+  buildUndoMessage,
   SUPPORTED_FORMAT,
 } from '../net/showdown-client';
 import { createHistoryStore, type BattleHistoryEntry, type HistoryStorage } from './history';
@@ -53,6 +54,15 @@ export interface BattleRequest {
   moves: BattleRequestMove[];
   switches: BattleSwitchOption[];
   rqid?: number;
+  noCancel?: boolean;
+}
+
+export type BattleChoiceKind = 'move' | 'switch' | 'team';
+
+export interface BattlePendingChoice {
+  kind: BattleChoiceKind;
+  label: string;
+  rqid: number;
 }
 
 export interface TeamPreviewState {
@@ -90,6 +100,7 @@ export interface BattleSnapshot {
   teamPreview: TeamPreviewState;
   rejectionMessages: string[];
   notices: string[];
+  pendingChoice: BattlePendingChoice | null;
   pendingForfeit: boolean;
   canQueueAgain: boolean;
   teamUsed: { id: string; name: string };
@@ -201,6 +212,7 @@ export class BattleStore {
   private notices: string[] = [];
   private serverMessages: string[] = [];
   private roomUsers = new Map<string, string>();
+  private pendingChoice: (BattlePendingChoice & { request: BattleRequest }) | null = null;
   private pendingForfeit = false;
   private pendingReason: string | null = null;
   private derivedResult: BattleResult = null;
@@ -302,6 +314,13 @@ export class BattleStore {
       },
       rejectionMessages: [...this.rejectionMessages],
       notices: [...this.notices],
+      pendingChoice: this.pendingChoice
+        ? {
+            kind: this.pendingChoice.kind,
+            label: this.pendingChoice.label,
+            rqid: this.pendingChoice.rqid,
+          }
+        : null,
       pendingForfeit: this.pendingForfeit,
       canQueueAgain: this.status === 'ended' && result !== null,
       teamUsed: { ...this.teamUsed },
@@ -379,6 +398,31 @@ export class BattleStore {
     this.notify();
   }
 
+  private battleEnded(): boolean {
+    return this.status === 'ended';
+  }
+
+  private setPendingChoice(
+    kind: BattleChoiceKind,
+    label: string,
+    previousRequest: BattleRequest,
+  ): void {
+    if (
+      previousRequest.noCancel === true ||
+      previousRequest.rqid === undefined ||
+      !Number.isInteger(previousRequest.rqid)
+    ) {
+      this.pendingChoice = null;
+      return;
+    }
+    this.pendingChoice = {
+      kind,
+      label,
+      rqid: previousRequest.rqid,
+      request: previousRequest,
+    };
+  }
+
   async confirmTeamPreview(): Promise<void> {
     if (!this.battleId || this.status !== 'preview' || !this.request?.teamPreview) {
       throw new Error('team_preview_unavailable');
@@ -388,12 +432,18 @@ export class BattleStore {
     // Clear the request before sending: a fast local server can answer before the send promise
     // resolves, and clearing afterward would discard the newly arrived next-turn request.
     this.request = null;
+    this.pendingChoice = null;
     this.notify();
     try {
       await this.send(message);
+      if (!this.request && !this.battleEnded()) {
+        this.setPendingChoice('team', 'team preview', previousRequest);
+        this.notify();
+      }
     } catch (error) {
       if (!this.request) {
         this.request = previousRequest;
+        this.pendingChoice = null;
         this.notify();
       }
       throw error;
@@ -411,12 +461,18 @@ export class BattleStore {
     const previousRequest = this.request;
     const message = buildMoveMessage(this.battleId, moveIndex);
     this.request = null;
+    this.pendingChoice = null;
     this.notify();
     try {
       await this.send(message);
+      if (!this.request && !this.battleEnded()) {
+        this.setPendingChoice('move', move.name, previousRequest);
+        this.notify();
+      }
     } catch (error) {
       if (!this.request) {
         this.request = previousRequest;
+        this.pendingChoice = null;
         this.notify();
       }
       throw error;
@@ -434,15 +490,36 @@ export class BattleStore {
     const previousRequest = this.request;
     const message = buildSwitchMessage(this.battleId, slot);
     this.request = null;
+    this.pendingChoice = null;
     this.notify();
     try {
       await this.send(message);
+      if (!this.request && !this.battleEnded()) {
+        this.setPendingChoice('switch', option.species, previousRequest);
+        this.notify();
+      }
     } catch (error) {
       if (!this.request) {
         this.request = previousRequest;
+        this.pendingChoice = null;
         this.notify();
       }
       throw error;
+    }
+  }
+
+  /** Cancel a submitted move/switch/team choice while the server is still waiting for the opponent. */
+  async cancelChoice(): Promise<void> {
+    const pending = this.pendingChoice;
+    if (!this.battleId || !pending) {
+      throw new Error('choice_cancel_unavailable');
+    }
+    const message = buildUndoMessage(this.battleId, pending.rqid);
+    await this.send(message);
+    if (this.pendingChoice === pending && !this.battleEnded()) {
+      this.pendingChoice = null;
+      if (!this.request) this.request = pending.request;
+      this.notify();
     }
   }
 
@@ -486,6 +563,7 @@ export class BattleStore {
     if (!this.battleId) return;
     if (this.status !== 'ended') {
       this.status = 'ended';
+      this.pendingChoice = null;
       if (!this.derivedResult) this.derivedResult = 'loss';
       if (!this.resultReason) {
         this.resultReason = `Disconnected before the battle ended: ${reason}`;
@@ -541,9 +619,11 @@ export class BattleStore {
     } else if (raw === '|start|' || raw.startsWith('|start|')) {
       this.status = 'active';
       this.request = null;
+      this.pendingChoice = null;
     } else if (raw === '|tie|' || raw.startsWith('|tie|')) {
       this.derivedResult = 'tie';
       this.status = 'ended';
+      this.pendingChoice = null;
       this.resultReason = this.pendingReason ?? this.resultReason;
       await this.finalizeHistory();
     } else if (raw.startsWith('|win|') || raw.startsWith('|forcewin|')) {
@@ -552,6 +632,7 @@ export class BattleStore {
       const winnerName = normalizeName(winner);
       this.derivedResult = selfName && winnerName === selfName ? 'win' : 'loss';
       this.status = 'ended';
+      this.pendingChoice = null;
       this.resultReason = this.pendingReason ?? this.resultReason;
       await this.finalizeHistory();
     } else if (raw.startsWith('|-message|')) {
@@ -605,7 +686,9 @@ export class BattleStore {
       }
     }
     const wait = parsed.wait === true;
+    const noCancel = parsed.noCancel === true;
     if (parsed.teamPreview === true) {
+      this.pendingChoice = null;
       if (side && Array.isArray(side.pokemon)) {
         for (const rawPokemon of side.pokemon) {
           const pokemon = rawPokemon as Record<string, unknown>;
@@ -629,6 +712,7 @@ export class BattleStore {
         moves: [],
         switches: this.parseSwitchOptions(side),
         rqid: typeof parsed.rqid === 'number' ? parsed.rqid : undefined,
+        noCancel,
       };
       this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
       return;
@@ -659,9 +743,11 @@ export class BattleStore {
         wait: true,
         moves: [],
         switches: [],
+        noCancel,
       };
       return;
     }
+    this.pendingChoice = null;
     if (this.status !== 'ended') this.status = 'active';
     this.request = {
       teamPreview: false,
@@ -670,6 +756,7 @@ export class BattleStore {
       moves,
       switches: this.parseSwitchOptions(side),
       rqid: typeof parsed.rqid === 'number' ? parsed.rqid : undefined,
+      noCancel,
     };
   }
 

@@ -510,6 +510,75 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(sent.length).toBe(beforeTimer);
   });
 
+  it('cancels a submitted move, switch, or team preview with /undo while waiting for the opponent', async () => {
+    const { store, sent } = createBattleStore();
+    const withRqid = (request: string, rqid: number, extra = '') =>
+      request.replace('|request|{', `|request|{"rqid":${rqid}${extra ? `,${extra}` : ''},`);
+    const request7 = withRqid(ACTIVE_REQUEST, 7);
+    await store.ingestServerStream(activeBattleStream(request7));
+    expect(store.getSnapshot().request?.rqid).toBe(7);
+    expect(store.getSnapshot().pendingChoice).toBeNull();
+    await expect(store.cancelChoice()).rejects.toThrow(/cancel/i);
+
+    await store.chooseMove(1);
+    expect(sent).toEqual(['battle-gen9monotype-1234|/choose move 1']);
+    expect(store.getSnapshot().request).toBeNull();
+    expect(store.getSnapshot().pendingChoice).toEqual({
+      kind: 'move',
+      label: 'Thunderbolt',
+      rqid: 7,
+    });
+    await store.cancelChoice();
+    expect(sent).toEqual([
+      'battle-gen9monotype-1234|/choose move 1',
+      'battle-gen9monotype-1234|/undo |7',
+    ]);
+    expect(store.getSnapshot().pendingChoice).toBeNull();
+    expect(store.getSnapshot().request?.rqid).toBe(7);
+    expect(store.getSnapshot().request?.moves[0]?.name).toBe('Thunderbolt');
+
+    await store.chooseSwitch(3);
+    expect(sent[sent.length - 1]).toBe('battle-gen9monotype-1234|/choose switch 3');
+    expect(store.getSnapshot().pendingChoice).toEqual({
+      kind: 'switch',
+      label: 'Blastoise',
+      rqid: 7,
+    });
+    await store.cancelChoice();
+    expect(sent[sent.length - 1]).toBe('battle-gen9monotype-1234|/undo |7');
+    expect(store.getSnapshot().request?.moves[0]?.name).toBe('Thunderbolt');
+
+    // A new turn request replaces any pending choice without an undo.
+    await store.chooseMove(1);
+    await store.ingestServerStream(
+      ['>battle-gen9monotype-1234', withRqid(ACTIVE_REQUEST, 8)].join('\n'),
+    );
+    expect(store.getSnapshot().pendingChoice).toBeNull();
+    expect(store.getSnapshot().request?.rqid).toBe(8);
+
+    // Requests with noCancel never expose a cancelable pending choice.
+    await store.ingestServerStream(
+      ['>battle-gen9monotype-1234', withRqid(ACTIVE_REQUEST, 9, '"noCancel":true')].join('\n'),
+    );
+    await store.chooseMove(1);
+    expect(store.getSnapshot().pendingChoice).toBeNull();
+    await expect(store.cancelChoice()).rejects.toThrow(/cancel/i);
+
+    const preview = createBattleStore();
+    await preview.store.ingestServerStream(
+      previewStream().replace('|request|{', '|request|{"rqid":21,'),
+    );
+    await preview.store.confirmTeamPreview();
+    expect(preview.store.getSnapshot().pendingChoice).toEqual({
+      kind: 'team',
+      label: 'team preview',
+      rqid: 21,
+    });
+    await preview.store.cancelChoice();
+    expect(preview.sent[preview.sent.length - 1]).toBe('battle-gen9monotype-1234|/undo |21');
+    expect(preview.store.getSnapshot().request?.teamPreview).toBe(true);
+  });
+
   it('keeps a fast server reply when it arrives before the choice send promise resolves', async () => {
     let releaseSend: (() => void) | null = null;
     const gate = new Promise<void>((resolve) => {

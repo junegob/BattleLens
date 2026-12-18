@@ -282,6 +282,7 @@ export interface BattleProps {
   onRequestForfeit?: () => void;
   onConfirmForfeit?: () => Promise<void> | void;
   onCancelForfeit?: () => void;
+  onCancelChoice?: () => Promise<void> | void;
   onQueueAgain?: () => Promise<void> | void;
   onSendChat?: (text: string) => Promise<void> | void;
   settings?: SettingsStore;
@@ -331,6 +332,7 @@ export function Battle({
   onRequestForfeit,
   onConfirmForfeit,
   onCancelForfeit,
+  onCancelChoice,
   onQueueAgain,
   onSendChat,
   settings,
@@ -814,14 +816,33 @@ export function Battle({
               </ul>
             </div>
           </div>
-          <button
-            type="button"
-            class="button button-primary button-large confirm-preview-button"
-            disabled={blockedByModeration}
-            onClick={() => invoke(onConfirmPreview)}
-          >
-            Confirm lead
-          </button>
+          {battle.pendingChoice?.kind === 'team' ? (
+            <div class="battle-waiting preview-waiting" role="status" aria-live="polite">
+              <span class="waiting-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <p>Waiting for the opponent...</p>
+              <button
+                type="button"
+                class="button battle-cancel-choice-button"
+                disabled={blockedByModeration}
+                onClick={() => invoke(onCancelChoice)}
+              >
+                Cancel team preview
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              class="button button-primary button-large confirm-preview-button"
+              disabled={blockedByModeration}
+              onClick={() => invoke(onConfirmPreview)}
+            >
+              Confirm lead
+            </button>
+          )}
         </section>
       )}
 
@@ -984,6 +1005,23 @@ export function Battle({
                         <span />
                       </span>
                       <p>Waiting for the server…</p>
+                      {battle.pendingChoice && (
+                        <>
+                          <span class="battle-pending-choice-label">
+                            {battle.pendingChoice.kind === 'move'
+                              ? `Selected move: ${battle.pendingChoice.label}`
+                              : `Selected switch: ${battle.pendingChoice.label}`}
+                          </span>
+                          <button
+                            type="button"
+                            class="button button-small battle-cancel-choice-button"
+                            disabled={blockedByModeration}
+                            onClick={() => invoke(onCancelChoice)}
+                          >
+                            {battle.pendingChoice.kind === 'move' ? 'Cancel move' : 'Cancel switch'}
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </section>

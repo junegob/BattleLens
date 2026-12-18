@@ -1562,6 +1562,73 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(forfeit.sent).toContain('battle-gen9monotype-1234|/forfeit');
   });
 
+  it('shows Cancel move/switch controls while waiting and restores the choices after canceling', async () => {
+    const request = ACTIVE_REQUEST.replace('|request|{', '|request|{"rqid":11,');
+    const active = await createStoreWithStream(battleStream(request, 'battle-gen9monotype-7830'));
+    const baseProps = {
+      onChooseMove: async (index: number) => active.store.chooseMove(index),
+      onChooseSwitch: async (slot: number) => active.store.chooseSwitch(slot),
+      onCancelChoice: async () => active.store.cancelChoice(),
+    };
+    await mount(h(Battle, { battle: active.store.getSnapshot(), ...baseProps }));
+
+    const thunderbolt = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Thunderbolt'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+    await mount(h(Battle, { battle: active.store.getSnapshot(), ...baseProps }));
+    await flush();
+    expect(active.store.getSnapshot().pendingChoice).toEqual({
+      kind: 'move',
+      label: 'Thunderbolt',
+      rqid: 11,
+    });
+    expect(container.textContent).toContain('Waiting for the server');
+    expect(container.textContent).toContain('Selected move: Thunderbolt');
+    const cancelMove = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Cancel move',
+    ) as HTMLButtonElement;
+    expect(cancelMove).not.toBeNull();
+    await act(async () => {
+      cancelMove.click();
+    });
+    await flush();
+    expect(active.sent).toEqual([
+      'battle-gen9monotype-7830|/choose move 1',
+      'battle-gen9monotype-7830|/undo |11',
+    ]);
+    await mount(h(Battle, { battle: active.store.getSnapshot(), ...baseProps }));
+    await flush();
+    expect(container.querySelector('.battle-cancel-choice-button')).toBeNull();
+    expect(container.textContent).toContain('Surf');
+
+    const switchButton = container.querySelector(
+      'button[aria-label="Switch to Charizard"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      switchButton.click();
+    });
+    await flush();
+    await mount(h(Battle, { battle: active.store.getSnapshot(), ...baseProps }));
+    await flush();
+    expect(container.textContent).toContain('Selected switch: Charizard');
+    const cancelSwitch = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Cancel switch',
+    ) as HTMLButtonElement;
+    expect(cancelSwitch).not.toBeNull();
+    await act(async () => {
+      cancelSwitch.click();
+    });
+    await flush();
+    expect(active.sent[active.sent.length - 1]).toBe('battle-gen9monotype-7830|/undo |11');
+    await mount(h(Battle, { battle: active.store.getSnapshot(), ...baseProps }));
+    await flush();
+    expect(container.textContent).toContain('Thunderbolt');
+  });
+
   it('shows active Pokemon nicknames with the species in smaller text for both sides', async () => {
     const nickRequest = ACTIVE_REQUEST.replace(
       '"ident":"p1: Pikachu","details":"Pikachu, M"',
