@@ -4120,15 +4120,12 @@ input[type='checkbox'] {
   padding: 1.1rem 1.25rem;
 }
 
-.history-viewer-header .history-entry-meta {
-  margin-top: 0.15rem;
+.history-viewer-header .history-entry-main {
+  align-items: flex-start;
 }
 
-.history-viewer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.25rem;
+.history-viewer-header .history-entry-meta {
+  margin-top: 0.15rem;
 }
 
 .history-turn-controls {

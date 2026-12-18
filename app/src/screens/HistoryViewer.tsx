@@ -741,13 +741,17 @@ export function HistoryViewer({
     >
       <header class="battle-header history-viewer-header state-panel">
         <div class="history-entry-main">
-          <span
-            class={`history-result-emblem history-result-${entry.result}`}
-            data-result={entry.result}
-            aria-hidden="true"
-          >
-            {resultMeta.symbol}
-          </span>
+          {onBack && (
+            <button
+              type="button"
+              class="button team-editor-back history-viewer-back"
+              aria-label="Back to history"
+              title="Back to history"
+              onClick={onBack}
+            >
+              <Icon name="arrow-left" />
+            </button>
+          )}
           <div class="history-entry-body">
             <h3 id="history-viewer-heading" class="section-heading">
               Saved battle vs {entry.opponent || 'Unknown opponent'}
@@ -777,19 +781,6 @@ export function HistoryViewer({
               </span>
             </p>
             {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
-            {onBack && (
-              <div class="history-viewer-actions">
-                <button
-                  type="button"
-                  class="button button-small button-icon-only"
-                  aria-label="Back to history"
-                  title="Back to history"
-                  onClick={onBack}
-                >
-                  <Icon name="arrow-left" class="button-icon" />
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </header>

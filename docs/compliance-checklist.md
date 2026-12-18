@@ -421,6 +421,7 @@ and expands it again. All 48 UI state screenshots under
   stored server log as standard Showdown text; neither the History viewer nor the Battle screen
   displays the raw log in-app. `app/src/screens/HistoryViewer.tsx` reuses the Battle view provider
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
+  with its header showing the back arrow inline with the saved-battle title and no result emblem,
   without the move controls or chat; stepping turns replays the stored log so the board reflects
   that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state
   (player side is identified from the saved opponent name), ending the turn with its logged

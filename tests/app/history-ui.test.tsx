@@ -390,8 +390,15 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.battle-side-column .coach-feed')).not.toBeNull();
     expect(container.querySelector('.battle-controls')).toBeNull();
     expect(container.querySelector('.battle-chat')).toBeNull();
+    expect(container.querySelector('.history-viewer-header .history-result-emblem')).toBeNull();
+    const header = container.querySelector('.history-viewer-header') as HTMLElement;
+    const backButton = buttonByLabel(/^back to history$/i);
+    expect(header.contains(backButton)).toBe(true);
+    expect(
+      backButton.parentElement?.contains(container.querySelector('#history-viewer-heading')),
+    ).toBe(true);
     expect(container.querySelector('.history-turn-controls')).not.toBeNull();
-    await click(buttonByLabel(/^back to history$/i));
+    await click(backButton);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
