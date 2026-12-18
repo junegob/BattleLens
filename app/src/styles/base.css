@@ -491,7 +491,7 @@ code {
 
 .sidebar-collapse-button {
   position: absolute;
-  top: 0.475rem;
+  top: 0.6rem;
   right: 0;
   display: inline-grid;
   place-items: center;
