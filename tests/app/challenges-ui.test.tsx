@@ -136,6 +136,8 @@ function challengeProps(overrides: Partial<FriendChallengesProps> = {}): FriendC
     connected: true,
     blocked: false,
     serverError: null,
+    recentPlayers: [],
+    onRemoveRecentPlayer: vi.fn(async () => {}),
     onChallenge: vi.fn(async () => ({ ok: true })),
     onAccept: vi.fn(async () => ({ ok: true })),
     onReject: vi.fn(async () => ({ ok: true })),
@@ -175,6 +177,65 @@ describe('FriendChallenges panel', () => {
     expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
       'Enter a valid Showdown username.',
     );
+  });
+
+  it('shows recent friends for quick rematches and lets players remove entries', async () => {
+    const onChallenge = vi.fn(async () => ({ ok: true }));
+    const onRemoveRecentPlayer = vi.fn(async () => {});
+    await mount(h(FriendChallenges, challengeProps({ recentPlayers: [] })));
+    const emptyRecent = container.querySelector('.challenge-recent') as HTMLElement;
+    expect(emptyRecent.textContent).toContain('Recent friends');
+    expect(emptyRecent.textContent).toContain('will appear here');
+
+    await mount(
+      h(
+        FriendChallenges,
+        challengeProps({
+          recentPlayers: [
+            { userId: 'alice', name: 'Alice' },
+            { userId: 'bob', name: 'Bob' },
+          ],
+          onChallenge,
+          onRemoveRecentPlayer,
+        }),
+      ),
+    );
+    const items = [...container.querySelectorAll('.recent-player-item')];
+    expect(items).toHaveLength(2);
+    expect(items[0]?.getAttribute('data-user-id')).toBe('alice');
+    expect(items[0]?.textContent).toContain('Alice');
+
+    const challengeAlice = container.querySelector(
+      'button[aria-label="Challenge Alice"]',
+    ) as HTMLButtonElement;
+    expect(challengeAlice).not.toBeNull();
+    await click(challengeAlice);
+    expect(onChallenge).toHaveBeenCalledWith('Alice');
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
+      'Challenge request sent to Alice.',
+    );
+
+    const removeBob = container.querySelector(
+      'button[aria-label="Remove Bob from recent friends"]',
+    ) as HTMLButtonElement;
+    expect(removeBob).not.toBeNull();
+    await click(removeBob);
+    expect(onRemoveRecentPlayer).toHaveBeenCalledWith('bob');
+
+    await mount(
+      h(
+        FriendChallenges,
+        challengeProps({
+          recentPlayers: [{ userId: 'alice', name: 'Alice' }],
+          challengeable: false,
+          formatAvailable: false,
+        }),
+      ),
+    );
+    const disabledRecent = container.querySelector(
+      'button[aria-label="Challenge Alice"]',
+    ) as HTMLButtonElement;
+    expect(disabledRecent.disabled).toBe(true);
   });
 
   it('disables challenges when the format is not challengeable, no team is ready, or disconnected', async () => {

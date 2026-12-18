@@ -613,12 +613,19 @@ http://ipc.localhost` only; the vendored parser/serializer and its shared-dex sh
   history isolation; `app/src/state/history.ts` fixed entry schema; `data-model.md` explicit
   non-entities.
 
+  **Recent friends list:** `app/src/state/recent-players.ts` stores only a local
+  `recent-players.json` list of challenge-partner user ids and display names (max 20, updated only
+  from explicit incoming/outgoing challenge updates; no notes, profiles, battle history, or
+  lookup data). `tests/app/recent-players.test.ts` verifies sanitization drops extra fields and
+  rejects path traversal; `tests/app/challenges-ui.test.tsx` covers quick rematch and remove actions.
+
 - [x] Only user's own teams, history, settings stored locally in open human-readable formats.
 
   **Evidence:** `tests/app/settings.test.ts` JSON settings persistence;
   `tests/teambuilder/store.test.ts` teams index JSON + Showdown text + drafts;
   `tests/app/history.test.ts` history index JSON + raw log files, clear/delete not touching
-  teams/settings; `tests/compliance/secrets.test.ts` verifies no credentials in those files;
+  teams/settings; `tests/app/recent-players.test.ts` recent-players.json persistence and confined
+  path; `tests/compliance/secrets.test.ts` verifies no credentials in those files;
   `teambuilder/vendor/VENDOR.md` and `data-model.md` document storage paths.
 
 ## E. Assets, attribution & licence

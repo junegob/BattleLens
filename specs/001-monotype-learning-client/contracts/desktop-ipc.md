@@ -85,7 +85,7 @@ storageList(relDir: string): Promise<string[]>
 storageDelete(relPath: string): Promise<void>
 storageAppDataDir(): Promise<string>
 ```
-- Paths constrained to app-data root (reject `..`/absolute). Used for `teams/`, `history/`, `settings.json`.
+- Paths constrained to app-data root (reject `..`/absolute). Used for `teams/`, `history/`, `settings.json`, and `recent-players.json` (challenge partner ids and display names only).
 - No credentials ever written via storage.
 
 ### Links (`commands/links.rs`)

@@ -23,6 +23,7 @@ import { navigation, type NavigationState, type ScreenId } from './state/navigat
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, isTeamQueueable, type LobbyTeam } from './state/lobby';
 import { ChallengesStore, type ChallengesSnapshot } from './state/challenges';
+import { RecentPlayersStore, type RecentPlayer } from './state/recent-players';
 import {
   RoomsStore,
   normalizeRoomId,
@@ -170,6 +171,7 @@ interface ScreenContentProps {
   pendingRoomLink: string | null;
   challengesSnapshot: ChallengesSnapshot;
   challengeError: string | null;
+  recentPlayers: RecentPlayer[];
   onJoinRoom: (roomInput: string) => Promise<{ ok: boolean; error?: string }>;
   onInviteToRoom: (roomId: string, username: string) => Promise<{ ok: boolean; error?: string }>;
   onSendRoomChat: (roomId: string, text: string) => Promise<void>;
@@ -180,6 +182,7 @@ interface ScreenContentProps {
   onAcceptChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
   onRejectChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
   onCancelChallenge: () => Promise<{ ok: boolean; error?: string }>;
+  onRemoveRecentPlayer: (userId: string) => Promise<void>;
   queued: boolean;
   queueAgainBusy: boolean;
   queueAgainError: string | null;
@@ -261,6 +264,7 @@ function renderScreen(props: ScreenContentProps) {
     pendingRoomLink,
     challengesSnapshot,
     challengeError,
+    recentPlayers,
     onJoinRoom,
     onInviteToRoom,
     onSendRoomChat,
@@ -271,6 +275,7 @@ function renderScreen(props: ScreenContentProps) {
     onAcceptChallenge,
     onRejectChallenge,
     onCancelChallenge,
+    onRemoveRecentPlayer,
     onSelectFormat,
     queued,
     queueAgainBusy,
@@ -368,6 +373,8 @@ function renderScreen(props: ScreenContentProps) {
           connected: session.connectionState === 'connected' && Boolean(session.username),
           blocked: session.moderationBlocked,
           serverError: challengeError,
+          recentPlayers,
+          onRemoveRecentPlayer,
           onChallenge: onChallengePlayer,
           onAccept: onAcceptChallenge,
           onReject: onRejectChallenge,
@@ -607,6 +614,12 @@ export function AppShell({
   );
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const awaitingChallengeResponseRef = useRef(false);
+  const recentPlayersRef = useRef<RecentPlayersStore | null>(null);
+  if (!recentPlayersRef.current) recentPlayersRef.current = new RecentPlayersStore();
+  const recentPlayersStore = recentPlayersRef.current;
+  const [recentPlayers, setRecentPlayers] = useState<RecentPlayer[]>(() =>
+    recentPlayersStore.get(),
+  );
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
   const [historyEntries, setHistoryEntries] = useState<BattleHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -818,7 +831,22 @@ export function AppShell({
     };
     const unsubscribeSettings = settingsStore.subscribe(setSettings);
     const unsubSession = sessionStore.subscribe(setSession);
-    const unsubscribeChallenges = challengesStore.subscribe(setChallengesSnapshot);
+    const unsubscribeRecentPlayers = recentPlayersStore.subscribe(setRecentPlayers);
+    let previousChallengePlayers = new Map<string, string>();
+    const unsubscribeChallenges = challengesStore.subscribe((snapshot) => {
+      setChallengesSnapshot(snapshot);
+      const currentPlayers = new Map<string, string>();
+      for (const incoming of snapshot.incoming) {
+        currentPlayers.set(incoming.from, incoming.fromName);
+      }
+      if (snapshot.outgoing) currentPlayers.set(snapshot.outgoing.to, snapshot.outgoing.toName);
+      for (const [userId, name] of currentPlayers) {
+        if (previousChallengePlayers.get(userId) !== name) {
+          void recentPlayersStore.record(userId, name);
+        }
+      }
+      previousChallengePlayers = currentPlayers;
+    });
     const unsubscribeRooms = roomsStore.subscribe(setRoomsSnapshot);
 
     const controller = new LobbyController({
@@ -1022,6 +1050,11 @@ export function AppShell({
           setSettingsLoading(false);
         }
         try {
+          await recentPlayersStore.load();
+        } catch {
+          // The in-memory recent friends list remains usable if local storage fails.
+        }
+        try {
           await sessionStore.restoreOnLaunch();
         } catch {
           // The session state exposes any restore failure; continue without blocking launch.
@@ -1076,6 +1109,7 @@ export function AppShell({
       disposed = true;
       unsubscribeSettings();
       unsubSession();
+      unsubscribeRecentPlayers();
       unsubscribeChallenges();
       unsubscribeRooms();
       unsubscribeTeamStore();
@@ -1345,6 +1379,10 @@ export function AppShell({
     void joinRoom(roomId);
     // joinRoom is recreated each render; the state deps below are the triggers for a pending link.
   }, [pendingRoomLink, session.username, session.connectionState, session.moderationBlocked]);
+
+  const removeRecentPlayer = async (userId: string): Promise<void> => {
+    await recentPlayersStore.remove(userId);
+  };
 
   const packTeamForChallenge = (team: LobbyTeam | null): string | null => {
     if (!team) return null;
@@ -2055,6 +2093,7 @@ export function AppShell({
               pendingRoomLink,
               challengesSnapshot,
               challengeError,
+              recentPlayers,
               onJoinRoom: joinRoom,
               onInviteToRoom: inviteToRoom,
               onSendRoomChat: sendRoomChat,
@@ -2065,6 +2104,7 @@ export function AppShell({
               onAcceptChallenge: acceptChallenge,
               onRejectChallenge: rejectChallenge,
               onCancelChallenge: cancelChallenge,
+              onRemoveRecentPlayer: removeRecentPlayer,
               queued,
               queueAgainBusy,
               queueAgainError,

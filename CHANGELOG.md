@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added a persistent local Recent friends list in the Play a friend panel, populated from players you challenge or who challenge you, with quick Challenge and Remove actions.
 - Added friend challenges in the Lobby: challenge an online Showdown player in the selected server-advertised challenge format with a server-validated team (or random format), accept or reject incoming challenges, cancel outgoing challenges, and show server popup errors.
 - Added Showdown room sharing and invites in the Lobby: incoming room-invite notices, joining rooms by room ID or link, copyable room IDs for Discord, and sending Showdown room invites to players.
 - Added a Room screen for joined chat rooms with copyable room ID and Battle Lens room link, room chat log, and explicit message sending.

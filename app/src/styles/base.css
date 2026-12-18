@@ -16651,3 +16651,35 @@ body:has(.battle-layout) {
   font-size: 0.82rem;
   color: var(--text-muted);
 }
+
+.challenge-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.recent-player-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.recent-player-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface-muted);
+}
+
+.recent-player-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

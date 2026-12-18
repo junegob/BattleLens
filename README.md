@@ -35,7 +35,8 @@ play client built around one question: **what just happened in this battle, and 
   entries. Nothing is uploaded.
 - **Share rooms and play friends.** Join or invite players to rooms from the Lobby, copy room
   IDs for Discord, share `battlelens://room/<roomid>` links that open Battle Lens and join
-  directly, and send direct friend battle challenges in server-advertised formats.
+  directly, and send direct friend battle challenges in server-advertised formats with a local
+  Recent friends list for quick rematches.
 - **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
   reduced-motion support, keyboard navigation, visible focus states, and an optional Battle
   animations toggle.

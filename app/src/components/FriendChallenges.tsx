@@ -4,6 +4,7 @@ import { formatLabel } from '../../../coach/src/dex';
 import type { AdvertisedFormat } from '../../../coach/src/protocol/stream';
 import { resolveFormatInfo } from '../state/format-options';
 import type { IncomingChallenge, OutgoingChallenge } from '../state/challenges';
+import type { RecentPlayer } from '../state/recent-players';
 import type { RoomActionResult } from './LobbyRooms';
 
 export interface FriendChallengesProps {
@@ -19,6 +20,8 @@ export interface FriendChallengesProps {
   connected: boolean;
   blocked: boolean;
   serverError?: string | null;
+  recentPlayers?: readonly RecentPlayer[];
+  onRemoveRecentPlayer?: (userId: string) => Promise<void> | void;
   onChallenge: (username: string) => Promise<RoomActionResult>;
   onAccept: (from: string) => Promise<RoomActionResult>;
   onReject: (from: string) => Promise<RoomActionResult>;
@@ -40,6 +43,8 @@ export function FriendChallenges({
   connected,
   blocked,
   serverError = null,
+  recentPlayers = [],
+  onRemoveRecentPlayer,
   onChallenge,
   onAccept,
   onReject,
@@ -66,13 +71,13 @@ export function FriendChallenges({
 
   const displayedFeedback = serverError ? { kind: 'error' as const, text: serverError } : feedback;
 
-  const submitChallenge = async () => {
+  const submitChallenge = async (rawTarget?: string) => {
     if (busy) return;
     if (challengeIssue) {
       setFeedback({ kind: 'error', text: challengeIssue });
       return;
     }
-    const target = username.trim();
+    const target = (rawTarget ?? username).trim();
     if (!target) {
       setFeedback({ kind: 'error', text: 'Enter a Showdown username to challenge.' });
       return;
@@ -85,13 +90,26 @@ export function FriendChallenges({
         setFeedback({ kind: 'error', text: result.error ?? 'Could not send the challenge.' });
       } else {
         setFeedback({ kind: 'ok', text: `Challenge request sent to ${target}.` });
-        setUsername('');
+        if (rawTarget === undefined) setUsername('');
       }
     } catch (error) {
       setFeedback({
         kind: 'error',
         text: error instanceof Error ? error.message : 'Could not send the challenge.',
       });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeRecent = async (userId: string, name: string) => {
+    if (!onRemoveRecentPlayer || busy) return;
+    setBusy(`remove:${userId}`);
+    setFeedback(null);
+    try {
+      await onRemoveRecentPlayer(userId);
+    } catch {
+      setFeedback({ kind: 'error', text: `Could not remove ${name} from recent friends.` });
     } finally {
       setBusy(null);
     }
@@ -198,6 +216,45 @@ export function FriendChallenges({
           </button>
         </div>
       )}
+
+      <div class="challenge-recent" aria-label="Recent friends">
+        <h5>Recent friends</h5>
+        {recentPlayers.length === 0 ? (
+          <p class="field-hint">
+            Players you challenge or who challenge you will appear here for quick rematches.
+          </p>
+        ) : (
+          <ul class="recent-player-list">
+            {recentPlayers.map((player) => (
+              <li class="recent-player-item" key={player.userId} data-user-id={player.userId}>
+                <span class="recent-player-name">{player.name}</span>
+                <div class="inline-actions">
+                  <button
+                    type="button"
+                    class="button button-small"
+                    aria-label={`Challenge ${player.name}`}
+                    disabled={!canAct || busy !== null || Boolean(challengeIssue)}
+                    onClick={() => void submitChallenge(player.name)}
+                  >
+                    Challenge
+                  </button>
+                  {onRemoveRecentPlayer && (
+                    <button
+                      type="button"
+                      class="button button-small"
+                      aria-label={`Remove ${player.name} from recent friends`}
+                      disabled={busy !== null}
+                      onClick={() => void removeRecent(player.userId, player.name)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div class="lobby-room-form">
         <label class="field-label" for="lobby-challenge-user">
