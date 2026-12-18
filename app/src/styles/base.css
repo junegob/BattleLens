@@ -5191,6 +5191,8 @@ input[type='checkbox'] {
   grid-area: info;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  align-self: stretch;
   gap: 0.55rem;
   min-width: 0;
 }

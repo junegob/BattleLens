@@ -1111,6 +1111,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(selfPanel.className).not.toContain('is-terastallized');
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.mon-panel\.is-terastallized\s*\{/);
+    expect(css).toMatch(/\.mon-info\s*\{[^}]*align-self:\s*stretch[^}]*\}/s);
     expect(css).toMatch(
       /\.mon-sprite-column\s*\{[^}]*grid-area:\s*sprite[^}]*justify-content:\s*flex-start/s,
     );
