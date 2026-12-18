@@ -127,6 +127,12 @@ describe('shared dex wrapper', () => {
       label: '[Gen 8] OU',
       isTeambuilderFormat: true,
     });
+    expect(getGameFormat('gen91v1')).toMatchObject({ generation: 9, label: '1v1' });
+    expect(getGameFormat('gen92v2doubles')).toMatchObject({
+      generation: 9,
+      label: '2v2 Doubles',
+    });
+    expect(getGameFormat('gen11v1')).toMatchObject({ generation: 1, label: '[Gen 1] 1v1' });
     expect(getGameFormat('gen9customgame')?.isTeambuilderFormat).toBe(false);
     expect(getGameFormat('not-a-format')).toBeNull();
     expect(formatLabel('gen9monotype')).toBe('Gen 9 Monotype');

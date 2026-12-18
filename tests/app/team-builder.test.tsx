@@ -1659,6 +1659,9 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       (button) => button.textContent?.trim(),
     );
     expect(generationButtons).toEqual(expect.arrayContaining(['All', 'Gen 9', 'Gen 8', 'Gen 1']));
+    expect(generationButtons).not.toContain('Gen 91');
+    expect(generationButtons).not.toContain('Gen 92');
+    expect(optionValues()).toContain('gen91v1');
     const gen8Button = [...container.querySelectorAll('.format-picker-gen-button')].find(
       (button) => button.textContent?.trim() === 'Gen 8',
     ) as HTMLButtonElement;

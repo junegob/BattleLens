@@ -61,6 +61,8 @@ export interface TeamEditorProps {
   editLocked?: boolean;
   lockReason?: string | null;
   additionalFormats?: readonly SearchableSelectOption[];
+  favoriteFormatIds?: readonly string[];
+  onToggleFavoriteFormat?: (formatId: string) => void;
   onSave?: (team: Team) => void | Promise<void>;
   onDraftChange?: (team: Team) => void | Promise<void>;
   onDiscardDraft?: (teamId: string) => void | Promise<void>;
@@ -190,6 +192,8 @@ export function TeamEditor({
   editLocked = false,
   lockReason = null,
   additionalFormats,
+  favoriteFormatIds = [],
+  onToggleFavoriteFormat,
   onSave,
   onDraftChange,
   onDiscardDraft,
@@ -1046,6 +1050,8 @@ export function TeamEditor({
                     ? [...formatOptions, { value: draft.format, label: formatLabel(draft.format) }]
                     : formatOptions
                 }
+                favoriteValues={favoriteFormatIds}
+                onToggleFavorite={onToggleFavoriteFormat}
                 placeholder="Select format"
                 disabled={editLocked}
                 onChange={handleFormatChange}

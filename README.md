@@ -159,7 +159,9 @@ standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For 
   list. Pinned `@pkmn/sim` definitions supply all Gen 1-9 formats (singles, doubles, randomized and
   factory modes, National Dex, 1v1/2v2, Free-For-All, unofficial metagames, and more), while the
   Lobby picker is driven by the live server `|formats|` message with its sections, columns, flags,
-  search, and generation tabs - including server-only modes such as Champions or Pet Mods. Teams
+  search, and generation tabs - including server-only modes such as Champions or Pet Mods. Any
+  format can be starred as a favorite; favorites persist locally in settings and appear in a pinned
+  Favorites section at the top of the picker. Teams
   carry their own format, local/server validation uses that format (`/vtm <format>`), and the Lobby
   queues any format the server advertises (random formats queue without a team; server validation
   stays authoritative for server-only modes). The coach is format-generic retrospective

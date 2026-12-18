@@ -23,6 +23,8 @@ export interface SearchableSelectProps {
   placeholder?: string;
   disabled?: boolean;
   class?: string;
+  favoriteValues?: readonly string[];
+  onToggleFavorite?: (value: string) => void;
   onChange: (value: string) => void;
 }
 
@@ -66,9 +68,9 @@ function normalizeQuery(value: string): string {
 }
 
 /**
- * Grouped, searchable format picker (overhauled from the simple flat searchable dropdown): supports
- * Showdown's server-provided format sections and columns, generation tabs, keyboard selection, and
- * arbitrarily large mode lists (including all @pkmn/sim formats and server-only modes).
+ * Grouped, searchable format picker: supports Showdown's server-provided format sections and
+ * columns, generation tabs, favorite formats, keyboard selection, and arbitrarily large mode lists
+ * (including all @pkmn/sim formats and server-only modes).
  */
 export function SearchableSelect({
   id,
@@ -78,6 +80,8 @@ export function SearchableSelect({
   placeholder = 'Select an option',
   disabled = false,
   class: className,
+  favoriteValues = [],
+  onToggleFavorite,
   onChange,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
@@ -115,7 +119,13 @@ export function SearchableSelect({
     });
   }, [generation, options, query]);
 
-  const { columns, flat } = useMemo(() => buildColumns(filtered), [filtered]);
+  const favoriteSet = useMemo(() => new Set(favoriteValues), [favoriteValues]);
+  const favoriteOptions = filtered.filter((option) => favoriteSet.has(option.value));
+  const { columns, flat: regularFlat } = useMemo(
+    () => buildColumns(filtered.filter((option) => !favoriteSet.has(option.value))),
+    [filtered, favoriteSet],
+  );
+  const flat = [...favoriteOptions, ...regularFlat];
 
   const closeMenu = () => {
     setOpen(false);
@@ -162,6 +172,48 @@ export function SearchableSelect({
   const selectOption = (option: SearchableSelectOption) => {
     onChange(option.value);
     closeMenu();
+  };
+
+  const renderOption = (option: SearchableSelectOption) => {
+    const flatIndex = flat.indexOf(option);
+    const isFavorite = favoriteSet.has(option.value);
+    return (
+      <li key={option.value} class="format-picker-option-row">
+        <button
+          id={`${listId}-option-${flatIndex}`}
+          type="button"
+          data-value={option.value}
+          data-generation={option.generation ?? undefined}
+          data-section={option.section ?? undefined}
+          class={`searchable-select-option format-picker-option${
+            option.value === value ? ' is-selected' : ''
+          }${flatIndex === activeIndex ? ' is-active' : ''}`}
+          onMouseEnter={() => setActiveIndex(flatIndex)}
+          onClick={() => selectOption(option)}
+        >
+          {option.label}
+        </button>
+        {onToggleFavorite && (
+          <button
+            type="button"
+            class={`format-picker-star${isFavorite ? ' is-favorite' : ''}`}
+            aria-label={
+              isFavorite
+                ? `Remove ${option.label} from favorites`
+                : `Add ${option.label} to favorites`
+            }
+            aria-pressed={isFavorite}
+            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleFavorite(option.value);
+            }}
+          >
+            <Icon name="star" class="format-picker-star-icon" />
+          </button>
+        )}
+      </li>
+    );
   };
 
   return (
@@ -256,9 +308,15 @@ export function SearchableSelect({
               ))}
             </div>
           )}
+          {favoriteOptions.length > 0 && (
+            <section class="format-picker-section format-picker-favorites">
+              <h5 class="format-picker-section-title">Favorites</h5>
+              <ul class="format-picker-list">{favoriteOptions.map(renderOption)}</ul>
+            </section>
+          )}
           {flat.length === 0 ? (
             <p class="searchable-select-empty">No matching formats.</p>
-          ) : (
+          ) : regularFlat.length > 0 ? (
             <div class="format-picker-columns">
               {columns.map((column) => (
                 <div class="format-picker-column" key={column.column}>
@@ -271,34 +329,14 @@ export function SearchableSelect({
                         <h5 class="format-picker-section-title">{group.section}</h5>
                       )}
                       <ul class="format-picker-list">
-                        {group.options.map((option) => {
-                          const flatIndex = flat.indexOf(option);
-                          return (
-                            <li key={option.value}>
-                              <button
-                                id={`${listId}-option-${flatIndex}`}
-                                type="button"
-                                data-value={option.value}
-                                data-generation={option.generation ?? undefined}
-                                data-section={option.section ?? undefined}
-                                class={`searchable-select-option format-picker-option${
-                                  option.value === value ? ' is-selected' : ''
-                                }${flatIndex === activeIndex ? ' is-active' : ''}`}
-                                onMouseEnter={() => setActiveIndex(flatIndex)}
-                                onClick={() => selectOption(option)}
-                              >
-                                {option.label}
-                              </button>
-                            </li>
-                          );
-                        })}
+                        {group.options.map((option) => renderOption(option))}
                       </ul>
                     </section>
                   ))}
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
         </div>
       )}
     </div>

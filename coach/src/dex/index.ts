@@ -64,14 +64,16 @@ export interface GameFormatInfo {
 }
 
 function formatGeneration(id: string, officialName: string): number | null {
-  const fromId = /^gen(\d+)/i.exec(id)?.[1];
-  if (fromId) {
-    const gen = Number.parseInt(fromId, 10);
-    if (Number.isFinite(gen)) return gen;
-  }
   const fromName = /^\[Gen (\d+)/i.exec(officialName)?.[1];
   if (fromName) {
     const gen = Number.parseInt(fromName, 10);
+    if (Number.isFinite(gen)) return gen;
+  }
+  // Format ids start with a single generation digit followed by the mode name
+  // (gen91v1 and gen92v2doubles are Gen 9 formats, not Gen 91/92).
+  const fromId = /^gen(\d)/i.exec(id)?.[1];
+  if (fromId) {
+    const gen = Number.parseInt(fromId, 10);
     if (Number.isFinite(gen)) return gen;
   }
   return null;

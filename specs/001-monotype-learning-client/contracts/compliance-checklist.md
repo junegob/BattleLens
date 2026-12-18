@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 520 tests, `pnpm build`, `pnpm test:coach` 23 files /
-143 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 258 tests,
+`pnpm format:check`, `pnpm test` 60 files / 521 tests, `pnpm build`, `pnpm test:coach` 23 files /
+143 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 259 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -300,8 +300,11 @@ persisted as System, Light or Dark (top-bar toggle plus Appearance settings); da
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
 Format selection covers the full Showdown mode catalog: the Teams screen, team editor header and
 Lobby use an overhauled grouped format picker with server-provided sections/columns, generation
-tabs (`All`, Gen 9 through Gen 1 where present), search across names/ids/sections, and keyboard
-selection. Local team-builder options come from all pinned `@pkmn/sim` formats across generations
+tabs (`All`, Gen 9 through Gen 1 where present; generation detection uses the explicit `[Gen N]`
+prefix or the single digit after `gen`, so formats such as `gen91v1` and `gen92v2doubles` stay in
+Gen 9), search across names/ids/sections, a favorite star toggle on every option with favorites
+persisted in `settings.json` and pinned in a Favorites section, and keyboard selection. Local
+team-builder options come from all pinned `@pkmn/sim` formats across generations
 and modes (singles, doubles, randomized/factory, National Dex, 1v1/2v2, Free-For-All, OMs), while
 the Lobby also lists and queues server-advertised modes outside the local catalog (such as
 Champions or Pet Mods) using the server's `|formats|` names, sections, columns, and flag bitmask,
@@ -720,7 +723,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 520 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 521 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

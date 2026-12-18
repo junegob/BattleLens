@@ -50,6 +50,7 @@ describe('settings store', () => {
     expect(settings.battleAnimations).toBe(true);
     expect(settings.lastTeamId).toBeNull();
     expect(settings.theme).toBe('system');
+    expect(settings.favoriteFormats).toEqual([]);
     expect(storage.reads).toEqual([SETTINGS_PATH]);
   });
 
@@ -65,11 +66,13 @@ describe('settings store', () => {
       battleAnimations: false,
       lastTeamId: 'team-1',
       theme: 'dark',
+      favoriteFormats: ['gen9monotype', 'gen9ou'],
     });
     expect(updated.serverMode).toBe('local');
     expect(updated.coachFeedVisible).toBe(false);
     expect(updated.battleAnimations).toBe(false);
     expect(updated.theme).toBe('dark');
+    expect(updated.favoriteFormats).toEqual(['gen9monotype', 'gen9ou']);
     expect(storage.writes).toContain(SETTINGS_PATH);
 
     const saved = JSON.parse(storage.files.get(SETTINGS_PATH)!);
@@ -80,6 +83,7 @@ describe('settings store', () => {
       battleAnimations: false,
       lastTeamId: 'team-1',
       theme: 'dark',
+      favoriteFormats: ['gen9monotype', 'gen9ou'],
     });
 
     const reloaded = createSettingsStore(storage);
@@ -98,6 +102,7 @@ describe('settings store', () => {
         battleAnimations: 'yes',
         lastTeamId: 7,
         theme: 'neon',
+        favoriteFormats: ['bad format!', 7],
       }),
     });
     const settings = await createSettingsStore(invalid).load();
@@ -108,6 +113,7 @@ describe('settings store', () => {
       battleAnimations: true,
       lastTeamId: null,
       theme: 'system',
+      favoriteFormats: [],
     });
   });
 

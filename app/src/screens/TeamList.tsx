@@ -27,6 +27,8 @@ export interface TeamListProps {
   error?: string | null;
   formatFilter?: string | null;
   additionalFormats?: readonly SearchableSelectOption[];
+  favoriteFormatIds?: readonly string[];
+  onToggleFavoriteFormat?: (formatId: string) => void;
   onClearFormatFilter?: () => void;
   editLocked?: boolean;
   lockReason?: string | null;
@@ -106,6 +108,8 @@ export function TeamList({
   error = null,
   formatFilter = null,
   additionalFormats,
+  favoriteFormatIds = [],
+  onToggleFavoriteFormat,
   onClearFormatFilter,
   editLocked = false,
   lockReason = null,
@@ -170,6 +174,8 @@ export function TeamList({
             ariaLabel="New team format"
             value={newTeamFormat}
             options={formatOptions}
+            favoriteValues={favoriteFormatIds}
+            onToggleFavorite={onToggleFavoriteFormat}
             placeholder="Select format"
             disabled={editLocked}
             class="team-create-format"

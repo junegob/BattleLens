@@ -157,6 +157,8 @@ interface ScreenContentProps {
   settings: Settings;
   settingsLoading: boolean;
   settingsError: string | null;
+  favoriteFormatIds: readonly string[];
+  onToggleFavoriteFormat: (formatId: string) => Promise<void>;
   onRetrySettings: () => Promise<void>;
   onSaveSettings: (next: SettingsSavePayload) => Promise<void>;
   onThemeChange: (theme: ThemePreference) => Promise<void>;
@@ -228,6 +230,8 @@ function renderScreen(props: ScreenContentProps) {
     settings,
     settingsLoading,
     settingsError,
+    favoriteFormatIds,
+    onToggleFavoriteFormat,
     onRetrySettings,
     onSaveSettings,
     onThemeChange,
@@ -268,6 +272,8 @@ function renderScreen(props: ScreenContentProps) {
         advertisedFormatIds={session.advertisedFormatIds}
         advertisedFormats={session.advertisedFormats}
         selectedFormatId={selectedFormatId}
+        favoriteFormatIds={favoriteFormatIds}
+        onToggleFavoriteFormat={(formatId) => void onToggleFavoriteFormat(formatId)}
         selectedTeamId={selectedTeamId}
         queued={queued}
         loading={teamsLoading}
@@ -313,6 +319,8 @@ function renderScreen(props: ScreenContentProps) {
         error={teamStoreError}
         formatFilter={teamListFormat}
         additionalFormats={serverTeamFormats}
+        favoriteFormatIds={favoriteFormatIds}
+        onToggleFavoriteFormat={(formatId) => void onToggleFavoriteFormat(formatId)}
         onClearFormatFilter={onClearTeamFilter}
         editLocked={editLocked}
         lockReason={lockReason}
@@ -337,6 +345,8 @@ function renderScreen(props: ScreenContentProps) {
         editLocked={editLocked}
         lockReason={lockReason}
         additionalFormats={serverTeamFormats}
+        favoriteFormatIds={favoriteFormatIds}
+        onToggleFavoriteFormat={(formatId) => void onToggleFavoriteFormat(formatId)}
         onSave={teamActions.save}
         onDraftChange={teamActions.draftChange}
         onDiscardDraft={teamActions.discardDraft}
@@ -881,6 +891,19 @@ export function AppShell({
       mode: updated.serverMode,
       localServerUrl: updated.localServerUrl,
     });
+  };
+
+  const onToggleFavoriteFormat = async (formatId: string): Promise<void> => {
+    const current = settingsStore.get().favoriteFormats ?? [];
+    const next = current.includes(formatId)
+      ? current.filter((id) => id !== formatId)
+      : [...current, formatId];
+    try {
+      const updated = await settingsStore.update({ favoriteFormats: next });
+      setSettings(updated);
+    } catch {
+      // Favorites are best-effort; keep the current picker state when persistence fails.
+    }
   };
 
   const onThemeChange = async (theme: ThemePreference): Promise<void> => {
@@ -1443,6 +1466,8 @@ export function AppShell({
               settings,
               settingsLoading,
               settingsError,
+              favoriteFormatIds: settings.favoriteFormats ?? [],
+              onToggleFavoriteFormat,
               onRetrySettings,
               onSaveSettings,
               onThemeChange,

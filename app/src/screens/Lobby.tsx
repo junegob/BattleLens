@@ -24,6 +24,8 @@ export interface LobbyProps {
   advertisedFormatIds: readonly string[];
   advertisedFormats?: readonly AdvertisedFormat[];
   selectedFormatId?: string;
+  favoriteFormatIds?: readonly string[];
+  onToggleFavoriteFormat?: (formatId: string) => void;
   selectedTeamId: string | null;
   queued: boolean;
   loading?: boolean;
@@ -47,6 +49,8 @@ export function Lobby({
   advertisedFormatIds,
   advertisedFormats = [],
   selectedFormatId,
+  favoriteFormatIds = [],
+  onToggleFavoriteFormat,
   selectedTeamId,
   queued,
   loading = false,
@@ -150,6 +154,8 @@ export function Lobby({
                       ariaLabel="Game format"
                       value={activeFormatId}
                       options={pickerOptions}
+                      favoriteValues={favoriteFormatIds}
+                      onToggleFavorite={onToggleFavoriteFormat}
                       placeholder="Select format"
                       disabled={queued || advertisedOptions.length <= 1}
                       onChange={chooseFormat}

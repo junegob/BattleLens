@@ -383,6 +383,7 @@ terms like STAB, hazards, screens, stat stages, Tera defined for novices.
 | coachFeedVisible | boolean | Hide/reopen preference |
 | battleAnimations | boolean | Lightweight CSS-only battle animation preference (default on; reduced-motion always disables) |
 | lastTeamId | string \| null | |
+| favoriteFormats | string[] | Normalized favorite format ids shown first in format pickers; default empty |
 | localeFormat | derived | Dates/numbers follow Windows settings; rules/UI text English |
 | dataVersion | derived: DataVersion | Same `getDataVersion()` object as `ReferenceEntry.dataVersion` (`DataVersion.pkmnDex`, `.pkmnSim`, `.clientPin`, `.generatedAt`); About displays all four fields |
 

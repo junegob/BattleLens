@@ -12,6 +12,8 @@ export interface Settings {
   battleAnimations: boolean;
   lastTeamId: string | null;
   theme: ThemePreference;
+  /** Favorite format ids, persisted locally and shown first in format pickers. */
+  favoriteFormats: string[];
 }
 
 export const SETTINGS_PATH = 'settings.json';
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   battleAnimations: true,
   lastTeamId: null,
   theme: 'system',
+  favoriteFormats: [],
 });
 
 export interface SettingsStorage {
@@ -57,7 +60,25 @@ export function sanitizeSettings(value: unknown): Settings {
     typeof raw.lastTeamId === 'string' && raw.lastTeamId.length > 0 ? raw.lastTeamId : null;
   const theme: ThemePreference =
     raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : 'system';
-  return { serverMode, localServerUrl, coachFeedVisible, battleAnimations, lastTeamId, theme };
+  const favoriteFormats = Array.isArray(raw.favoriteFormats)
+    ? [
+        ...new Set(
+          raw.favoriteFormats
+            .filter((value): value is string => typeof value === 'string')
+            .map((value) => value.trim().toLowerCase())
+            .filter((value) => /^[a-z0-9]{2,80}$/.test(value)),
+        ),
+      ]
+    : [];
+  return {
+    serverMode,
+    localServerUrl,
+    coachFeedVisible,
+    battleAnimations,
+    lastTeamId,
+    theme,
+    favoriteFormats,
+  };
 }
 
 export class SettingsStore {
@@ -86,7 +107,7 @@ export class SettingsStore {
   }
 
   get(): Settings {
-    return { ...this.settings };
+    return { ...this.settings, favoriteFormats: [...this.settings.favoriteFormats] };
   }
 
   isLoaded(): boolean {
@@ -102,6 +123,7 @@ export class SettingsStore {
       battleAnimations: this.settings.battleAnimations,
       lastTeamId: this.settings.lastTeamId,
       theme: this.settings.theme,
+      favoriteFormats: [...this.settings.favoriteFormats],
     };
     await this.storage.write(this.path, JSON.stringify(payload, null, 2));
     this.notify();

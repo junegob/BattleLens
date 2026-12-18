@@ -7657,9 +7657,56 @@ body {
   list-style: none;
 }
 
-.format-picker-option {
+.format-picker-option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.format-picker-option-row .format-picker-option {
+  flex: 1;
+  min-width: 0;
   display: block;
   padding: 0.3rem 0.5rem;
+}
+
+.format-picker-star {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.format-picker-star:hover {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--warning-text);
+}
+
+.format-picker-star.is-favorite {
+  color: var(--warning-text);
+}
+
+.format-picker-star.is-favorite .format-picker-star-icon {
+  fill: currentColor;
+}
+
+.format-picker-star-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.format-picker-favorites {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .team-header-selectors {

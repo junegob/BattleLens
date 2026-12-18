@@ -15,14 +15,14 @@ const CATEGORY_COLUMNS: Record<string, number> = {
 };
 
 function generationFromLabel(id: string, name: string): number | null {
-  const fromId = /^gen(\d+)/i.exec(id)?.[1];
-  if (fromId) {
-    const gen = Number.parseInt(fromId, 10);
-    if (Number.isFinite(gen)) return gen;
-  }
   const fromName = /^\[Gen (\d+)/i.exec(name)?.[1];
   if (fromName) {
     const gen = Number.parseInt(fromName, 10);
+    if (Number.isFinite(gen)) return gen;
+  }
+  const fromId = /^gen(\d)/i.exec(id)?.[1];
+  if (fromId) {
+    const gen = Number.parseInt(fromId, 10);
     if (Number.isFinite(gen)) return gen;
   }
   return null;

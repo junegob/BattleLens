@@ -695,6 +695,61 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(onSelectFormat).toHaveBeenCalledWith('gen8ou');
   });
 
+  it('lets the player favorite and unfavorite formats in the format picker', async () => {
+    const onToggleFavoriteFormat = vi.fn();
+    await mount(
+      h(Lobby, {
+        session: makeSession({ username: 'Alice', connectionState: 'connected' }),
+        advertisedFormatIds: ['gen9monotype', 'gen9ou'],
+        selectedFormatId: 'gen9monotype',
+        favoriteFormatIds: ['gen9ou'],
+        onToggleFavoriteFormat,
+        teams: [],
+        selectedTeamId: null,
+        queued: false,
+        onSelectTeam: vi.fn(),
+        onJoinQueue: vi.fn(async () => {}),
+        onCancelQueue: vi.fn(async () => {}),
+      }),
+    );
+    const formatInput = container.querySelector(
+      'input[role="combobox"][aria-label="Game format"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      formatInput.click();
+    });
+    await flush();
+    const favorites = container.querySelector('.format-picker-favorites') as HTMLElement;
+    expect(favorites).not.toBeNull();
+    expect(favorites.textContent).toContain('Favorites');
+    expect(favorites.querySelector('[data-value="gen9ou"]')).not.toBeNull();
+    // Favorited formats are lifted into the Favorites section rather than repeated below.
+    expect(
+      container.querySelectorAll('.searchable-select-option[data-value="gen9ou"]'),
+    ).toHaveLength(1);
+    const removeStar = container.querySelector(
+      'button[aria-label="Remove OU from favorites"]',
+    ) as HTMLButtonElement;
+    expect(removeStar).not.toBeNull();
+    expect(removeStar.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      removeStar.click();
+    });
+    await flush();
+    expect(onToggleFavoriteFormat).toHaveBeenCalledWith('gen9ou');
+    const addStar = container.querySelector(
+      'button[aria-label="Add Gen 9 Monotype to favorites"]',
+    ) as HTMLButtonElement;
+    expect(addStar).not.toBeNull();
+    await act(async () => {
+      addStar.click();
+    });
+    await flush();
+    expect(onToggleFavoriteFormat).toHaveBeenLastCalledWith('gen9monotype');
+    // The picker stays open after toggling a favorite.
+    expect(container.querySelector('.format-picker-menu')).not.toBeNull();
+  });
+
   it('shows format unavailable from the advertised list without queueing another format, and surfaces moderation', async () => {
     const onJoinQueue = vi.fn(async () => {});
     const onCancelQueue = vi.fn(async () => {});
