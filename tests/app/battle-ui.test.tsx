@@ -1151,6 +1151,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       /\.mon-sprite-wrap \.mon-sprite\s*\{[^}]*max-width:\s*86%[^}]*max-height:\s*86%/s,
     );
     expect(css).toMatch(/\.mon-stats-trigger\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0/s);
+    expect(css).toMatch(
+      /\.battle-active-panels\.is-doubles \.mon-boost-chips\s*\{[^}]*flex-direction:\s*column[^}]*align-items:\s*flex-start/s,
+    );
     expect(css).toMatch(/\.mon-panel-opponent \.mon-sprite-wrap\s*\{[^}]*align-self:\s*flex-end/s);
     expect(css).toMatch(/\.mon-panel\.is-fainted\s*\{[^}]*filter:\s*grayscale\(1\)/s);
     expect(css).toMatch(

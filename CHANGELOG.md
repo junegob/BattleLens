@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Stacked stat-stage chips vertically inside the sprite-side stat stages box during doubles battles.
 - Contained large / tall battle sprites inside their fixed sprite boxes so they no longer overflow into neighboring HUD controls such as stat stages or the panel edge.
 - Reworked battle HUD headers so names and types align left next to each side's sprite area, opponent level sits right before its sprite, and the separate Tera detail box was replaced by an inline Tera crystal/type indicator beside the types that stays unlit until planned or activated.
 - Greyed out consumed single-use items and knocked-off items in the active Item box instead of hiding them, preserving the item name and icon.
