@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Removed the "Battle —" prefix from the battle title in the top bar so it shows just the format label.
 - Scoped attack projectile, impact, and move-label overlays to the active Pokémon rows instead of the whole arena box, so hits on the player's Pokémon no longer land low over the move controls in singles.
 - Let the Battle Log side column fill the remaining viewport height instead of sizing to the battle box, so it extends further down and stays stable when the arena content resizes.
 - Moved the battle format title, You vs Opponent chips, spectator counter, and Turn/Team preview chip from the battle-screen header into the compact top application bar beside the account and theme controls.

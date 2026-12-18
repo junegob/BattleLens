@@ -2601,9 +2601,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       battleStream([ACTIVE_REQUEST, '|users|4,Alice,Bob,@Mod,+Fan'].join('\n')),
     );
     await mount(h(BattleHeaderInfo, { battle: active.store.getSnapshot(), compact: true }));
-    expect(
-      container.querySelector('.topbar-battle-info .topbar-battle-title')?.textContent,
-    ).toContain('Monotype');
+    const title = container.querySelector('.topbar-battle-info .topbar-battle-title');
+    expect(title?.textContent).toContain('Monotype');
+    expect(title?.textContent).not.toContain('Battle —');
     expect(container.querySelector('.topbar-battle-info .player-self')?.textContent).toContain(
       'Alice',
     );

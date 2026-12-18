@@ -323,7 +323,7 @@ export function BattleHeaderInfo({ battle, compact = false }: BattleHeaderInfoPr
           class={compact ? 'topbar-battle-title' : 'section-heading'}
           data-format={fight.format}
         >
-          Battle — {formatLabel(fight.format)}
+          {formatLabel(fight.format)}
         </h3>
         <p class="battle-players">
           <span class="player-chip player-self">
