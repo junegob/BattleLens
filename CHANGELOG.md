@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Removed the "Select a server-validated team and make sure this format is available to start the queue." helper text from the Lobby.
 - Fixed doubles battle controls: active Pokémon are selected with tabs, single-target moves offer all three doubles targets (both opponents and the ally), hovering a spread move highlights every target it hits, effectiveness markers name the Pokémon they apply to, and fainted active Pokémon can no longer select moves (including when only one Pokémon remains).
 - Fixed History metadata columns shifting between cards and long format badges overlapping adjacent metadata by using fixed aligned columns and truncating only when a badge runs out of room.
 - Kept History format badges on one horizontal line and aligned them with the other metadata values in each history card and viewer header.

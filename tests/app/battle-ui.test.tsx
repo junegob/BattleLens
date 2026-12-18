@@ -438,7 +438,7 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     ) as HTMLButtonElement;
     expect(joinButton).toBeTruthy();
     expect(joinButton.disabled).toBe(true);
-    expect(container.textContent).toContain(
+    expect(container.textContent).not.toContain(
       'Select a server-validated team and make sure this format is available to start the queue.',
     );
     expect(container.textContent).not.toContain(

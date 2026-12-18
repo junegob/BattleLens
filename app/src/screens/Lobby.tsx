@@ -348,15 +348,13 @@ export function Lobby({
                 </>
               ) : (
                 <>
-                  <div class="lobby-action-note">
-                    {!canJoin ? (
+                  {!canJoin && !(connected && Boolean(session.username) && !moderationBlocked) ? (
+                    <div class="lobby-action-note">
                       <p class="queue-gate-note">
-                        {connected && Boolean(session.username) && !moderationBlocked
-                          ? 'Select a server-validated team and make sure this format is available to start the queue.'
-                          : 'Sign in, connect, and resolve any notices to start the queue.'}
+                        Sign in, connect, and resolve any notices to start the queue.
                       </p>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     class="button button-primary button-large join-queue-button"
