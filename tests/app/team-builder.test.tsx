@@ -2258,6 +2258,150 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       expect(card.querySelector('[hidden]')).toBeNull();
     }
   });
+
+  it('composes filters with autocomplete suggestions for moves, items, and Pokemon', async () => {
+    const baseSet = {
+      ...createSetForSpecies('Squirtle', 'Water'),
+      item: 'Leftovers',
+      moves: ['Surf', 'Protect', 'Tackle', 'Water Gun'],
+    };
+    await mount(
+      h(TeamEditor, {
+        team: makeTeam({ sets: [{ ...baseSet, moves: ['Surf'] }] }),
+        onDraftChange: vi.fn(),
+      }),
+    );
+
+    const typeInto = async (input: HTMLInputElement, value: string) => {
+      await act(async () => {
+        input.focus();
+        input.value = value;
+        input.setSelectionRange(value.length, value.length);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await flush();
+    };
+    const pressKey = async (input: HTMLInputElement, key: string) => {
+      await act(async () => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      });
+      await flush();
+    };
+    const resultLabels = (selector: string) =>
+      [...container.querySelectorAll(`${selector} .picker-option-label`)].map(
+        (label) => label.textContent,
+      );
+
+    // Move search: compose category -> special -> power >= 90 using Tab/Enter autocomplete.
+    await click(buttonByLabel(/^add move$/i));
+    const moveInput = container.querySelector(
+      'input[aria-label="Move search"]',
+    ) as HTMLInputElement;
+    expect(moveInput).not.toBeNull();
+    expect(moveInput.getAttribute('role')).toBe('combobox');
+    expect(moveInput.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('.filter-search-suggestions')).toBeNull();
+
+    await typeInto(moveInput, 'cat');
+    expect(moveInput.getAttribute('aria-expanded')).toBe('true');
+    const keySuggestions = [...container.querySelectorAll('.filter-search-suggestion')];
+    expect(
+      keySuggestions.map(
+        (item) => item.querySelector('.filter-search-suggestion-label')?.textContent,
+      ),
+    ).toEqual(['category:']);
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    await pressKey(moveInput, 'Tab');
+    expect(moveInput.value).toBe('category:');
+    const categorySuggestions = [
+      ...container.querySelectorAll('.filter-search-suggestion-label'),
+    ].map((item) => item.textContent);
+    expect(categorySuggestions).toEqual([
+      'category:physical',
+      'category:special',
+      'category:status',
+    ]);
+    await pressKey(moveInput, 'ArrowDown');
+    await pressKey(moveInput, 'Enter');
+    expect(moveInput.value).toBe('category:special ');
+
+    await typeInto(moveInput, `${moveInput.value}power`);
+    expect(
+      [...container.querySelectorAll('.filter-search-suggestion-label')].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(['power>=', 'power<=', 'power>', 'power<', 'power=']);
+    await pressKey(moveInput, 'Tab');
+    expect(moveInput.value).toBe('category:special power>=');
+    await typeInto(moveInput, `${moveInput.value}90`);
+    expect(container.querySelector('.filter-search-suggestions')).toBeNull();
+    const specialMoves = resultLabels('.move-picker');
+    expect(specialMoves).toEqual(expect.arrayContaining(['Surf', 'Ice Beam', 'Hydro Pump']));
+    expect(specialMoves).not.toContain('Aqua Tail');
+    expect(specialMoves).not.toContain('Protect');
+    expect(specialMoves).not.toContain('Water Gun');
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.move-search-popup')).toBeNull();
+
+    // Item search: click the text: suggestion and filter by effect/rules text.
+    await click(container.querySelector('.current-item-select') as HTMLButtonElement);
+    const itemInput = container.querySelector(
+      'input[aria-label="Item search"]',
+    ) as HTMLInputElement;
+    await typeInto(itemInput, 'te');
+    expect(
+      [...container.querySelectorAll('.filter-search-suggestion-label')].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(['text:']);
+    await click(container.querySelector('.filter-search-suggestion') as HTMLButtonElement);
+    expect(itemInput.value).toBe('text:');
+    await typeInto(itemInput, 'text:restores');
+    const items = resultLabels('.item-picker');
+    expect(items).toEqual(expect.arrayContaining(['Leftovers', 'Black Sludge']));
+    expect(items).not.toContain('Choice Band');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await flush();
+    expect(container.querySelector('.item-search-popup')).toBeNull();
+
+    // Pokemon search: ability filter autocomplete and combined type/speed filters.
+    await click(buttonByLabel(/^add pok/i));
+    const speciesInput = container.querySelector(
+      'input[aria-label="Pokémon search"]',
+    ) as HTMLInputElement;
+    await typeInto(speciesInput, 'ab');
+    expect(
+      [...container.querySelectorAll('.filter-search-suggestion-label')].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(['ability:']);
+    await pressKey(speciesInput, 'Enter');
+    expect(speciesInput.value).toBe('ability:');
+    await typeInto(speciesInput, 'ability:torr');
+    expect(
+      [...container.querySelectorAll('.filter-search-suggestion-label')].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(['ability:Torrent']);
+    await pressKey(speciesInput, 'Tab');
+    expect(speciesInput.value).toBe('ability:Torrent ');
+    await typeInto(speciesInput, 'ability:Torrent type:water');
+    const torrentSpecies = resultLabels('.species-picker');
+    expect(torrentSpecies).toContain('Squirtle');
+    expect(torrentSpecies).not.toContain('Pelipper');
+
+    await typeInto(speciesInput, 'type:water type:flying speed>=70');
+    const fastWaterFlyers = resultLabels('.species-picker');
+    expect(fastWaterFlyers).toContain('Gyarados');
+    expect(fastWaterFlyers).not.toContain('Pelipper');
+    expect(fastWaterFlyers).not.toContain('Squirtle');
+  });
 });
 
 describe('Tauri close-requested guard (T057, T068, FR-037)', () => {

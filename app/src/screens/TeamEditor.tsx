@@ -14,7 +14,12 @@ import {
   getSpeciesTypes,
   isSpeciesEligibleForType,
 } from '../../../teambuilder/src/monotype';
-import { getLearnableMoves, searchItems, searchSpecies } from '../../../teambuilder/src/pickers';
+import {
+  filterMoveNames,
+  getLearnableMoves,
+  searchItems,
+  searchSpecies,
+} from '../../../teambuilder/src/pickers';
 import {
   MAX_STAT_EVS,
   MAX_TOTAL_EVS,
@@ -40,6 +45,7 @@ import { ItemControl } from '../components/ItemControl';
 import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
 import { NatureControl } from '../components/NatureControl';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { SearchFilterInput } from '../components/SearchFilterInput';
 import { TypeSelect } from '../components/TypeSelect';
 import { AbilityControl } from '../components/AbilityControl';
 import { SpeciesSprite } from '../components/SpeciesSprite';
@@ -385,10 +391,10 @@ export function TeamEditor({
 
   const itemResults = useMemo(() => searchItems(itemQuery.trim()), [itemQuery]);
 
-  const filteredMoves = useMemo(() => {
-    const needle = moveQuery.trim().toLowerCase();
-    return learnableMoves.filter((move) => !needle || move.toLowerCase().includes(needle));
-  }, [learnableMoves, moveQuery]);
+  const filteredMoves = useMemo(
+    () => filterMoveNames(learnableMoves, moveQuery),
+    [learnableMoves, moveQuery],
+  );
 
   if (loading) {
     return <LoadingState label="Loading team editor." />;
@@ -1819,15 +1825,15 @@ export function TeamEditor({
                                 <h5>{selectedSet.item ? 'Replace item' : 'Choose an item'}</h5>
                               </div>
                               <div class="item-search-panel">
-                                <input
-                                  ref={itemSearchInputRef}
+                                <SearchFilterInput
+                                  inputRef={itemSearchInputRef}
                                   id="item-search"
-                                  aria-label="Item search"
-                                  type="search"
+                                  kind="item"
+                                  ariaLabel="Item search"
                                   value={itemQuery}
                                   disabled={editLocked}
-                                  placeholder="Search items"
-                                  onInput={(event) => setItemQuery(event.currentTarget.value)}
+                                  placeholder={'Search items — text:"restores HP"'}
+                                  onValueChange={setItemQuery}
                                 />
                                 {itemResults.length > 0 ? (
                                   <div class="item-picker" role="group" aria-label="Item results">
@@ -1940,16 +1946,18 @@ export function TeamEditor({
                                   </h5>
                                 </div>
                                 <div class="move-search-panel">
-                                  <input
-                                    ref={moveSearchInputRef}
+                                  <SearchFilterInput
+                                    inputRef={moveSearchInputRef}
                                     id="move-search"
-                                    aria-label="Move search"
-                                    type="search"
+                                    kind="move"
+                                    ariaLabel="Move search"
                                     value={moveQuery}
                                     disabled={editLocked}
-                                    placeholder="Search moves this species can learn in Gen 9"
-                                    onFocus={() => setMoveFocused(true)}
-                                    onInput={(event) => setMoveQuery(event.currentTarget.value)}
+                                    placeholder="Search moves — type:fire category:special power>=80"
+                                    onValueChange={setMoveQuery}
+                                    onFocusChange={(focused) => {
+                                      if (focused) setMoveFocused(true);
+                                    }}
                                   />
                                   {moveFocused && (
                                     <div
@@ -2001,20 +2009,22 @@ export function TeamEditor({
                           <h5>Add a Pokémon</h5>
                         </div>
                         <div class="add-pokemon-search">
-                          <input
-                            ref={addPokemonInputRef}
+                          <SearchFilterInput
+                            inputRef={addPokemonInputRef}
                             id="add-pokemon-search"
-                            aria-label="Pokémon search"
-                            type="search"
+                            kind="species"
+                            ariaLabel="Pokémon search"
                             value={addSpeciesQuery}
                             disabled={editLocked}
                             placeholder={
                               monotypeFormat
-                                ? `Search or browse species eligible for ${draft.sharedType}`
-                                : 'Search species'
+                                ? `Search ${draft.sharedType} species — type:flying speed>=100 ability:levitate`
+                                : 'Search species — type:water speed>=100 ability:levitate'
                             }
-                            onFocus={() => setAddSpeciesFocused(true)}
-                            onInput={(event) => setAddSpeciesQuery(event.currentTarget.value)}
+                            onValueChange={setAddSpeciesQuery}
+                            onFocusChange={(focused) => {
+                              if (focused) setAddSpeciesFocused(true);
+                            }}
                           />
                           {addSpeciesFocused && (
                             <>

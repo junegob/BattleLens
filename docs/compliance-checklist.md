@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 507 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 251 tests,
+`pnpm format:check`, `pnpm test` 60 files / 512 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 252 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -185,7 +185,15 @@ low-contrast scrollbars. Species, move and item result rows are single full-row 
 clicking anywhere on a result row selects it and disabled rows are disabled buttons. Species, move
 and item popups show every matching result with no page limit inside the scrollable result list,
 and species sprites load only as rows scroll into view. Search results remain open when the search
-input loses focus, so clicking or dragging a result scrollbar does not dismiss the list. Moves show a dashed-outline add slot with a centered plus when fewer than four
+input loses focus, so clicking or dragging a result scrollbar does not dismiss the list. The move,
+item, and species search boxes use Discord-style composable filters with caret-aware autocomplete
+(filter keys, comparison operators, and values suggested as the query is typed; arrow keys plus
+Tab/Enter or clicking accepts): moves can filter by type, physical/special/status category,
+rules/effect text, and numeric comparisons (`>=`, `<=`, `>`, `<`, `=`) on power, accuracy, PP,
+and priority; items can filter by rules/effect text; and Pokémon can filter by one or more types,
+possible abilities, and base-stat comparisons (`hp`, `attack`/`atk`, `defense`/`def`,
+`spatk`/`spa`, `spdef`/`spd`, `speed`/`spe`, `bst`), with free text matching names and rules text
+for moves/items and names/types/abilities for species. Moves show a dashed-outline add slot with a centered plus when fewer than four
 moves are set; clicking it opens a modal move-search popup instead of an inline search bar.
 Added move cards show an official category icon followed by power, accuracy, PP, priority and the
 dex effect description inline as plain stats text in the card itself, without boxed stat chips.
@@ -692,7 +700,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 507 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 512 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;
@@ -718,7 +726,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
       (SC-005).
 
   **Evidence:** 31 team fixtures (30 legal across all 18 types + intentional `edge-illegal.txt`)
-  under `tests/fixtures/teams/`; `pnpm test:teambuilder` (2026-12-18) 8 files / 71 tests passed
+  under `tests/fixtures/teams/`; `pnpm test:teambuilder` (2026-12-18) 8 files / 75 tests passed
   including `tests/teambuilder/import-export.test.ts` golden round-trips,
   `tests/teambuilder/validation.test.ts` local preview/server labelling + exact queue gate, and
   `tests/teambuilder/offline-parity.test.ts`; `tests/app/team-builder.test.tsx`;
@@ -835,7 +843,7 @@ packaged desktop build.
   specific cards, 100% factual claim audit, no hidden info, unknown-event generic fallback, and
   identical offline replay.
 - **Scenario 2 — Team builder offline**: PASS for automated gates. `pnpm test:teambuilder` passed
-  (8 files / 71 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
+  (8 files / 75 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
   types + edge fixture golden round-trip; Monotype eligibility, legal move/ability pickers, EV/IV
   limits/stats, import/export, drafts, persistence, CRUD, and unsaved-edit guard covered. Manual
   desktop launch/restart/import-into-official-client check pending developer.
