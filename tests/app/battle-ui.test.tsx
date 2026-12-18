@@ -2351,5 +2351,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(
       /\.app-shell:has\(\.battle-layout\) \.battle-side-column\s*\{[^}]*padding-bottom:\s*3\.25rem/s,
     );
+    expect(css).toMatch(
+      /\.battle-arena-row:hover,\s*\.battle-arena-row:focus-within\s*\{[^}]*z-index:\s*12[^}]*\}/s,
+    );
   });
 });

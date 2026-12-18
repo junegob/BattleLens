@@ -11085,7 +11085,12 @@ input.set-nickname-input:focus-visible {
   z-index: 9;
 }
 
-/* Keep an open ability/item hover card above the neighbouring panel. */
+/* Keep an open ability/item hover card above the neighbouring panel and arena row. */
+.battle-arena-row:hover,
+.battle-arena-row:focus-within {
+  z-index: 12;
+}
+
 .mon-panel.game-combatant:hover,
 .mon-panel.game-combatant:focus-within {
   z-index: 8;

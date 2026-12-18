@@ -36,7 +36,8 @@ without a redundant Field heading or inner tile boxes, with hover/focus tooltips
 condition row, showing Tailwind only on sides where it is active and Field effects (Trick Room,
 Gravity, Wonder Room, Magic Room and other pseudo-weather) only while active, with no
 remaining-Pokémon boxes there; revealed ability and item names keep their
-full descriptions out of the battle box and show them only in hover/focus cards; hovering or focusing
+full descriptions out of the battle box and show them only in hover/focus cards that layer above
+adjacent arena rows so the card is never clipped; hovering or focusing
 your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
 from its saved IVs, EVs, level and nature) as plain non-color-coded values, and
 hovering or focusing the opponent's active sprite shows its speed range derived from its base Speed,
