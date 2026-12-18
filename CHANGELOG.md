@@ -2,7 +2,6 @@
 
 ## [Unreleased]
 
-- Added a Start your own room control in the Lobby that creates a temporary Showdown group chat and opens its Room screen, joining the public Lobby first when needed.
 - Added Showdown room sharing and invites in the Lobby: incoming room-invite notices, joining rooms by room ID or link, copyable room IDs for Discord, and sending Showdown room invites to players.
 - Added a Room screen for joined chat rooms with copyable room ID and Battle Lens room link, room chat log, and explicit message sending.
 - Added the `battlelens://room/<roomid>` custom URL protocol with desktop registration and single-instance handling so room links open Battle Lens and join the room directly.

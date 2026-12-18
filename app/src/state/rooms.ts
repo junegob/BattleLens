@@ -59,14 +59,6 @@ export function normalizeRoomId(value: unknown): string | null {
   return trimmed.toLowerCase();
 }
 
-/** Expected Showdown groupchat room id for a creator and title (`groupchat-<userid>-<titleid>`). */
-export function groupchatRoomIdFor(username: string, title: string): string | null {
-  const userId = showdownId(username);
-  const titleId = showdownId(title);
-  if (!userId || !titleId) return null;
-  return normalizeRoomId(`groupchat-${userId}-${titleId}`);
-}
-
 export function buildRoomShareLink(roomId: string): string {
   const id = normalizeRoomId(roomId);
   if (!id) throw new Error('room_id_invalid');

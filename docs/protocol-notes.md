@@ -130,19 +130,6 @@
   room was left or expired.
 - Recipients can opt out with `/blockinvites [rank]` / `/unblockinvites`
   (`settings.blockInvites`); the server also rejects PMs matching `^<<.*>>$` when blocked.
-- Creating a room uses Showdown's `/makegroupchat [roomname]` command, which must be sent
-  inside a room the user has joined (`<hostRoomId>|/makegroupchat <roomTitle>`, for example
-  `lobby|/makegroupchat Monotype Night`). The server requires `user.trusted` (public room
-  driver or global voice), validates the title (under 32 characters; no `,`, `|`, `[`, or
-  `-`), limits creation to 4 group chats per hour per connection, and creates a temporary hidden
-  invite-only group chat with room id `groupchat-<userid>-<titleid>`, title `[G] <title>`,
-  and `modjoin: '+'`, with the creator as host/room owner. On success the server joins the
-  creator to the new room (sending its `>groupchat-...\n|init|chat` block) and shows a
-  responsibility popup; failures are returned as a room-scoped `|error|MESSAGE` in the host
-  room. Battle Lens automatically joins the public `lobby` room first when the player is not
-  already in a joined room, then sends the creation command after the Lobby `|init|chat`
-  arrives. Group chats are invite-only, so share the room ID/link with invited players or use
-  the room invite action for online players.
 - Battle Lens adds a desktop custom URL protocol for sharing rooms directly:
   `battlelens://room/<roomid>` (with `battlelens://join/<roomid>` accepted as an alias).
   It is registered through `tauri-plugin-deep-link` plus

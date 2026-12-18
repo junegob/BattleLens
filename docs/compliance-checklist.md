@@ -353,9 +353,8 @@ removed from the committed repository.
   `<battleId>|/undo |<rqid>` (explicit cancel while waiting for the opponent),
   `<battleId>|/choose team`, `/choose move` (with target locations and terastallize suffix where needed) and `/choose switch` (comma-separated per-slot actions in doubles, with `pass` for a spare forced slot), `/forfeit`, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat, `|/join <roomId>` explicit room join,
-  `|/pm <username>, /invite <roomId>` explicit room invite, `<roomId>|<message text>` explicit
-  joined-room chat, and `<hostRoomId>|/makegroupchat <roomTitle>` explicit room creation); the
-  contract table was updated to the exact command forms. Room invites and
+  `|/pm <username>, /invite <roomId>` explicit room invite, and `<roomId>|<message text>` explicit
+  joined-room chat); the contract table was updated to the exact command forms. Room invites and
   room links are handled by `app/src/state/rooms.ts` (`RoomsStore`, `parseRoomInput`,
   `parseRoomInviteLine`, `splitRoomBlocks`), tested by `tests/app/rooms.test.ts` and
   `tests/app/rooms-ui.test.tsx`; opening a `battlelens://room/<roomid>` link is the explicit user

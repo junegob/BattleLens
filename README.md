@@ -33,9 +33,8 @@ play client built around one question: **what just happened in this battle, and 
 - **Review and learn from past battles.** Local History stores your logs; the viewer steps through
   turns, replays lightweight CSS battle animations, and lets you search, filter, export, or delete
   entries. Nothing is uploaded.
-- **Share rooms.** Start your own Showdown group chat, join or invite players to rooms from
-  the Lobby, copy room IDs for Discord, or share `battlelens://room/<roomid>` links that open
-  Battle Lens and join directly.
+- **Share rooms.** Join or invite players to Showdown rooms from the Lobby, copy room IDs for
+  Discord, or share `battlelens://room/<roomid>` links that open Battle Lens and join directly.
 - **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
   reduced-motion support, keyboard navigation, visible focus states, and an optional Battle
   animations toggle.

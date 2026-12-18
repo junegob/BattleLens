@@ -27,7 +27,6 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/join <roomId> - explicit Join room action from a room ID, Showdown room link, or battlelens:// room link',
   '|/pm <username>, /invite <roomId> - explicit Send invite action from the Lobby rooms panel',
   '<roomId>|<message text> - explicit chat message from a joined room chat box',
-  '<hostRoomId>|/makegroupchat <roomTitle> - explicit Create room action from the Lobby rooms panel (temporary Showdown group chat)',
 ]);
 
 function ensureSingleLine(value: string, label: string): string {
@@ -74,31 +73,6 @@ function ensureInviteUsername(username: string): string {
   const value = ensureUsername(username);
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/.test(value)) throw new Error('username_invalid');
   return value;
-}
-
-/** Plain-language validation error for a new Showdown group-chat room name, or null when valid. */
-export function createRoomTitleError(title: string): string | null {
-  const trimmed = typeof title === 'string' ? title.trim() : '';
-  if (!trimmed) return 'Enter a room name.';
-  if (/[\r\n]/.test(trimmed) || trimmed.includes('\u0000')) {
-    return 'Room names must be a single line.';
-  }
-  if (trimmed.length >= 32) return 'Room names must be under 32 characters.';
-  if (
-    trimmed.includes(',') ||
-    trimmed.includes('|') ||
-    trimmed.includes('[') ||
-    trimmed.includes('-')
-  ) {
-    return 'Room names cannot contain commas, pipes, brackets, or hyphens.';
-  }
-  return null;
-}
-
-function ensureCreateRoomTitle(title: string): string {
-  const error = createRoomTitleError(title);
-  if (error) throw new Error('room_title_invalid');
-  return title.trim();
 }
 
 function ensureAssertion(assertion: string): string {
@@ -252,13 +226,6 @@ export function buildJoinRoomMessage(roomId: string): string {
   return `|/join ${ensureStandardRoomId(roomId)}`;
 }
 
-/** Explicit room creation: `<hostRoomId>|/makegroupchat <roomTitle>` sent from a joined room. */
-export function buildCreateRoomMessage(hostRoomId: string, title: string): string {
-  const host = ensureStandardRoomId(hostRoomId);
-  const roomTitle = ensureCreateRoomTitle(title);
-  return `${host}|/makegroupchat ${roomTitle}`;
-}
-
 /** Explicit room invite PM: `/pm <username>, /invite <roomId>` (official Showdown DM form). */
 export function buildRoomInviteMessage(roomId: string, username: string): string {
   const room = ensureStandardRoomId(roomId);
@@ -349,10 +316,6 @@ export class ShowdownProtocolClient {
 
   async joinRoom(roomId: string): Promise<void> {
     await this.sendAll([buildJoinRoomMessage(roomId)]);
-  }
-
-  async createRoom(hostRoomId: string, title: string): Promise<void> {
-    await this.sendAll([buildCreateRoomMessage(hostRoomId, title)]);
   }
 
   async inviteToRoom(roomId: string, username: string): Promise<void> {

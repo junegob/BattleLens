@@ -16398,21 +16398,6 @@ body:has(.battle-layout) {
   flex-wrap: wrap;
 }
 
-.lobby-room-create {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding-top: 0.15rem;
-}
-
-.lobby-room-create h5 {
-  margin: 0 0 0.15rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .lobby-room-forms {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);

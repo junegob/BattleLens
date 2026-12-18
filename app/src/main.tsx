@@ -24,7 +24,6 @@ import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, type LobbyTeam } from './state/lobby';
 import {
   RoomsStore,
-  groupchatRoomIdFor,
   normalizeRoomId,
   parseRoomDeepLink,
   parseRoomInput,
@@ -51,11 +50,9 @@ import {
 } from './net/ipc';
 import {
   buildChatMessage,
-  buildCreateRoomMessage,
   buildJoinRoomMessage,
   buildRoomInviteMessage,
   buildRoomLeaveMessage,
-  createRoomTitleError,
 } from './net/showdown-client';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
@@ -166,11 +163,8 @@ interface ScreenContentProps {
   roomId: string | null;
   roomsSnapshot: RoomsSnapshot;
   pendingRoomLink: string | null;
-  creatingRoom: boolean;
-  createRoomError: string | null;
   onJoinRoom: (roomInput: string) => Promise<{ ok: boolean; error?: string }>;
   onInviteToRoom: (roomId: string, username: string) => Promise<{ ok: boolean; error?: string }>;
-  onCreateRoom: (title: string) => Promise<{ ok: boolean; error?: string }>;
   onSendRoomChat: (roomId: string, text: string) => Promise<void>;
   onLeaveRoom: (roomId: string) => Promise<void>;
   onDismissRoomInvite: (id: string) => void;
@@ -254,11 +248,8 @@ function renderScreen(props: ScreenContentProps) {
     roomId,
     roomsSnapshot,
     pendingRoomLink,
-    creatingRoom,
-    createRoomError,
     onJoinRoom,
     onInviteToRoom,
-    onCreateRoom,
     onSendRoomChat,
     onLeaveRoom,
     onDismissRoomInvite,
@@ -339,11 +330,8 @@ function renderScreen(props: ScreenContentProps) {
           pendingRoomId: pendingRoomLink,
           connected: session.connectionState === 'connected' && Boolean(session.username),
           blocked: session.moderationBlocked,
-          creatingRoom,
-          createRoomError,
           onJoinRoom,
           onInvite: onInviteToRoom,
-          onCreateRoom,
           onDismissInvite: onDismissRoomInvite,
           onOpenRoom,
         }}
@@ -562,14 +550,6 @@ export function AppShell({
   const roomsStore = roomsRef.current;
   const [roomsSnapshot, setRoomsSnapshot] = useState<RoomsSnapshot>(() => roomsStore.getState());
   const [pendingRoomLink, setPendingRoomLink] = useState<string | null>(null);
-  const pendingCreateRef = useRef<{
-    title: string;
-    hostRoomId: string;
-    hostReady: boolean;
-    expectedRoomId: string | null;
-  } | null>(null);
-  const [creatingRoom, setCreatingRoom] = useState(false);
-  const [createRoomError, setCreateRoomError] = useState<string | null>(null);
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
   const [historyEntries, setHistoryEntries] = useState<BattleHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -619,13 +599,6 @@ export function AppShell({
   const serverValidatorRef = useRef<ReturnType<typeof createServerValidator> | null>(null);
   const editorTeamIdRef = useRef<string | null>(null);
   const queueAgainBusyRef = useRef(false);
-
-  const failPendingRoomCreation = (message: string): void => {
-    if (!pendingCreateRef.current) return;
-    pendingCreateRef.current = null;
-    setCreatingRoom(false);
-    setCreateRoomError(message || 'Could not create the room.');
-  };
 
   const pickTeamForFormat = (formatId: string): LobbyTeam | null => {
     const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
@@ -899,68 +872,6 @@ export function AppShell({
           serverValidatorRef.current?.handleServerMessage(text);
           await sessionStore.handleServerMessage(text);
           roomsStore.ingestServerText(text, sessionStore.get().username);
-          const pendingCreate = pendingCreateRef.current;
-          if (pendingCreate) {
-            const blocks = splitRoomBlocks(text);
-            let handled = false;
-            if (!pendingCreate.hostReady) {
-              for (const block of blocks) {
-                if (block.roomId !== pendingCreate.hostRoomId) continue;
-                if (block.lines.some((line) => line.startsWith('|init|chat'))) {
-                  pendingCreate.hostReady = true;
-                  try {
-                    await wsSend(
-                      buildCreateRoomMessage(pendingCreate.hostRoomId, pendingCreate.title),
-                    );
-                  } catch {
-                    failPendingRoomCreation('Could not send the room creation request.');
-                    handled = true;
-                  }
-                  break;
-                }
-                const failLine = block.lines.find((line) => line.startsWith('|noinit|'));
-                if (failLine) {
-                  const parts = failLine.split('|');
-                  failPendingRoomCreation(
-                    parts.slice(3).join('|') || 'Could not join a room to create your room.',
-                  );
-                  handled = true;
-                  break;
-                }
-              }
-            }
-            if (!handled && pendingCreateRef.current === pendingCreate) {
-              for (const block of blocks) {
-                if (block.roomId !== pendingCreate.hostRoomId) continue;
-                const errorLine = block.lines.find((line) => line.startsWith('|error|'));
-                if (errorLine) {
-                  const parts = errorLine.split('|');
-                  failPendingRoomCreation(parts.slice(2).join('|') || 'Could not create the room.');
-                  handled = true;
-                  break;
-                }
-              }
-            }
-            if (!handled && pendingCreateRef.current === pendingCreate) {
-              for (const block of blocks) {
-                if (!block.roomId || !block.roomId.startsWith('groupchat-')) continue;
-                if (!block.lines.some((line) => line.startsWith('|init|chat'))) continue;
-                const titleLine = block.lines.find((line) => line.startsWith('|title|'));
-                const title = titleLine ? titleLine.slice('|title|'.length) : '';
-                if (
-                  block.roomId === pendingCreate.expectedRoomId ||
-                  title === `[G] ${pendingCreate.title}`
-                ) {
-                  const createdRoomId = block.roomId;
-                  pendingCreateRef.current = null;
-                  setCreatingRoom(false);
-                  setCreateRoomError(null);
-                  navigation.navigate('room', { roomId: createdRoomId });
-                  break;
-                }
-              }
-            }
-          }
           refreshLobbyFromSession();
           controller.handleServerMessage(text);
           setQueued(controller.isQueued());
@@ -968,7 +879,6 @@ export function AppShell({
       },
       onClose: (event) => {
         enqueue(async () => {
-          failPendingRoomCreation('Connection closed while creating the room.');
           sessionStore.handleWsClose(event);
           refreshLobbyFromSession();
           if (battleRef.current) {
@@ -1164,9 +1074,6 @@ export function AppShell({
     battleRef.current = null;
     setBattleSnapshot(null);
     roomsStore.reset();
-    pendingCreateRef.current = null;
-    setCreatingRoom(false);
-    setCreateRoomError(null);
     setPendingRoomLink(null);
     setQueued(false);
     lobbyRef.current?.selectTeam(selectedRef.current);
@@ -1275,66 +1182,6 @@ export function AppShell({
         return { ok: false, error: 'Enter a valid room ID first.' };
       }
       return { ok: false, error: 'Could not send the room invite.' };
-    }
-  };
-
-  const createRoom = async (rawTitle: string): Promise<{ ok: boolean; error?: string }> => {
-    if (pendingCreateRef.current) {
-      return { ok: false, error: 'A room is already being created.' };
-    }
-    const current = sessionStore.get();
-    if (
-      !current.username ||
-      current.connectionState !== 'connected' ||
-      sessionStore.isActionBlocked()
-    ) {
-      return { ok: false, error: 'Sign in and connect before creating a room.' };
-    }
-    const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
-    const titleError = createRoomTitleError(title);
-    if (titleError) return { ok: false, error: titleError };
-    const joinedRooms = Object.values(roomsStore.getState().rooms).filter(
-      (room) => room.status === 'joined' && !room.roomId.startsWith('battle-'),
-    );
-    const hostRoom =
-      joinedRooms.find((room) => room.roomId === 'lobby') ??
-      joinedRooms.find((room) => !room.roomId.startsWith('groupchat-')) ??
-      joinedRooms[0] ??
-      null;
-    const expectedRoomId = groupchatRoomIdFor(current.username, title);
-    setCreateRoomError(null);
-    if (hostRoom) {
-      pendingCreateRef.current = {
-        title,
-        hostRoomId: hostRoom.roomId,
-        hostReady: true,
-        expectedRoomId,
-      };
-      setCreatingRoom(true);
-      try {
-        await wsSend(buildCreateRoomMessage(hostRoom.roomId, title));
-        return { ok: true };
-      } catch {
-        failPendingRoomCreation('Could not send the room creation request.');
-        return { ok: false, error: 'Could not send the room creation request.' };
-      }
-    }
-    // Showdown /makegroupchat must be sent from inside a room. Join the public Lobby first and
-    // send the creation command once its |init|chat arrives (still part of the explicit Create click).
-    pendingCreateRef.current = {
-      title,
-      hostRoomId: 'lobby',
-      hostReady: false,
-      expectedRoomId,
-    };
-    setCreatingRoom(true);
-    roomsStore.markRoomJoining('lobby');
-    try {
-      await wsSend(buildJoinRoomMessage('lobby'));
-      return { ok: true };
-    } catch {
-      failPendingRoomCreation('Could not prepare a room to create your room.');
-      return { ok: false, error: 'Could not prepare a room to create your room.' };
     }
   };
 
@@ -1954,11 +1801,8 @@ export function AppShell({
               roomId: state.params.roomId ?? null,
               roomsSnapshot,
               pendingRoomLink,
-              creatingRoom,
-              createRoomError,
               onJoinRoom: joinRoom,
               onInviteToRoom: inviteToRoom,
-              onCreateRoom: createRoom,
               onSendRoomChat: sendRoomChat,
               onLeaveRoom: leaveRoom,
               onDismissRoomInvite: dismissRoomInvite,
