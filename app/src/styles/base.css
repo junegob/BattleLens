@@ -11027,14 +11027,13 @@ input.set-nickname-input:focus-visible {
 }
 
 .battle-detail-tooltip {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  left: 0;
-  z-index: 120;
+  position: fixed;
+  z-index: 2000;
   display: flex;
   flex-direction: column;
   gap: 0.28rem;
   width: min(17rem, 68vw);
+  max-width: calc(100vw - 1rem);
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--border-strong);
   border-radius: 0.55rem;
@@ -11049,11 +11048,6 @@ input.set-nickname-input:focus-visible {
   text-align: left;
   white-space: normal;
   pointer-events: none;
-}
-
-.mon-panel-opponent .battle-detail-tooltip {
-  left: auto;
-  right: 0;
 }
 
 .battle-detail-tooltip-head {

@@ -17,7 +17,20 @@ const VIEWPORT_MARGIN = 8;
 const TOOLTIP_GAP = 6;
 const MAX_TOOLTIP_WIDTH_REM = 26;
 
-function computeTooltipStyle(trigger: HTMLElement, cardHeight: number | null): JSX.CSSProperties {
+export interface FloatingTooltipOptions {
+  maxWidthRem?: number;
+  gap?: number;
+  viewportMargin?: number;
+}
+
+function computeTooltipStyle(
+  trigger: HTMLElement,
+  cardHeight: number | null,
+  options: FloatingTooltipOptions = {},
+): JSX.CSSProperties {
+  const viewportMargin = options.viewportMargin ?? VIEWPORT_MARGIN;
+  const gap = options.gap ?? TOOLTIP_GAP;
+  const maxWidthRem = options.maxWidthRem ?? MAX_TOOLTIP_WIDTH_REM;
   const viewportWidth = document.documentElement.clientWidth || window.innerWidth || 1024;
   const viewportHeight = document.documentElement.clientHeight || window.innerHeight || 768;
   const rootFontSize =
@@ -25,41 +38,41 @@ function computeTooltipStyle(trigger: HTMLElement, cardHeight: number | null): J
       ? Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
       : 16;
   const rect = trigger.getBoundingClientRect();
-  const width = Math.min(MAX_TOOLTIP_WIDTH_REM * rootFontSize, viewportWidth * 0.8);
+  const width = Math.min(maxWidthRem * rootFontSize, viewportWidth * 0.8);
   const left = Math.max(
-    VIEWPORT_MARGIN,
-    Math.min(rect.left, viewportWidth - VIEWPORT_MARGIN - width),
+    viewportMargin,
+    Math.min(rect.left, viewportWidth - viewportMargin - width),
   );
   const estimatedHeight = cardHeight ?? 240;
-  const topBelow = rect.bottom + TOOLTIP_GAP;
-  const topAbove = rect.top - TOOLTIP_GAP - estimatedHeight;
+  const topBelow = rect.bottom + gap;
+  const topAbove = rect.top - gap - estimatedHeight;
   let top: number;
   if (cardHeight !== null) {
-    const fitsBelow = topBelow + cardHeight <= viewportHeight - VIEWPORT_MARGIN;
-    const fitsAbove = topAbove >= VIEWPORT_MARGIN;
+    const fitsBelow = topBelow + cardHeight <= viewportHeight - viewportMargin;
+    const fitsAbove = topAbove >= viewportMargin;
     if (fitsBelow) {
       top = topBelow;
     } else if (fitsAbove) {
       top = topAbove;
-    } else if (cardHeight <= viewportHeight - VIEWPORT_MARGIN * 2) {
+    } else if (cardHeight <= viewportHeight - viewportMargin * 2) {
       top = Math.max(
-        VIEWPORT_MARGIN,
-        Math.min(topBelow, viewportHeight - VIEWPORT_MARGIN - cardHeight),
+        viewportMargin,
+        Math.min(topBelow, viewportHeight - viewportMargin - cardHeight),
       );
     } else {
-      top = VIEWPORT_MARGIN;
+      top = viewportMargin;
     }
   } else {
-    const spaceBelow = viewportHeight - VIEWPORT_MARGIN - topBelow;
-    const spaceAbove = rect.top - TOOLTIP_GAP - VIEWPORT_MARGIN;
+    const spaceBelow = viewportHeight - viewportMargin - topBelow;
+    const spaceAbove = rect.top - gap - viewportMargin;
     top = spaceBelow >= 240 || spaceBelow >= spaceAbove ? topBelow : topAbove;
     top = Math.max(
-      VIEWPORT_MARGIN,
+      viewportMargin,
       Math.min(
         top,
         viewportHeight -
-          VIEWPORT_MARGIN -
-          Math.min(estimatedHeight, viewportHeight - VIEWPORT_MARGIN * 2),
+          viewportMargin -
+          Math.min(estimatedHeight, viewportHeight - viewportMargin * 2),
       ),
     );
   }
@@ -72,21 +85,29 @@ function computeTooltipStyle(trigger: HTMLElement, cardHeight: number | null): J
 }
 
 /**
- * Position a fixed reference card relative to its trigger, measuring the rendered card so it opens
+ * Position a fixed floating card relative to its trigger, measuring the rendered card so it opens
  * fully inside the viewport above other content and without an internal scrollbar.
  */
-export function useReferenceTooltipPosition(
+export function useFloatingTooltipPosition(
   open: boolean,
   triggerRef: { current: HTMLElement | null },
-  cardRef: { current: HTMLDivElement | null },
+  cardRef: { current: HTMLElement | null },
+  options: FloatingTooltipOptions = {},
 ): JSX.CSSProperties | null {
   const [position, setPosition] = useState<JSX.CSSProperties | null>(null);
+  const maxWidthRem = options.maxWidthRem;
+  const gap = options.gap;
+  const viewportMargin = options.viewportMargin;
 
   const updatePosition = () => {
     const trigger = triggerRef.current;
     if (!trigger) return;
     const card = cardRef.current;
-    const next = computeTooltipStyle(trigger, card ? card.getBoundingClientRect().height : null);
+    const next = computeTooltipStyle(trigger, card ? card.getBoundingClientRect().height : null, {
+      maxWidthRem,
+      gap,
+      viewportMargin,
+    });
     setPosition((current) =>
       current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
     );
@@ -111,6 +132,18 @@ export function useReferenceTooltipPosition(
   });
 
   return position;
+}
+
+/**
+ * Position a fixed reference card relative to its trigger, measuring the rendered card so it opens
+ * fully inside the viewport above other content and without an internal scrollbar.
+ */
+export function useReferenceTooltipPosition(
+  open: boolean,
+  triggerRef: { current: HTMLElement | null },
+  cardRef: { current: HTMLDivElement | null },
+): JSX.CSSProperties | null {
+  return useFloatingTooltipPosition(open, triggerRef, cardRef);
 }
 
 /**

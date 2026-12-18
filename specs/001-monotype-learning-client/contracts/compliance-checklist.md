@@ -37,7 +37,9 @@ condition row, showing Tailwind only on sides where it is active and Field effec
 Gravity, Wonder Room, Magic Room and other pseudo-weather) only while active, with no
 remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards that layer above
-adjacent arena rows so the card is never clipped; the active Pokémon Item detail box spans wider
+adjacent arena rows so the card is never clipped, with ability and item detail tooltips rendered in
+a body-level fixed layer clamped inside the viewport so arena scroll containers cannot cut them
+off; the active Pokémon Item detail box spans wider
 so held item names such as Heavy-Duty Boots fit on one line; item triggers from server
 use/reveal lines update the active Item box and consumed or removed items clear it; the Battle Log
 ignores battle-start metadata lines and folds field changes (hazards, screens, weather, terrain,

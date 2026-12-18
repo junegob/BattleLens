@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { render, type ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
 import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
@@ -13,6 +14,7 @@ import {
 } from '../../../teambuilder/src/set-editor';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
+import { useFloatingTooltipPosition } from './Tooltip';
 import { TypeBadge } from './TypeIcon';
 
 export interface MonPanelProps {
@@ -135,6 +137,32 @@ function speedRangeForPokemon(
   }
 }
 
+/**
+ * Render a fixed tooltip into document.body so overflow-clipped battle scroll containers and
+ * transformed/backdrop-filtered panels can never cut it off.
+ */
+function BodyPortal({ children }: { children: ComponentChildren }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const host = document.createElement('div');
+    host.className = 'battle-detail-tooltip-host';
+    document.body.appendChild(host);
+    hostRef.current = host;
+    return () => {
+      hostRef.current = null;
+      render(null, host);
+      host.remove();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (hostRef.current) render(children, hostRef.current);
+  });
+
+  return null;
+}
+
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({
   side,
@@ -170,6 +198,21 @@ export function MonPanel({
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
   const [openStatus, setOpenStatus] = useState<string | null>(null);
   const [openStats, setOpenStats] = useState(false);
+  const abilityTriggerRef = useRef<HTMLButtonElement>(null);
+  const itemTriggerRef = useRef<HTMLButtonElement>(null);
+  const detailTooltipRef = useRef<HTMLElement | null>(null);
+  const abilityTipPosition = useFloatingTooltipPosition(
+    openTip === 'ability',
+    abilityTriggerRef,
+    detailTooltipRef,
+    { maxWidthRem: 17 },
+  );
+  const itemTipPosition = useFloatingTooltipPosition(
+    openTip === 'item',
+    itemTriggerRef,
+    detailTooltipRef,
+    { maxWidthRem: 17 },
+  );
 
   useEffect(() => {
     if (!openTip && !openStatus && !openStats) return undefined;
@@ -354,6 +397,7 @@ export function MonPanel({
               {pokemon.ability ? (
                 <span class="mon-hover-anchor">
                   <button
+                    ref={abilityTriggerRef}
                     type="button"
                     class="mon-hover-trigger"
                     aria-describedby={
@@ -368,15 +412,21 @@ export function MonPanel({
                   >
                     {pokemon.ability}
                   </button>
-                  {openTip === 'ability' && revealedAbilityDescription && (
-                    <span
-                      class="battle-detail-tooltip"
-                      role="tooltip"
-                      id={`battle-ability-tip-${side}`}
-                    >
-                      <span class="battle-detail-tooltip-title">{pokemon.ability}</span>
-                      <span class="battle-detail-tooltip-desc">{revealedAbilityDescription}</span>
-                    </span>
+                  {openTip === 'ability' && revealedAbilityDescription && abilityTipPosition && (
+                    <BodyPortal>
+                      <span
+                        ref={(node) => {
+                          detailTooltipRef.current = node;
+                        }}
+                        class="battle-detail-tooltip"
+                        role="tooltip"
+                        id={`battle-ability-tip-${side}`}
+                        style={abilityTipPosition}
+                      >
+                        <span class="battle-detail-tooltip-title">{pokemon.ability}</span>
+                        <span class="battle-detail-tooltip-desc">{revealedAbilityDescription}</span>
+                      </span>
+                    </BodyPortal>
                   )}
                 </span>
               ) : (
@@ -390,6 +440,7 @@ export function MonPanel({
               {pokemon.item ? (
                 <span class="mon-hover-anchor">
                   <button
+                    ref={itemTriggerRef}
                     type="button"
                     class="mon-hover-trigger mon-item-trigger"
                     aria-describedby={
@@ -403,18 +454,24 @@ export function MonPanel({
                     <ItemIcon item={pokemon.item} class="mon-item-icon" />
                     <span class="mon-item-value">{pokemon.item}</span>
                   </button>
-                  {openTip === 'item' && revealedItemDescription && (
-                    <span
-                      class="battle-detail-tooltip"
-                      role="tooltip"
-                      id={`battle-item-tip-${side}`}
-                    >
-                      <span class="battle-detail-tooltip-head">
-                        <ItemIcon item={pokemon.item} class="battle-detail-tooltip-item-icon" />
-                        <span class="battle-detail-tooltip-title">{pokemon.item}</span>
+                  {openTip === 'item' && revealedItemDescription && itemTipPosition && (
+                    <BodyPortal>
+                      <span
+                        ref={(node) => {
+                          detailTooltipRef.current = node;
+                        }}
+                        class="battle-detail-tooltip"
+                        role="tooltip"
+                        id={`battle-item-tip-${side}`}
+                        style={itemTipPosition}
+                      >
+                        <span class="battle-detail-tooltip-head">
+                          <ItemIcon item={pokemon.item} class="battle-detail-tooltip-item-icon" />
+                          <span class="battle-detail-tooltip-title">{pokemon.item}</span>
+                        </span>
+                        <span class="battle-detail-tooltip-desc">{revealedItemDescription}</span>
                       </span>
-                      <span class="battle-detail-tooltip-desc">{revealedItemDescription}</span>
-                    </span>
+                    </BodyPortal>
                   )}
                 </span>
               ) : (

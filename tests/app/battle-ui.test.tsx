@@ -1038,6 +1038,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(battleCssForItem).toMatch(
       /\.mon-panel\.game-combatant \.mon-detail-row\.mon-detail-row-item\s*\{[^}]*grid-column:\s*span 2/s,
     );
+    const detailTooltipRule =
+      /\.battle-detail-tooltip\s*\{[^}]*\}/s.exec(battleCssForItem)?.[0] ?? '';
+    expect(detailTooltipRule).toContain('position: fixed');
+    expect(detailTooltipRule).toContain('z-index: 2000');
     const itemField = container.querySelector(
       '[data-side="opponent"] .mon-item-field',
     ) as HTMLElement;
@@ -1052,8 +1056,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       itemTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const itemTooltip = itemField.querySelector('[role="tooltip"]') as HTMLElement;
+    const itemTooltip = document.querySelector('#battle-item-tip-opponent') as HTMLElement;
     expect(itemTooltip).not.toBeNull();
+    expect(itemField.contains(itemTooltip)).toBe(false);
+    expect(document.body.contains(itemTooltip)).toBe(true);
     expect(itemTooltip.textContent).toContain('Leftovers');
     expect(itemTooltip.textContent).toContain(leftoversDesc);
     expect(itemTrigger.getAttribute('aria-describedby')).toBe(itemTooltip.id);
@@ -1061,7 +1067,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       itemTrigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     });
     await flush();
-    expect(itemField.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('#battle-item-tip-opponent')).toBeNull();
 
     const abilityField = container.querySelector(
       '[data-side="opponent"] [data-field="ability"]',
@@ -1072,14 +1078,32 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(abilityField.textContent).not.toContain(intimidateDesc);
     const abilityTrigger = abilityField.querySelector('.mon-hover-trigger') as HTMLButtonElement;
     expect(abilityTrigger).not.toBeNull();
+    const triggerRect = vi.spyOn(abilityTrigger, 'getBoundingClientRect').mockReturnValue({
+      x: 24,
+      y: 120,
+      left: 24,
+      top: 120,
+      right: 112,
+      bottom: 140,
+      width: 88,
+      height: 20,
+      toJSON() {
+        return {};
+      },
+    } as DOMRect);
     await act(async () => {
       abilityTrigger.focus();
     });
     await flush();
-    const abilityTooltip = abilityField.querySelector('[role="tooltip"]') as HTMLElement;
+    const abilityTooltip = document.querySelector('#battle-ability-tip-opponent') as HTMLElement;
     expect(abilityTooltip).not.toBeNull();
+    expect(abilityField.contains(abilityTooltip)).toBe(false);
+    expect(document.body.contains(abilityTooltip)).toBe(true);
+    expect(abilityTooltip.style.left).toBe('24px');
+    expect(parseFloat(abilityTooltip.style.top)).toBeGreaterThanOrEqual(8);
     expect(abilityTooltip.textContent).toContain('Intimidate');
     expect(abilityTooltip.textContent).toContain(intimidateDesc);
+    triggerRect.mockRestore();
     const selfHpRow = container.querySelector('[data-side="self"] .hp-bar-row') as HTMLElement;
     expect(selfHpRow).not.toBeNull();
     const statusIcons = [...selfHpRow.querySelectorAll('.mon-status-icon')] as HTMLButtonElement[];
