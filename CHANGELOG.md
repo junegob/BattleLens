@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Contained large / tall battle sprites inside their fixed sprite boxes so they no longer overflow into neighboring HUD controls such as stat stages or the panel edge.
 - Reworked battle HUD headers so names and types align left next to each side's sprite area, opponent level sits right before its sprite, and the separate Tera detail box was replaced by an inline Tera crystal/type indicator beside the types that stays unlit until planned or activated.
 - Greyed out consumed single-use items and knocked-off items in the active Item box instead of hiding them, preserving the item name and icon.
 - Fixed doubles forced-replacement UI asking for two replacements when both active Pokémon fainted but only one bench Pokémon remained; only available replacements are requested and any spare forced slot is sent as `pass`.

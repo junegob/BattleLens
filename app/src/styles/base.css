@@ -5337,8 +5337,9 @@ input[type='checkbox'] {
   position: relative;
   width: 7.6rem;
   height: 7.6rem;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   align-self: flex-start;
   flex: none;
 }
@@ -5389,7 +5390,8 @@ input[type='checkbox'] {
 }
 
 .mon-stats-trigger {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
   width: 100%;
