@@ -45,6 +45,8 @@ export interface MonPanelProps {
   fxSubstituteNotice?: string | null;
   /** Stage the next badly-poisoned tick will deal, derived from logged poison ticks. */
   toxicStage?: number;
+  /** Highlight this panel as a target of the currently hovered spread move. */
+  targetPreview?: boolean;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -193,6 +195,7 @@ export function MonPanel({
   fxIncap = null,
   fxSubstituteNotice = null,
   toxicStage = 1,
+  targetPreview = false,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -346,7 +349,7 @@ export function MonPanel({
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${fxClass ? ` ${fxClass}` : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}

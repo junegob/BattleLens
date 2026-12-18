@@ -1012,9 +1012,24 @@ export class BattleStore {
     }
     const activeSlots: BattleRequestActiveSlot[] = [];
     const activeRaw = parsed.active;
+    const sidePokemon = side && Array.isArray(side.pokemon) ? side.pokemon : [];
     if (Array.isArray(activeRaw)) {
       activeRaw.forEach((rawSlot, index) => {
         if (!rawSlot || typeof rawSlot !== 'object') return;
+        // Showdown's raw move request can include an entry for a fainted active Pokémon
+        // (notably in doubles when no bench replacement remains). Never offer moves for it.
+        const rawSidePokemon = sidePokemon[index];
+        if (rawSidePokemon && typeof rawSidePokemon === 'object') {
+          const sideEntry = rawSidePokemon as Record<string, unknown>;
+          const condition = String(sideEntry.condition ?? '');
+          if (
+            sideEntry.fainted === true ||
+            /(?:^|\s)fnt(?:\s|$)/i.test(condition) ||
+            /^0(?:\/|\s|$)/.test(condition)
+          ) {
+            return;
+          }
+        }
         const slot = rawSlot as Record<string, unknown>;
         const slotMoves: BattleRequestMove[] = [];
         if (Array.isArray(slot.moves)) {

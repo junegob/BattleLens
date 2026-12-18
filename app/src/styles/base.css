@@ -15419,12 +15419,22 @@ button.status-pill {
   width: 100%;
 }
 
-.battle-move-effectiveness {
+.battle-move-effectiveness-list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.55rem;
   margin-left: auto;
+  min-width: 0;
+}
+
+.battle-move-effectiveness {
   flex: 0 0 auto;
-  font-size: 0.86rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.15;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -15635,6 +15645,54 @@ body:has(.battle-layout) {
   gap: 0.85rem;
 }
 
+.battle-slot-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.battle-slot-tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 7rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.battle-slot-tab:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.battle-slot-tab.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.battle-slot-tab.has-choice {
+  border-color: color-mix(in srgb, var(--success) 55%, var(--border));
+}
+
+.battle-slot-tab-name {
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.battle-slot-tab-choice {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
 .battle-double-choice-summary {
   display: flex;
   flex-wrap: wrap;
@@ -15718,6 +15776,14 @@ body:has(.battle-layout) {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+}
+
+.mon-panel.is-target-preview {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 14px 30px -18px var(--accent);
 }
 
 @media (max-width: 720px) {

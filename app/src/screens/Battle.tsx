@@ -138,15 +138,31 @@ function battleMoveDetails(moveName: string, moveId: string): BattleMoveDetails 
   };
 }
 
+function moveTargetType(move: BattleRequestMove): string {
+  const explicit = (move.target ?? '').trim().toLowerCase();
+  if (explicit) return explicit;
+  try {
+    return (getMove(move.id || move.name).target ?? '').trim().toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+export interface BattleMoveDefender {
+  key: string;
+  name: string;
+  types: readonly string[];
+}
+
 interface BattleMoveSelectionCardProps {
   move: BattleRequestMove;
   index: number;
   slotIndex?: number;
   selected?: boolean;
   blocked: boolean;
-  defenderTypes: readonly string[];
-  defenderName: string;
+  defenders: readonly BattleMoveDefender[];
   onChooseMove?: (moveIndex: number) => Promise<void> | void;
+  onTargetPreviewHover?: (active: boolean) => void;
 }
 
 function BattleMoveSelectionCard({
@@ -155,9 +171,9 @@ function BattleMoveSelectionCard({
   slotIndex = 0,
   selected = false,
   blocked,
-  defenderTypes,
-  defenderName,
+  defenders,
   onChooseMove,
+  onTargetPreviewHover,
 }: BattleMoveSelectionCardProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -168,26 +184,28 @@ function BattleMoveSelectionCard({
   const showTooltip = open && entry !== null && position !== null;
   const tipId = `battle-move-tip-${(move.id || move.name).replace(/[^a-zA-Z0-9_-]/g, '-')}-${slotIndex}-${index}`;
   const isStatusMove = details.category === 'Status';
-  const multiplier =
-    !isStatusMove && defenderTypes.length > 0
-      ? moveTypeMultiplier(details.type, defenderTypes)
-      : null;
-  const effectivenessGlyph =
-    multiplier === null || multiplier === 1
-      ? null
-      : `${Number.isInteger(multiplier) ? multiplier : Number(multiplier.toFixed(2))}×`;
-  const effectivenessTone =
-    multiplier === null || multiplier === 1
-      ? null
-      : multiplier === 0
-        ? 'immune'
-        : multiplier > 1
-          ? 'super'
-          : 'resisted';
-  const effectivenessTitle =
-    multiplier === null
-      ? undefined
-      : `${effectivenessDisplay(multiplier)} against ${defenderName} (${defenderTypes.join('/') || 'unknown typing'}).`;
+  const effectivenessEntries = isStatusMove
+    ? []
+    : defenders.flatMap((defender) => {
+        const multiplier =
+          defender.types.length > 0 ? moveTypeMultiplier(details.type, defender.types) : null;
+        if (multiplier === null || multiplier === 1) return [];
+        const glyph = `${Number.isInteger(multiplier) ? multiplier : Number(multiplier.toFixed(2))}×`;
+        return [
+          {
+            key: defender.key,
+            multiplier,
+            glyph,
+            name: defender.name,
+            tone: multiplier === 0 ? 'immune' : multiplier > 1 ? 'super' : 'resisted',
+            title: `${effectivenessDisplay(multiplier)} against ${defender.name} (${defender.types.join('/') || 'unknown typing'}).`,
+          },
+        ];
+      });
+  const setOpenWithPreview = (next: boolean): void => {
+    setOpen(next);
+    onTargetPreviewHover?.(next);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -195,22 +213,23 @@ function BattleMoveSelectionCard({
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
+        onTargetPreviewHover?.(false);
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+  }, [open, onTargetPreviewHover]);
 
   return (
     <div
       class="battle-move-slot"
-      onMouseEnter={() => setOpen(true)}
-      onMouseOver={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={() => setOpenWithPreview(true)}
+      onMouseOver={() => setOpenWithPreview(true)}
+      onMouseLeave={() => setOpenWithPreview(false)}
       onMouseOut={(event) => {
         const next = (event as MouseEvent).relatedTarget as Node | null;
         const current = event.currentTarget as HTMLElement | null;
-        if (!next || !current || !current.contains(next)) setOpen(false);
+        if (!next || !current || !current.contains(next)) setOpenWithPreview(false);
       }}
     >
       <button
@@ -222,24 +241,29 @@ function BattleMoveSelectionCard({
         data-category={details.category || undefined}
         disabled={move.disabled || blocked}
         aria-describedby={showTooltip ? tipId : undefined}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onFocus={() => setOpenWithPreview(true)}
+        onBlur={() => setOpenWithPreview(false)}
         onClick={() => invoke(() => onChooseMove?.(index + 1))}
       >
         <span class="selected-move-head battle-move-head">
           <span class="move-card-name">{move.name}</span>
           <TypeBadge type={details.type} class="move-type-chip" />
           {details.category && <MoveCategoryIcon category={details.category} />}
-          {effectivenessGlyph && (
-            <span
-              class="battle-move-effectiveness"
-              role="img"
-              data-multiplier={multiplier ?? undefined}
-              data-tone={effectivenessTone ?? undefined}
-              title={effectivenessTitle}
-              aria-label={effectivenessTitle}
-            >
-              {effectivenessGlyph}
+          {effectivenessEntries.length > 0 && (
+            <span class="battle-move-effectiveness-list">
+              {effectivenessEntries.map((entryFx) => (
+                <span
+                  class="battle-move-effectiveness"
+                  role="img"
+                  key={entryFx.key}
+                  data-multiplier={entryFx.multiplier}
+                  data-tone={entryFx.tone}
+                  title={entryFx.title}
+                  aria-label={entryFx.title}
+                >
+                  {entryFx.glyph} vs {entryFx.name}
+                </span>
+              ))}
             </span>
           )}
         </span>
@@ -389,6 +413,11 @@ export function Battle({
     moveIndex: number;
     move: BattleRequestMove;
   } | null>(null);
+  const [selectedControlSlot, setSelectedControlSlot] = useState<number | null>(null);
+  const [hoveredMovePreview, setHoveredMovePreview] = useState<{
+    slot: number;
+    move: BattleRequestMove;
+  } | null>(null);
   const [displayedHp, setDisplayedHp] = useState<DisplayedHpState>({
     self: null,
     opponent: null,
@@ -488,7 +517,14 @@ export function Battle({
 
   useEffect(() => {
     setTargetPrompt(null);
-  }, [battle?.request?.rqid, battle?.battle.id]);
+    setSelectedControlSlot(null);
+    setHoveredMovePreview(null);
+  }, [
+    battle?.request?.rqid,
+    battle?.request?.forceSwitch,
+    battle?.request?.teamPreview,
+    battle?.battle.id,
+  ]);
 
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
@@ -711,44 +747,113 @@ export function Battle({
     (request?.activeSlotCount ?? 0) > 1 ||
     (request?.forceSwitchSlots?.length ?? 0) > 1 ||
     doublesFormat;
+  const livingActive = (pokemon: ActivePokemon | null): pokemon is ActivePokemon =>
+    Boolean(pokemon && !pokemon.fainted && pokemon.hp > 0);
   const activeSlotLabel = (slotIndex: number): string => {
     const pokemon = rawSelfSlots[slotIndex] ?? null;
     return pokemon?.nickname?.trim() || pokemon?.species || `Active slot ${slotIndex + 1}`;
   };
+  const chosenSlotSet = new Set(slotChoiceBySlot.keys());
+  const controlSlotIndices = isDoublesTurn
+    ? request?.forceSwitch
+      ? forceSwitchSlots
+      : moveRequestSlots.map((slot) => slot.index)
+    : [];
+  const currentControlSlot =
+    controlSlotIndices.length > 0
+      ? selectedControlSlot !== null && controlSlotIndices.includes(selectedControlSlot)
+        ? selectedControlSlot
+        : (controlSlotIndices.find((index) => !chosenSlotSet.has(index)) ??
+          controlSlotIndices[0] ??
+          null)
+      : null;
+  const activeMoveSlot =
+    moveRequestSlots.find((slot) => slot.index === currentControlSlot) ??
+    moveRequestSlots[0] ??
+    null;
+  const activeReplacementSlot =
+    currentControlSlot !== null && forceSwitchSlots.includes(currentControlSlot)
+      ? currentControlSlot
+      : (forceSwitchSlots[0] ?? null);
   const targetCandidatesFor = (
     slotIndex: number,
     move: BattleRequestMove,
-  ): Array<{ loc: number; label: string }> => {
-    const target = (move.target ?? '').toLowerCase();
-    const candidates: Array<{ loc: number; label: string; slotIndex: number }> = [];
+  ): Array<{ loc: number; label: string; side: 'ally' | 'foe'; slotIndex: number }> => {
+    const target = moveTargetType(move);
+    const candidates: Array<{
+      loc: number;
+      label: string;
+      side: 'ally' | 'foe';
+      slotIndex: number;
+    }> = [];
     const addSlot = (slots: Array<ActivePokemon | null>, side: 'ally' | 'foe'): void => {
       slots.forEach((pokemon, index) => {
-        if (!pokemon) return;
+        if (!livingActive(pokemon)) return;
         candidates.push({
           loc: side === 'foe' ? index + 1 : -(index + 1),
           label: pokemon.nickname?.trim() || pokemon.species,
+          side,
           slotIndex: index,
         });
       });
     };
-    if (target === 'normal') {
+    const withoutSelf = () =>
+      candidates.filter(
+        (candidate) => !(candidate.side === 'ally' && candidate.slotIndex === slotIndex),
+      );
+    if (target === 'normal' || target === 'any') {
       addSlot(rawOpponentSlots, 'foe');
       addSlot(rawSelfSlots, 'ally');
-      return candidates.filter((candidate) => candidate.slotIndex !== slotIndex);
+      return withoutSelf();
     } else if (target === 'adjacentfoe') {
       addSlot(rawOpponentSlots, 'foe');
     } else if (target === 'adjacentally') {
       addSlot(rawSelfSlots, 'ally');
-      return candidates.filter((candidate) => candidate.slotIndex !== slotIndex);
+      return withoutSelf();
     } else if (target === 'adjacentallyorself') {
       addSlot(rawSelfSlots, 'ally');
-    } else if (target === 'any') {
-      addSlot(rawOpponentSlots, 'foe');
-      addSlot(rawSelfSlots, 'ally');
-      return candidates.filter((candidate) => candidate.slotIndex !== slotIndex);
     }
     return candidates;
   };
+  const targetPromptCandidates = targetPrompt
+    ? targetCandidatesFor(targetPrompt.slot, targetPrompt.move)
+    : [];
+  const defenders: BattleMoveDefender[] = rawOpponentSlots.flatMap((pokemon, index) => {
+    if (!livingActive(pokemon)) return [];
+    const types =
+      pokemon.terastallized && pokemon.teraType ? [pokemon.teraType] : safeTypes(pokemon.species);
+    return [
+      {
+        key: `opponent-${index}-${pokemon.species}`,
+        name: pokemon.nickname?.trim() || pokemon.species,
+        types,
+      },
+    ];
+  });
+  if (defenders.length === 0 && activeOpponentPanel) {
+    defenders.push({
+      key: 'opponent-primary',
+      name: opponentDefenderName,
+      types: opponentDefenderTypes,
+    });
+  }
+  const previewTargetKeys = new Set<string>();
+  if (hoveredMovePreview) {
+    const target = moveTargetType(hoveredMovePreview.move);
+    if (target === 'alladjacentfoes' || target === 'alladjacent' || target === 'all') {
+      rawOpponentSlots.forEach((pokemon, index) => {
+        if (livingActive(pokemon)) previewTargetKeys.add(`opponent:${index}`);
+      });
+      if (target === 'alladjacent' || target === 'all') {
+        rawSelfSlots.forEach((pokemon, index) => {
+          if (!livingActive(pokemon)) return;
+          if (target === 'all' || index !== hoveredMovePreview.slot) {
+            previewTargetKeys.add(`self:${index}`);
+          }
+        });
+      }
+    }
+  }
   const chooseMoveForSlot = (
     slotIndex: number,
     moveIndex: number,
@@ -757,23 +862,92 @@ export function Battle({
     if (
       isDoublesTurn &&
       new Set(['normal', 'any', 'adjacentally', 'adjacentallyorself', 'adjacentfoe']).has(
-        (move.target ?? '').toLowerCase(),
+        moveTargetType(move),
       )
     ) {
       setTargetPrompt({ slot: slotIndex, moveIndex, move });
       return;
     }
     setTargetPrompt(null);
+    setSelectedControlSlot(null);
     invoke(() => onChooseMove?.(moveIndex, slotIndex));
   };
   const firstSwitchTargetSlot = (): number => {
     if (request?.forceSwitch && forceSwitchSlots.length > 0) {
-      return (
-        forceSwitchSlots.find((slot) => !slotChoiceBySlot.has(slot)) ?? forceSwitchSlots[0] ?? 0
-      );
+      if (
+        currentControlSlot !== null &&
+        forceSwitchSlots.includes(currentControlSlot) &&
+        !chosenSlotSet.has(currentControlSlot)
+      ) {
+        return currentControlSlot;
+      }
+      return forceSwitchSlots.find((slot) => !chosenSlotSet.has(slot)) ?? forceSwitchSlots[0] ?? 0;
+    }
+    if (
+      currentControlSlot !== null &&
+      moveRequestSlots.some((slot) => slot.index === currentControlSlot) &&
+      !chosenSlotSet.has(currentControlSlot)
+    ) {
+      return currentControlSlot;
     }
     const slots = moveRequestSlots.length > 0 ? moveRequestSlots.map((slot) => slot.index) : [0];
-    return slots.find((slot) => !slotChoiceBySlot.has(slot)) ?? slots[0] ?? 0;
+    return slots.find((slot) => !chosenSlotSet.has(slot)) ?? slots[0] ?? 0;
+  };
+  const choiceLabel = (choice: BattleSlotChoice | undefined): string | null =>
+    choice ? (choice.kind === 'move' ? choice.label : `Switch to ${choice.label}`) : null;
+  const selectControlSlot = (slotIndex: number): void => {
+    setSelectedControlSlot(slotIndex);
+    setTargetPrompt(null);
+  };
+  const renderControlTabs = (slotIndices: readonly number[]) => {
+    if (slotIndices.length === 0) return null;
+    const focusSlot = (slotIndex: number): void => {
+      selectControlSlot(slotIndex);
+      const tab = document.getElementById(`battle-control-tab-${slotIndex}`) as HTMLElement | null;
+      tab?.focus();
+    };
+    return (
+      <div class="battle-slot-tabs" role="tablist" aria-label="Active Pokémon">
+        {slotIndices.map((slotIndex) => {
+          const selected = slotIndex === currentControlSlot;
+          const chosen = choiceLabel(slotChoiceBySlot.get(slotIndex));
+          return (
+            <button
+              type="button"
+              role="tab"
+              key={`control-tab-${slotIndex}`}
+              id={`battle-control-tab-${slotIndex}`}
+              aria-selected={selected}
+              aria-controls={`battle-control-panel-${slotIndex}`}
+              tabIndex={selected ? 0 : -1}
+              class={`battle-slot-tab${selected ? ' is-active' : ''}${chosen ? ' has-choice' : ''}`}
+              disabled={blockedByModeration}
+              onClick={() => selectControlSlot(slotIndex)}
+              onKeyDown={(event) => {
+                if (slotIndices.length < 2) return;
+                const position = Math.max(0, slotIndices.indexOf(currentControlSlot ?? slotIndex));
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  focusSlot(slotIndices[(position + 1) % slotIndices.length]!);
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  focusSlot(slotIndices[(position - 1 + slotIndices.length) % slotIndices.length]!);
+                } else if (event.key === 'Home') {
+                  event.preventDefault();
+                  focusSlot(slotIndices[0]!);
+                } else if (event.key === 'End') {
+                  event.preventDefault();
+                  focusSlot(slotIndices[slotIndices.length - 1]!);
+                }
+              }}
+            >
+              <span class="battle-slot-tab-name">{activeSlotLabel(slotIndex)}</span>
+              {chosen && <span class="battle-slot-tab-choice">{chosen}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
   };
   const previewNickname = (
     side: 'self' | 'opponent',
@@ -1120,6 +1294,7 @@ export function Battle({
                             panelIndex === 0 ? (fx?.opponent.substituteNotice ?? null) : null
                           }
                           toxicStage={opponentToxicStage}
+                          targetPreview={previewTargetKeys.has(`opponent:${panelIndex}`)}
                         />
                       ))}
                     </div>
@@ -1142,6 +1317,7 @@ export function Battle({
                       fxIncap={fx?.opponent.incap ?? null}
                       fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
                       toxicStage={opponentToxicStage}
+                      targetPreview={previewTargetKeys.has('opponent:0')}
                     />
                   )}
                 </div>
@@ -1176,6 +1352,7 @@ export function Battle({
                             panelIndex === 0 ? (fx?.self.substituteNotice ?? null) : null
                           }
                           toxicStage={selfToxicStage}
+                          targetPreview={previewTargetKeys.has(`self:${panelIndex}`)}
                         />
                       ))}
                     </div>
@@ -1199,6 +1376,7 @@ export function Battle({
                       fxIncap={fx?.self.incap ?? null}
                       fxSubstituteNotice={fx?.self.substituteNotice ?? null}
                       toxicStage={selfToxicStage}
+                      targetPreview={previewTargetKeys.has('self:0')}
                     />
                   )}
                   <div class="battle-bench-row battle-bench-row-self">
@@ -1208,13 +1386,15 @@ export function Battle({
                         side="self"
                         members={ownMembers}
                         disabled={blockedByModeration}
-                        onChooseSwitch={(slot) =>
+                        onChooseSwitch={(slot) => {
+                          const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
+                          setSelectedControlSlot(null);
                           invoke(() =>
                             isDoublesTurn
-                              ? onChooseSwitch?.(slot, firstSwitchTargetSlot())
+                              ? onChooseSwitch?.(slot, targetSlot)
                               : onChooseSwitch?.(slot),
-                          )
-                        }
+                          );
+                        }}
                       />
                     )}
                     <div class="battle-arena-aside battle-arena-aside-forfeit">
@@ -1281,11 +1461,7 @@ export function Battle({
                             <span>
                               Chosen:{' '}
                               {(battle.slotChoices ?? [])
-                                .map((choice) =>
-                                  choice.kind === 'move'
-                                    ? choice.label
-                                    : `Switch to ${choice.label}`,
-                                )
+                                .map((choice) => choiceLabel(choice) ?? choice.label)
                                 .join(' + ')}
                             </span>
                             <button
@@ -1298,123 +1474,147 @@ export function Battle({
                             </button>
                           </div>
                         )}
-                        {moveRequestSlots.map((slot) => {
-                          const chosen = slotChoiceBySlot.get(slot.index);
-                          const candidates = targetPrompt
-                            ? targetCandidatesFor(slot.index, targetPrompt.move)
-                            : [];
-                          return (
-                            <section
-                              class="battle-double-slot"
-                              data-active-slot={slot.index}
-                              key={`active-slot-${slot.index}`}
-                            >
-                              <header class="battle-double-slot-head">
-                                <h5>{activeSlotLabel(slot.index)}</h5>
-                                {chosen && (
-                                  <span class="battle-double-slot-choice">
-                                    Chosen:{' '}
-                                    {chosen.kind === 'move'
-                                      ? chosen.label
-                                      : `Switch to ${chosen.label}`}
-                                  </span>
-                                )}
-                              </header>
-                              <div class="button-row move-grid">
-                                {slot.moves.map((move, index) => (
-                                  <BattleMoveSelectionCard
-                                    key={`${move.id}-${slot.index}-${index}`}
-                                    move={move}
-                                    index={index}
-                                    slotIndex={slot.index}
-                                    selected={
-                                      chosen?.kind === 'move' && chosen.moveIndex === index + 1
-                                    }
-                                    blocked={blockedByModeration}
-                                    defenderTypes={opponentDefenderTypes}
-                                    defenderName={opponentDefenderName}
-                                    onChooseMove={(moveIndex) =>
-                                      chooseMoveForSlot(slot.index, moveIndex, move)
-                                    }
-                                  />
-                                ))}
-                              </div>
-                              {targetPrompt && targetPrompt.slot === slot.index && (
-                                <div
-                                  class="battle-target-prompt"
-                                  role="group"
-                                  aria-label={`Choose target for ${targetPrompt.move.name}`}
+                        {renderControlTabs(moveRequestSlots.map((slot) => slot.index))}
+                        {activeMoveSlot
+                          ? (() => {
+                              const slotIndex = activeMoveSlot.index;
+                              const chosen = slotChoiceBySlot.get(slotIndex);
+                              const chosenText = choiceLabel(chosen);
+                              return (
+                                <section
+                                  class="battle-double-slot"
+                                  data-active-slot={slotIndex}
+                                  id={`battle-control-panel-${slotIndex}`}
+                                  role="tabpanel"
+                                  aria-labelledby={`battle-control-tab-${slotIndex}`}
                                 >
-                                  <p>Choose a target for {targetPrompt.move.name}:</p>
-                                  <div class="button-row">
-                                    {candidates.map((candidate) => (
-                                      <button
-                                        type="button"
-                                        key={`${candidate.loc}-${candidate.label}`}
-                                        class="button button-small"
-                                        aria-label={`Target ${candidate.label}`}
-                                        disabled={blockedByModeration}
-                                        onClick={() => {
-                                          const prompt = targetPrompt;
-                                          setTargetPrompt(null);
-                                          invoke(() =>
-                                            onChooseMove?.(
-                                              prompt.moveIndex,
-                                              prompt.slot,
-                                              candidate.loc,
-                                            ),
-                                          );
-                                        }}
-                                      >
-                                        {candidate.label}
-                                      </button>
-                                    ))}
-                                    <button
-                                      type="button"
-                                      class="button button-small"
-                                      onClick={() => setTargetPrompt(null)}
-                                    >
-                                      Cancel target
-                                    </button>
-                                  </div>
-                                  {candidates.length === 0 && (
-                                    <p class="battle-target-empty">
-                                      No valid targets are available.
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                              {request.switches.length > 0 && (
-                                <div class="battle-double-switch-row">
-                                  <span class="battle-double-switch-label">Switch:</span>
-                                  <div class="button-row">
-                                    {request.switches.map((option) => (
-                                      <button
-                                        key={`${slot.index}-${option.slot}`}
-                                        type="button"
-                                        class={`button button-small${
-                                          chosen?.kind === 'switch' &&
-                                          chosen.switchSlot === option.slot
-                                            ? ' is-selected-choice'
-                                            : ''
-                                        }`}
-                                        aria-label={`Switch ${activeSlotLabel(
-                                          slot.index,
-                                        )} to ${option.species}`}
-                                        disabled={blockedByModeration}
-                                        onClick={() =>
-                                          invoke(() => onChooseSwitch?.(option.slot, slot.index))
+                                  <header class="battle-double-slot-head">
+                                    <h5>{activeSlotLabel(slotIndex)}</h5>
+                                    {chosenText && (
+                                      <span class="battle-double-slot-choice">
+                                        Chosen: {chosenText}
+                                      </span>
+                                    )}
+                                  </header>
+                                  <div class="button-row move-grid">
+                                    {activeMoveSlot.moves.map((move, index) => (
+                                      <BattleMoveSelectionCard
+                                        key={`${move.id}-${slotIndex}-${index}`}
+                                        move={move}
+                                        index={index}
+                                        slotIndex={slotIndex}
+                                        selected={
+                                          chosen?.kind === 'move' && chosen.moveIndex === index + 1
                                         }
-                                      >
-                                        Switch to {option.species}
-                                      </button>
+                                        blocked={blockedByModeration}
+                                        defenders={defenders}
+                                        onChooseMove={(moveIndex) =>
+                                          chooseMoveForSlot(slotIndex, moveIndex, move)
+                                        }
+                                        onTargetPreviewHover={(active) =>
+                                          setHoveredMovePreview((previous) => {
+                                            if (active) {
+                                              if (
+                                                previous &&
+                                                previous.slot === slotIndex &&
+                                                previous.move.id === move.id
+                                              ) {
+                                                return previous;
+                                              }
+                                              return { slot: slotIndex, move };
+                                            }
+                                            return previous &&
+                                              previous.slot === slotIndex &&
+                                              previous.move.id === move.id
+                                              ? null
+                                              : previous;
+                                          })
+                                        }
+                                      />
                                     ))}
                                   </div>
-                                </div>
-                              )}
-                            </section>
-                          );
-                        })}
+                                  {targetPrompt && targetPrompt.slot === slotIndex && (
+                                    <div
+                                      class="battle-target-prompt"
+                                      role="group"
+                                      aria-label={`Choose target for ${targetPrompt.move.name}`}
+                                    >
+                                      <p>Choose a target for {targetPrompt.move.name}:</p>
+                                      <div class="button-row">
+                                        {targetPromptCandidates.map((candidate) => (
+                                          <button
+                                            type="button"
+                                            key={`${candidate.side}-${candidate.loc}-${candidate.label}`}
+                                            class="button button-small"
+                                            data-target-side={candidate.side}
+                                            aria-label={`Target ${candidate.label}`}
+                                            disabled={blockedByModeration}
+                                            onClick={() => {
+                                              const prompt = targetPrompt;
+                                              setTargetPrompt(null);
+                                              setSelectedControlSlot(null);
+                                              invoke(() =>
+                                                onChooseMove?.(
+                                                  prompt.moveIndex,
+                                                  prompt.slot,
+                                                  candidate.loc,
+                                                ),
+                                              );
+                                            }}
+                                          >
+                                            {candidate.label}
+                                          </button>
+                                        ))}
+                                        <button
+                                          type="button"
+                                          class="button button-small"
+                                          onClick={() => setTargetPrompt(null)}
+                                        >
+                                          Cancel target
+                                        </button>
+                                      </div>
+                                      {targetPromptCandidates.length === 0 && (
+                                        <p class="battle-target-empty">
+                                          No valid targets are available.
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
+                                  {request.switches.length > 0 && (
+                                    <div class="battle-double-switch-row">
+                                      <span class="battle-double-switch-label">Switch:</span>
+                                      <div class="button-row">
+                                        {request.switches.map((option) => (
+                                          <button
+                                            key={`${slotIndex}-${option.slot}`}
+                                            type="button"
+                                            class={`button button-small${
+                                              chosen?.kind === 'switch' &&
+                                              chosen.switchSlot === option.slot
+                                                ? ' is-selected-choice'
+                                                : ''
+                                            }`}
+                                            aria-label={`Switch ${activeSlotLabel(
+                                              slotIndex,
+                                            )} to ${option.species}`}
+                                            disabled={blockedByModeration}
+                                            onClick={() => {
+                                              setSelectedControlSlot(null);
+                                              invoke(() =>
+                                                onChooseSwitch?.(option.slot, slotIndex),
+                                              );
+                                            }}
+                                          >
+                                            Switch to {option.species}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </section>
+                              );
+                            })()
+                          : null}
                       </div>
                     ) : (
                       <div class="move-controls">
@@ -1425,8 +1625,7 @@ export function Battle({
                               move={move}
                               index={index}
                               blocked={blockedByModeration}
-                              defenderTypes={opponentDefenderTypes}
-                              defenderName={opponentDefenderName}
+                              defenders={defenders}
                               onChooseMove={onChooseMove}
                             />
                           ))}
@@ -1447,48 +1646,55 @@ export function Battle({
                       </div>
                       {isDoublesTurn && (
                         <div class="move-controls move-controls-doubles">
-                          {forceSwitchSlots.map((slotIndex) => {
-                            const chosen = slotChoiceBySlot.get(slotIndex);
-                            return (
-                              <section
-                                class="battle-double-slot"
-                                data-active-slot={slotIndex}
-                                key={`replacement-slot-${slotIndex}`}
-                              >
-                                <header class="battle-double-slot-head">
-                                  <h5>Replacement for active slot {slotIndex + 1}</h5>
-                                  {chosen && (
-                                    <span class="battle-double-slot-choice">
-                                      Chosen: Switch to {chosen.label}
-                                    </span>
-                                  )}
-                                </header>
-                                <div class="button-row">
-                                  {request.switches.map((option) => (
-                                    <button
-                                      key={`${slotIndex}-${option.slot}`}
-                                      type="button"
-                                      class={`button button-small${
-                                        chosen?.kind === 'switch' &&
-                                        chosen.switchSlot === option.slot
-                                          ? ' is-selected-choice'
-                                          : ''
-                                      }`}
-                                      aria-label={`Switch active slot ${
-                                        slotIndex + 1
-                                      } to ${option.species}`}
-                                      disabled={blockedByModeration}
-                                      onClick={() =>
-                                        invoke(() => onChooseSwitch?.(option.slot, slotIndex))
-                                      }
-                                    >
-                                      Switch to {option.species}
-                                    </button>
-                                  ))}
-                                </div>
-                              </section>
-                            );
-                          })}
+                          {renderControlTabs(forceSwitchSlots)}
+                          {activeReplacementSlot !== null
+                            ? (() => {
+                                const slotIndex = activeReplacementSlot;
+                                const chosen = slotChoiceBySlot.get(slotIndex);
+                                return (
+                                  <section
+                                    class="battle-double-slot"
+                                    data-active-slot={slotIndex}
+                                    id={`battle-control-panel-${slotIndex}`}
+                                    role="tabpanel"
+                                    aria-labelledby={`battle-control-tab-${slotIndex}`}
+                                  >
+                                    <header class="battle-double-slot-head">
+                                      <h5>Replacement for {activeSlotLabel(slotIndex)}</h5>
+                                      {chosen && (
+                                        <span class="battle-double-slot-choice">
+                                          Chosen: Switch to {chosen.label}
+                                        </span>
+                                      )}
+                                    </header>
+                                    <div class="button-row">
+                                      {request.switches.map((option) => (
+                                        <button
+                                          key={`${slotIndex}-${option.slot}`}
+                                          type="button"
+                                          class={`button button-small${
+                                            chosen?.kind === 'switch' &&
+                                            chosen.switchSlot === option.slot
+                                              ? ' is-selected-choice'
+                                              : ''
+                                          }`}
+                                          aria-label={`Switch ${activeSlotLabel(
+                                            slotIndex,
+                                          )} to ${option.species}`}
+                                          disabled={blockedByModeration}
+                                          onClick={() => {
+                                            setSelectedControlSlot(null);
+                                            invoke(() => onChooseSwitch?.(option.slot, slotIndex));
+                                          }}
+                                        >
+                                          Switch to {option.species}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </section>
+                                );
+                              })()
+                            : null}
                         </div>
                       )}
                     </>

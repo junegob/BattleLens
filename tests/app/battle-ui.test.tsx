@@ -1467,19 +1467,22 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const thunderboltEffectiveness = thunderbolt.querySelector(
       '.battle-move-head .battle-move-effectiveness',
     );
-    expect(thunderboltEffectiveness?.textContent).toBe('4×');
+    expect(thunderboltEffectiveness?.textContent).toBe('4× vs Gyarados');
     expect(thunderboltEffectiveness?.getAttribute('data-multiplier')).toBe('4');
     expect(thunderboltEffectiveness?.getAttribute('data-tone')).toBe('super');
     expect(thunderboltEffectiveness?.getAttribute('title')).toContain('Gyarados');
-    expect(thunderbolt.querySelector('.battle-move-head')?.lastElementChild).toBe(
-      thunderboltEffectiveness,
-    );
+    expect(
+      thunderbolt
+        .querySelector('.battle-move-head')
+        ?.lastElementChild?.classList.contains('battle-move-effectiveness-list'),
+    ).toBe(true);
     expect(thunderboltText).not.toContain('Effectiveness');
     const surfEffectiveness = surf.querySelector('.battle-move-effectiveness');
-    expect(surfEffectiveness?.textContent).toBe('0.5×');
+    expect(surfEffectiveness?.textContent).toBe('0.5× vs Gyarados');
     expect(surfEffectiveness?.getAttribute('data-tone')).toBe('resisted');
     const battleCss = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
-    const effectivenessRule = /\.battle-move-effectiveness\s*\{[^}]*\}/s.exec(battleCss)?.[0] ?? '';
+    const effectivenessRule =
+      /\.battle-move-effectiveness-list\s*\{[^}]*\}/s.exec(battleCss)?.[0] ?? '';
     expect(effectivenessRule).toContain('margin-left: auto');
     expect(surf.textContent).toContain('15/15');
     expect(surf.querySelector('.battle-move-desc')?.textContent).toBe(
@@ -3496,7 +3499,8 @@ const DOUBLES_UI_REQUEST =
   `|request|{"rqid":41,${DOUBLES_UI_OWN_SIDE},"active":[{"moves":[` +
   '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
   ']},{"moves":[' +
-  '{"move":"Heat Wave","id":"heatwave","pp":10,"maxpp":10,"disabled":false,"target":"allAdjacentFoes"}' +
+  '{"move":"Heat Wave","id":"heatwave","pp":10,"maxpp":10,"disabled":false,"target":"allAdjacentFoes"},' +
+  '{"move":"Earthquake","id":"earthquake","pp":10,"maxpp":10,"disabled":false,"target":"allAdjacent"}' +
   ']}]}';
 
 function doublesUiStream(body: string, battleId = 'battle-gen9doublesou-4321'): string {
@@ -3565,9 +3569,7 @@ function doublesUiPreviewStream(): string {
 }
 
 describe('doubles battle UI and team preview', () => {
-  it('renders both active slots per side and builds target-aware combined choices', async () => {
-    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
-    const { store, sent } = active;
+  const mountBattle = async (store: BattleStore, sent: string[]) => {
     const props = {
       onChooseMove: async (index: number, slot?: number, target?: number) =>
         store.chooseMove(index, slot, target),
@@ -3584,13 +3586,25 @@ describe('doubles battle UI and team preview', () => {
     };
     const renderBattle = () => mount(h(Battle, { battle: store.getSnapshot(), ...props }));
     await renderBattle();
+    return { renderBattle, sent };
+  };
+
+  it('uses active-Pokemon tabs, shows three targets including the ally, and sends combined choices', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
     expect(container.querySelectorAll('.mon-panel-opponent')).toHaveLength(2);
     expect(container.querySelectorAll('.mon-panel-self')).toHaveLength(2);
-    expect(container.querySelectorAll('.battle-double-slot')).toHaveLength(2);
+    expect(container.querySelectorAll('.battle-double-slot')).toHaveLength(1);
     expect(container.querySelectorAll('.battle-active-panels.is-doubles')).toHaveLength(2);
 
-    const slots = [...container.querySelectorAll('.battle-double-slot')] as HTMLElement[];
-    const thunderbolt = [...slots[0]!.querySelectorAll('button')].find(
+    const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(tabs[0]?.textContent).toContain('Pikachu');
+    expect(tabs[1]?.textContent).toContain('Charizard');
+
+    const thunderbolt = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.includes('Thunderbolt') ?? false,
     ) as HTMLButtonElement;
     expect(thunderbolt).not.toBeUndefined();
@@ -3600,13 +3614,19 @@ describe('doubles battle UI and team preview', () => {
     await flush();
     const prompt = container.querySelector('.battle-target-prompt') as HTMLElement;
     expect(prompt).not.toBeNull();
-    expect(prompt.textContent).toContain('Vaporeon');
+    const targetButtons = [...prompt.querySelectorAll('button')].filter((button) =>
+      (button.getAttribute('aria-label') ?? '').startsWith('Target '),
+    );
+    expect(targetButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Target Gyarados',
+      'Target Vaporeon',
+      'Target Charizard',
+    ]);
     expect(sent).toEqual([]);
 
-    const target = [...prompt.querySelectorAll('button')].find(
+    const target = targetButtons.find(
       (button) => button.getAttribute('aria-label') === 'Target Vaporeon',
     ) as HTMLButtonElement;
-    expect(target).not.toBeUndefined();
     await act(async () => {
       target.click();
     });
@@ -3620,9 +3640,14 @@ describe('doubles battle UI and team preview', () => {
     });
     await renderBattle();
     expect(container.textContent).toContain('Chosen: Thunderbolt');
+    const nextTabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    expect(nextTabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('.battle-double-slot')?.textContent).toContain('Heat Wave');
+    expect(container.querySelector('.battle-double-slot')?.textContent).not.toContain(
+      'Thunderbolt',
+    );
 
-    const nextSlots = [...container.querySelectorAll('.battle-double-slot')] as HTMLElement[];
-    const heatWave = [...nextSlots[1]!.querySelectorAll('button')].find(
+    const heatWave = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.includes('Heat Wave') ?? false,
     ) as HTMLButtonElement;
     await act(async () => {
@@ -3632,6 +3657,96 @@ describe('doubles battle UI and team preview', () => {
     expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +2, move 1']);
     await renderBattle();
     expect(container.textContent).toContain('Selected move: Thunderbolt + Heat Wave');
+  });
+
+  it('switches active tabs manually and highlights spread-move targets on hover', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    await mountBattle(store, sent);
+    const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    await act(async () => {
+      tabs[1]!.click();
+    });
+    await flush();
+    expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    const slot = container.querySelector('.battle-double-slot') as HTMLElement;
+    expect(slot.textContent).toContain('Earthquake');
+    expect(slot.textContent).not.toContain('Thunderbolt');
+
+    const moveSlotOf = (name: string) =>
+      [...container.querySelectorAll('.battle-move-slot')].find((element) =>
+        element.textContent?.includes(name),
+      ) as HTMLElement;
+    const heatWaveSlot = moveSlotOf('Heat Wave');
+    await act(async () => {
+      heatWaveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelectorAll('.mon-panel-opponent.is-target-preview')).toHaveLength(2);
+    expect(container.querySelectorAll('.mon-panel-self.is-target-preview')).toHaveLength(0);
+
+    await act(async () => {
+      heatWaveSlot.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    await flush();
+    expect(container.querySelectorAll('.mon-panel.is-target-preview')).toHaveLength(0);
+
+    const earthquakeSlot = moveSlotOf('Earthquake');
+    await act(async () => {
+      earthquakeSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    // Earthquake hits both opponents and the acting Pokemon's ally, not itself.
+    expect(container.querySelectorAll('.mon-panel-opponent.is-target-preview')).toHaveLength(2);
+    const highlightedSelf = container.querySelectorAll('.mon-panel-self.is-target-preview');
+    expect(highlightedSelf).toHaveLength(1);
+    expect(highlightedSelf[0]?.getAttribute('data-species')).toBe('Pikachu');
+  });
+
+  it('hides fainted active Pokémon moves when only one living Pokémon remains', async () => {
+    const deadCharizardSide =
+      '"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"0 fnt","moves":[],"active":true,"fainted":true},' +
+      '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"0 fnt","moves":[],"active":false,"fainted":true}]}';
+    const request =
+      `|request|{"rqid":42,${deadCharizardSide},"active":[{"moves":[` +
+      '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
+      ']},{"moves":[' +
+      '{"move":"Heat Wave","id":"heatwave","pp":10,"maxpp":10,"disabled":false,"target":"allAdjacentFoes"}' +
+      ']}]}';
+    const active = await createStoreWithStream(doublesUiStream(request));
+    const { store, sent } = active;
+    expect(store.getSnapshot().request?.activeSlots?.map((slot) => slot.index)).toEqual([0]);
+    await mountBattle(store, sent);
+    const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0]?.textContent).toContain('Pikachu');
+    const battleText = container.textContent ?? '';
+    expect(battleText).toContain('Thunderbolt');
+    expect(battleText).not.toContain('Heat Wave');
+    // Fainted slot 1 is not an active target; living opponents remain targetable.
+    const thunderbolt = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Thunderbolt') ?? false,
+    ) as HTMLButtonElement;
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+    const targetLabels = [...container.querySelectorAll('.battle-target-prompt button')]
+      .map((button) => button.getAttribute('aria-label'))
+      .filter((label): label is string => Boolean(label?.startsWith('Target ')));
+    expect(targetLabels).toEqual(['Target Gyarados', 'Target Vaporeon']);
+    const target = [...container.querySelectorAll('.battle-target-prompt button')].find(
+      (button) => button.getAttribute('aria-label') === 'Target Gyarados',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      target.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +1']);
   });
 
   it('shows two lead controls in doubles team preview and confirms the ordered leads', async () => {

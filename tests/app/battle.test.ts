@@ -1836,6 +1836,53 @@ describe('doubles format queueing, requests, and choices', () => {
     });
   });
 
+  it('ignores fainted active slot entries in raw doubles move requests', async () => {
+    const { store, sent } = createBattleStore();
+    const sideWithFaintedSecond =
+      '"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"0 fnt","moves":[],"active":true,"fainted":true}]}';
+    const secondDeadRequest =
+      `|request|{"rqid":34,${sideWithFaintedSecond},"active":[{"moves":[` +
+      '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
+      ']},{"moves":[' +
+      '{"move":"Flamethrower","id":"flamethrower","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
+      ']}]}';
+    await store.ingestServerStream(doublesStream(secondDeadRequest));
+    let snapshot = store.getSnapshot();
+    expect(snapshot.request?.activeSlotCount).toBe(2);
+    expect(snapshot.request?.activeSlots?.map((slot) => slot.index)).toEqual([0]);
+    expect(snapshot.request?.activeSlots?.[0]?.moves.map((move) => move.name)).toEqual([
+      'Thunderbolt',
+    ]);
+    await expect(store.chooseMove(1, 0)).rejects.toThrow(/target_required/i);
+    await store.chooseMove(1, 0, 1);
+    expect(sent[sent.length - 1]).toBe(`${DOUBLES_BATTLE_ID}|/choose move 1 +1`);
+
+    const firstDeadStore = createBattleStore();
+    const sideWithFaintedFirst =
+      '"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"0 fnt","moves":[],"active":true,"fainted":true},' +
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":true}]}';
+    const firstDeadRequest =
+      `|request|{"rqid":35,${sideWithFaintedFirst},"active":[{"moves":[` +
+      '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
+      ']},{"moves":[' +
+      '{"move":"Flamethrower","id":"flamethrower","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
+      ']}]}';
+    await firstDeadStore.store.ingestServerStream(doublesStream(firstDeadRequest));
+    snapshot = firstDeadStore.store.getSnapshot();
+    expect(snapshot.request?.activeSlots?.map((slot) => slot.index)).toEqual([1]);
+    expect(snapshot.request?.activeSlots?.[0]?.moves.map((move) => move.name)).toEqual([
+      'Flamethrower',
+    ]);
+    // Calling with the default slot still resolves to the only living active slot.
+    await firstDeadStore.store.chooseMove(1, 0, 2);
+    expect(firstDeadStore.sent[firstDeadStore.sent.length - 1]).toBe(
+      `${DOUBLES_BATTLE_ID}|/choose move 1 +2`,
+    );
+  });
+
   it('handles doubles force-switch arrays for one or both active slots', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(doublesStream(DOUBLES_ACTIVE_REQUEST));
