@@ -917,6 +917,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(sideColumn).not.toBeNull();
     const fieldPanel = sideColumn.querySelector('.field-bar');
     expect(fieldPanel).not.toBeNull();
+    expect(fieldPanel?.querySelector('.field-bar-header')).toBeNull();
+    expect(fieldPanel?.textContent).not.toMatch(/Field - Turn/i);
     expect(fieldPanel?.textContent).toContain('Weather');
     expect(fieldPanel?.textContent).toContain('Terrain');
     expect(fieldPanel?.textContent).not.toMatch(/remaining/i);

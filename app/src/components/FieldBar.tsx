@@ -2,22 +2,16 @@ import type { BattleProjection } from '../../../coach/src/protocol/types';
 
 export interface FieldBarProps {
   field: BattleProjection['field'];
-  turn: number;
 }
 
 function listOrNone(items: readonly string[]): string {
   return items.length > 0 ? items.join(', ') : 'None';
 }
 
-/** Field overview: turn plus side-grouped field effects (everyone / just you / just opponent). */
-export function FieldBar({ field, turn }: FieldBarProps) {
+/** Field overview: side-grouped field effects (everyone / just you / just opponent). */
+export function FieldBar({ field }: FieldBarProps) {
   return (
     <section class="field-bar state-panel" aria-label="Battle field">
-      <header class="field-bar-header">
-        <div>
-          <h4>Field - Turn {turn}</h4>
-        </div>
-      </header>
       <div class="field-groups">
         <section
           class="field-group field-group-everyone"

@@ -2008,56 +2008,44 @@ input[type='checkbox'] {
 .field-bar {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.95rem 1.05rem;
-}
-
-.field-bar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.field-bar h4 {
-  margin: 0;
-  font-size: 1rem;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
 }
 
 .field-details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.45rem;
+  gap: 0.16rem 0.55rem;
   margin: 0;
 }
 
 .field-row {
   display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.3rem;
   min-width: 0;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 0.65rem;
-  background: var(--surface-muted);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.field-row[data-active='true'] {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
-  background: var(--accent-soft);
+.field-row[data-active='true'] dt {
+  color: var(--accent-text);
 }
 
 .field-row dt {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 750;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
 .field-row dd {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -4730,12 +4718,6 @@ input[type='checkbox'] {
 }
 .field-row[data-value='Misty Terrain'] {
   --tile-color: #dc7fd0;
-}
-
-.field-row[data-active='true'][data-value]:not([data-value='None']) {
-  border-color: color-mix(in srgb, var(--tile-color, var(--accent)) 62%, var(--border));
-  border-left: 4px solid var(--tile-color, var(--accent));
-  background: color-mix(in srgb, var(--tile-color, var(--accent)) 24%, var(--surface));
 }
 
 .field-row[data-active='true'][data-value]:not([data-value='None']) dt {
@@ -10869,7 +10851,7 @@ input.set-nickname-input:focus-visible {
 
 /* Keep the battle field panel in the side column beside the arena */
 .battle-side-column .field-bar {
-  padding: 0.85rem 0.9rem;
+  padding: 0.55rem 0.7rem;
 }
 
 .battle-side-column .field-details {
@@ -11145,37 +11127,35 @@ button.battle-team-icon.is-clickable:focus-visible {
 .field-groups {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.32rem;
 }
 
 .field-group {
   --group-color: var(--text-muted);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.55rem 0.6rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 0.7rem;
-  background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+  gap: 0.12rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .field-group-self {
   --group-color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
 }
 
 .field-group-opponent {
   --group-color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 26%, var(--border));
 }
 
 .field-group-title {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   margin: 0;
   color: color-mix(in srgb, var(--group-color) 72%, var(--text));
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -11183,8 +11163,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 
 .field-group-title::before {
   content: '';
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.36rem;
+  height: 0.36rem;
   flex: none;
   border-radius: 50%;
   background: var(--group-color);
@@ -11197,11 +11177,6 @@ button.battle-team-icon.is-clickable:focus-visible {
 .field-group .field-tile-wide,
 .field-group .field-tile-tailwind {
   grid-column: 1 / -1;
-}
-
-.field-group-opponent .field-row[data-active='true'] {
-  border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
-  background: var(--danger-soft);
 }
 
 .field-group-opponent .field-row[data-active='true'] dt {

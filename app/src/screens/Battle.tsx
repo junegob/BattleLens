@@ -707,7 +707,7 @@ export function Battle({
           </div>
 
           <aside class="battle-side-column" aria-label="Battle field and battle log">
-            <FieldBar field={fight.state.field} turn={fight.turn} />
+            <FieldBar field={fight.state.field} />
             <CoachFeed
               cards={battle.cards}
               referenceEntries={battle.referenceEntries}
