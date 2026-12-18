@@ -7,14 +7,13 @@ export interface HistoryTeamSpritesProps {
 }
 
 /**
- * Compact own-team roster snapshot for history cards and the history viewer header: up to six
- * small front sprites, no team name, with the species name available to assistive tech and hover.
+ * Own-team roster snapshot for history cards and the history viewer header: up to six front
+ * sprites, no team name, with the species name available to assistive tech and hover. Unknown
+ * team snapshots render nothing (callers hide the whole section).
  */
 export function HistoryTeamSprites({ members = [], class: className }: HistoryTeamSpritesProps) {
   const visible = members.filter((member) => member.species.trim().length > 0).slice(0, 6);
-  if (visible.length === 0) {
-    return <span class="history-team-empty">Unknown</span>;
-  }
+  if (visible.length === 0) return null;
   const classes = className ? `history-team-sprites ${className}` : 'history-team-sprites';
   return (
     <span class={classes} role="list" aria-label="Team used Pokémon">

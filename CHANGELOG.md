@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Enlarged the History team-used sprites, removed the "Team used:" label from History cards and viewer headers, and omitted the team section entirely when the team snapshot is unknown instead of showing "Unknown".
 - Fixed the format picker generation tabs treating formats like `[Gen 9] 1v1` (`gen91v1`) and `[Gen 9] 2v2 Doubles` (`gen92v2doubles`) as Gen 91/92 (or other multi-digit generations) by reading only the single generation digit or explicit `[Gen N]` prefix.
 - Added favorite formats: star or unstar any format in the grouped format picker; favorites are saved in `settings.json` and shown in a Favorites section at the top of the picker.
 - Overhauled the format selector into a grouped, searchable picker with server-provided section/column layout, generation tabs, and full flag parsing; expanded the local format catalog from 27 Gen 9 singles modes to all pinned `@pkmn/sim` formats (Gen 1-9 singles, doubles, randomized/factory, National Dex, 1v1/2v2, Free-For-All, and other modes), and Lobby/team building now accept server-advertised modes outside the local catalog such as Champions and Pet Mods.

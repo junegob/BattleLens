@@ -438,7 +438,7 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(css).toMatch(/\.history-entry-title\s*\{[^}]*font-size:\s*1\.2rem/s);
     expect(css).toMatch(/\.history-meta-item dt\s*\{[^}]*font-size:\s*0\.72rem/s);
     expect(css).toMatch(/\.history-meta-item dd\s*\{[^}]*font-size:\s*0\.95rem/s);
-    expect(css).toMatch(/\.history-team-sprite\s*\{[^}]*width:\s*1\.9rem[^}]*height:\s*1\.9rem/s);
+    expect(css).toMatch(/\.history-team-sprite\s*\{[^}]*width:\s*2\.6rem[^}]*height:\s*2\.6rem/s);
   });
 
   it('is keyboard operable with focusable controls, visible focus CSS, and text/symbol meaning', async () => {
@@ -470,7 +470,32 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(text).toMatch(/✕\s*Loss/);
     expect(text).toContain('Format:');
     expect(text).toContain('Opponent:');
-    expect(text).toContain('Team used:');
+    expect(text).not.toContain('Team used:');
+    expect(container.querySelectorAll('.history-team-sprite')).toHaveLength(6);
+  });
+
+  it('omits the team-used section when no team snapshot is known', async () => {
+    const entry = makeEntry('battle-unknown-team', {
+      teamUsed: { id: 'team-1', name: 'Water Squad', pokemon: [] },
+    });
+    await mount(
+      h(HistoryList, {
+        entries: [entry],
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+    expect(container.querySelector('.history-meta-item-team')).toBeNull();
+    expect(container.textContent).not.toContain('Team used');
+    expect(container.textContent).not.toContain('Unknown');
+
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log: SAMPLE_LOG, settings }));
+    expect(container.querySelector('.history-viewer-team-used')).toBeNull();
+    expect(container.textContent).not.toContain('Team used');
+    expect(container.textContent).not.toContain('Unknown');
   });
 });
 

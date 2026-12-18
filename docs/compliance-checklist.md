@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 521 tests, `pnpm build`, `pnpm test:coach` 23 files /
-143 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 259 tests,
+`pnpm format:check`, `pnpm test` 60 files / 522 tests, `pnpm build`, `pnpm test:coach` 23 files /
+143 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 260 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -175,7 +175,8 @@ icons with aria-label and title tooltips, and History delete/clear-all confirmat
 centered modal popup with Cancel and confirm buttons (Escape or clicking the backdrop closes it)
 rather than an inline red confirmation box; each History card shows its result once in the
 middle metadata row (no left emblem or top-right result badge), displays human-readable format
-labels, shows the own-team snapshot as up to six small Pokémon sprites with no team name, and
+labels, shows the own-team snapshot as up to six larger Pokémon sprites with no team name or
+"Team used:" label (and omits the section entirely when no snapshot is known), and
 places its Open, Export log, and Delete icon buttons together on the right in line with the
 entry text; History also provides a search box plus result and format filters with a result
 count and clear-filters control. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
@@ -723,7 +724,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 521 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 522 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

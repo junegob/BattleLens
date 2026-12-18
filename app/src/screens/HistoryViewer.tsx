@@ -777,15 +777,19 @@ export function HistoryViewer({
                 <strong>
                   <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
                 </strong>
-              </span>{' '}
-              -{' '}
-              <span class="history-viewer-team-used">
-                Team used:{' '}
-                <HistoryTeamSprites
-                  members={entry.teamUsed.pokemon}
-                  class="history-team-sprites-inline"
-                />
               </span>
+              {entry.teamUsed.pokemon.some((member) => member.species.trim().length > 0) && (
+                <>
+                  {' '}
+                  -{' '}
+                  <span class="history-viewer-team-used">
+                    <HistoryTeamSprites
+                      members={entry.teamUsed.pokemon}
+                      class="history-team-sprites-inline"
+                    />
+                  </span>
+                </>
+              )}
             </p>
             {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
           </div>

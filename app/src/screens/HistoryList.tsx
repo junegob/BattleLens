@@ -295,12 +295,15 @@ export function HistoryList({
                           </strong>
                         </dd>
                       </div>
-                      <div class="history-meta-item history-meta-item-team">
-                        <dt>Team used:</dt>
-                        <dd>
-                          <HistoryTeamSprites members={entry.teamUsed.pokemon} />
-                        </dd>
-                      </div>
+                      {entry.teamUsed.pokemon.some(
+                        (member) => member.species.trim().length > 0,
+                      ) && (
+                        <div class="history-meta-item history-meta-item-team">
+                          <dd>
+                            <HistoryTeamSprites members={entry.teamUsed.pokemon} />
+                          </dd>
+                        </div>
+                      )}
                     </dl>
                     {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
                   </div>
