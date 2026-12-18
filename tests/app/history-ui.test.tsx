@@ -415,6 +415,22 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     const visibleExpectedCards = expected.cards.filter(
       (card) => !(card.category === 'turn' && /^Turn \d+$/.test(card.title)),
     );
+    // Battle Log defaults to turn pages in the history viewer and follows the current turn.
+    expect(container.querySelector('.coach-feed-paged')).not.toBeNull();
+    expect(container.querySelector('.coach-feed-scroll')?.getAttribute('data-paged')).toBe('true');
+    expect(container.querySelector('.coach-feed-page-status')?.textContent).toContain(
+      `Start of battle - Page 1 of ${expected.turns.length}`,
+    );
+    expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Start of battle');
+    expect(container.querySelectorAll('[data-card-id]').length).toBeLessThan(
+      visibleExpectedCards.length,
+    );
+
+    // Switching to the scrollable view still shows every turn and card.
+    const viewToggle = container.querySelector('.coach-feed-view-toggle') as HTMLButtonElement;
+    expect(viewToggle.getAttribute('aria-label')).toBe('Scrollable view');
+    await click(viewToggle);
+    await flush();
     const renderedCards = [...container.querySelectorAll('[data-card-id]')];
     expect(renderedCards.map((card) => card.getAttribute('data-card-id'))).toEqual(
       visibleExpectedCards.map((card) => card.id),
@@ -616,7 +632,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
   });
 
-  it('scrolls the virtualized feed to the stepped turn in long saved battles', async () => {
+  it('defaults the history Battle Log to turn pages even in long saved battles', async () => {
     const entry = makeEntry('battle-gen9monotype-9301');
     const settings = createSettingsStore(memoryStorage());
     await settings.load();
@@ -628,14 +644,33 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
         settings,
       }),
     );
-    const scroller = container.querySelector('.coach-feed-scroll') as HTMLElement;
-    expect(scroller).not.toBeNull();
-    expect(scroller.getAttribute('data-virtualized')).toBe('true');
-    expect(scroller.scrollTop).toBe(0);
+    const paged = container.querySelector('.coach-feed-paged');
+    expect(paged).not.toBeNull();
+    const pageScroller = container.querySelector('.coach-feed-page-scroll') as HTMLElement;
+    expect(pageScroller).not.toBeNull();
+    expect(pageScroller.getAttribute('data-paged')).toBe('true');
+    expect(pageScroller.getAttribute('data-virtualized')).toBe('false');
+    expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Start of battle');
+    expect(container.querySelector('.coach-feed-page-status')?.textContent).toContain(
+      'Start of battle - Page 1 of',
+    );
+
     const next = buttonByText(/next turn/i);
     await click(next);
     expect(container.textContent).toMatch(/Viewing turn 1/);
-    expect(scroller.scrollTop).toBeGreaterThan(0);
+    expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Turn 1');
+    expect(container.querySelector('.coach-feed-page-status')?.textContent).toContain(
+      'Turn 1 - Page 2 of',
+    );
+
+    // The continuous virtualized view remains available through the view toggle.
+    const viewToggle = container.querySelector('.coach-feed-view-toggle') as HTMLButtonElement;
+    await click(viewToggle);
+    await flush();
+    expect(container.querySelector('.coach-feed-paged')).toBeNull();
+    expect(container.querySelector('.coach-feed-scroll')?.getAttribute('data-virtualized')).toBe(
+      'true',
+    );
   });
 
   it('steps through turns, scrolls to turn groups, and is keyboard accessible', async () => {
@@ -664,13 +699,24 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       expect(previous.disabled).toBe(true);
       expect(next.disabled).toBe(false);
       expect(container.textContent).toMatch(/Viewing turn 0/);
+      expect(container.querySelector('.coach-feed-paged')).not.toBeNull();
+      expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Start of battle');
 
       next.focus();
       expect(document.activeElement).toBe(next);
       await click(next);
       expect(container.textContent).toMatch(/Viewing turn 1/);
-      expect(scrollMock).toHaveBeenCalled();
+      expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Turn 1');
+      expect(container.querySelector('.coach-feed-page-status')?.textContent).toContain(
+        'Turn 1 - Page 2 of',
+      );
       expect(previous.disabled).toBe(false);
+
+      const viewToggle = container.querySelector('.coach-feed-view-toggle') as HTMLButtonElement;
+      await click(viewToggle);
+      await flush();
+      expect(container.querySelector('.coach-feed-paged')).toBeNull();
+      expect(scrollMock).toHaveBeenCalled();
 
       await click(next);
       expect(container.textContent).toMatch(/Viewing turn 2/);
