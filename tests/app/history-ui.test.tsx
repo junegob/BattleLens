@@ -933,6 +933,81 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
   });
 
+  it('starts a doubles turn with its original actives and switches each slot from its own occupant', async () => {
+    const entry = makeEntry('battle-gen9randomdoublesbattle-9603', {
+      opponent: 'Bob',
+      format: 'gen9randomdoublesbattle',
+    });
+    const log = [
+      '|gametype|doubles',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|gen|9',
+      '|tier|[Gen 9] Random Doubles Battle',
+      '|rated|',
+      '|clearpoke',
+      '|poke|p1|Deoxys, L79|',
+      '|poke|p1|Azelf, L83|',
+      '|poke|p1|Kingambit, L77, M|',
+      '|poke|p1|Ariados, M|',
+      '|poke|p2|Hypno, L95, M|',
+      '|poke|p2|Galvantula, L85, F|',
+      '|teampreview',
+      '|start',
+      '|switch|p1a: Deoxys|Deoxys, L79|100/100',
+      '|switch|p1b: Azelf|Azelf, L83|100/100',
+      '|switch|p2a: Hypno|Hypno, L95, M|100/100',
+      '|switch|p2b: Galvantula|Galvantula, L85, F|100/100',
+      '|turn|1',
+      '|switch|p1a: Kingambit|Kingambit, L77, M|100/100',
+      '|move|p1b: Azelf|U-turn|p2a: Hypno',
+      '|-supereffective|p2a: Hypno',
+      '|-damage|p2a: Hypno|193/315',
+      '|switch|p1b: Ariados|Ariados, M|100/100|[from] U-turn',
+      '|move|p2b: Galvantula|Bug Buzz|p1a: Kingambit',
+      '|-damage|p1a: Kingambit|61/100',
+      '|upkeep',
+      '|turn|2',
+      '|move|p1a: Kingambit|Sucker Punch|p2a: Hypno',
+      '|-damage|p2a: Hypno|63/315',
+    ].join('\n');
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const selfNames = () =>
+      [...container.querySelectorAll('.mon-panel-self .mon-name')].map((node) => node.textContent);
+    const switchLabels = () =>
+      [...container.querySelectorAll('.mon-panel-self .battle-fx-switch-chip')].map(
+        (node) => node.textContent,
+      );
+    const next = buttonByText(/next turn/i);
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    expect(selfNames()).toEqual(['Deoxys', 'Azelf']);
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+
+    // Slot a switches from Deoxys into Kingambit while slot b stays Azelf.
+    expect(selfNames()).toEqual(['Kingambit', 'Azelf']);
+    expect(switchLabels()).toEqual(['Deoxys switched out', 'Kingambit switched in']);
+    await advanceFx();
+    expect(selfNames()).toEqual(['Kingambit', 'Azelf']);
+
+    // U-turn then switches slot b from Azelf into Ariados, without using Kingambit as outgoing.
+    await advanceFx();
+    expect(selfNames()).toEqual(['Kingambit', 'Ariados']);
+    expect(switchLabels()).toEqual(['Azelf switched out', 'Ariados switched in']);
+  });
+
   it('shows an opponent ability revealed by an immunity effect in the selected turn', async () => {
     const entry = makeEntry('battle-gen9monotype-9102', {
       opponent: 'Bob',

@@ -3,8 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { settingsStore, type SettingsStore } from '../state/settings';
 import { toxicStageForSide } from '../state/status-info';
 import {
-  activeShinyBefore,
-  activeSpeciesBefore,
+  activeSlotShinyBefore,
+  activeSlotSpeciesBefore,
   activeWithDisplayedHp,
   alignDisplayedHpWithActives,
   deriveBattleFxSequence,
@@ -668,11 +668,11 @@ export function Battle({
       setDisplayedHp(syncDisplayedHp(snapshot));
       return;
     }
-    const initialActives = activeSpeciesBefore(events, fresh[0]!.seq);
-    const initialShiny = activeShinyBefore(events, fresh[0]!.seq);
+    const initialSlotActives = activeSlotSpeciesBefore(events, fresh[0]!.seq);
+    const initialSlotShiny = activeSlotShinyBefore(events, fresh[0]!.seq);
     const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1, {
-      initialActives,
-      initialShiny,
+      initialSlotActives,
+      initialSlotShiny,
     });
     if (steps.length === 0) {
       if (!activeFxRef.current) {

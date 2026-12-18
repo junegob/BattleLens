@@ -17,8 +17,8 @@ import type {
 import { formatLabel, isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import {
-  activeShinyBefore,
-  activeSpeciesBefore,
+  activeSlotShinyBefore,
+  activeSlotSpeciesBefore,
   activeWithDisplayedHp,
   deriveBattleFxSequence,
   displayedHpAfterPanelFx,
@@ -377,36 +377,21 @@ function projectionAtTurn(log: string, turn: number, player: 'p1' | 'p2'): Battl
 }
 
 /**
- * Replay through the selected turn's upkeep so the board reflects the turn's own active Pokémon
- * before any post-upkeep replacement switch and its entry effects.
+ * Replay up to the start of the selected turn (or the opening leads for turn 0) so the board
+ * begins with the Pokémon fielded for that turn before any in-turn or post-upkeep switches.
  */
-function projectionThroughUpkeep(
+function projectionAtTurnStart(
   log: string,
   turn: number,
   player: 'p1' | 'p2',
 ): BattleProjection | null {
+  if (turn <= 0) return projectionAtTurn(log, turn, player);
   const prefix: string[] = [];
-  let inSelectedTurn = false;
-  let selectedTurnDone = false;
   for (const line of log.split(/\r?\n/)) {
     const match = /^\|turn\|(\d+)/.exec(line);
     if (match) {
       const parsedTurn = Number.parseInt(match[1] ?? '', 10);
-      if (Number.isFinite(parsedTurn)) {
-        if (parsedTurn > turn) break;
-        if (parsedTurn === turn && turn > 0) {
-          inSelectedTurn = true;
-          selectedTurnDone = false;
-          prefix.push(line);
-          continue;
-        }
-      }
-    }
-    if (inSelectedTurn) {
-      if (selectedTurnDone) continue;
-      prefix.push(line);
-      if (/^\|upkeep(?:\||$)/.test(line)) selectedTurnDone = true;
-      continue;
+      if (Number.isFinite(parsedTurn) && parsedTurn >= turn) break;
     }
     prefix.push(line);
   }
@@ -584,7 +569,7 @@ export function HistoryViewer({
   const preEndProjection = useMemo(() => {
     if (!entry || typeof log !== 'string' || !replay.result) return null;
     return (
-      projectionThroughUpkeep(log, currentTurn, selfSide) ??
+      projectionAtTurnStart(log, currentTurn, selfSide) ??
       projectionAtTurn(log, currentTurn, selfSide) ??
       replay.result.battle
     );
@@ -676,15 +661,15 @@ export function HistoryViewer({
       return;
     }
     const turnEvents = eventsForDisplayedTurn(replay.result.events, displayedEvents, currentTurn);
-    const initialActives = turnEvents[0]
-      ? activeSpeciesBefore(replay.result.events, turnEvents[0].seq)
-      : { self: null, opponent: null };
-    const initialShiny = turnEvents[0]
-      ? activeShinyBefore(replay.result.events, turnEvents[0].seq)
-      : { self: null, opponent: null };
+    const initialSlotActives = turnEvents[0]
+      ? activeSlotSpeciesBefore(replay.result.events, turnEvents[0].seq)
+      : undefined;
+    const initialSlotShiny = turnEvents[0]
+      ? activeSlotShinyBefore(replay.result.events, turnEvents[0].seq)
+      : undefined;
     const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1, {
-      initialActives,
-      initialShiny,
+      initialSlotActives,
+      initialSlotShiny,
     });
     if (steps.length === 0) {
       setDisplayedHp(syncSlotDisplayedHp(finalActivesRef.current));

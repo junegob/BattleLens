@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed doubles turn replays starting from end-of-turn actives or using another slot's Pokémon as the switch-out label; History now stages each turn from its starting actives and tracks switch predecessor species per left/right slot.
 - Slowed all battle animations (move, hit, faint, status, switch, item, weather, field, and step lifecycle cues) by 20%.
 - Removed the spurious switch animation shown when starting a saved doubles replay, since all four opening lead switches are battle setup rather than in-battle switches.
 - Fixed History playback for doubles battles: both active Pokémon per side, per-slot HP staging across turns, left/right-targeted animations, and post-upkeep replacements in the correct slot.

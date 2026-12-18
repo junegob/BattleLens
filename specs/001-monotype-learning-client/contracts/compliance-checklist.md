@@ -492,8 +492,10 @@ removed from the committed repository.
   and own-team snapshot sprites instead of a team name, and no result emblem,
   without the move controls or chat; saved doubles battles show both left/right active panels per side
   with per-slot displayed HP staging, slot-targeted projectile/impact animations, post-upkeep
-  replacement switches staged independently in their own slot, and no fake switch animation for
-  the opening two lead switches per side; the own-team snapshot is saved on the battle history entry at
+  replacement switches staged independently in their own slot, switch outgoing labels and opening
+  lead tracking keyed per left/right slot (with each turn starting from the Pokémon fielded at the
+  start of that turn before in-turn switches), and no fake switch animation for the opening two
+  lead switches per side; the own-team snapshot is saved on the battle history entry at
   battle start and filled in from own-side reveals through the battle if not everything is known
   (`app/src/state/battle.ts`, `app/src/state/history.ts`); stepping turns replays the stored log so the board reflects
   that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state

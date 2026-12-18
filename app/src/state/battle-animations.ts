@@ -329,6 +329,26 @@ export function activeSpeciesBefore(
   return species;
 }
 
+/** Species active in each left/right slot just before `beforeSeq`. */
+export function activeSlotSpeciesBefore(
+  events: readonly BattleEvent[],
+  beforeSeq: number,
+): { self: Array<string | null>; opponent: Array<string | null> } {
+  const slots: { self: Array<string | null>; opponent: Array<string | null> } = {
+    self: [null, null],
+    opponent: [null, null],
+  };
+  for (const event of events) {
+    if (event.seq >= beforeSeq) break;
+    if (event.parsed.type === 'switch' && event.actor?.side && event.parsed.species) {
+      const slot = event.actor.slot === 'b' ? 1 : 0;
+      while (slots[event.actor.side].length <= slot) slots[event.actor.side].push(null);
+      slots[event.actor.side][slot] = event.parsed.species;
+    }
+  }
+  return slots;
+}
+
 /** Shiny state of the active Pokémon on each side before `beforeSeq`, when logged. */
 export function activeShinyBefore(
   events: readonly BattleEvent[],
@@ -342,6 +362,26 @@ export function activeShinyBefore(
     if (event.seq >= beforeSeq) break;
     if (event.parsed.type === 'switch' && event.actor?.side) {
       shiny[event.actor.side] = switchShinyFromEvent(event);
+    }
+  }
+  return shiny;
+}
+
+/** Shiny state of each left/right active slot before `beforeSeq`, when logged. */
+export function activeSlotShinyBefore(
+  events: readonly BattleEvent[],
+  beforeSeq: number,
+): { self: boolean[]; opponent: boolean[] } {
+  const shiny: { self: boolean[]; opponent: boolean[] } = {
+    self: [false, false],
+    opponent: [false, false],
+  };
+  for (const event of events) {
+    if (event.seq >= beforeSeq) break;
+    if (event.parsed.type === 'switch' && event.actor?.side) {
+      const slot = event.actor.slot === 'b' ? 1 : 0;
+      while (shiny[event.actor.side].length <= slot) shiny[event.actor.side].push(false);
+      shiny[event.actor.side][slot] = switchShinyFromEvent(event);
     }
   }
   return shiny;
@@ -960,6 +1000,8 @@ export function deriveBattleFxSequence(
   options: {
     initialActives?: Partial<Record<BattleFxSide, string | null>>;
     initialShiny?: Partial<Record<BattleFxSide, boolean | null>>;
+    initialSlotActives?: Partial<Record<BattleFxSide, Array<string | null>>>;
+    initialSlotShiny?: Partial<Record<BattleFxSide, boolean[]>>;
   } = {},
 ): BattleFxState[] {
   const primary: BattleFxState[] = [];
@@ -969,26 +1011,44 @@ export function deriveBattleFxSequence(
   let trailingKey: string | null = null;
   let currentMoveEvent: BattleEvent | null = null;
   let currentHitResolved = false;
-  const lastSpecies: Record<BattleFxSide, string | null> = {
-    self: options.initialActives?.self ?? null,
-    opponent: options.initialActives?.opponent ?? null,
+  const slotSpecies: Record<BattleFxSide, Array<string | null>> = {
+    self: options.initialSlotActives?.self
+      ? [...options.initialSlotActives.self]
+      : [options.initialActives?.self ?? null, null],
+    opponent: options.initialSlotActives?.opponent
+      ? [...options.initialSlotActives.opponent]
+      : [options.initialActives?.opponent ?? null, null],
   };
-  const lastShiny: Record<BattleFxSide, boolean> = {
-    self: options.initialShiny?.self === true,
-    opponent: options.initialShiny?.opponent === true,
+  const slotShiny: Record<BattleFxSide, boolean[]> = {
+    self: options.initialSlotShiny?.self
+      ? [...options.initialSlotShiny.self]
+      : [options.initialShiny?.self === true, false],
+    opponent: options.initialSlotShiny?.opponent
+      ? [...options.initialSlotShiny.opponent]
+      : [options.initialShiny?.opponent === true, false],
   };
+  const switchSlot = (event: BattleEvent): number => (event.actor?.slot === 'b' ? 1 : 0);
   const previousSwitchSpecies = (event: BattleEvent): string | null => {
     if (event.parsed.type !== 'switch' || !event.actor?.side) return null;
-    return lastSpecies[event.actor.side];
+    const slots = slotSpecies[event.actor.side];
+    while (slots.length <= switchSlot(event)) slots.push(null);
+    return slots[switchSlot(event)] ?? null;
   };
   const previousSwitchShiny = (event: BattleEvent): boolean => {
     if (event.parsed.type !== 'switch' || !event.actor?.side) return false;
-    return lastShiny[event.actor.side];
+    const shiny = slotShiny[event.actor.side];
+    while (shiny.length <= switchSlot(event)) shiny.push(false);
+    return shiny[switchSlot(event)] ?? false;
   };
   const recordSwitch = (event: BattleEvent): void => {
     if (event.parsed.type === 'switch' && event.actor?.side && event.parsed.species) {
-      lastSpecies[event.actor.side] = event.parsed.species;
-      lastShiny[event.actor.side] = switchShinyFromEvent(event);
+      const slot = switchSlot(event);
+      const species = slotSpecies[event.actor.side];
+      const shiny = slotShiny[event.actor.side];
+      while (species.length <= slot) species.push(null);
+      while (shiny.length <= slot) shiny.push(false);
+      species[slot] = event.parsed.species;
+      shiny[slot] = switchShinyFromEvent(event);
     }
   };
 
