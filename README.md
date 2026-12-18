@@ -82,16 +82,21 @@ downloadable build; verify a download before running it if you want extra assura
 Linux builds are produced for x86_64 distributions with GTK 3 and WebKitGTK 4.1.
 
 1. Download one of these builds for version 0.1.0:
-   - **AppImage (recommended for most distributions):** a single portable executable; make it
-     executable with `chmod +x <downloaded-AppImage>.AppImage` and run it. If FUSE is unavailable,
-     run it with `--appimage-extract-and-run`.
-   - **Debian/Ubuntu `.deb` package:** install with `sudo apt install ./<downloaded>.deb`.
-   - **Fedora/RHEL `.rpm` package:** install with `sudo dnf install ./<downloaded>.rpm`.
+   - **AppImage (recommended for most distributions):** `Battle.Lens_0.1.0_amd64.AppImage` — a
+     single portable executable; make it executable with
+     `chmod +x Battle.Lens_0.1.0_amd64.AppImage` and run it. If FUSE is unavailable, run it with
+     `--appimage-extract-and-run`.
+   - **Debian/Ubuntu package:** `Battle.Lens_0.1.0_amd64.deb` — install with
+     `sudo apt install ./Battle.Lens_0.1.0_amd64.deb`.
+   - **Fedora/RHEL package:** `Battle.Lens-0.1.0-1.x86_64.rpm` — install with
+     `sudo dnf install ./Battle.Lens-0.1.0-1.x86_64.rpm`.
 2. On minimal installations make sure the WebKitGTK 4.1 runtime and Secret Service provider (for
    example `gnome-keyring` or `KWallet`) are installed; the `.deb`/`.rpm` packages declare their
    distribution dependencies automatically.
 3. Launch **Battle Lens** from your application launcher or by running the AppImage. Linux builds
-   are not OS-code-signed; verify the published `SHA256SUMS.txt` checksum.
+   are not OS-code-signed; verify the published `SHA256SUMS.txt` checksum. In-app updates on Linux
+   apply to the AppImage build; if you installed via `.deb` or `.rpm`, update through your package
+   manager or download the newer package.
 
 Battle Lens 0.1.0 is the first release. Windows builds are not signed with a commercial Windows
 certificate, so SmartScreen reputation may take time to build.

@@ -81,9 +81,9 @@ jobs:
             - The WebView2 runtime is installed automatically by the installer if it is missing; the portable build expects it to already be installed.
 
             Linux downloads:
-            - AppImage (`amd64`) - portable executable for most distributions
-            - `.deb` package (`amd64`) - Debian/Ubuntu installer
-            - `.rpm` package (`x86_64`) - Fedora/RHEL installer
+            - `Battle.Lens___VERSION___amd64.AppImage` - portable executable for most distributions (also used for in-app updates)
+            - `Battle.Lens___VERSION___amd64.deb` - Debian/Ubuntu installer
+            - `Battle.Lens-__VERSION__-1.x86_64.rpm` - Fedora/RHEL installer
             - Linux builds use the distribution's WebKitGTK 4.1 runtime and Secret Service credential store.
 
             Also attached: `SHA256SUMS.txt` with SHA-256 checksums for every downloadable build, plus

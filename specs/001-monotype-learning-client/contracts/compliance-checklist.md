@@ -579,9 +579,14 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   `teambuilder/vendor/` plus shims, `teambuilder/vendor/LICENSE`, and `pnpm-lock.yaml` (checked by
   `tests/compliance/licensing-accessibility.test.ts` and `tests/teambuilder/vendor.test.ts`);
   `README.md` has a "Licence and source availability (AGPL-3.0)" section stating the distributor
-  obligation to publish/offer complete corresponding source with every binary. **Pending manual
-  release step:** when an actual distributed binary is packaged, verify the source offering
-  accompanies it (this environment did not build or distribute a binary).
+  obligation to publish/offer complete corresponding source with every binary. **Release
+  evidence (2026-12-18):** GitHub Release
+  [`v0.1.0`](https://github.com/junegob/BattleLens/releases/tag/v0.1.0) was published by the
+  release workflow with Windows (NSIS setup `.exe`, `.msi`, portable `.exe`/`.zip`), Linux
+  (`AppImage`, `.deb`, `.rpm`), updater signatures/`latest.json`, and `SHA256SUMS.txt`; the release
+  notes link to this repository as the complete corresponding source for every binary.
+  **Pending manual verification:** launch/install the published Windows and Linux packages and
+  confirm the release-page source link and checksums on a clean machine.
 
 - [x] App does not present itself as an official Pokémon Showdown product; README carries the
       non-affiliation disclaimer.
@@ -683,10 +688,14 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   frontend via the `beforeDevCommand` (`pnpm build`, `cwd: ../app`), compiled the desktop crate and
   launched `battle-lens-desktop.exe` successfully. **Release build PASS (2026-12-18):** local
   `pnpm tauri build` produced signed NSIS/MSI artifacts (MSI/NSIS `.sig` files generated from the
-  updater key). **Linux build:** the GitHub Actions release matrix compiles the Linux bundles
-  (`AppImage`, `.deb`, `.rpm`) with the Linux keyring backend and `xdg-open` link handler; see the
-  release run recorded in the Sign-off section. **Pending manual checks:** interactive GUI
-  walkthrough on Windows and Linux, system text-size scaling/screen-reader check, and
+  updater key). **GitHub Actions release pipeline PASS (2026-12-18):** run
+  [`50312827455`](https://github.com/junegob/BattleLens/actions/runs/50312827455) built the Windows
+  job on `windows-latest` and the Linux job on `ubuntu-22.04` (with the Linux keyring backend and
+  `xdg-open` link handler), attached NSIS/MSI/`.exe`/`.zip` and AppImage/`.deb`/`.rpm` artifacts,
+  merged `latest.json` entries for `windows-x86_64` and `linux-x86_64`, generated combined
+  `SHA256SUMS.txt`, and published release `v0.1.0` only after both jobs succeeded. **Pending
+  manual checks:** interactive GUI walkthrough on Windows and Linux, installed-package and live
+  signed-update check against a newer release, system text-size scaling/screen-reader check, and
   official-server flows.
 
 - [x] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning,
@@ -800,11 +809,11 @@ screen-reader verification on the packaged desktop build.
   protocol/faithful/opponent/corpus/copy/licensing audits (`pnpm test:compliance`), launch proxy
   performance <3 s (`tests/app/performance.test.tsx`), 320-turn responsiveness/performance tests
   (`tests/coach/performance.test.ts`, `tests/app/performance.test.tsx`), and all screenshots.
-  **Pending manual validation:** Windows system text-size scaling/screen reader on the packaged
-  desktop app and real-official-server manual checks.
+  **Pending manual validation:** Windows/Linux system text-size scaling and screen reader on the
+  packaged desktop app and real-official-server manual checks.
 
 ## Sign-off
 
-| Release                                                                    | Date       | Reviewer                                     | Open findings                            | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------- | ---------- | -------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First milestone (automated gates complete; final release sign-off pending) | 2026-12-18 | Automated gates + developer sign-off pending | 0 code findings, dependency audits clean | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough, Windows system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); packaged release binary/source-offering verification before distribution (`pnpm tauri dev` launch smoke passed 2026-12-17) |
+| Release                                                    | Date       | Reviewer                                                                             | Open findings                                                                             | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.1.0 (automated gates complete; manual sign-off pending) | 2026-12-18 | Automated gates + GitHub Actions release pipeline; developer manual sign-off pending | 0 code findings, dependency audits clean; v0.1.0 published with Windows + Linux artifacts | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough and installed-package/launch/signed-update verification on Windows and Linux; system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); binary/source-offering verification on a clean machine (release notes link the complete corresponding source: https://github.com/junegob/BattleLens) |
