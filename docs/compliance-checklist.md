@@ -282,11 +282,10 @@ the sidebar, with no server-status or license footer section below it. There are
 Battle Log sidebar items, no Play/Review/Account
 section labels, no standalone Team editor or History viewer item, and a classic three-line menu
 icon in the sidebar header collapses the menu to an icon-only rail (with accessible labels/titles)
-and expands it again. All 48 baseline UI state screenshots under `docs/screenshots/` cover these
-screens; on 2026-12-18 the populated `history-list-populated.png`, `history-viewer-populated.png`,
-`settings-about-populated.png`, plus `settings-about-about.png` and new
-`settings-about-updates.png` (50 PNGs total) were refreshed from the current screens for the
-search/filter, tabbed Settings, History header, and signed in-app update panel.
+and expands it again. The repository keeps only the two landscape README captures under
+`docs/screenshots/` (`battle-populated.png` and `team-editor-populated.png`, 1600×1000); per-screen
+loading/empty/error/populated screenshots were development troubleshooting artifacts and were
+removed from the committed repository.
 
 ## A. Protocol & identity
 
@@ -546,8 +545,7 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   `tests/compliance/licensing-accessibility.test.ts` — "documents every vendored file and additive
   shim in VENDOR.md" and "keeps pinned @pkmn/* package versions and their MIT licence notices
   intact"; `tests/app/settings-about.test.tsx` displays all four `DataVersion` fields from
-  `getDataVersion()` plus client version and attribution; screenshot
-  `docs/screenshots/settings-about-populated.png`; `coach/src/dex/` is the single shared dex;
+  `getDataVersion()` plus client version and attribution; `coach/src/dex/` is the single shared dex;
   `teambuilder/vendor/VENDOR.md` was updated with the explicit `vendor-editor-bridge.d.ts` row and
   lists every vendored file; `tests/coach/reference.test.ts` reference entries come from the shared
   dex with identical dataVersion. Species Pokédex flavor text is a generated static table
@@ -647,8 +645,8 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`;
   `tests/app/local-server-scenario.test.ts`; `tests/app/soak.test.ts`;
-  `tests/compliance/licensing-accessibility.test.ts` verifies loading/empty/error/populated
-  screenshots for every screen.
+  `tests/compliance/licensing-accessibility.test.ts` verifies the two landscape README
+  screenshots (Battle and Team Builder).
 
 - [x] Coach fixture corpus (≥25 real Gen 9 Monotype battles, PII stripped) passes with **every
       registered rule** (each rule id in `coach/src/rules/registry.ts`) having at least one positive
@@ -716,17 +714,13 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Screenshots included for UI changes.
 
-  **Evidence:** 50 PNGs under `docs/screenshots/` covering all 10 screens × loading/empty/error/
-  populated states (plus extra battle/editor/lobby/history/settings-tab/update states); refreshed on
-  2026-12-18 for the current UI: `history-list-populated.png`, `history-viewer-populated.png`,
-  `settings-about-populated.png`, `settings-about-about.png`, and new
-  `settings-about-updates.png` (Application/About tabs, signed update check/available panel,
-  History search/filters and delete popups, Settings Show advanced collapsed box; animation cues
-  remain evidenced by component tests rather than static frames); added in Phase 8:
-  `coach-feed-{loading,empty,error,populated}.png`,
-  `team-study-{loading,empty,error,populated}.png`, and
-  `settings-about-{loading,empty,error,populated}.png`; existence, PNG signature, and dimensions
-  ≥800×600 verified by `tests/compliance/licensing-accessibility.test.ts`.
+  **Evidence:** two landscape 1600×1000 PNGs under `docs/screenshots/` are embedded in `README.md`
+  for the primary workflows: `battle-populated.png` (Battle and retrospective Battle Log) and
+  `team-editor-populated.png` (Team Builder). Other per-screen loading/empty/error/populated
+  captures were development troubleshooting artifacts and are not committed. Existence, PNG
+  signature, dimensions ≥800×600, landscape aspect ratio, and README references are verified by
+  `tests/compliance/licensing-accessibility.test.ts`; animation cues remain evidenced by component
+  tests rather than static frames.
 
 - [x] No dead code/unimported vendored files; docs updated.
 
@@ -769,9 +763,11 @@ Fixes applied:
   fieldsets/legends and labels for form controls; `role="status"`/`role="alert"` for loading/error
   announcements.
 
-Screenshots added: `coach-feed-*`, `team-study-*`, and `settings-about-*` loading/empty/error/
-populated under `docs/screenshots/`. **Manual check pending:** Windows system text-size scaling and
-screen-reader verification on the packaged desktop build.
+Development state screenshots (`coach-feed-*`, `team-study-*`, `settings-about-*`
+loading/empty/error/populated) were used during troubleshooting and removed from the committed
+repository; only the two landscape README screenshots remain under `docs/screenshots/`.
+**Manual check pending:** Windows system text-size scaling and screen-reader verification on the
+packaged desktop build.
 
 ## Quickstart Scenario validation (T087)
 
@@ -808,7 +804,7 @@ screen-reader verification on the packaged desktop build.
   About data version/settings (`tests/app/settings-about.test.tsx`), compliance host/secret/
   protocol/faithful/opponent/corpus/copy/licensing audits (`pnpm test:compliance`), launch proxy
   performance <3 s (`tests/app/performance.test.tsx`), 320-turn responsiveness/performance tests
-  (`tests/coach/performance.test.ts`, `tests/app/performance.test.tsx`), and all screenshots.
+  (`tests/coach/performance.test.ts`, `tests/app/performance.test.tsx`), and README screenshots.
   **Pending manual validation:** Windows/Linux system text-size scaling and screen reader on the
   packaged desktop app and real-official-server manual checks.
 

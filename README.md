@@ -43,9 +43,6 @@ play client built around one question: **what just happened in this battle, and 
 
 ![Team builder editing a Pokémon set with type badges and move cards](docs/screenshots/team-editor-populated.png)
 
-More loading, empty, error, and populated state screenshots for every screen are in
-[`docs/screenshots/`](docs/screenshots).
-
 ## How to install it
 
 Open the [Battle Lens GitHub Releases page](https://github.com/junegob/BattleLens/releases) and
@@ -148,8 +145,6 @@ Battle Lens uses the official Tauri updater plugin with signed GitHub Releases a
   repository and supplied to CI through the `TAURI_SIGNING_PRIVATE_KEY` secret.
 - If an update check fails or is run outside the installed desktop shell, the app reports the
   problem in plain language without blocking the rest of Settings.
-
-<img src="docs/screenshots/settings-about-updates.png" alt="Updates panel showing version 0.2.0 is available with release notes and a Download and install button" width="560">
 
 ### Publishing a release (maintainers)
 
@@ -337,8 +332,8 @@ documentation also recommends self-hosting/mirroring to avoid driving up Showdow
 costs; that option requires checking the artwork rights first). This is a project note, not legal
 advice; review the applicable terms and seek legal advice for release or commercial distribution.
 
-Screenshots in `docs/screenshots/` show the app with sprites loaded on demand from the public
-Showdown image hosts for documentation; they are not packaged into the application.
+The two screenshots in `docs/screenshots/` show the app with sprites loaded on demand from the
+public Showdown image hosts for documentation; they are not packaged into the application.
 
 ## Disclaimer
 

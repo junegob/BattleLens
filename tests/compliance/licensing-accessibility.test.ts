@@ -144,30 +144,22 @@ describe('compliance: licence, attribution, and vendored file provenance (FR-053
 });
 
 describe('compliance: accessibility audit evidence and screenshots (T083, FR-045)', () => {
-  it('provides loading, empty, error, and populated screenshots for every screen', () => {
-    const screens = [
-      'sign-in',
-      'lobby',
-      'battle',
-      'coach-feed',
-      'team-list',
-      'team-editor',
-      'team-study',
-      'history-list',
-      'history-viewer',
-      'settings-about',
-    ];
-    const states = ['loading', 'empty', 'error', 'populated'];
-    for (const screen of screens) {
-      for (const state of states) {
-        const path = resolve(`docs/screenshots/${screen}-${state}.png`);
-        expect(existsSync(path), `missing screenshot docs/screenshots/${screen}-${state}.png`).toBe(
-          true,
-        );
-        const { width, height } = pngDimensions(path);
-        expect(width, `${screen}-${state} width`).toBeGreaterThanOrEqual(800);
-        expect(height, `${screen}-${state} height`).toBeGreaterThanOrEqual(600);
-      }
+  it('provides landscape README screenshots for the Battle and Team Builder screens only', () => {
+    const screenshots = ['battle-populated', 'team-editor-populated'];
+    const readme = readText(resolve('README.md'));
+    const committed = walkFiles(resolve('docs/screenshots'), ['.png']);
+    expect(committed.map((file) => basename(file)).sort()).toEqual(
+      screenshots.map((name) => `${name}.png`).sort(),
+    );
+    for (const name of screenshots) {
+      const relative = `docs/screenshots/${name}.png`;
+      expect(readme, `README must embed ${relative}`).toContain(relative);
+      const path = resolve(relative);
+      expect(existsSync(path), `missing screenshot ${relative}`).toBe(true);
+      const { width, height } = pngDimensions(path);
+      expect(width, `${name} width`).toBeGreaterThanOrEqual(800);
+      expect(height, `${name} height`).toBeGreaterThanOrEqual(600);
+      expect(width, `${name} should be widescreen landscape`).toBeGreaterThanOrEqual(height * 1.5);
     }
   });
 
