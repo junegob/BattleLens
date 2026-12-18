@@ -33,7 +33,7 @@ import type { BattleHistoryEntry } from '../state/history';
 import { settingsStore, type SettingsStore } from '../state/settings';
 import { toxicStageForSide } from '../state/status-info';
 import { CoachFeed } from './CoachFeed';
-import { HISTORY_RESULT_META, formatHistoryDate } from './HistoryList';
+import { HISTORY_RESULT_META, formatHistoryDate, historyFormatCategory } from './HistoryList';
 
 export interface HistoryViewerProps {
   entry: BattleHistoryEntry | null;
@@ -765,7 +765,13 @@ export function HistoryViewer({
               </span>{' '}
               -{' '}
               <span>
-                Format: <strong>{formatLabel(entry.format)}</strong>
+                Format:{' '}
+                <strong
+                  class="history-format-badge"
+                  data-format-category={historyFormatCategory(entry.format)}
+                >
+                  {formatLabel(entry.format)}
+                </strong>
               </span>{' '}
               -{' '}
               <span>

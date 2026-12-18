@@ -422,6 +422,72 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(visibleIds()).toEqual([carol.id, bob.id, alice.id]);
   });
 
+  it('colour-codes the format badge by format family in the list and viewer header', async () => {
+    const entries = [
+      makeEntry('battle-mono', { format: 'gen9monotype', date: '2026-12-17T12:00:00.000Z' }),
+      makeEntry('battle-ou', { format: 'gen9ou', date: '2026-12-16T12:00:00.000Z' }),
+      makeEntry('battle-doubles', {
+        format: 'gen9doublesou',
+        date: '2026-12-15T12:00:00.000Z',
+      }),
+      makeEntry('battle-random', {
+        format: 'gen9randombattle',
+        date: '2026-12-14T12:00:00.000Z',
+      }),
+    ];
+    await mount(
+      h(HistoryList, {
+        entries,
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+    const badges = [...container.querySelectorAll('.history-format-badge')] as HTMLElement[];
+    expect(badges).toHaveLength(4);
+    expect(
+      Object.fromEntries(
+        badges.map((badge) => [
+          badge.closest('[data-entry-id]')?.getAttribute('data-entry-id'),
+          badge.getAttribute('data-format-category'),
+        ]),
+      ),
+    ).toEqual({
+      'battle-mono': 'monotype',
+      'battle-ou': 'singles',
+      'battle-doubles': 'doubles',
+      'battle-random': 'random',
+    });
+    expect(badges.map((badge) => badge.textContent?.trim())).toEqual([
+      formatLabel('gen9monotype'),
+      formatLabel('gen9ou'),
+      formatLabel('gen9doublesou'),
+      formatLabel('gen9randombattle'),
+    ]);
+
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(/\.history-format-badge\s*\{[^}]*--format-color:/s);
+    expect(css).toMatch(
+      /\.history-format-badge\[data-format-category='monotype'\]\s*\{[^}]*--format-color:/s,
+    );
+    expect(css).toMatch(
+      /\.history-format-badge\[data-format-category='random'\]\s*\{[^}]*--format-color:/s,
+    );
+    expect(css).toMatch(
+      /\.history-format-badge\[data-format-category='doubles'\]\s*\{[^}]*--format-color:/s,
+    );
+
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry: entries[0], log: SAMPLE_LOG, settings }));
+    const viewerBadge = container.querySelector(
+      '.history-viewer-header .history-format-badge',
+    ) as HTMLElement;
+    expect(viewerBadge).not.toBeNull();
+    expect(viewerBadge.getAttribute('data-format-category')).toBe('monotype');
+    expect(viewerBadge.textContent?.trim()).toBe(formatLabel('gen9monotype'));
+  });
+
   it('styles the delete popup and keeps all action buttons right-aligned and inline with the entry text', () => {
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.history-modal-backdrop\s*\{[^}]*position:\s*fixed/s);

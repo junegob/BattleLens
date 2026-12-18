@@ -4232,6 +4232,56 @@ input[type='checkbox'] {
   overflow-wrap: anywhere;
 }
 
+.history-format-badge {
+  --format-color: #3f8fe6;
+  --format-soft: rgba(63, 143, 230, 0.16);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.08rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--format-color) 55%, transparent);
+  border-radius: 999px;
+  background: var(--format-soft);
+  color: var(--text);
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.history-format-badge::before {
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--format-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--format-color) 22%, transparent);
+}
+
+.history-format-badge[data-format-category='monotype'] {
+  --format-color: #a45bbf;
+  --format-soft: rgba(164, 91, 191, 0.16);
+}
+
+.history-format-badge[data-format-category='random'] {
+  --format-color: #e5a11f;
+  --format-soft: rgba(229, 161, 31, 0.18);
+}
+
+.history-format-badge[data-format-category='doubles'] {
+  --format-color: #2fb38a;
+  --format-soft: rgba(47, 179, 138, 0.16);
+}
+
+.history-format-badge[data-format-category='singles'] {
+  --format-color: #3f8fe6;
+  --format-soft: rgba(63, 143, 230, 0.16);
+}
+
+.history-format-badge[data-format-category='other'] {
+  --format-color: #e45f8f;
+  --format-soft: rgba(228, 95, 143, 0.16);
+}
+
 .history-meta-item-team dd {
   display: flex;
   align-items: center;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
-import { formatLabel } from '../../../coach/src/dex';
+import { formatLabel, getGameFormat } from '../../../coach/src/dex';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { HistoryTeamSprites } from '../components/HistoryTeamSprites';
 import { Icon } from '../components/Icon';
@@ -26,6 +26,29 @@ export const HISTORY_RESULT_META: Record<
   loss: { label: 'Loss', symbol: '✕' },
   tie: { label: 'Tie', symbol: '—' },
 };
+
+export type HistoryFormatCategory = 'monotype' | 'random' | 'doubles' | 'singles' | 'other';
+
+/** Classify a saved battle format for colour-coded History badges. */
+export function historyFormatCategory(format: string): HistoryFormatCategory {
+  const id = String(format ?? '').toLowerCase();
+  const label = formatLabel(id).toLowerCase();
+  const text = `${id} ${label}`;
+  const info = getGameFormat(id);
+  if (/monotype/.test(text)) return 'monotype';
+  if (info?.teamMode === 'random' || /\brandom\b|factory/.test(text)) return 'random';
+  if (info?.gameType === 'doubles' || /doubles|vgc|2v2/.test(text)) return 'doubles';
+  if (
+    /\b1v1\b|anything goes|national dex|free-for-all|hackmons|pet mod|metagame|shared power|godly gift|chimera|inverse|custom game/.test(
+      text,
+    ) ||
+    (info && info.category === 'Other Metagames') ||
+    (info && info.gameType !== 'singles' && info.gameType !== 'doubles')
+  ) {
+    return 'other';
+  }
+  return 'singles';
+}
 
 /** Format a battle date using the host/system locale through Intl.DateTimeFormat defaults. */
 export function formatHistoryDate(isoDate: string): string {
@@ -278,7 +301,12 @@ export function HistoryList({
                       <div class="history-meta-item">
                         <dt>Format:</dt>
                         <dd>
-                          <strong>{formatLabel(entry.format)}</strong>
+                          <strong
+                            class="history-format-badge"
+                            data-format-category={historyFormatCategory(entry.format)}
+                          >
+                            {formatLabel(entry.format)}
+                          </strong>
                         </dd>
                       </div>
                       <div class="history-meta-item">
