@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Removed the hover info card from unknown `?` opponent team-strip placeholders.
 - Anchored Pokémon names and info blocks to the top of their battle panel boxes.
 - Fixed doubles battle animations targeting both active slots: lunge, hit, dodge, faint, status, boost, item, and switch effects are now tracked per active slot so only the acting or targeted Pokémon animate (spread moves target each valid slot).
 - Kept team-strip Pokémon info tooltips inside the battle arena box with fixed floating positioning clamped to the arena bounds.

@@ -2179,6 +2179,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       expect(icon.querySelector('.battle-team-hp.is-unknown')).not.toBeNull();
     }
     expect(opponentStrip.querySelector('[aria-label*="Gyarados"]')).not.toBeNull();
+    await act(async () => {
+      unknownIcons[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      unknownIcons[0]!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentStrip.querySelector('[role="tooltip"]')).toBeNull();
   });
 
   it('shows exact HP only when the total is known and percentages otherwise', async () => {

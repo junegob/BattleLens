@@ -217,22 +217,24 @@ export function BattleTeamStrip({
         ]
           .filter(Boolean)
           .join(' ');
-        const handlers = {
-          onMouseEnter: () => setOpenIndex(index),
-          onMouseOver: () => setOpenIndex(index),
-          onMouseLeave: () => setOpenIndex((current) => (current === index ? null : current)),
-          onMouseOut: (event: MouseEvent) => {
-            const next = event.relatedTarget as Node | null;
-            const current = event.currentTarget as HTMLElement | null;
-            if (!next || !current || !current.contains(next)) {
-              setOpenIndex((value) => (value === index ? null : value));
-            }
-          },
-          onFocus: () => setOpenIndex(index),
-          onBlur: () => setOpenIndex((current) => (current === index ? null : current)),
-        };
+        const handlers = member.unknown
+          ? {}
+          : {
+              onMouseEnter: () => setOpenIndex(index),
+              onMouseOver: () => setOpenIndex(index),
+              onMouseLeave: () => setOpenIndex((current) => (current === index ? null : current)),
+              onMouseOut: (event: MouseEvent) => {
+                const next = event.relatedTarget as Node | null;
+                const current = event.currentTarget as HTMLElement | null;
+                if (!next || !current || !current.contains(next)) {
+                  setOpenIndex((value) => (value === index ? null : value));
+                }
+              },
+              onFocus: () => setOpenIndex(index),
+              onBlur: () => setOpenIndex((current) => (current === index ? null : current)),
+            };
         const tooltip =
-          open && tooltipPosition ? (
+          open && !member.unknown && tooltipPosition ? (
             <span
               ref={(node) => {
                 tooltipRef.current = node;
@@ -317,9 +319,9 @@ export function BattleTeamStrip({
             ) : (
               <span
                 class={classes}
-                tabIndex={0}
+                tabIndex={member.unknown ? undefined : 0}
                 aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${member.unknown ? 'unknown Pokémon' : displayName} (${stateLabel})`}
-                aria-describedby={open ? tipId : undefined}
+                aria-describedby={open && !member.unknown ? tipId : undefined}
                 {...handlers}
               >
                 <TeamIconArt side={side} member={member} />
