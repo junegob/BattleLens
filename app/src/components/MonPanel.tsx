@@ -53,7 +53,6 @@ export interface MonPanelProps {
   /** Click this own active panel to choose which Pokemon is receiving move orders. */
   actorSelectable?: boolean;
   actorSelected?: boolean;
-  actorSelectedLabel?: string;
   actorActionLabel?: string;
   onActorSelect?: () => void;
   /** Whether this own active Pokemon may Terastallize and the Tera box toggles it. */
@@ -213,7 +212,6 @@ export function MonPanel({
   onTargetSelect,
   actorSelectable = false,
   actorSelected = false,
-  actorSelectedLabel = 'Choosing moves',
   actorActionLabel,
   onActorSelect,
   teraActionable = false,
@@ -470,7 +468,6 @@ export function MonPanel({
               )}
               {renderStatusList()}
               <span class="mon-badges">
-                {actorSelected && <span class="badge mon-actor-badge">{actorSelectedLabel}</span>}
                 {pokemon.substitute && !pokemon.fainted && (
                   <span class="badge badge-substitute" title="Substitute is in place">
                     Substitute
@@ -481,7 +478,6 @@ export function MonPanel({
             </div>
           ) : (
             <span class="mon-badges">
-              {actorSelected && <span class="badge mon-actor-badge">{actorSelectedLabel}</span>}
               {pokemon.level !== null && (
                 <span class="badge badge-level">Level {pokemon.level}</span>
               )}

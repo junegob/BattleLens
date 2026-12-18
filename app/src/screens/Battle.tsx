@@ -933,7 +933,6 @@ export function Battle({
     if (choice.kind === 'switch') return `Switch to ${choice.label}`;
     return choice.terastallize ? `${choice.label} (Tera)` : choice.label;
   };
-  const actorSelectedLabel = request?.forceSwitch ? 'Choosing replacement' : 'Choosing moves';
   const actorPickFor = (
     slotIndex: number,
   ): { selectable: boolean; selected: boolean; actionLabel?: string; onSelect?: () => void } => {
@@ -1410,7 +1409,6 @@ export function Battle({
                             onTargetSelect={targetPickFor('self', panelIndex) ?? undefined}
                             actorSelectable={actor.selectable}
                             actorSelected={actor.selected}
-                            actorSelectedLabel={actorSelectedLabel}
                             actorActionLabel={actor.actionLabel}
                             onActorSelect={actor.onSelect}
                             teraActionable={tera.actionable}
@@ -1445,7 +1443,6 @@ export function Battle({
                       onTargetSelect={targetPickFor('self', 0) ?? undefined}
                       actorSelectable={selfActorSingle.selectable}
                       actorSelected={selfActorSingle.selected}
-                      actorSelectedLabel={actorSelectedLabel}
                       actorActionLabel={selfActorSingle.actionLabel}
                       onActorSelect={selfActorSingle.onSelect}
                       teraActionable={selfTeraSingle.actionable}

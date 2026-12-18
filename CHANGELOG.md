@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Removed the "Choosing moves" / "Choosing replacement" badge box from the selected own Pokemon panel (the panel highlight remains).
 - Removed the doubles forced-replacement helper lines ("Choose a replacement for each fainted active slot." and "Click a team sprite above to send in a replacement.").
 - Removed the native "Choose moves for …" hover title from own-panel selection buttons so it no longer interferes with battle tooltips.
 - Removed the hover info card from unknown `?` opponent team-strip placeholders.

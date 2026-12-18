@@ -3647,7 +3647,7 @@ describe('doubles battle UI and team preview', () => {
       '.mon-panel-self.is-actor-selected',
     ) as HTMLElement;
     expect(selectedActor?.getAttribute('data-species')).toBe('Pikachu');
-    expect(selectedActor?.querySelector('.mon-actor-badge')?.textContent).toBe('Choosing moves');
+    expect(selectedActor?.querySelector('.mon-actor-badge')).toBeNull();
     const charizardPicker = container.querySelector(
       '.mon-panel-self .mon-actor-pick[aria-label="Choose moves for Charizard"]',
     ) as HTMLButtonElement | null;

@@ -15839,13 +15839,6 @@ body:has(.battle-layout) {
     0 16px 32px -18px var(--accent);
 }
 
-.mon-actor-badge {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-weight: 800;
-}
-
 .mon-actor-pick {
   position: absolute;
   inset: 0;
