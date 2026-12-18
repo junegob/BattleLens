@@ -51,8 +51,9 @@ compact auto-width label column so its chips sit closely beside the Types label 
 base-stat rows; move tooltips show the full dex mechanics description (including weather- and
 item-dependent healing amounts for Morning Sun, Moonlight, and Synthesis) instead of only the
 short teambuilder summary, battle move selection cards keep their equal-size inline summary,
-show each move's type effectiveness against the opposing active Pokémon's current typing (using
-its Tera type when Terastallized, with status moves showing —), and open the same full move
+show each move's type effectiveness against the opposing active Pokémon's current typing as a
+color-coded multiplier glyph (0×, 0.5×, 2×, 4×, etc.) inline to the right of the move name,
+using its Tera type when Terastallized and showing nothing for neutral or status moves, and open the same full move
 reference card on hover or keyboard focus (with target, base PP, and Escape dismissal), and each
 Pokémon card description shows a randomly selected
 generation's English Pokédex flavor entry from the static

@@ -12905,6 +12905,28 @@ button.status-pill {
   width: 100%;
 }
 
+.battle-move-effectiveness {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-move-effectiveness[data-tone='super'] {
+  color: var(--success-text);
+}
+
+.battle-move-effectiveness[data-tone='resisted'] {
+  color: var(--warning-text);
+}
+
+.battle-move-effectiveness[data-tone='immune'] {
+  color: var(--danger-text);
+}
+
 .battle-move-stats {
   width: 100%;
 }

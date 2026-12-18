@@ -131,14 +131,22 @@ function BattleMoveSelectionCard({
     !isStatusMove && defenderTypes.length > 0
       ? moveTypeMultiplier(details.type, defenderTypes)
       : null;
-  const effectivenessText = isStatusMove
-    ? '—'
-    : multiplier !== null
-      ? effectivenessDisplay(multiplier)
-      : 'Unknown';
-  const effectivenessTitle = isStatusMove
-    ? 'Status moves do not use type effectiveness for damage.'
-    : `Type effectiveness against ${defenderName} (${defenderTypes.join('/') || 'unknown typing'}).`;
+  const effectivenessGlyph =
+    multiplier === null || multiplier === 1
+      ? null
+      : `${Number.isInteger(multiplier) ? multiplier : Number(multiplier.toFixed(2))}×`;
+  const effectivenessTone =
+    multiplier === null || multiplier === 1
+      ? null
+      : multiplier === 0
+        ? 'immune'
+        : multiplier > 1
+          ? 'super'
+          : 'resisted';
+  const effectivenessTitle =
+    multiplier === null
+      ? undefined
+      : `${effectivenessDisplay(multiplier)} against ${defenderName} (${defenderTypes.join('/') || 'unknown typing'}).`;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -180,6 +188,18 @@ function BattleMoveSelectionCard({
           <span class="move-card-name">{move.name}</span>
           <TypeBadge type={details.type} class="move-type-chip" />
           {details.category && <MoveCategoryIcon category={details.category} />}
+          {effectivenessGlyph && (
+            <span
+              class="battle-move-effectiveness"
+              role="img"
+              data-multiplier={multiplier ?? undefined}
+              data-tone={effectivenessTone ?? undefined}
+              title={effectivenessTitle}
+              aria-label={effectivenessTitle}
+            >
+              {effectivenessGlyph}
+            </span>
+          )}
         </span>
         <span class="selected-move-stats battle-move-stats">
           <span class="selected-move-stat">
@@ -199,14 +219,6 @@ function BattleMoveSelectionCard({
           <span class="selected-move-stat">
             <span>Priority</span>
             <strong>{details.priority}</strong>
-          </span>
-          <span
-            class="selected-move-stat battle-move-effectiveness"
-            data-multiplier={multiplier ?? undefined}
-            title={effectivenessTitle}
-          >
-            <span>Effectiveness</span>
-            <strong>{effectivenessText}</strong>
           </span>
         </span>
         <span class="selected-move-desc battle-move-desc">{details.description}</span>

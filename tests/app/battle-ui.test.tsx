@@ -1205,14 +1205,23 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(thunderboltText).toContain(
       thunderboltDetails.shortDesc || thunderboltDetails.desc || 'No description available.',
     );
-    const thunderboltEffectiveness = thunderbolt.querySelector('.battle-move-effectiveness');
-    expect(thunderboltEffectiveness?.textContent).toContain('Effectiveness');
-    expect(thunderboltEffectiveness?.textContent).toMatch(/Super effective \(4/);
-    expect(thunderboltEffectiveness?.getAttribute('data-multiplier')).toBe('4');
-    expect(thunderboltEffectiveness?.getAttribute('title')).toContain('Gyarados');
-    expect(surf.querySelector('.battle-move-effectiveness')?.textContent).toMatch(
-      /Not very effective \(0\.5/,
+    const thunderboltEffectiveness = thunderbolt.querySelector(
+      '.battle-move-head .battle-move-effectiveness',
     );
+    expect(thunderboltEffectiveness?.textContent).toBe('4×');
+    expect(thunderboltEffectiveness?.getAttribute('data-multiplier')).toBe('4');
+    expect(thunderboltEffectiveness?.getAttribute('data-tone')).toBe('super');
+    expect(thunderboltEffectiveness?.getAttribute('title')).toContain('Gyarados');
+    expect(thunderbolt.querySelector('.battle-move-head')?.lastElementChild).toBe(
+      thunderboltEffectiveness,
+    );
+    expect(thunderboltText).not.toContain('Effectiveness');
+    const surfEffectiveness = surf.querySelector('.battle-move-effectiveness');
+    expect(surfEffectiveness?.textContent).toBe('0.5×');
+    expect(surfEffectiveness?.getAttribute('data-tone')).toBe('resisted');
+    const battleCss = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    const effectivenessRule = /\.battle-move-effectiveness\s*\{[^}]*\}/s.exec(battleCss)?.[0] ?? '';
+    expect(effectivenessRule).toContain('margin-left: auto');
     expect(surf.textContent).toContain('15/15');
     expect(surf.querySelector('.battle-move-desc')?.textContent).toBe(
       getMove('Surf').shortDesc || getMove('Surf').desc || 'No description available.',
@@ -1244,10 +1253,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(morningSun.querySelector('.battle-move-desc')?.textContent).toBe(
       dexMove.shortDesc || dexMove.desc || 'No description available.',
     );
-    expect(morningSun.querySelector('.battle-move-effectiveness')?.textContent).toContain('—');
-    expect(morningSun.querySelector('.battle-move-effectiveness')?.getAttribute('title')).toMatch(
-      /Status moves do not use type effectiveness/i,
-    );
+    expect(morningSun.querySelector('.battle-move-effectiveness')).toBeNull();
 
     await act(async () => {
       moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
