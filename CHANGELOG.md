@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Battle Log end-of-turn healing now names Leech Seed instead of saying "an end-of-turn effect".
 - Moved battle server notices into the Battle Log as notice cards and removed the separate Server notices box.
 - Fixed battle animations for damaging knockouts: the hit/damage animation resolves first so the Pok�mon drops to 0 HP and faints, then the faint animation plays, and any replacement switches in afterward.
 - Added automatic update checks at startup and every 30 minutes; they only flag when a newer signed version is available and never download or install it automatically.

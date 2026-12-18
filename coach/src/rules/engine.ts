@@ -169,6 +169,8 @@ const RESIDUAL_CAUSE_SET = new Set([
   'move: clamp',
   'move: snap trap',
   'move: thunder cage',
+  'leech seed',
+  'move: leech seed',
   'salt cure',
   'curse',
 ]);
@@ -228,6 +230,8 @@ export class CoachEngine implements RuleContext {
   private readonly events: BattleEvent[] = [];
   private readonly slots = new Map<string, SlotState>();
   private readonly knockoutCauses = new Map<string, string>();
+  /** Sides whose active Pok�mon currently has the Leech Seed volatile. */
+  private readonly leechSeededSides = new Set<SideId>();
   private readonly usedIds = new Set<string>();
   private readonly returnedRevisions = new Map<CardDraft, number>();
 
@@ -713,6 +717,16 @@ export class CoachEngine implements RuleContext {
       return;
     }
 
+    // Leech Seed's end-of-turn heal is logged as a silent `-heal` without a `[from]` cause.
+    // In the residual phase, a heal on one side while the opposing active is seeded is that
+    // Leech Seed heal.
+    if (line.cmd === '-heal' && !line.from && this.residualMode) {
+      const healed = parseIdent(line.args[0] ?? '');
+      if (healed && this.leechSeededSides.has(this.otherSideId(healed.sideId))) {
+        line.from = 'move: Leech Seed';
+      }
+    }
+
     // Residual phase boundary: closes any open action/trigger before the line is explained.
     if (this.isResidualStart(line)) {
       this.residualMode = true;
@@ -1017,6 +1031,7 @@ export class CoachEngine implements RuleContext {
       const parsed = parseIdent(args[0] ?? '');
       const key = parsed ? this.slotKey(parsed) : null;
       if (!parsed || !key) return;
+      this.leechSeededSides.delete(parsed.sideId);
       const details = args[1] ?? '';
       const species = canonicalSpeciesName(details.split(',')[0]!.trim()) || parsed.nickname;
       const hpParsed = parseHpCondition(args[2] ?? '');
@@ -1193,9 +1208,19 @@ export class CoachEngine implements RuleContext {
       }
       return;
     }
+    if (cmd === '-end') {
+      const parsed = parseIdent(args[0] ?? '');
+      if (parsed && toID(stripMovePrefix(args[1] ?? '')) === 'leechseed') {
+        this.leechSeededSides.delete(parsed.sideId);
+      }
+      return;
+    }
     if (cmd === '-start') {
       const slot = this.ensureSlot(args[0] ?? '');
       if (!slot) return;
+      if (toID(stripMovePrefix(args[1] ?? '')) === 'leechseed') {
+        this.leechSeededSides.add(slot.sideId);
+      }
       const effect = (args[1] ?? '').toLowerCase();
       const newType = args[2] ?? '';
       if (effect === 'typechange' && newType) {
@@ -1238,6 +1263,7 @@ export class CoachEngine implements RuleContext {
     if (cmd === 'faint') {
       const parsed = parseIdent(args[0] ?? '');
       const slot = parsed ? this.findSlot(parsed) : null;
+      if (parsed) this.leechSeededSides.delete(parsed.sideId);
       if (slot) {
         slot.hp = 0;
         slot.status = null;

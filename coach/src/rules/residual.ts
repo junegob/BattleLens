@@ -4,6 +4,7 @@
 import { toID } from '@pkmn/dex';
 
 import type { CardClaim } from '../cards/types';
+import { getMove } from '../dex';
 import { referenceRef } from '../reference/entries';
 import {
   STATUS_INFO,
@@ -51,6 +52,12 @@ function describeResidualCause(from: string | null): ResidualCause {
   if (parsed.kind === 'move') {
     return { label: parsed.name, category: 'field', description: null };
   }
+  try {
+    const move = getMove(from);
+    if (move.exists) return { label: move.name, category: 'field', description: null };
+  } catch {
+    // Fall through to the weather/terrain/raw-cause handling below.
+  }
   const weatherKey = WEATHER_ALIASES[toID(from)];
   if (weatherKey && WEATHER_INFO[weatherKey]) {
     return {
@@ -72,6 +79,12 @@ function refForCause(ctx: RuleContext, cause: ResidualCause): ReturnType<typeof 
   if (parsed.kind === 'item') return referenceRef('item', parsed.name);
   if (parsed.kind === 'ability') return referenceRef('ability', parsed.name);
   if (parsed.kind === 'move') return referenceRef('move', parsed.name);
+  try {
+    const move = getMove(from);
+    if (move.exists) return referenceRef('move', move.name);
+  } catch {
+    // Fall through to the remaining reference lookups.
+  }
   if (STATUS_INFO[from.trim().toLowerCase()])
     return referenceRef('status', from.trim().toLowerCase());
   if (WEATHER_ALIASES[toID(from)]) return referenceRef('weather', from);
