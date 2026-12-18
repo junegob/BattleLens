@@ -5,6 +5,7 @@ import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/s
 import { loadLobbyTeams } from '../../app/src/state/teams';
 import {
   deriveBattleFx,
+  deriveBattleFxSequence,
   formatBoostLabel,
   panelFxClass,
 } from '../../app/src/state/battle-animations';
@@ -772,6 +773,48 @@ describe('lightweight retrospective battle animation cues', () => {
 
     const turnEvent = events.find((event) => event.rawMessage === '|turn|1');
     expect(deriveBattleFx(turnEvent ? [turnEvent] : [], 2)).toBeNull();
+  });
+
+  it('splits multiple moves in one turn into sequential animation steps', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+          '|-status|p2a: Gyarados|par',
+          '|-boost|p1a: Pikachu|spa|1',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|50/100',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 10);
+    expect(steps).toHaveLength(2);
+    expect(steps.map((step) => step.token)).toEqual([10, 11]);
+
+    expect(steps[0]!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Electric',
+    });
+    expect(steps[0]!.self.animation).toBe('lunge-up');
+    expect(steps[0]!.opponent.animation).toBe('hit');
+    expect(steps[0]!.opponent.status).toBe('par');
+    expect(steps[0]!.self.boost).toEqual({ direction: 'up', stat: 'spa', stages: 1 });
+
+    expect(steps[1]!.projectile).toMatchObject({
+      actorSide: 'opponent',
+      targetSide: 'self',
+      moveType: 'Water',
+    });
+    expect(steps[1]!.opponent.animation).toBe('lunge-down');
+    expect(steps[1]!.self.animation).toBe('hit');
+    expect(steps[1]!.self.status).toBeNull();
+    expect(steps[1]!.self.boost).toBeNull();
   });
 });
 

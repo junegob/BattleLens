@@ -2103,6 +2103,62 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       /fx-hit/,
     );
 
+    // Multiple moves in one turn animate one after another, advancing on animationend.
+    const twoMoves = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-5555'),
+    );
+    await mount(h(Battle, { battle: twoMoves.store.getSnapshot() }));
+    await twoMoves.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-5555',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|40/100',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-damage|p1a: Pikachu|50/100',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: twoMoves.store.getSnapshot() }));
+    await flush();
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).toMatch(
+      /fx-lunge-up/,
+    );
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
+      /fx-hit/,
+    );
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Water',
+    );
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-category')).toBe(
+      'Physical',
+    );
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).toMatch(/fx-hit/);
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
+      /fx-lunge-down/,
+    );
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).not.toMatch(
+      /fx-hit/,
+    );
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).not.toMatch(
+      /fx-lunge-down/,
+    );
+
     // Disabled via Settings -> no animation cues are applied.
     const settings = createSettingsStore({
       async read() {

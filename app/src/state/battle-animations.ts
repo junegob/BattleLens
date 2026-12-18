@@ -79,26 +79,26 @@ export function formatBoostLabel(boost: PanelBoostFx): string {
   return `${stat} ${stages > 0 ? '+' : ''}${stages}`;
 }
 
-/**
- * Derive transient animation cues from newly received battle events.
- * Returns null when the batch has nothing visually animate-able.
- */
-export function deriveBattleFx(
-  events: readonly BattleEvent[],
-  token: number,
-): BattleFxState | null {
-  const fx: BattleFxState = {
-    token,
-    self: emptyPanelFx(),
-    opponent: emptyPanelFx(),
-    projectile: null,
-  };
+function eventHasFx(event: BattleEvent): boolean {
+  if (event.parsed.type === 'move' || event.parsed.type === 'faint') {
+    return Boolean(event.actor?.side);
+  }
+  return event.reportedEffects.some(
+    (effect) =>
+      effect.type === 'damage' ||
+      effect.type === 'status' ||
+      effect.type === 'boost' ||
+      effect.type === 'unboost' ||
+      effect.type === 'faint',
+  );
+}
+
+function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
   let touched = false;
 
-  for (const event of events) {
-    if (event.parsed.type === 'move') {
-      const actorSide = event.actor?.side;
-      if (!actorSide) continue;
+  if (event.parsed.type === 'move') {
+    const actorSide = event.actor?.side;
+    if (actorSide) {
       const info = moveFxInfo(event.parsed.name);
       const explicitTarget = event.parsed.target as SideRef | undefined;
       const targetSide =
@@ -120,44 +120,86 @@ export function deriveBattleFx(
       };
       touched = true;
     }
+  }
 
-    for (const effect of event.reportedEffects) {
-      if (effect.type === 'damage') {
-        const panel = fx[effect.target.side];
-        if (panel.animation !== 'faint') panel.animation = 'hit';
-        touched = true;
-      } else if (effect.type === 'status') {
-        fx[effect.target.side].status = effect.status;
-        touched = true;
-      } else if (effect.type === 'boost' || effect.type === 'unboost') {
-        fx[effect.target.side].boost = {
-          direction: effect.type === 'boost' ? 'up' : 'down',
-          stat: effect.stat,
-          stages: effect.stages,
-        };
-        touched = true;
-      } else if (effect.type === 'faint') {
-        const panel = fx[effect.target.side];
-        panel.animation = 'faint';
-        panel.status = null;
-        panel.boost = null;
-        touched = true;
-      }
-    }
-
-    if (event.parsed.type === 'faint') {
-      const side = event.actor?.side;
-      if (side) {
-        const panel = fx[side];
-        panel.animation = 'faint';
-        panel.status = null;
-        panel.boost = null;
-        touched = true;
-      }
+  for (const effect of event.reportedEffects) {
+    if (effect.type === 'damage') {
+      const panel = fx[effect.target.side];
+      if (panel.animation !== 'faint') panel.animation = 'hit';
+      touched = true;
+    } else if (effect.type === 'status') {
+      fx[effect.target.side].status = effect.status;
+      touched = true;
+    } else if (effect.type === 'boost' || effect.type === 'unboost') {
+      fx[effect.target.side].boost = {
+        direction: effect.type === 'boost' ? 'up' : 'down',
+        stat: effect.stat,
+        stages: effect.stages,
+      };
+      touched = true;
+    } else if (effect.type === 'faint') {
+      const panel = fx[effect.target.side];
+      panel.animation = 'faint';
+      panel.status = null;
+      panel.boost = null;
+      touched = true;
     }
   }
 
-  return touched ? fx : null;
+  if (event.parsed.type === 'faint') {
+    const side = event.actor?.side;
+    if (side) {
+      const panel = fx[side];
+      panel.animation = 'faint';
+      panel.status = null;
+      panel.boost = null;
+      touched = true;
+    }
+  }
+
+  return touched;
+}
+
+/**
+ * Derive one ordered animation step per move (plus any standalone visual-effect step),
+ * so multiple moves in the same turn play one after another instead of simultaneously.
+ */
+export function deriveBattleFxSequence(
+  events: readonly BattleEvent[],
+  tokenStart: number,
+): BattleFxState[] {
+  const steps: BattleFxState[] = [];
+  let current: BattleFxState | null = null;
+  let nextToken = tokenStart;
+
+  for (const event of events) {
+    if (!eventHasFx(event)) continue;
+    const isMove = event.parsed.type === 'move';
+    if (!current || isMove) {
+      current = {
+        token: nextToken,
+        self: emptyPanelFx(),
+        opponent: emptyPanelFx(),
+        projectile: null,
+      };
+      nextToken += 1;
+      steps.push(current);
+    }
+    applyEventFx(current, event);
+  }
+
+  return steps;
+}
+
+/**
+ * Derive the first transient animation cue from newly received battle events.
+ * Returns null when the batch has nothing visually animate-able.
+ */
+export function deriveBattleFx(
+  events: readonly BattleEvent[],
+  token: number,
+): BattleFxState | null {
+  return deriveBattleFxSequence(events, token)[0] ?? null;
 }
 
 /** Panel classes for lunge/hit/faint cues; parity alternates so repeated cues restart cleanly. */

@@ -82,8 +82,9 @@ HP bar and no status badge), keep fuller quick info on hover/focus, stat stages 
 in greyscale with an FNT badge, and clicking an available own bench icon performs the same
 explicit switch action as the switch cards; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, type-coloured projectile/impact burst,
-target flash/shake, HP bar drain, faint fade/fall, status tint, and stat-change sparkle) with
-animationend cleanup, no timers, no new assets or hosts, and no hidden-information inference; the
+target flash/shake, HP bar drain, faint fade/fall, status tint, and stat-change sparkle), queued
+so each move in a turn plays in order one step at a time rather than simultaneously, with
+animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
 Battle animations toggle in Settings & About disables them and prefers-reduced-motion always
 disables them; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards

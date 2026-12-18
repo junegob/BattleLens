@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { settingsStore, type SettingsStore } from '../state/settings';
 import {
-  deriveBattleFx,
+  deriveBattleFxSequence,
   panelFxClass,
   prefersReducedMotion,
   type BattleFxState,
@@ -334,6 +334,20 @@ export function Battle({
   const processedSeqRef = useRef<number | null>(null);
   const battleIdRef = useRef<string | null>(null);
   const fxTokenRef = useRef(0);
+  const activeFxRef = useRef<BattleFxState | null>(null);
+  const pendingFxRef = useRef<BattleFxState[]>([]);
+
+  const showNextFx = (): void => {
+    const next = pendingFxRef.current.shift() ?? null;
+    activeFxRef.current = next;
+    setFx(next);
+  };
+
+  const clearFxQueue = (): void => {
+    pendingFxRef.current = [];
+    activeFxRef.current = null;
+    setFx(null);
+  };
 
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
@@ -342,7 +356,7 @@ export function Battle({
 
   useEffect(() => {
     if (!animationsEnabled) {
-      setFx(null);
+      clearFxQueue();
       return;
     }
     const events = battle?.battle.events ?? [];
@@ -351,7 +365,7 @@ export function Battle({
     if (battleIdRef.current !== battleId) {
       battleIdRef.current = battleId;
       processedSeqRef.current = lastSeq;
-      setFx(null);
+      clearFxQueue();
       return;
     }
     if (processedSeqRef.current === null) {
@@ -362,12 +376,11 @@ export function Battle({
     if (fresh.length === 0) return;
     processedSeqRef.current = fresh[fresh.length - 1]!.seq;
     if (battle?.battle.status === 'preview' || prefersReducedMotion()) return;
-    const token = fxTokenRef.current + 1;
-    const derived = deriveBattleFx(fresh, token);
-    if (derived) {
-      fxTokenRef.current = token;
-      setFx(derived);
-    }
+    const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1);
+    if (steps.length === 0) return;
+    fxTokenRef.current += steps.length;
+    pendingFxRef.current.push(...steps);
+    if (!activeFxRef.current) showNextFx();
   }, [battle?.battle.events, battle?.battle.status, battle?.battle.id, animationsEnabled]);
 
   if (loading) {
@@ -803,7 +816,8 @@ export function Battle({
                     class="battle-fx-lifecycle"
                     aria-hidden="true"
                     onAnimationEnd={() => {
-                      setFx((current) => (current?.token === fx.token ? null : current));
+                      if (activeFxRef.current?.token !== fx.token) return;
+                      showNextFx();
                     }}
                   />
                   {fx.projectile && (
