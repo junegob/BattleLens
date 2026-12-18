@@ -49,6 +49,9 @@ function requestSignature(
     request.forceSwitch ? 'switch' : '',
     request.rqid ?? '',
     request.moves.map((move) => `${move.id}:${move.pp}`).join(','),
+    (request.activeSlots ?? [])
+      .map((slot) => `${slot.index}:${slot.moves.map((move) => `${move.id}:${move.pp}`).join(',')}`)
+      .join(';'),
   ].join('|');
 }
 
@@ -60,6 +63,7 @@ function needsPlayerAction(
     request.teamPreview ||
     request.forceSwitch ||
     request.moves.length > 0 ||
+    (request.activeSlots?.length ?? 0) > 0 ||
     request.switches.length > 0
   );
 }

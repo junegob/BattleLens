@@ -15500,6 +15500,118 @@ body:has(.battle-layout) {
   flex: 0 0 auto;
 }
 
+/* Doubles/multi-active battle layout and controls */
+.battle-arena-combatant > .battle-active-panels {
+  flex: 1;
+  min-width: 0;
+}
+
+.battle-active-panels {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.battle-active-panels.is-doubles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.move-controls-doubles {
+  gap: 0.85rem;
+}
+
+.battle-double-choice-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.7rem;
+  background: var(--accent-soft);
+  font-size: 0.8rem;
+}
+
+.battle-double-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.battle-double-slot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.battle-double-slot-head h5 {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.battle-double-slot-choice {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.battle-double-switch-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.battle-double-switch-label {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.battle-target-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px dashed var(--accent);
+  border-radius: 0.7rem;
+  background: var(--accent-soft);
+}
+
+.battle-target-prompt p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.battle-target-empty {
+  color: var(--text-muted);
+}
+
+.battle-move-button.is-selected-choice,
+.button.is-selected-choice {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.preview-lead-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .battle-active-panels.is-doubles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1060px) {
   html:has(.battle-layout),
   body:has(.battle-layout) {

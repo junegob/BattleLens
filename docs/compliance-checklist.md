@@ -101,7 +101,7 @@ HP bar and no status badge), show exact current/max HP only when the total HP is
 the percentage otherwise (opponent/public `/100` percentage placeholders and request-less History
 logs omit the fraction), keep fuller quick info on hover/focus, stat stages shown as a full-width row of colored +/- chips instead of a cramped detail cell, keep fainted members visible
 in greyscale with an FNT badge, and clicking an available own bench icon performs the same
-explicit switch action as the switch cards; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
+explicit switch action as the switch cards; doubles/multi-active battles show a panel and move/switch controls for each active slot on both sides and collect a target for single-target moves before sending one combined choice; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, physical slash connecting at impact
 versus special orb/burst versus status ring/wave, target flash/shake with delayed hit reaction,
 target dodge with veering projectile for missed or immune (0x no-effect) moves, distinct
@@ -134,7 +134,8 @@ type badges to the Tera type, and recolour the active panel background and borde
 when the window is unfocused, finding a battle or a new player turn requests OS taskbar attention
 (Windows taskbar flash) and clears it on focus, a submitted move, switch, or team-preview choice
 shows a Cancel action while waiting for the opponent (only when the server request allows cancel)
-and restores the previous choice controls after the `/undo` command, active status
+and restores the previous choice controls after the `/undo` command; in doubles, partial per-slot
+choices can be cleared before all active slots are chosen, then both actions are sent together, active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the
 status tint is timed to the effect's impact rather than the start of the step, with
 animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
@@ -316,7 +317,7 @@ unsupported or unadvertised formats stay unavailable. Each
 saved-team entry in the Lobby includes an edit pencil shortcut that opens that team in the editor
 (disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
 page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
-status with Cancel queue while searching), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (the rest keep their team order, then Confirm lead sends the order), and battle rooms use their room-id format with the format-generic retrospective
+status with Cancel queue while searching), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (one lead in singles, two ordered leads in doubles; the rest keep their team order, then Confirm lead/leads sends the order), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar header shows the logo and a larger, centered Battle Lens name with no
 tagline; below it are a single Play entry (opens the Lobby, and switches to Battle with the
 battle live indicator while a battle is in progress, returning to the battle screen when clicked),
@@ -347,7 +348,7 @@ removed from the committed repository.
   sign-in calls". Inventory lives in `app/src/net/showdown-client.ts` (`OUTGOING_MESSAGE_INVENTORY`:
   `/trn`, `/utm` + `/search <format>`, `/utm null` + `/search <format>` (random formats; also clears any previously uploaded team), `/cancelsearch`, `/utm` + `/vtm <format>`,
   `<battleId>|/undo |<rqid>` (explicit cancel while waiting for the opponent),
-  `<battleId>|/choose team`, `/choose move`, `/choose switch`, `/forfeit`, `/leave`, and
+  `<battleId>|/choose team`, `/choose move` and `/choose switch` (comma-separated per-slot actions with target locations in doubles), `/forfeit`, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat); the contract table was updated to the
   exact command forms. Chat messages must be non-empty single lines of at most 300 characters and
   cannot start with a slash, so chat text can never become a protocol command. Team validation messages live only in

@@ -18,6 +18,7 @@ import type {
 } from './types';
 
 type SideId = 'p1' | 'p2';
+type ClientActivePokemon = NonNullable<ClientBattle['p1']['active'][number]>;
 
 interface BattleTrackerOptions {
   /** Which side of the battle stream is the player; defaults to p1, refined from |request|. */
@@ -85,6 +86,11 @@ export class BattleTracker {
   private readonly removedItems = new Set<string>();
   /** Exact max HP disclosed by the player's own request conditions, keyed by side/species. */
   private readonly exactHpMax = { p1: new Map<string, number>(), p2: new Map<string, number>() };
+  /** Species currently occupying each active slot (a/b/c -> index 0/1/2) per side. */
+  private readonly activeSlotSpecies: Record<SideId, Array<string | null>> = {
+    p1: [],
+    p2: [],
+  };
 
   constructor(options: BattleTrackerOptions = {}) {
     this.playerSideId = options.player ?? 'p1';
@@ -118,12 +124,16 @@ export class BattleTracker {
     const opponentSideId: SideId = selfSideId === 'p1' ? 'p2' : 'p1';
     const selfRemaining = this.remainingPokemon(selfSideId, true);
     const opponentRemaining = this.remainingPokemon(opponentSideId, false);
+    const selfSlots = this.activeSlotsProjection(selfSideId, true);
+    const opponentSlots = this.activeSlotsProjection(opponentSideId, false);
 
     return {
       actives: {
-        self: this.activeProjection(selfSideId, true),
-        opponent: this.activeProjection(opponentSideId, false),
+        self: selfSlots.find((pokemon): pokemon is ActivePokemon => Boolean(pokemon)) ?? null,
+        opponent:
+          opponentSlots.find((pokemon): pokemon is ActivePokemon => Boolean(pokemon)) ?? null,
       },
+      activeSlots: { self: selfSlots, opponent: opponentSlots },
       party: {
         self: this.partyPokemon(selfSideId, true),
         opponent: this.partyPokemon(opponentSideId, false),
@@ -180,6 +190,21 @@ export class BattleTracker {
   private sideIdFromIdent(ident: string): SideId | null {
     const prefix = ident.slice(0, 2);
     return prefix === 'p1' || prefix === 'p2' ? prefix : null;
+  }
+
+  private parseSlottedIdent(ident: string): { sideId: SideId; slot: number } | null {
+    const match = /^(p[12])([a-c]):/i.exec(ident.trim());
+    if (!match) return null;
+    return {
+      sideId: match[1]!.toLowerCase() as SideId,
+      slot: match[2]!.toLowerCase().charCodeAt(0) - 'a'.charCodeAt(0),
+    };
+  }
+
+  private setActiveSlotSpecies(sideId: SideId, slot: number, species: string | null): void {
+    const slots = this.activeSlotSpecies[sideId];
+    while (slots.length <= slot) slots.push(null);
+    slots[slot] = species;
   }
 
   private speciesForIdent(ident: string): string {
@@ -247,6 +272,30 @@ export class BattleTracker {
       return;
     }
 
+    if (cmd === 'teampreview') {
+      this.activeSlotSpecies.p1 = [];
+      this.activeSlotSpecies.p2 = [];
+    }
+
+    if (cmd === 'faint') {
+      const ident = String(args[1] ?? '');
+      const slotted = this.parseSlottedIdent(ident);
+      if (slotted) this.setActiveSlotSpecies(slotted.sideId, slotted.slot, null);
+      return;
+    }
+
+    if (cmd === 'swap') {
+      const left = this.parseSlottedIdent(String(args[1] ?? ''));
+      const right = this.parseSlottedIdent(String(args[2] ?? ''));
+      if (left && right && left.sideId === right.sideId) {
+        const slots = this.activeSlotSpecies[left.sideId];
+        while (slots.length <= Math.max(left.slot, right.slot)) slots.push(null);
+        const tmp = slots[left.slot] ?? null;
+        slots[left.slot] = slots[right.slot] ?? null;
+        slots[right.slot] = tmp;
+      }
+    }
+
     if (
       cmd === 'switch' ||
       cmd === 'drag' ||
@@ -260,6 +309,13 @@ export class BattleTracker {
       if (!sideId) return;
       const species = speciesFromDetails(details) || this.speciesForIdent(ident);
       if (!species) return;
+      const slotted = this.parseSlottedIdent(ident);
+      if (
+        slotted &&
+        (cmd === 'switch' || cmd === 'drag' || cmd === 'replace' || cmd === 'detailschange')
+      ) {
+        this.setActiveSlotSpecies(slotted.sideId, slotted.slot, species);
+      }
       const key = this.key(sideId, species);
       this.revealed.species[sideId].add(key);
       // Switch/details lines disclose the level (absence of ", L##" means level 100).
@@ -434,13 +490,35 @@ export class BattleTracker {
     }
   }
 
-  private activeProjection(sideId: SideId, isSelf: boolean): ActivePokemon | null {
+  private activeSlotsProjection(sideId: SideId, isSelf: boolean): Array<ActivePokemon | null> {
     const side = this.side(sideId);
-    // Some request payloads can place the active slot at its party index instead of slot 0;
-    // find the first real active entry rather than assuming index 0.
-    const pokemon = side.active.find((candidate) => Boolean(candidate)) ?? null;
-    if (!pokemon) return null;
+    const tracked = this.activeSlotSpecies[sideId];
+    if (tracked.length > 0) {
+      const clientActives = side.active.filter((pokemon): pokemon is ClientActivePokemon =>
+        Boolean(pokemon),
+      );
+      return tracked.map((species) => {
+        if (!species) return null;
+        const pokemon =
+          clientActives.find(
+            (candidate) => canonicalSpeciesName(candidate.speciesForme) === species,
+          ) ??
+          [...side.team]
+            .reverse()
+            .find((candidate) => canonicalSpeciesName(candidate.speciesForme) === species);
+        return pokemon ? this.activeProjection(sideId, isSelf, pokemon) : null;
+      });
+    }
+    return side.active
+      .filter((pokemon): pokemon is ClientActivePokemon => Boolean(pokemon))
+      .map((pokemon) => this.activeProjection(sideId, isSelf, pokemon));
+  }
 
+  private activeProjection(
+    sideId: SideId,
+    isSelf: boolean,
+    pokemon: ClientActivePokemon,
+  ): ActivePokemon {
     const species = canonicalSpeciesName(pokemon.speciesForme);
     const key = this.key(sideId, species);
     const hpMax = pokemon.maxhp > 0 ? pokemon.maxhp : 0;
@@ -547,6 +625,8 @@ export class BattleTracker {
 
   private partyPokemon(sideId: SideId, isSelf: boolean): PartyPokemon[] {
     const side = this.side(sideId);
+    const trackedActiveFor = (id: SideId): string[] =>
+      this.activeSlotSpecies[id].filter((species): species is string => Boolean(species));
     const out: PartyPokemon[] = [];
     const seen = new Set<string>();
 
@@ -590,7 +670,10 @@ export class BattleTracker {
             : null,
         status: healthKnown ? (pokemon.status ?? null) : null,
         fainted: Boolean(pokemon.fainted),
-        active: side.active.some((active) => active === pokemon),
+        active:
+          trackedActiveFor(sideId).length > 0
+            ? trackedActiveFor(sideId).includes(species)
+            : side.active.some((active) => active === pokemon),
         healthKnown,
       });
     };

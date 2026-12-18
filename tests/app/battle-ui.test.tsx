@@ -3474,3 +3474,200 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(/\.battle-fx-move-label\s*\{[^}]*animation:\s*fx-move-name 600ms 320ms/s);
   });
 });
+
+const DOUBLES_UI_OWN_SIDE =
+  '"side":{"id":"p1","name":"Alice","pokemon":[' +
+  '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+  '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":true},' +
+  '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Venusaur","details":"Venusaur, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"100/100","moves":[],"active":false},' +
+  '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}]}';
+const DOUBLES_UI_REQUEST =
+  `|request|{"rqid":41,${DOUBLES_UI_OWN_SIDE},"active":[{"moves":[` +
+  '{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false,"target":"normal"}' +
+  ']},{"moves":[' +
+  '{"move":"Heat Wave","id":"heatwave","pp":10,"maxpp":10,"disabled":false,"target":"allAdjacentFoes"}' +
+  ']}]}';
+
+function doublesUiStream(body: string, battleId = 'battle-gen9doublesou-4321'): string {
+  return [
+    `>${battleId}`,
+    '|player|p1|Alice|1|',
+    '|player|p2|Bob|2|',
+    '|teamsize|p1|6',
+    '|teamsize|p2|6',
+    '|gametype|doubles',
+    '|gen|9',
+    '|tier|[Gen 9] Doubles OU',
+    '|clearpoke',
+    '|poke|p1|Pikachu, M|',
+    '|poke|p1|Charizard, M|',
+    '|poke|p1|Blastoise, M|',
+    '|poke|p1|Venusaur, M|',
+    '|poke|p1|Snorlax, M|',
+    '|poke|p1|Dragonite, M|',
+    '|poke|p2|Gyarados, M|',
+    '|poke|p2|Vaporeon, M|',
+    '|poke|p2|Toxapex, M|',
+    '|poke|p2|Ferrothorn, M|',
+    '|poke|p2|Slowbro, M|',
+    '|poke|p2|Keldeo, M|',
+    '|start',
+    '|switch|p1a: Pikachu|Pikachu, M|100/100',
+    '|switch|p1b: Charizard|Charizard, M|100/100',
+    '|switch|p2a: Gyarados|Gyarados, M|100/100',
+    '|switch|p2b: Vaporeon|Vaporeon, M|100/100',
+    '|turn|1',
+    body,
+  ].join('\n');
+}
+
+function doublesUiPreviewStream(): string {
+  const request = `|request|{"teamPreview":true,"maxChosenTeamSize":4,${DOUBLES_UI_OWN_SIDE.replace(
+    /"active":true/g,
+    '"active":false',
+  )}}`;
+  return [
+    '>battle-gen9doublesou-4321',
+    '|player|p1|Alice|1|',
+    '|player|p2|Bob|2|',
+    '|teamsize|p1|6',
+    '|teamsize|p2|6',
+    '|gametype|doubles',
+    '|gen|9',
+    '|tier|[Gen 9] Doubles OU',
+    '|clearpoke',
+    '|poke|p1|Pikachu, M|',
+    '|poke|p1|Charizard, M|',
+    '|poke|p1|Blastoise, M|',
+    '|poke|p1|Venusaur, M|',
+    '|poke|p1|Snorlax, M|',
+    '|poke|p1|Dragonite, M|',
+    '|poke|p2|Gyarados, M|',
+    '|poke|p2|Vaporeon, M|',
+    '|poke|p2|Toxapex, M|',
+    '|poke|p2|Ferrothorn, M|',
+    '|poke|p2|Slowbro, M|',
+    '|poke|p2|Keldeo, M|',
+    '|teampreview',
+    request,
+  ].join('\n');
+}
+
+describe('doubles battle UI and team preview', () => {
+  it('renders both active slots per side and builds target-aware combined choices', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const props = {
+      onChooseMove: async (index: number, slot?: number, target?: number) =>
+        store.chooseMove(index, slot, target),
+      onChooseSwitch: async (slot: number, activeSlot?: number) =>
+        store.chooseSwitch(slot, activeSlot),
+      onSetPreviewLead: async (index: number, leadIndex?: number) =>
+        store.setPreviewLead(index, leadIndex),
+      onClearSlotChoice: (slot?: number) => store.clearSlotChoice(slot),
+      onConfirmPreview: async () => store.confirmTeamPreview(),
+      onRequestForfeit: () => store.requestForfeit(),
+      onConfirmForfeit: async () => store.confirmForfeit(),
+      onCancelForfeit: () => store.cancelForfeit(),
+      onQueueAgain: vi.fn(),
+    };
+    const renderBattle = () => mount(h(Battle, { battle: store.getSnapshot(), ...props }));
+    await renderBattle();
+    expect(container.querySelectorAll('.mon-panel-opponent')).toHaveLength(2);
+    expect(container.querySelectorAll('.mon-panel-self')).toHaveLength(2);
+    expect(container.querySelectorAll('.battle-double-slot')).toHaveLength(2);
+    expect(container.querySelectorAll('.battle-active-panels.is-doubles')).toHaveLength(2);
+
+    const slots = [...container.querySelectorAll('.battle-double-slot')] as HTMLElement[];
+    const thunderbolt = [...slots[0]!.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Thunderbolt') ?? false,
+    ) as HTMLButtonElement;
+    expect(thunderbolt).not.toBeUndefined();
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+    const prompt = container.querySelector('.battle-target-prompt') as HTMLElement;
+    expect(prompt).not.toBeNull();
+    expect(prompt.textContent).toContain('Vaporeon');
+    expect(sent).toEqual([]);
+
+    const target = [...prompt.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label') === 'Target Vaporeon',
+    ) as HTMLButtonElement;
+    expect(target).not.toBeUndefined();
+    await act(async () => {
+      target.click();
+    });
+    await flush();
+    expect(sent).toEqual([]);
+    expect(store.getSnapshot().slotChoices[0]).toMatchObject({
+      slot: 0,
+      moveIndex: 1,
+      targetLoc: 2,
+      label: 'Thunderbolt',
+    });
+    await renderBattle();
+    expect(container.textContent).toContain('Chosen: Thunderbolt');
+
+    const nextSlots = [...container.querySelectorAll('.battle-double-slot')] as HTMLElement[];
+    const heatWave = [...nextSlots[1]!.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('Heat Wave') ?? false,
+    ) as HTMLButtonElement;
+    await act(async () => {
+      heatWave.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +2, move 1']);
+    await renderBattle();
+    expect(container.textContent).toContain('Selected move: Thunderbolt + Heat Wave');
+  });
+
+  it('shows two lead controls in doubles team preview and confirms the ordered leads', async () => {
+    const preview = await createStoreWithStream(doublesUiPreviewStream());
+    const { store, sent } = preview;
+    await mount(
+      h(Battle, {
+        battle: store.getSnapshot(),
+        onSetPreviewLead: async (index: number, leadIndex?: number) =>
+          store.setPreviewLead(index, leadIndex),
+        onConfirmPreview: async () => store.confirmTeamPreview(),
+        onCancelChoice: async () => store.cancelChoice(),
+        onRequestForfeit: () => store.requestForfeit(),
+        onConfirmForfeit: async () => store.confirmForfeit(),
+        onCancelForfeit: () => store.cancelForfeit(),
+        onQueueAgain: vi.fn(),
+      }),
+    );
+    expect(container.querySelectorAll('.preview-lead-badge')).toHaveLength(2);
+    expect(container.textContent).toContain('Lead 1');
+    expect(container.textContent).toContain('Lead 2');
+    const blastoiseLead1 = container.querySelector(
+      'button[aria-label="Set Blastoise as lead 1"]',
+    ) as HTMLButtonElement;
+    const snorlaxLead2 = container.querySelector(
+      'button[aria-label="Set Snorlax as lead 2"]',
+    ) as HTMLButtonElement;
+    expect(blastoiseLead1).not.toBeNull();
+    expect(snorlaxLead2).not.toBeNull();
+    await act(async () => {
+      blastoiseLead1.click();
+    });
+    await flush();
+    await act(async () => {
+      snorlaxLead2.click();
+    });
+    await flush();
+    const confirm = [...container.querySelectorAll('button')].find((button) =>
+      /confirm leads/i.test(button.textContent ?? ''),
+    ) as HTMLButtonElement;
+    expect(confirm).not.toBeNull();
+    await act(async () => {
+      confirm.click();
+    });
+    await flush();
+    expect(sent).toContain('battle-gen9doublesou-4321|/choose team 351246');
+  });
+});

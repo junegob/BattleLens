@@ -16,12 +16,12 @@ import type {
 import { storageRead, storageWrite } from '../net/ipc';
 import {
   buildChatMessage,
+  buildChoiceActionsMessage,
   buildForfeitMessage,
-  buildMoveMessage,
-  buildSwitchMessage,
   buildTeamChoiceMessage,
   buildUndoMessage,
   SUPPORTED_FORMAT,
+  type BattleChoiceAction,
 } from '../net/showdown-client';
 import {
   createHistoryStore,
@@ -43,6 +43,16 @@ export interface BattleRequestMove {
   pp: number;
   maxpp: number;
   disabled: boolean;
+  /** Showdown move target type (normal, self, adjacentFoe, allAdjacentFoes, ...). */
+  target?: string;
+}
+
+export interface BattleRequestActiveSlot {
+  /** Zero-based active slot index (0 = first active, 1 = second active in doubles). */
+  index: number;
+  moves: BattleRequestMove[];
+  trapped?: boolean;
+  maybeTrapped?: boolean;
 }
 
 export interface BattleSwitchOption {
@@ -57,14 +67,31 @@ export interface BattleSwitchOption {
 export interface BattleRequest {
   teamPreview: boolean;
   forceSwitch: boolean;
+  /** Per-active-slot force-switch flags for doubles (singles uses [true]). */
+  forceSwitchSlots?: boolean[];
   wait: boolean;
+  /** First active slot's moves, kept for singles/backward compatibility. */
   moves: BattleRequestMove[];
+  /** Per-active move requests (two entries in doubles when both slots can act). */
+  activeSlots?: BattleRequestActiveSlot[];
+  /** Number of active slots in the request (2 in doubles even if a slot is empty). */
+  activeSlotCount?: number;
   switches: BattleSwitchOption[];
+  maxChosenTeamSize?: number;
   rqid?: number;
   noCancel?: boolean;
 }
 
-export type BattleChoiceKind = 'move' | 'switch' | 'team';
+export interface BattleSlotChoice {
+  slot: number;
+  kind: 'move' | 'switch';
+  moveIndex?: number;
+  targetLoc?: number;
+  switchSlot?: number;
+  label: string;
+}
+
+export type BattleChoiceKind = 'move' | 'switch' | 'team' | 'actions';
 
 export interface BattlePendingChoice {
   kind: BattleChoiceKind;
@@ -108,6 +135,8 @@ export interface BattleSnapshot {
   rejectionMessages: string[];
   notices: string[];
   pendingChoice: BattlePendingChoice | null;
+  /** Partial per-slot choices for doubles turns before the combined choice is sent. */
+  slotChoices: BattleSlotChoice[];
   pendingForfeit: boolean;
   canQueueAgain: boolean;
   teamUsed: BattleHistoryTeamUsed;
@@ -135,6 +164,7 @@ const defaultHistoryStorage: BattleHistoryStorage = {
 function emptyProjection(): BattleProjection {
   return {
     actives: { self: null, opponent: null },
+    activeSlots: { self: [], opponent: [] },
     party: { self: [], opponent: [] },
     field: {
       weather: null,
@@ -307,6 +337,7 @@ export class BattleStore {
   private serverMessages: string[] = [];
   private roomUsers = new Map<string, string>();
   private pendingChoice: (BattlePendingChoice & { request: BattleRequest }) | null = null;
+  private slotChoices = new Map<number, BattleSlotChoice>();
   private pendingForfeit = false;
   private pendingReason: string | null = null;
   private derivedResult: BattleResult = null;
@@ -412,7 +443,14 @@ export class BattleStore {
       request: this.request
         ? {
             ...this.request,
+            forceSwitchSlots: this.request.forceSwitchSlots
+              ? [...this.request.forceSwitchSlots]
+              : undefined,
             moves: this.request.moves.map((move) => ({ ...move })),
+            activeSlots: this.request.activeSlots?.map((slot) => ({
+              ...slot,
+              moves: slot.moves.map((move) => ({ ...move })),
+            })),
             switches: this.request.switches.map((option) => ({ ...option })),
           }
         : null,
@@ -434,6 +472,9 @@ export class BattleStore {
             rqid: this.pendingChoice.rqid,
           }
         : null,
+      slotChoices: [...this.slotChoices.values()]
+        .sort((left, right) => left.slot - right.slot)
+        .map((choice) => ({ ...choice })),
       pendingForfeit: this.pendingForfeit,
       canQueueAgain: this.status === 'ended' && result !== null,
       teamUsed: {
@@ -501,22 +542,42 @@ export class BattleStore {
   }
 
   /**
-   * Choose the lead from the previewed team (0-based position in the original team preview).
-   * In singles only the lead matters; the remaining Pokémon keep their relative order.
+   * Choose one lead from the previewed team (0-based position in original team preview).
+   * Singles uses leadIndex 0; doubles uses 0 and 1 for its two leads.
    */
-  setPreviewLead(index: number): void {
+  setPreviewLead(index: number, leadIndex = 0): void {
     const count = this.previewBySide[this.selfSide].length;
     if (!Number.isInteger(index) || index < 0 || index >= count) return;
-    const leadSlot = index + 1;
-    const rest = Array.from({ length: count }, (_, slot) => slot + 1).filter(
-      (slot) => slot !== leadSlot,
-    );
-    this.teamPreviewOrder = [leadSlot, ...rest];
+    if (!Number.isInteger(leadIndex) || leadIndex < 0) return;
+    const chosen = index + 1;
+    const slots = Array.from({ length: count }, (_, slot) => slot + 1);
+    if (leadIndex === 0) {
+      this.teamPreviewOrder = [chosen, ...slots.filter((slot) => slot !== chosen)];
+      this.notify();
+      return;
+    }
+    const order = this.resolvedOrder(count).filter((slot) => slot !== chosen);
+    order.splice(Math.min(leadIndex, order.length), 0, chosen);
+    for (const slot of slots) {
+      if (!order.includes(slot)) order.push(slot);
+    }
+    this.teamPreviewOrder = order;
     this.notify();
   }
 
   private battleEnded(): boolean {
     return this.status === 'ended';
+  }
+
+  private requiredActiveSlots(request: BattleRequest): number[] {
+    if (request.forceSwitch) {
+      const forced = (request.forceSwitchSlots ?? [])
+        .map((needsSwitch, index) => (needsSwitch ? index : -1))
+        .filter((index) => index >= 0);
+      return forced.length > 0 ? forced : [0];
+    }
+    const active = request.activeSlots?.map((slot) => slot.index) ?? [];
+    return active.length > 0 ? active : [0];
   }
 
   private setPendingChoice(
@@ -550,6 +611,7 @@ export class BattleStore {
     // resolves, and clearing afterward would discard the newly arrived next-turn request.
     this.request = null;
     this.pendingChoice = null;
+    this.slotChoices.clear();
     this.notify();
     try {
       await this.send(message);
@@ -567,28 +629,52 @@ export class BattleStore {
     }
   }
 
-  async chooseMove(moveIndex: number): Promise<void> {
-    if (!this.battleId || this.status !== 'active' || !this.request || this.request.wait) {
-      throw new Error('move_unavailable: no active move request');
+  private async submitSlotChoices(requiredSlots: readonly number[]): Promise<void> {
+    const request = this.request;
+    const battleId = this.battleId;
+    if (!request || !battleId) return;
+    const choices: BattleSlotChoice[] = [];
+    const actions: BattleChoiceAction[] = [];
+    for (const slot of requiredSlots) {
+      const choice = this.slotChoices.get(slot);
+      if (!choice) return;
+      choices.push(choice);
+      if (choice.kind === 'move') {
+        actions.push({
+          kind: 'move',
+          moveIndex: choice.moveIndex ?? 1,
+          ...(choice.targetLoc !== undefined ? { targetLoc: choice.targetLoc } : {}),
+        });
+      } else {
+        actions.push({ kind: 'switch', slot: choice.switchSlot ?? 1 });
+      }
     }
-    const move = this.request.moves[moveIndex - 1];
-    if (!move || move.disabled) {
-      throw new Error('move_disabled_or_unavailable');
-    }
-    const previousRequest = this.request;
-    const message = buildMoveMessage(this.battleId, moveIndex);
+    const message = buildChoiceActionsMessage(battleId, actions);
+    const kind: BattleChoiceKind = choices.every((choice) => choice.kind === 'move')
+      ? 'move'
+      : choices.every((choice) => choice.kind === 'switch')
+        ? 'switch'
+        : 'actions';
+    const label = choices
+      .map((choice) =>
+        kind === 'actions' && choice.kind === 'switch' ? `Switch to ${choice.label}` : choice.label,
+      )
+      .join(' + ');
+    const previousChoices = new Map(this.slotChoices);
     this.request = null;
     this.pendingChoice = null;
+    this.slotChoices.clear();
     this.notify();
     try {
       await this.send(message);
       if (!this.request && !this.battleEnded()) {
-        this.setPendingChoice('move', move.name, previousRequest);
+        this.setPendingChoice(kind, label, request);
         this.notify();
       }
     } catch (error) {
       if (!this.request) {
-        this.request = previousRequest;
+        this.request = request;
+        this.slotChoices = previousChoices;
         this.pendingChoice = null;
         this.notify();
       }
@@ -596,7 +682,50 @@ export class BattleStore {
     }
   }
 
-  async chooseSwitch(slot: number): Promise<void> {
+  async chooseMove(moveIndex: number, activeSlot = 0, targetLoc = 0): Promise<void> {
+    if (!this.battleId || this.status !== 'active' || !this.request || this.request.wait) {
+      throw new Error('move_unavailable: no active move request');
+    }
+    const required = this.requiredActiveSlots(this.request);
+    let slot = activeSlot;
+    if (!required.includes(slot)) {
+      slot = required.find((candidate) => !this.slotChoices.has(candidate)) ?? required[0] ?? 0;
+    }
+    const slotData = this.request.activeSlots?.find((candidate) => candidate.index === slot);
+    const moves = slotData?.moves ?? (slot === 0 ? this.request.moves : []);
+    const move = moves[moveIndex - 1];
+    if (!move || move.disabled) {
+      throw new Error('move_disabled_or_unavailable');
+    }
+    const targetType = (move.target ?? '').toLowerCase();
+    const multiActive = required.length > 1 || (this.request.activeSlotCount ?? 0) > 1;
+    const needsTarget =
+      multiActive &&
+      new Set(['normal', 'any', 'adjacentally', 'adjacentallyorself', 'adjacentfoe']).has(
+        targetType,
+      );
+    if (
+      needsTarget &&
+      (!Number.isInteger(targetLoc) || targetLoc === 0 || Math.abs(targetLoc) > 3)
+    ) {
+      throw new Error('target_required');
+    }
+    const choice: BattleSlotChoice = {
+      slot,
+      kind: 'move',
+      moveIndex,
+      ...(needsTarget ? { targetLoc } : {}),
+      label: move.name,
+    };
+    this.slotChoices.set(slot, choice);
+    if (!required.every((candidate) => this.slotChoices.has(candidate))) {
+      this.notify();
+      return;
+    }
+    await this.submitSlotChoices(required);
+  }
+
+  async chooseSwitch(slot: number, activeSlot = 0): Promise<void> {
     if (!this.battleId || this.status !== 'active' || !this.request || this.request.wait) {
       throw new Error('switch_unavailable: no active request');
     }
@@ -604,29 +733,39 @@ export class BattleStore {
     if (!option || option.fainted) {
       throw new Error('switch_unavailable');
     }
-    const previousRequest = this.request;
-    const message = buildSwitchMessage(this.battleId, slot);
-    this.request = null;
-    this.pendingChoice = null;
-    this.notify();
-    try {
-      await this.send(message);
-      if (!this.request && !this.battleEnded()) {
-        this.setPendingChoice('switch', option.species, previousRequest);
-        this.notify();
-      }
-    } catch (error) {
-      if (!this.request) {
-        this.request = previousRequest;
-        this.pendingChoice = null;
-        this.notify();
-      }
-      throw error;
+    const required = this.requiredActiveSlots(this.request);
+    let targetSlot = activeSlot;
+    if (!required.includes(targetSlot)) {
+      targetSlot =
+        required.find((candidate) => !this.slotChoices.has(candidate)) ?? required[0] ?? 0;
     }
+    this.slotChoices.set(targetSlot, {
+      slot: targetSlot,
+      kind: 'switch',
+      switchSlot: slot,
+      label: option.species,
+    });
+    if (!required.every((candidate) => this.slotChoices.has(candidate))) {
+      this.notify();
+      return;
+    }
+    await this.submitSlotChoices(required);
+  }
+
+  /** Clear a partial doubles slot choice (or all partial choices) without sending a command. */
+  clearSlotChoice(activeSlot?: number): void {
+    if (activeSlot === undefined) this.slotChoices.clear();
+    else this.slotChoices.delete(activeSlot);
+    this.notify();
   }
 
   /** Cancel a submitted move/switch/team choice while the server is still waiting for the opponent. */
   async cancelChoice(): Promise<void> {
+    if (this.request && this.slotChoices.size > 0) {
+      this.slotChoices.clear();
+      this.notify();
+      return;
+    }
     const pending = this.pendingChoice;
     if (!this.battleId || !pending) {
       throw new Error('choice_cancel_unavailable');
@@ -681,6 +820,7 @@ export class BattleStore {
     if (this.status !== 'ended') {
       this.status = 'ended';
       this.pendingChoice = null;
+      this.slotChoices.clear();
       if (!this.derivedResult) this.derivedResult = 'loss';
       if (!this.resultReason) {
         this.resultReason = `Disconnected before the battle ended: ${reason}`;
@@ -730,6 +870,7 @@ export class BattleStore {
       }
     } else if (raw === '|teampreview|' || raw.startsWith('|teampreview|')) {
       this.status = 'preview';
+      this.slotChoices.clear();
       this.applyOwnTeamRosterFromPreview();
       this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
     } else if (
@@ -757,10 +898,12 @@ export class BattleStore {
       this.applyOwnTeamRosterFromPreview();
       this.request = null;
       this.pendingChoice = null;
+      this.slotChoices.clear();
     } else if (raw === '|tie|' || raw.startsWith('|tie|')) {
       this.derivedResult = 'tie';
       this.status = 'ended';
       this.pendingChoice = null;
+      this.slotChoices.clear();
       this.resultReason = this.pendingReason ?? this.resultReason;
       await this.finalizeHistory();
     } else if (raw.startsWith('|win|') || raw.startsWith('|forcewin|')) {
@@ -770,6 +913,7 @@ export class BattleStore {
       this.derivedResult = selfName && winnerName === selfName ? 'win' : 'loss';
       this.status = 'ended';
       this.pendingChoice = null;
+      this.slotChoices.clear();
       this.resultReason = this.pendingReason ?? this.resultReason;
       await this.finalizeHistory();
     } else if (raw.startsWith('|-message|')) {
@@ -832,6 +976,7 @@ export class BattleStore {
     const noCancel = parsed.noCancel === true;
     if (parsed.teamPreview === true) {
       this.pendingChoice = null;
+      this.slotChoices.clear();
       if (side && Array.isArray(side.pokemon)) {
         for (const rawPokemon of side.pokemon) {
           const pokemon = rawPokemon as Record<string, unknown>;
@@ -851,40 +996,66 @@ export class BattleStore {
       this.request = {
         teamPreview: true,
         forceSwitch: false,
+        forceSwitchSlots: [],
         wait,
         moves: [],
+        activeSlots: [],
         switches: this.parseSwitchOptions(side),
+        ...(typeof parsed.maxChosenTeamSize === 'number'
+          ? { maxChosenTeamSize: parsed.maxChosenTeamSize }
+          : {}),
         rqid: typeof parsed.rqid === 'number' ? parsed.rqid : undefined,
         noCancel,
       };
       this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
       return;
     }
-    const moves: BattleRequestMove[] = [];
-    const active = parsed.active;
-    if (Array.isArray(active) && active.length > 0) {
-      const activeSlot = active[0] as Record<string, unknown>;
-      if (Array.isArray(activeSlot.moves)) {
-        for (const moveRaw of activeSlot.moves) {
-          const move = moveRaw as Record<string, unknown>;
-          moves.push({
-            name: String(move.move ?? move.id ?? ''),
-            id: String(move.id ?? ''),
-            pp: typeof move.pp === 'number' ? move.pp : 0,
-            maxpp: typeof move.maxpp === 'number' ? move.maxpp : 0,
-            disabled: move.disabled === true,
-          });
+    const activeSlots: BattleRequestActiveSlot[] = [];
+    const activeRaw = parsed.active;
+    if (Array.isArray(activeRaw)) {
+      activeRaw.forEach((rawSlot, index) => {
+        if (!rawSlot || typeof rawSlot !== 'object') return;
+        const slot = rawSlot as Record<string, unknown>;
+        const slotMoves: BattleRequestMove[] = [];
+        if (Array.isArray(slot.moves)) {
+          for (const moveRaw of slot.moves) {
+            const move = moveRaw as Record<string, unknown>;
+            slotMoves.push({
+              name: String(move.move ?? move.id ?? ''),
+              id: String(move.id ?? ''),
+              pp: typeof move.pp === 'number' ? move.pp : 0,
+              maxpp: typeof move.maxpp === 'number' ? move.maxpp : 0,
+              disabled: move.disabled === true,
+              ...(typeof move.target === 'string' && move.target ? { target: move.target } : {}),
+            });
+          }
         }
-      }
+        activeSlots.push({
+          index,
+          moves: slotMoves,
+          ...(slot.trapped === true ? { trapped: true } : {}),
+          ...(slot.maybeTrapped === true ? { maybeTrapped: true } : {}),
+        });
+      });
     }
-    const forceSwitch =
-      Array.isArray(parsed.forceSwitch) && parsed.forceSwitch.some((value) => value === true);
+    const moves = activeSlots[0]?.moves ?? [];
+    const activeSlotCount = Array.isArray(activeRaw) ? activeRaw.length : 1;
+    const rawForceSwitch = parsed.forceSwitch;
+    const forceSwitchSlots = Array.isArray(rawForceSwitch)
+      ? rawForceSwitch.map((value) => value === true)
+      : rawForceSwitch === true
+        ? [true]
+        : [];
+    const forceSwitch = forceSwitchSlots.some(Boolean) || rawForceSwitch === true;
+    this.slotChoices.clear();
     if (wait && moves.length === 0 && !forceSwitch) {
       this.request = {
         teamPreview: false,
         forceSwitch: false,
+        forceSwitchSlots: [],
         wait: true,
         moves: [],
+        activeSlots: [],
         switches: [],
         noCancel,
       };
@@ -895,9 +1066,15 @@ export class BattleStore {
     this.request = {
       teamPreview: false,
       forceSwitch,
+      forceSwitchSlots,
       wait,
       moves,
+      activeSlots,
+      activeSlotCount,
       switches: this.parseSwitchOptions(side),
+      ...(typeof parsed.maxChosenTeamSize === 'number'
+        ? { maxChosenTeamSize: parsed.maxChosenTeamSize }
+        : {}),
       rqid: typeof parsed.rqid === 'number' ? parsed.rqid : undefined,
       noCancel,
     };

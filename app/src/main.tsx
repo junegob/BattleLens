@@ -185,9 +185,10 @@ interface HistoryActions {
 }
 
 interface BattleActions {
-  chooseMove: (index: number) => Promise<void>;
-  chooseSwitch: (slot: number) => Promise<void>;
-  setPreviewLead: (index: number) => Promise<void>;
+  chooseMove: (index: number, activeSlot?: number, targetLoc?: number) => Promise<void>;
+  chooseSwitch: (slot: number, activeSlot?: number) => Promise<void>;
+  setPreviewLead: (index: number, leadIndex?: number) => Promise<void>;
+  clearSlotChoice: (activeSlot?: number) => void;
   confirmPreview: () => Promise<void>;
   requestForfeit: () => void;
   confirmForfeit: () => Promise<void>;
@@ -301,6 +302,7 @@ function renderScreen(props: ScreenContentProps) {
         onChooseMove={battleActions.chooseMove}
         onChooseSwitch={battleActions.chooseSwitch}
         onSetPreviewLead={battleActions.setPreviewLead}
+        onClearSlotChoice={battleActions.clearSlotChoice}
         onConfirmPreview={battleActions.confirmPreview}
         onRequestForfeit={battleActions.requestForfeit}
         onConfirmForfeit={battleActions.confirmForfeit}
@@ -1180,14 +1182,17 @@ export function AppShell({
   };
 
   const battleActions: BattleActions = {
-    chooseMove: async (index) => {
-      await battleRef.current?.chooseMove(index);
+    chooseMove: async (index, activeSlot, targetLoc) => {
+      await battleRef.current?.chooseMove(index, activeSlot, targetLoc);
     },
-    chooseSwitch: async (slot) => {
-      await battleRef.current?.chooseSwitch(slot);
+    chooseSwitch: async (slot, activeSlot) => {
+      await battleRef.current?.chooseSwitch(slot, activeSlot);
     },
-    setPreviewLead: async (index) => {
-      battleRef.current?.setPreviewLead(index);
+    setPreviewLead: async (index, leadIndex) => {
+      battleRef.current?.setPreviewLead(index, leadIndex);
+    },
+    clearSlotChoice: (activeSlot) => {
+      battleRef.current?.clearSlotChoice(activeSlot);
     },
     confirmPreview: async () => {
       await battleRef.current?.confirmTeamPreview();

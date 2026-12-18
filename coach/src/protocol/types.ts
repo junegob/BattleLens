@@ -107,7 +107,13 @@ export interface PartyPokemon {
 }
 
 export interface BattleProjection {
+  /** First/primary active on each side (singles or the first doubles slot). */
   actives: { self: ActivePokemon | null; opponent: ActivePokemon | null };
+  /** Per-slot active Pokémon for doubles/multi-active formats; singles has one entry. */
+  activeSlots: {
+    self: Array<ActivePokemon | null>;
+    opponent: Array<ActivePokemon | null>;
+  };
   party: { self: PartyPokemon[]; opponent: PartyPokemon[] };
   field: {
     weather: string | null;

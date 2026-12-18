@@ -18,8 +18,8 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/utm <packedTeam> then |/vtm <format> - explicit Validate team action',
   '<battleId>|/undo |<rqid> — explicit cancel submitted choice while waiting for the opponent',
   '<battleId>|/choose team <order> — explicit team preview order confirm',
-  '<battleId>|/choose move <1-4> — explicit move selection',
-  '<battleId>|/choose switch <1-6> — explicit switch or forced replacement',
+  '<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target]] — explicit move selection (comma-separated actions for all active slots in doubles, with target location where required)',
+  '<battleId>|/choose switch <1-6>[, switch <1-6>] — explicit switch or forced replacement (comma-separated actions for doubles, mixed with moves when needed)',
   '<battleId>|/forfeit — confirmed explicit forfeit',
   '<battleId>|/leave - connection upkeep after battle end (visual only)',
   '<battleId>|<message text> - explicit battle-room chat message from the Battle chat box',
@@ -122,20 +122,55 @@ export function buildTeamChoiceMessage(battleId: string, order: readonly number[
   return `${room}|/choose team ${order.join('')}`;
 }
 
-export function buildMoveMessage(battleId: string, moveIndex: number): string {
+export type BattleChoiceAction =
+  { kind: 'move'; moveIndex: number; targetLoc?: number } | { kind: 'switch'; slot: number };
+
+export function buildChoiceActionsMessage(
+  battleId: string,
+  actions: readonly BattleChoiceAction[],
+): string {
   const room = ensureRoomId(battleId);
-  if (!Number.isInteger(moveIndex) || moveIndex < 1 || moveIndex > 4) {
-    throw new Error('move_index_invalid');
+  if (!Array.isArray(actions) || actions.length === 0 || actions.length > 6) {
+    throw new Error('choice_actions_invalid');
   }
-  return `${room}|/choose move ${moveIndex}`;
+  const parts = actions.map((action) => {
+    if (action.kind === 'move') {
+      if (!Number.isInteger(action.moveIndex) || action.moveIndex < 1 || action.moveIndex > 4) {
+        throw new Error('move_index_invalid');
+      }
+      if (action.targetLoc !== undefined) {
+        if (
+          !Number.isInteger(action.targetLoc) ||
+          action.targetLoc === 0 ||
+          Math.abs(action.targetLoc) > 3
+        ) {
+          throw new Error('target_loc_invalid');
+        }
+      }
+      const target =
+        action.targetLoc === undefined
+          ? ''
+          : ` ${action.targetLoc > 0 ? '+' : ''}${action.targetLoc}`;
+      return { kind: 'move' as const, text: `${action.moveIndex}${target}` };
+    }
+    if (!Number.isInteger(action.slot) || action.slot < 1 || action.slot > 6) {
+      throw new Error('switch_slot_invalid');
+    }
+    return { kind: 'switch' as const, text: String(action.slot) };
+  });
+  const [first, ...rest] = parts;
+  const tail = rest.map((part) => `${part.kind} ${part.text}`).join(', ');
+  const suffix = tail ? `, ${tail}` : '';
+  if (first!.kind === 'move') return `${room}|/choose move ${first!.text}${suffix}`;
+  return `${room}|/choose switch ${first!.text}${suffix}`;
+}
+
+export function buildMoveMessage(battleId: string, moveIndex: number): string {
+  return buildChoiceActionsMessage(battleId, [{ kind: 'move', moveIndex }]);
 }
 
 export function buildSwitchMessage(battleId: string, slot: number): string {
-  const room = ensureRoomId(battleId);
-  if (!Number.isInteger(slot) || slot < 1 || slot > 6) {
-    throw new Error('switch_slot_invalid');
-  }
-  return `${room}|/choose switch ${slot}`;
+  return buildChoiceActionsMessage(battleId, [{ kind: 'switch', slot }]);
 }
 
 export function buildForfeitMessage(battleId: string): string {
@@ -233,6 +268,10 @@ export class ShowdownProtocolClient {
 
   async chooseSwitch(battleId: string, slot: number): Promise<void> {
     await this.sendAll([buildSwitchMessage(battleId, slot)]);
+  }
+
+  async chooseActions(battleId: string, actions: readonly BattleChoiceAction[]): Promise<void> {
+    await this.sendAll([buildChoiceActionsMessage(battleId, actions)]);
   }
 
   async forfeit(battleId: string): Promise<void> {
