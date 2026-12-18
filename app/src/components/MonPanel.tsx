@@ -35,6 +35,7 @@ export interface MonPanelProps {
   fxSwitchLabel?: string | null;
   fxSwitchOut?: string | null;
   fxSwitchOutLabel?: string | null;
+  fxSwitchOutShiny?: boolean;
   /** Stage the next badly-poisoned tick will deal, derived from logged poison ticks. */
   toxicStage?: number;
 }
@@ -181,6 +182,7 @@ export function MonPanel({
   fxSwitchLabel,
   fxSwitchOut = null,
   fxSwitchOutLabel = null,
+  fxSwitchOutShiny = false,
   toxicStage = 1,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
@@ -201,7 +203,11 @@ export function MonPanel({
   const spriteSrc = useSpriteSrc(sprite?.url ?? null);
   const iconSrc = useSpriteSrc(icon?.url ?? null);
   const outgoingSprite = fxSwitchOut
-    ? Sprites.getPokemon(fxSwitchOut, { gen: 9, side: side === 'self' ? 'p1' : 'p2' })
+    ? Sprites.getPokemon(fxSwitchOut, {
+        gen: 9,
+        side: side === 'self' ? 'p1' : 'p2',
+        shiny: fxSwitchOutShiny,
+      })
     : null;
   const outgoingSpriteSrc = useSpriteSrc(outgoingSprite?.url ?? null);
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);

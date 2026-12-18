@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { settingsStore, type SettingsStore } from '../state/settings';
 import { toxicStageForSide } from '../state/status-info';
 import {
+  activeShinyBefore,
   activeSpeciesBefore,
   activeWithDisplayedHp,
   alignDisplayedHpWithActives,
@@ -433,7 +434,11 @@ export function Battle({
       return;
     }
     const initialActives = activeSpeciesBefore(events, fresh[0]!.seq);
-    const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1, { initialActives });
+    const initialShiny = activeShinyBefore(events, fresh[0]!.seq);
+    const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1, {
+      initialActives,
+      initialShiny,
+    });
     if (steps.length === 0) {
       if (!activeFxRef.current) setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
@@ -760,6 +765,7 @@ export function Battle({
                     fxSwitchLabel={fx?.opponent.switchLabel ?? null}
                     fxSwitchOut={fx?.opponent.switchOut ?? null}
                     fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
+                    fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
                     toxicStage={opponentToxicStage}
                   />
                 </div>
@@ -780,6 +786,7 @@ export function Battle({
                     fxSwitchLabel={fx?.self.switchLabel ?? null}
                     fxSwitchOut={fx?.self.switchOut ?? null}
                     fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
+                    fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
                     toxicStage={selfToxicStage}
                   />
                   <div class="battle-bench-row battle-bench-row-self">

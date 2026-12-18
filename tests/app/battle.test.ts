@@ -4,6 +4,7 @@ import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/batt
 import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/src/state/lobby';
 import { loadLobbyTeams } from '../../app/src/state/teams';
 import {
+  activeShinyBefore,
   activeSpeciesBefore,
   deriveBattleFx,
   deriveBattleFxSequence,
@@ -1093,6 +1094,28 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(steps[1]!.self.switchLabel).toBe('Blastoise was dragged in');
     expect(steps[1]!.self.switchOut).toBe('Charizard');
     expect(steps[1]!.self.switchOutLabel).toBe('Charizard was dragged out');
+  });
+
+  it('keeps the outgoing shiny state when deriving switch-out cues', async () => {
+    const { store } = createBattleStore();
+    const stream = activeBattleStream(
+      [ACTIVE_REQUEST, '|switch|p1a: Charizard|Charizard, M|100/100'].join('\n'),
+    ).replace('|switch|p1a: Pikachu|Pikachu, M|', '|switch|p1a: Pikachu|Pikachu, M, shiny|');
+    await store.ingestServerStream(stream);
+    const events = store.getSnapshot().battle.events;
+    const switchIndex = events.findIndex((event) =>
+      event.rawMessage.startsWith('|switch|p1a: Charizard'),
+    );
+    const switchEvent = events[switchIndex]!;
+    const initialActives = activeSpeciesBefore(events, switchEvent.seq);
+    const initialShiny = activeShinyBefore(events, switchEvent.seq);
+    expect(initialShiny).toEqual({ self: true, opponent: false });
+    const steps = deriveBattleFxSequence(events.slice(switchIndex), 75, {
+      initialActives,
+      initialShiny,
+    });
+    expect(steps[0]!.self.switchOut).toBe('Pikachu');
+    expect(steps[0]!.self.switchOutShiny).toBe(true);
   });
 
   it('splits multiple moves in one turn into sequential animation steps', async () => {

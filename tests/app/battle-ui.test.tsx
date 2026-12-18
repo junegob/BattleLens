@@ -2311,10 +2311,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
-  it('animates a Pokemon switching out and its replacement switching in', async () => {
-    const active = await createStoreWithStream(
-      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7778'),
+  it('animates a Pokemon switching out and its replacement switching in, preserving shiny sprites', async () => {
+    const shinyStream = battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7778').replace(
+      '|switch|p1a: Pikachu|Pikachu, M|',
+      '|switch|p1a: Pikachu|Pikachu, M, shiny|',
     );
+    const active = await createStoreWithStream(shinyStream);
     await mount(h(Battle, { battle: active.store.getSnapshot() }));
     await active.store.ingestServerStream(
       ['>battle-gen9monotype-7778', '|switch|p1a: Charizard|Charizard, M|100/100'].join('\n'),
@@ -2333,6 +2335,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const outgoing = selfPanel.querySelector('.battle-fx-switch-out img.mon-sprite') as HTMLElement;
     expect(outgoing).not.toBeNull();
     expect(outgoing.getAttribute('src')).toContain('pikachu');
+    expect(outgoing.getAttribute('src')).toContain('ani-back-shiny');
     expect(container.querySelector('.battle-fx-projectile')).toBeNull();
 
     await act(async () => {

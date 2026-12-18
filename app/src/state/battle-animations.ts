@@ -39,6 +39,7 @@ export interface PanelFx {
   /** Outgoing species shown briefly before the incoming Pokémon enters. */
   switchOut: string | null;
   switchOutLabel: string | null;
+  switchOutShiny: boolean;
   hp: PanelHpFx | null;
 }
 
@@ -111,6 +112,7 @@ function emptyPanelFx(): PanelFx {
     switchLabel: null,
     switchOut: null,
     switchOutLabel: null,
+    switchOutShiny: false,
     hp: null,
   };
 }
@@ -204,6 +206,11 @@ function isDeferredEvent(event: BattleEvent): boolean {
   );
 }
 
+function switchShinyFromEvent(event: BattleEvent): boolean {
+  const details = /^\|(?:switch|drag|replace)\|[^|]*\|([^|]*)/i.exec(event.rawMessage)?.[1] ?? '';
+  return /(?:^|,)\s*shiny\s*(?:,|$)/i.test(details);
+}
+
 /** Species active on each side just before the event with sequence number `beforeSeq`. */
 export function activeSpeciesBefore(
   events: readonly BattleEvent[],
@@ -220,6 +227,24 @@ export function activeSpeciesBefore(
     }
   }
   return species;
+}
+
+/** Shiny state of the active Pokémon on each side before `beforeSeq`, when logged. */
+export function activeShinyBefore(
+  events: readonly BattleEvent[],
+  beforeSeq: number,
+): { self: boolean | null; opponent: boolean | null } {
+  const shiny: { self: boolean | null; opponent: boolean | null } = {
+    self: null,
+    opponent: null,
+  };
+  for (const event of events) {
+    if (event.seq >= beforeSeq) break;
+    if (event.parsed.type === 'switch' && event.actor?.side) {
+      shiny[event.actor.side] = switchShinyFromEvent(event);
+    }
+  }
+  return shiny;
 }
 
 function deferredGroupKey(event: BattleEvent): string {
@@ -461,6 +486,7 @@ function applyEventFx(
   fx: BattleFxState,
   event: BattleEvent,
   previousSpecies: string | null = null,
+  previousShiny = false,
 ): boolean {
   let touched = false;
 
@@ -521,6 +547,7 @@ function applyEventFx(
             ? previousSpecies
             : null;
       panel.switchOut = outgoing;
+      panel.switchOutShiny = outgoing ? previousShiny : false;
       panel.switchOutLabel = outgoing
         ? command === 'drag'
           ? `${outgoing} was dragged out`
@@ -682,7 +709,10 @@ function isHitModifierEvent(event: BattleEvent): boolean {
 export function deriveBattleFxSequence(
   events: readonly BattleEvent[],
   tokenStart: number,
-  options: { initialActives?: Partial<Record<BattleFxSide, string | null>> } = {},
+  options: {
+    initialActives?: Partial<Record<BattleFxSide, string | null>>;
+    initialShiny?: Partial<Record<BattleFxSide, boolean | null>>;
+  } = {},
 ): BattleFxState[] {
   const primary: BattleFxState[] = [];
   const trailing: BattleFxState[] = [];
@@ -695,13 +725,22 @@ export function deriveBattleFxSequence(
     self: options.initialActives?.self ?? null,
     opponent: options.initialActives?.opponent ?? null,
   };
+  const lastShiny: Record<BattleFxSide, boolean> = {
+    self: options.initialShiny?.self === true,
+    opponent: options.initialShiny?.opponent === true,
+  };
   const previousSwitchSpecies = (event: BattleEvent): string | null => {
     if (event.parsed.type !== 'switch' || !event.actor?.side) return null;
     return lastSpecies[event.actor.side];
   };
+  const previousSwitchShiny = (event: BattleEvent): boolean => {
+    if (event.parsed.type !== 'switch' || !event.actor?.side) return false;
+    return lastShiny[event.actor.side];
+  };
   const recordSwitch = (event: BattleEvent): void => {
     if (event.parsed.type === 'switch' && event.actor?.side && event.parsed.species) {
       lastSpecies[event.actor.side] = event.parsed.species;
+      lastShiny[event.actor.side] = switchShinyFromEvent(event);
     }
   };
 
@@ -719,7 +758,12 @@ export function deriveBattleFxSequence(
         trailing.push(currentTrailing);
         trailingKey = key;
       }
-      applyEventFx(currentTrailing, event, previousSwitchSpecies(event));
+      applyEventFx(
+        currentTrailing,
+        event,
+        previousSwitchSpecies(event),
+        previousSwitchShiny(event),
+      );
       recordSwitch(event);
       continue;
     }
@@ -745,7 +789,7 @@ export function deriveBattleFxSequence(
       currentHitResolved = false;
     }
     if (currentPrimary) {
-      applyEventFx(currentPrimary, event, previousSwitchSpecies(event));
+      applyEventFx(currentPrimary, event, previousSwitchSpecies(event), previousSwitchShiny(event));
       recordSwitch(event);
       if (!isMove && isPrimaryHitDamage(event, currentPrimary)) {
         currentHitResolved = true;

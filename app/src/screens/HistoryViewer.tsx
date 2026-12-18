@@ -16,6 +16,7 @@ import type {
 import { isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import {
+  activeShinyBefore,
   activeSpeciesBefore,
   activeWithDisplayedHp,
   alignDisplayedHpWithActives,
@@ -435,7 +436,13 @@ export function HistoryViewer({
     const initialActives = turnEvents[0]
       ? activeSpeciesBefore(replay.result.events, turnEvents[0].seq)
       : { self: null, opponent: null };
-    const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1, { initialActives });
+    const initialShiny = turnEvents[0]
+      ? activeShinyBefore(replay.result.events, turnEvents[0].seq)
+      : { self: null, opponent: null };
+    const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1, {
+      initialActives,
+      initialShiny,
+    });
     if (steps.length === 0) {
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
@@ -671,6 +678,7 @@ export function HistoryViewer({
                   fxSwitchLabel={fx?.opponent.switchLabel ?? null}
                   fxSwitchOut={fx?.opponent.switchOut ?? null}
                   fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
+                  fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
                   toxicStage={opponentToxicStage}
                 />
               </div>
@@ -691,6 +699,7 @@ export function HistoryViewer({
                   fxSwitchLabel={fx?.self.switchLabel ?? null}
                   fxSwitchOut={fx?.self.switchOut ?? null}
                   fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
+                  fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
                   toxicStage={selfToxicStage}
                 />
                 <div class="battle-bench-row battle-bench-row-self">

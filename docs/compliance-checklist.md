@@ -107,7 +107,8 @@ with its name label, weather overlays for rain/sun/sand/snow/hail, and field ove
 so each move in a turn plays in order one step at a time rather than simultaneously (multihit
 moves repeat the move animation once per hit with each hit's HP change applied after its own
 step), switches show the outgoing Pokémon sliding out with a "switched out" label and the
-incoming Pokémon entering with a "switched in" label (including drag/replace wording and
+incoming Pokémon entering with a "switched in" label (preserving the logged shiny state of both
+the outgoing and incoming sprites, including drag/replace wording and
 post-upkeep replacement switches at the start of the next viewed History turn; initial lead
 switches do not animate), with
 item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
