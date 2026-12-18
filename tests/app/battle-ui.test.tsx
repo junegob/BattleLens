@@ -1123,8 +1123,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
 
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(
-      /\.mon-type-line\s*\{[^}]*grid-area:\s*types[^}]*flex-wrap:\s*nowrap[^}]*align-items:\s*center/s,
+      /\.mon-type-line\s*\{[^}]*grid-area:\s*types[^}]*flex-wrap:\s*wrap[^}]*align-items:\s*center/s,
     );
+    expect(css).toMatch(/\.mon-type-main\s*\{[^}]*flex-wrap:\s*nowrap[^}]*align-items:\s*center/s);
     expect(css).toMatch(/\.mon-tera-inline\s*\{[^}]*padding:\s*0 0\.25rem/s);
     expect(css).toMatch(/\.mon-panel\.is-terastallized\s*\{/);
     expect(css).toMatch(/\.mon-info\s*\{[^}]*align-self:\s*stretch[^}]*\}/s);
@@ -3284,6 +3285,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponent().querySelector('.mon-type-line .status-fainted')?.textContent).toBe(
       '✕ Fainted',
     );
+    expect(opponent().querySelector('.mon-type-line > .status-fainted')).not.toBeNull();
+    expect(opponent().querySelector('.mon-type-main .mon-type-row')).not.toBeNull();
     expect(opponent().querySelector('.mon-header-side .status-fainted')).toBeNull();
     const faintedSprite = opponent().querySelector('img.mon-sprite') as HTMLImageElement;
     expect(faintedSprite.getAttribute('src')).toContain('/sprites/gen5/gyarados.png');

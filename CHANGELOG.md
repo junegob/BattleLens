@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Kept the Fainted badge inside the Pokémon box by letting it wrap under the non-wrapping type/Tera row when the active panel is too narrow.
 - Moved the Chosen/Clear choices summary box below the move grid in both doubles and singles.
 - Filled the History viewer's own-team bench strip from the saved six-member team snapshot when a saved log does not include the opening team list.
 - Fixed doubles turn replays starting from end-of-turn actives or using another slot's Pokémon as the switch-out label; History now stages each turn from its starting actives and tracks switch predecessor species per left/right slot.
