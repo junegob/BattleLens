@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- On the player's own active Pokémon panel, the level badge now sits next to the Pokémon name anchored right with the status condition icons directly below it.
 - The Lobby now restores the last game mode selected (`lastFormatId` in `settings.json`) on launch instead of always defaulting to Gen 9 Monotype, including server-advertised modes once the server format list arrives.
 - Clicking an own active Pokémon's Tera box now toggles Terastallization for that slot in singles and doubles (only one slot can be marked per turn) and sends the move choice with the Showdown `terastallize` suffix.
 - Anchored active Pokémon sprites to the top of their battle HUD panels and moved the stat stages box directly underneath them to save vertical space.

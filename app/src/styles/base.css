@@ -2101,6 +2101,18 @@ input[type='checkbox'] {
   justify-content: flex-end;
 }
 
+.mon-self-header-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+.mon-self-header-side .mon-status-list {
+  justify-content: flex-end;
+}
+
 .badge-level {
   background: var(--surface);
 }

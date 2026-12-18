@@ -370,6 +370,45 @@ export function MonPanel({
     onBlur: () => setOpenTip((current) => (current === kind ? null : current)),
   });
 
+  const renderStatusList = () =>
+    statusEntries.length > 0 ? (
+      <span class="mon-status-list" aria-label="Status conditions">
+        {statusEntries.map((entry) => {
+          const isOpen = openStatus === entry.key;
+          const tipId = `battle-status-tip-${side}-${entry.key}`;
+          const tickText = statusNextTickText(entry.key, pokemon.hpMax, {
+            ability: pokemon.ability,
+            toxicStage,
+          });
+          return (
+            <span class="mon-status-anchor" key={entry.key}>
+              <button
+                type="button"
+                class="mon-status-icon"
+                data-status={entry.key}
+                aria-label={`${entry.name}: ${entry.description}${tickText ? ` ${tickText}.` : ''}`}
+                aria-describedby={isOpen ? tipId : undefined}
+                aria-expanded={isOpen}
+                {...statusHandlers(entry.key)}
+                onClick={() =>
+                  setOpenStatus((current) => (current === entry.key ? null : entry.key))
+                }
+              >
+                {entry.short}
+              </button>
+              {isOpen && (
+                <span class="mon-status-tooltip" role="tooltip" id={tipId}>
+                  <strong>{entry.name}</strong>
+                  <span>{entry.description}</span>
+                  {tickText && <span class="mon-status-tick">{tickText}</span>}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </span>
+    ) : null;
+
   return (
     <section
       class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${targetable ? ' is-targetable' : ''}${actorSelected ? ' is-actor-selected' : ''}${fxClass ? ` ${fxClass}` : ''}`}
@@ -425,16 +464,36 @@ export function MonPanel({
               />
             )}
           </div>
-          <span class="mon-badges">
-            {actorSelected && <span class="badge mon-actor-badge">{actorSelectedLabel}</span>}
-            {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
-            {pokemon.substitute && !pokemon.fainted && (
-              <span class="badge badge-substitute" title="Substitute is in place">
-                Substitute
+          {side === 'self' ? (
+            <div class="mon-self-header-side">
+              {pokemon.level !== null && (
+                <span class="badge badge-level mon-level-badge">Level {pokemon.level}</span>
+              )}
+              {renderStatusList()}
+              <span class="mon-badges">
+                {actorSelected && <span class="badge mon-actor-badge">{actorSelectedLabel}</span>}
+                {pokemon.substitute && !pokemon.fainted && (
+                  <span class="badge badge-substitute" title="Substitute is in place">
+                    Substitute
+                  </span>
+                )}
+                {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
               </span>
-            )}
-            {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
-          </span>
+            </div>
+          ) : (
+            <span class="mon-badges">
+              {actorSelected && <span class="badge mon-actor-badge">{actorSelectedLabel}</span>}
+              {pokemon.level !== null && (
+                <span class="badge badge-level">Level {pokemon.level}</span>
+              )}
+              {pokemon.substitute && !pokemon.fainted && (
+                <span class="badge badge-substitute" title="Substitute is in place">
+                  Substitute
+                </span>
+              )}
+              {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
+            </span>
+          )}
         </header>
 
         <div class="hp-block">
@@ -453,43 +512,7 @@ export function MonPanel({
                 style={{ width: `${pokemon.hpPercent}%` }}
               />
             </div>
-            {statusEntries.length > 0 && (
-              <span class="mon-status-list" aria-label="Status conditions">
-                {statusEntries.map((entry) => {
-                  const isOpen = openStatus === entry.key;
-                  const tipId = `battle-status-tip-${side}-${entry.key}`;
-                  const tickText = statusNextTickText(entry.key, pokemon.hpMax, {
-                    ability: pokemon.ability,
-                    toxicStage,
-                  });
-                  return (
-                    <span class="mon-status-anchor" key={entry.key}>
-                      <button
-                        type="button"
-                        class="mon-status-icon"
-                        data-status={entry.key}
-                        aria-label={`${entry.name}: ${entry.description}${tickText ? ` ${tickText}.` : ''}`}
-                        aria-describedby={isOpen ? tipId : undefined}
-                        aria-expanded={isOpen}
-                        {...statusHandlers(entry.key)}
-                        onClick={() =>
-                          setOpenStatus((current) => (current === entry.key ? null : entry.key))
-                        }
-                      >
-                        {entry.short}
-                      </button>
-                      {isOpen && (
-                        <span class="mon-status-tooltip" role="tooltip" id={tipId}>
-                          <strong>{entry.name}</strong>
-                          <span>{entry.description}</span>
-                          {tickText && <span class="mon-status-tick">{tickText}</span>}
-                        </span>
-                      )}
-                    </span>
-                  );
-                })}
-              </span>
-            )}
+            {side !== 'self' && renderStatusList()}{' '}
           </div>
           <p class="hp-text">
             {pokemon.hpMaxKnown
