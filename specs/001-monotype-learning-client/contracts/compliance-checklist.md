@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 59 files / 498 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 19 files / 242 tests,
+`pnpm format:check`, `pnpm test` 60 files / 500 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 244 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -127,7 +127,9 @@ replacement's own switch-in step (including live battles), Substitute shows the 
 substitute sprite with an in-place badge and create/block/break animations plus callouts, and active HP
 held until the step's hit animation completes (for both live and history playback), Terastallized
 Pok�mon display a highlighted Tera type box with a crystal and type badge, switch their displayed
-type badges to the Tera type, and recolour the active panel background and border to that type, active status
+type badges to the Tera type, and recolour the active panel background and border to that type;
+when the window is unfocused, finding a battle or a new player turn requests OS taskbar attention
+(Windows taskbar flash) and clears it on focus, active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the
 status tint is timed to the effect's impact rather than the start of the step, with
 animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
@@ -481,7 +483,9 @@ removed from the committed repository.
   **Evidence:** `tests/compliance/host-allowlist.test.ts` — no non-Showdown host URLs in
   app/coach/teambuilder/desktop source, no direct browser network APIs (`fetch`, `XMLHttpRequest`,
   `new WebSocket`), CSP confinement to local assets plus official Showdown image hosts, Tauri
-  capability confinement to event/window/update permissions, signed GitHub Releases updater
+  capability confinement to event/window/update permissions (including
+  `core:window:allow-request-user-attention` for unfocused battle/turn taskbar flashing, verified by
+  `tests/app/battle-attention.test.tsx`), signed GitHub Releases updater
   endpoint/pubkey configuration, desktop `ws.rs`/`login.rs`/`links.rs` allowlist assertions
   (`rundll32` on Windows, `xdg-open` on Linux), and official endpoint defaults plus loopback-only
   local URL validation;
@@ -671,7 +675,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 59 test files passed, 498 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 500 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

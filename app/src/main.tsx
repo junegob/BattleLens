@@ -27,6 +27,7 @@ import { createHistoryStore, type BattleHistoryEntry } from './state/history';
 import { settingsStore, type Settings, type ThemePreference } from './state/settings';
 import { tauriUpdateService, type UpdateService } from './state/updater';
 import { useUpdateManager, type UpdateManager } from './state/update-manager';
+import { useBattleAttention } from './state/window-attention';
 import { applyResolvedTheme } from './state/theme';
 import { installCloseRequestedGuard } from './state/close-guard';
 import {
@@ -457,6 +458,7 @@ export function AppShell({
     automaticChecks: true,
     automaticCheckIntervalMs: automaticUpdateCheckIntervalMs,
   });
+  useBattleAttention(battleSnapshot);
   const updateAvailableVersion =
     updates.phase === 'available' && updates.update ? updates.update.version : null;
   const [systemDark, setSystemDark] = useState<boolean>(() =>

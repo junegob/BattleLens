@@ -144,6 +144,7 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
       'core:event:allow-listen',
       'core:event:allow-unlisten',
       'core:window:allow-destroy',
+      'core:window:allow-request-user-attention',
       'updater:default',
       'process:allow-restart',
     ]);
