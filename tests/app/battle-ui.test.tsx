@@ -1339,7 +1339,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
     expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
     expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
-    expect(opponentPanel.querySelector('.mon-stats-trigger')).toBeNull();
     const trigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('aria-label')).toContain('Attack 103');
@@ -1399,9 +1398,56 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await flush();
     expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
 
-    // Without the saved team sets there are no computed stats to show.
+    // Without the saved team sets there are no computed stats to show for your Pokemon.
     await mount(h(Battle, { battle: active.store.getSnapshot() }));
-    expect(container.querySelector('.mon-stats-trigger')).toBeNull();
+    expect(container.querySelector('.mon-panel-self .mon-stats-trigger')).toBeNull();
+  });
+
+  it('shows the opponent speed range on hover/focus over the enemy sprite only', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    const trigger = opponentPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toMatch(/speed range/i);
+    expect(trigger.getAttribute('aria-label')).toContain('150 to 287');
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    await act(async () => {
+      opponentPanel
+        .querySelector('.mon-info')!
+        .dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tooltip = opponentPanel.querySelector('.mon-stats-tooltip') as HTMLElement;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip.getAttribute('role')).toBe('tooltip');
+    expect(tooltip.querySelector('.mon-stats-tooltip-label')?.textContent).toBe('Speed range');
+    expect(tooltip.querySelector('.mon-stats-tooltip-value')?.textContent).toBe('150-287');
+    expect(tooltip.querySelector('.mon-stats-tooltip-total')).toBeNull();
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    await act(async () => {
+      trigger.focus();
+    });
+    await flush();
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('150-287');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
   });
 
   it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {

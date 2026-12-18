@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
-import { getAbility, getItem } from '../../../coach/src/dex';
+import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { formatBoostLabel, type PanelBoostFx } from '../state/battle-animations';
 import { getStatusInfo, type StatusInfo } from '../state/status-info';
@@ -106,6 +106,35 @@ function computedStatsForSet(
   }
 }
 
+function speedRangeForPokemon(
+  speciesName: string,
+  level: number | null,
+): { min: number; max: number } | null {
+  try {
+    const species = getSpecies(speciesName);
+    if (!species.exists) return null;
+    const resolvedLevel =
+      typeof level === 'number' && Number.isFinite(level) && level > 0 ? Math.trunc(level) : 100;
+    const minimum = computeDerivedStats({
+      species: speciesName,
+      level: resolvedLevel,
+      nature: 'Brave',
+      evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      ivs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+    });
+    const maximum = computeDerivedStats({
+      species: speciesName,
+      level: resolvedLevel,
+      nature: 'Timid',
+      evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 252 },
+      ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+    });
+    return { min: minimum.spe, max: maximum.spe };
+  } catch {
+    return null;
+  }
+}
+
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({
   side,
@@ -191,28 +220,32 @@ export function MonPanel({
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
   const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
   const ownStats = side === 'self' ? computedStatsForSet(pokemonSet) : null;
+  const opponentSpeedRange =
+    side === 'opponent' ? speedRangeForPokemon(pokemon.species, pokemon.level) : null;
+  const hasSpriteInfo = ownStats !== null || opponentSpeedRange !== null;
   const statsTipId = `battle-stats-tip-${side}`;
-  const statsTooltipOpen = openStats && ownStats !== null && !openTip && !openStatus;
+  const statsTooltipOpen = openStats && hasSpriteInfo && !openTip && !openStatus;
   const statsLabel = ownStats
     ? `${pokemon.species} stats: ${ownStats.rows
         .map((row) => `${row.label} ${row.value}`)
         .join(', ')}, Total ${ownStats.total}`
-    : '';
-  const statsHandlers =
-    side === 'self' && ownStats !== null
-      ? {
-          onMouseEnter: () => setOpenStats(true),
-          onMouseOver: () => setOpenStats(true),
-          onMouseLeave: () => setOpenStats(false),
-          onMouseOut: (event: MouseEvent) => {
-            const next = event.relatedTarget as Node | null;
-            const current = event.currentTarget as HTMLElement | null;
-            if (!next || !current || !current.contains(next)) {
-              setOpenStats(false);
-            }
-          },
-        }
-      : {};
+    : opponentSpeedRange
+      ? `${pokemon.species} speed range: ${opponentSpeedRange.min} to ${opponentSpeedRange.max}`
+      : '';
+  const statsHandlers = hasSpriteInfo
+    ? {
+        onMouseEnter: () => setOpenStats(true),
+        onMouseOver: () => setOpenStats(true),
+        onMouseLeave: () => setOpenStats(false),
+        onMouseOut: (event: MouseEvent) => {
+          const next = event.relatedTarget as Node | null;
+          const current = event.currentTarget as HTMLElement | null;
+          if (!next || !current || !current.contains(next)) {
+            setOpenStats(false);
+          }
+        },
+      }
+    : {};
   const tipHandlers = (kind: 'ability' | 'item') => ({
     onMouseEnter: () => setOpenTip(kind),
     onMouseOver: () => setOpenTip(kind),
@@ -457,7 +490,7 @@ export function MonPanel({
               />
             </>
           );
-          return side === 'self' && ownStats !== null ? (
+          return hasSpriteInfo ? (
             <button
               type="button"
               class="mon-stats-trigger"
@@ -486,6 +519,16 @@ export function MonPanel({
             <span class="mon-stats-tooltip-row mon-stats-tooltip-total">
               <span class="mon-stats-tooltip-label">Total</span>
               <span class="mon-stats-tooltip-value">{ownStats.total}</span>
+            </span>
+          </span>
+        )}
+        {statsTooltipOpen && opponentSpeedRange && (
+          <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
+            <span class="mon-stats-tooltip-row">
+              <span class="mon-stats-tooltip-label">Speed range</span>
+              <span class="mon-stats-tooltip-value">
+                {opponentSpeedRange.min}-{opponentSpeedRange.max}
+              </span>
             </span>
           </span>
         )}

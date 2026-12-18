@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 417 tests, `pnpm build`, `pnpm test:coach` 21 files /
-131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 174 tests,
+`pnpm format:check`, `pnpm test` 54 files / 418 tests, `pnpm build`, `pnpm test:coach` 21 files /
+131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 175 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -31,8 +31,9 @@ field conditions grouped into Everyone (weather, terrain, field effects), Just y
 screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Battle Log, with no remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; hovering or focusing
 your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
-from its saved IVs, EVs, level and nature) plus their total as plain non-color-coded values, and does
-not show for the opponent's active; Battle Log mentions of
+from its saved IVs, EVs, level and nature) plus their total as plain non-color-coded values, and
+hovering or focusing the opponent's active sprite shows its speed range derived from its base Speed,
+level and the full possible IV/EV/nature range (not shown for your own active); Battle Log mentions of
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are
 inline links with the same hover/focus reference cards instead of a separate References list
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
