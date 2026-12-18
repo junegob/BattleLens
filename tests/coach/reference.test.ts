@@ -46,6 +46,24 @@ describe('reference entries from the shared dex (FR-026, FR-042)', () => {
     });
   });
 
+  it('builds species entries with base stats and base stat total', () => {
+    const gyarados = buildReferenceEntry('species', 'Gyarados')!;
+    expect(gyarados.id).toBe('species:gyarados');
+    expect(gyarados.properties).toMatchObject({
+      types: 'Water, Flying',
+      hp: 95,
+      attack: 125,
+      defense: 79,
+      specialAttack: 60,
+      specialDefense: 100,
+      speed: 81,
+      baseStatTotal: 540,
+    });
+
+    const pikachu = buildReferenceEntry('species', 'Pikachu')!;
+    expect(pikachu.properties.hp).toBe(35);
+  });
+
   it('builds ability and item entries from the shared dex', () => {
     const abilityDex = getAbility('Intimidate');
     const ability = buildReferenceEntry('ability', 'Intimidate')!;

@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 413 tests, `pnpm build`, `pnpm test:coach` 21 files /
-129 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 172 tests,
+`pnpm format:check`, `pnpm test` 54 files / 414 tests, `pnpm build`, `pnpm test:coach` 21 files /
+130 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 172 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -32,7 +32,9 @@ screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections abov
 full descriptions out of the battle box and show them only in hover/focus cards; Battle Log mentions of
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are
 inline links with the same hover/focus reference cards instead of a separate References list
-(reference tooltips omit the data-version footer; data versions remain in Settings & About); the
+(reference tooltips omit the data-version footer; data versions remain in Settings & About;
+Pokémon tooltips show base stats, base stat total, and possible abilities including hidden
+abilities); the
 Battle Log defaults to turn pages with Previous/Next page controls, automatically advances to the
 last page when new entries arrive (or scrolls to the bottom in scrollable mode), and has a
 Scrollable view toggle for the continuous list;

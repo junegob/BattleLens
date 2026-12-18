@@ -157,6 +157,13 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(gyaradosTip).not.toBeNull();
     expect(gyaradosTip.textContent).toContain('Gyarados');
     expect(gyaradosTip.textContent).toContain('Water/Flying');
+    expect(gyaradosTip.textContent).toContain('Base stat total');
+    expect(gyaradosTip.textContent).toContain('540');
+    expect(gyaradosTip.textContent).toContain('Possible abilities');
+    expect(gyaradosTip.textContent).toContain('Intimidate');
+    expect(gyaradosTip.textContent).toContain('Moxie (Hidden)');
+    expect(gyaradosTip.textContent).toContain('Attack');
+    expect(gyaradosTip.textContent).toContain('Sp. Atk');
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });

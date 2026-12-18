@@ -328,6 +328,12 @@ export function buildReferenceEntry(
         description: `${species.name} is a ${species.types.join('/')}-type Pokémon.`,
         properties: {
           types: species.types.join(', '),
+          hp: stats.hp ?? 0,
+          attack: stats.atk ?? 0,
+          defense: stats.def ?? 0,
+          specialAttack: stats.spa ?? 0,
+          specialDefense: stats.spd ?? 0,
+          speed: stats.spe ?? 0,
           baseStatTotal: bst,
         },
         dataVersion,
