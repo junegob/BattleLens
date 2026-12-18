@@ -799,6 +799,9 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelectorAll('.battle-active-panels.is-doubles')).toHaveLength(2);
     expect(selfNames()).toEqual(['Pikachu', 'Charizard']);
     expect(opponentNames()).toEqual(['Gyarados', 'Vaporeon']);
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(container.querySelector('.battle-fx-switch-overlay')).toBeNull();
+    expect(container.querySelectorAll('.mon-panel.fx-switch-in')).toHaveLength(0);
 
     const next = buttonByText(/next turn/i);
     for (let step = 0; step < 6; step += 1) {

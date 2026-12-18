@@ -1098,6 +1098,20 @@ describe('lightweight retrospective battle animation cues', () => {
     ]);
   });
 
+  it('skips opening doubles lead switches when deriving animations', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(doublesStream(DOUBLES_ACTIVE_REQUEST));
+    const leadEvents = store
+      .getSnapshot()
+      .battle.events.filter((event) => event.parsed.type === 'switch' && event.turn === 0);
+    expect(leadEvents.length).toBeGreaterThan(2);
+    const steps = deriveBattleFxSequence(leadEvents, 1, {
+      initialActives: { self: null, opponent: null },
+      initialShiny: { self: null, opponent: null },
+    });
+    expect(steps).toEqual([]);
+  });
+
   it('marks missed attacks with a miss cue and target dodge instead of a hit', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(

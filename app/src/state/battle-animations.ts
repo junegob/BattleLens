@@ -995,7 +995,12 @@ export function deriveBattleFxSequence(
   for (const event of events) {
     if (!eventHasFx(event)) continue;
     // Initial lead switches have no outgoing Pokémon, so there is no switch transition to show.
-    if (event.parsed.type === 'switch' && previousSwitchSpecies(event) === null) {
+    // In doubles the opening turn contains two switches per side (a/b), so treat every opening
+    // turn-0 switch as lead setup instead of only the first switch for each side.
+    if (
+      event.parsed.type === 'switch' &&
+      (event.turn === 0 || previousSwitchSpecies(event) === null)
+    ) {
       recordSwitch(event);
       continue;
     }
