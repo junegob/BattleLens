@@ -443,7 +443,9 @@ export function MonPanel({
             )}
           </div>
           <p class="hp-text">
-            HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
+            {pokemon.hpMaxKnown
+              ? `HP ${pokemon.hpPercent}% (${pokemon.hp}/${pokemon.hpMax})`
+              : `HP ${pokemon.hpPercent}%`}
           </p>
         </div>
 

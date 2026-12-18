@@ -83,6 +83,8 @@ export class BattleTracker {
   };
   /** Items consumed, knocked off, or otherwise removed from a known holder. */
   private readonly removedItems = new Set<string>();
+  /** Exact max HP disclosed by the player's own request conditions, keyed by side/species. */
+  private readonly exactHpMax = { p1: new Map<string, number>(), p2: new Map<string, number>() };
 
   constructor(options: BattleTrackerOptions = {}) {
     this.playerSideId = options.player ?? 'p1';
@@ -167,6 +169,14 @@ export class BattleTracker {
     return `${sideId}:${species.trim().toLowerCase()}`;
   }
 
+  private hpMaxKnownFor(sideId: SideId, species: string, hpMax: number): boolean {
+    if (hpMax <= 0) return false;
+    if (this.exactHpMax[sideId].get(this.key(sideId, species)) === hpMax) return true;
+    // Gen 9 public HP lines use /100 percentage placeholders unless exact HP was reported;
+    // any other denominator (or a request match above) carries the actual total.
+    return hpMax !== 100;
+  }
+
   private sideIdFromIdent(ident: string): SideId | null {
     const prefix = ident.slice(0, 2);
     return prefix === 'p1' || prefix === 'p2' ? prefix : null;
@@ -195,9 +205,29 @@ export class BattleTracker {
 
     if (cmd === 'request') {
       try {
-        const request = JSON.parse(String(args[1] ?? ''));
+        const request = JSON.parse(String(args[1] ?? '')) as {
+          side?: { id?: string; pokemon?: Array<Record<string, unknown>> };
+        };
         const sideId = request?.side?.id;
-        if (sideId === 'p1' || sideId === 'p2') this.playerSideId = sideId;
+        if (sideId === 'p1' || sideId === 'p2') {
+          this.playerSideId = sideId;
+          for (const rawPokemon of request.side?.pokemon ?? []) {
+            const details = String(rawPokemon.details ?? '');
+            const ident = String(rawPokemon.ident ?? '');
+            const species =
+              speciesFromDetails(details) ||
+              canonicalSpeciesName(
+                ident.includes(':') ? ident.slice(ident.indexOf(':') + 1).trim() : ident,
+              );
+            const condition = String(rawPokemon.condition ?? '');
+            const slash = condition.indexOf('/');
+            if (!species || slash < 0) continue;
+            const maxhp = Number.parseInt(condition.slice(slash + 1), 10);
+            if (Number.isFinite(maxhp) && maxhp > 0) {
+              this.exactHpMax[sideId].set(this.key(sideId, species), maxhp);
+            }
+          }
+        }
       } catch {
         // Ignore malformed request JSON.
       }
@@ -414,6 +444,7 @@ export class BattleTracker {
     const species = canonicalSpeciesName(pokemon.speciesForme);
     const key = this.key(sideId, species);
     const hpMax = pokemon.maxhp > 0 ? pokemon.maxhp : 0;
+    const hpMaxKnown = this.hpMaxKnownFor(sideId, species, hpMax);
     const hp = Math.max(0, pokemon.hp);
     const hpPercent = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100))) : 0;
 
@@ -472,6 +503,7 @@ export class BattleTracker {
       level,
       hp,
       hpMax,
+      hpMaxKnown,
       hpPercent,
       status: statusFromPokemon(pokemon as unknown as { status?: string; fainted?: boolean }),
       boosts,
@@ -536,6 +568,7 @@ export class BattleTracker {
       seen.add(id);
       const hpMax = typeof pokemon.maxhp === 'number' && pokemon.maxhp > 0 ? pokemon.maxhp : 0;
       const healthKnown = hpMax > 0;
+      const hpMaxKnown = this.hpMaxKnownFor(sideId, species, hpMax);
       const hp = healthKnown
         ? Math.max(0, Math.min(hpMax, typeof pokemon.hp === 'number' ? pokemon.hp : 0))
         : null;
@@ -550,6 +583,7 @@ export class BattleTracker {
         shiny: Boolean(pokemon.shiny),
         hp,
         hpMax: healthKnown ? hpMax : null,
+        hpMaxKnown,
         hpPercent:
           healthKnown && hp !== null
             ? Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)))

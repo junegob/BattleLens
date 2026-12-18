@@ -71,6 +71,8 @@ export interface ActivePokemon {
   level: number | null;
   hp: number;
   hpMax: number;
+  /** True when hp/hpMax are the actual totals (own request secret), not percentage-placeholder 100. */
+  hpMaxKnown: boolean;
   hpPercent: number;
   status: string | null;
   boosts: Record<Stat, number>;
@@ -94,6 +96,8 @@ export interface PartyPokemon {
   shiny: boolean;
   hp: number | null;
   hpMax: number | null;
+  /** True when hpMax is the actual total HP, not a percentage-placeholder 100. */
+  hpMaxKnown: boolean;
   hpPercent: number | null;
   status: string | null;
   fainted: boolean;

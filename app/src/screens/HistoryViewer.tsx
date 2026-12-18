@@ -702,8 +702,10 @@ export function HistoryViewer({
   const activeOpponentPanel = activeWithDisplayedHp(activeOpponent, displayedHp.opponent);
 
   const partyHpLabel = (member: (typeof projection.party.self)[number]): string | null =>
-    member.healthKnown && member.hpPercent !== null && member.hp !== null && member.hpMax !== null
-      ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
+    member.healthKnown && member.hpPercent !== null
+      ? member.hpMaxKnown && member.hp !== null && member.hpMax !== null
+        ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
+        : `HP ${member.hpPercent}%`
       : null;
   const ownMembers = projection.party.self.map((member) => ({
     species: member.species,

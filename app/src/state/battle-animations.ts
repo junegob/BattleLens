@@ -101,6 +101,7 @@ export interface DisplayedHp {
   speciesKey: string;
   hp: number;
   hpMax: number;
+  hpMaxKnown: boolean;
   fainted: boolean;
   /** Active major status shown in the status icon, staged with the animation step. */
   status: string | null;
@@ -329,6 +330,7 @@ export function displayedHpFromActive(
     speciesKey: hpSpeciesKey(pokemon.species),
     hp,
     hpMax,
+    hpMaxKnown: Boolean(pokemon.hpMaxKnown),
     fainted: pokemon.fainted || hp <= 0,
     status: pokemon.status,
     substitute: !pokemon.fainted && hp > 0 && pokemon.substitute === true,
@@ -389,6 +391,7 @@ export function displayedHpAfterFx(
       speciesKey: key,
       hp: active.hp,
       hpMax: active.hpMax,
+      hpMaxKnown: Boolean(active.hpMaxKnown),
       fainted: active.fainted,
       status: active.status,
       substitute: active.substitute === true,
@@ -396,6 +399,7 @@ export function displayedHpAfterFx(
     const hpFx = panelFx.hp;
     let hp = base.hp;
     let hpMax = base.hpMax;
+    let hpMaxKnown = base.hpMaxKnown;
     let fainted = base.fainted;
     if (hpFx) {
       const fallbackMax = base.hpMax > 0 ? base.hpMax : active.hpMax;
@@ -403,6 +407,9 @@ export function displayedHpAfterFx(
       const safeMax = hpMax > 0 ? hpMax : active.hp;
       hp = Math.max(0, Math.min(safeMax, hpFx.hp));
       hpMax = safeMax;
+      if (hpFx.hpMax && hpFx.hpMax > 0) {
+        hpMaxKnown = hpMaxKnown && hpFx.hpMax === base.hpMax;
+      }
       fainted = hpFx.fainted || hp <= 0;
     }
     let status = base.status;
@@ -418,13 +425,14 @@ export function displayedHpAfterFx(
       existing &&
       hp === base.hp &&
       hpMax === base.hpMax &&
+      hpMaxKnown === base.hpMaxKnown &&
       fainted === base.fainted &&
       status === base.status &&
       substitute === base.substitute
     ) {
       return existing;
     }
-    return { speciesKey: key, hp, hpMax, fainted, status, substitute };
+    return { speciesKey: key, hp, hpMax, hpMaxKnown, fainted, status, substitute };
   };
   const self = nextSide('self', current.self, actives.self);
   const opponent = nextSide('opponent', current.opponent, actives.opponent);
@@ -447,6 +455,7 @@ export function activeWithDisplayedHp(
     ...pokemon,
     hp,
     hpMax,
+    hpMaxKnown: Boolean(displayed.hpMaxKnown && pokemon.hpMaxKnown),
     hpPercent,
     status: displayed.status,
     fainted: displayed.fainted || hp <= 0,

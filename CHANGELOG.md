@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Battle and History HP labels now show the exact `current/max` HP only when the Pokémon's total HP is known (such as your own request data); otherwise they show just the percentage instead of an out-of-100 fraction.
 - The team builder Pokémon details card now has top-right Copy and Import from clipboard actions for individual Showdown-format Pokémon sets.
 - Team builder move, item, and species search now accepts composable Discord-style filters with autocomplete: moves by type, physical/special/status category, rules text, and stat comparisons (`>=`, `<=`, `>`, `<`, `=` for power, accuracy, PP, and priority); items by rules text; and Pokémon by one or more types, possible abilities, and base-stat comparisons (`hp`, `attack`, `defense`, `spatk`, `spdef`, `speed`, `bst`).
 - Reworked History: each card shows the result only once in its metadata row, displays readable format names, places the Open, Export, and Delete buttons together on the right in line with the entry text, and replaces the team name with small sprites for all six Pokémon from an own-team snapshot saved at battle start and kept updated through the battle as members are revealed.

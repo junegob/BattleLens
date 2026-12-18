@@ -111,6 +111,8 @@ describe('revealed-only battle projection boundary', () => {
     expect(opponent.species).toBe('Gyarados');
     expect(opponent.hp).toBe(50);
     expect(opponent.hpMax).toBe(100);
+    expect(opponent.hpMaxKnown).toBe(false);
+    expect(projection.actives.self!.hpMaxKnown).toBe(false);
     expect(opponent.hpPercent).toBe(50);
     expect(opponent.status).toBe('brn');
     expect(opponent.ability).toBeNull();
@@ -397,6 +399,7 @@ describe('revealed-only battle projection boundary', () => {
     expect(ownCharizard.healthKnown).toBe(true);
     expect(ownCharizard.hp).toBe(75);
     expect(ownCharizard.hpMax).toBe(100);
+    expect(ownCharizard.hpMaxKnown).toBe(true);
     expect(ownCharizard.hpPercent).toBe(75);
     expect(ownCharizard.status).toBe('par');
     expect(ownCharizard.fainted).toBe(false);
@@ -406,6 +409,7 @@ describe('revealed-only battle projection boundary', () => {
     expect(opponentGyarados.healthKnown).toBe(true);
     expect(opponentGyarados.hp).toBe(60);
     expect(opponentGyarados.hpMax).toBe(100);
+    expect(opponentGyarados.hpMaxKnown).toBe(false);
     expect(opponentGyarados.hpPercent).toBe(60);
     expect(opponentGyarados.status).toBe('brn');
 
@@ -451,6 +455,62 @@ describe('revealed-only battle projection boundary', () => {
     expect(dragonite.hpMax).toBeNull();
     expect(dragonite.hpPercent).toBeNull();
     expect(dragonite.status).toBeNull();
+  });
+
+  it('distinguishes exact own request max HP from percentage-placeholder public HP', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|2',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p2|Gyarados, M|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+        '|request|{"side":{"id":"p1","name":"Alice","pokemon":[{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"135/160","moves":[],"active":true}]},"active":[{"moves":[]}]}',
+        '|-damage|p2a: Gyarados|60/100',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self).toMatchObject({
+      hp: 135,
+      hpMax: 160,
+      hpMaxKnown: true,
+      hpPercent: 84,
+    });
+    expect(projection.party.self[0]).toMatchObject({
+      hp: 135,
+      hpMax: 160,
+      hpMaxKnown: true,
+    });
+    expect(projection.actives.opponent).toMatchObject({
+      hp: 60,
+      hpMax: 100,
+      hpMaxKnown: false,
+      hpPercent: 60,
+    });
+    expect(projection.party.opponent[0]).toMatchObject({
+      hp: 60,
+      hpMax: 100,
+      hpMaxKnown: false,
+    });
+
+    // A non-/100 denominator is an actual total (for example exact HP reporting).
+    tracker.add('|-damage|p2a: Gyarados|200/432');
+    expect(tracker.getProjection().actives.opponent).toMatchObject({
+      hp: 200,
+      hpMax: 432,
+      hpMaxKnown: true,
+      hpPercent: 46,
+    });
   });
 
   it('records the battle result from win and tie messages', () => {

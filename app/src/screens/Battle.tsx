@@ -612,6 +612,7 @@ export function Battle({
           shiny: teamPreview.selfShiny[index] === true,
           hp: null,
           hpMax: null,
+          hpMaxKnown: false,
           hpPercent: null,
           status: null,
           fainted: false,
@@ -637,6 +638,7 @@ export function Battle({
           shiny: teamPreview.opponentShiny[index] === true,
           hp: null,
           hpMax: null,
+          hpMaxKnown: false,
           hpPercent: null,
           status: null,
           fainted: false,
@@ -650,8 +652,10 @@ export function Battle({
     nickname: distinctNickname(member.nickname, member.species),
   }));
   const partyHpLabel = (member: (typeof ownParty)[number]): string | null =>
-    member.healthKnown && member.hpPercent !== null && member.hp !== null && member.hpMax !== null
-      ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
+    member.healthKnown && member.hpPercent !== null
+      ? member.hpMaxKnown && member.hp !== null && member.hpMax !== null
+        ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
+        : `HP ${member.hpPercent}%`
       : null;
   const ownMembers = ownParty.map((member) => {
     const key = speciesKey(member.species);

@@ -704,7 +704,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
     expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Gyarados');
     expect(opponentPanel().className).toMatch(/fx-faint/);
-    expect(opponentPanel().querySelector('.hp-text')?.textContent).toBe('HP 0% (0/100)');
+    expect(opponentPanel().querySelector('.hp-text')?.textContent).toBe('HP 0%');
     await advanceFx();
     expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Vaporeon');
     expect(opponentPanel().className).toMatch(/fx-switch-in/);
@@ -782,13 +782,13 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
     const next = buttonByText(/next turn/i);
     expect(selfPanel().querySelector('.mon-name')?.textContent).toBe('Pikachu');
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100% (100/100)');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100%');
     expect(container.textContent).toMatch(/Viewing turn 0/);
 
     await click(next);
     expect(container.textContent).toMatch(/Viewing turn 1/);
     // HP waits for the hit animation to finish before dropping.
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100% (100/100)');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100%');
     expect(selfPanel().querySelector('[data-field="boosts"]')?.textContent).toMatch(/Atk\s*-1/);
     await act(async () => {
       container
@@ -796,11 +796,11 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
         .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
     });
     await flush();
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50% (50/100)');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50%');
 
     await click(next);
     expect(container.textContent).toMatch(/Viewing turn 2/);
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50% (50/100)');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50%');
     await act(async () => {
       container
         .querySelector('.battle-fx-lifecycle')!
@@ -808,7 +808,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     });
     await flush();
     // Dual Wingbeat plays once per hit, dropping HP after each hit.
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 35% (35/100)');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 35%');
     expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
     await act(async () => {
       container
@@ -816,7 +816,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
         .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
     });
     await flush();
-    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 20% (20/100)');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 20%');
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
 
     // Opponent names identify the player's side even when the saved player was p2.
@@ -879,7 +879,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       await click(next);
     }
     expect(container.textContent).toMatch(/Viewing turn 1\b/);
-    expect(hp()).toBe('HP 100% (100/100)');
+    expect(hp()).toBe('HP 100%');
     expect(status()).toBeNull();
     while (container.querySelector('.battle-fx-lifecycle')) await advanceFx();
     expect(status()).toBe('PAR');
@@ -889,18 +889,18 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       await click(next);
     }
     expect(container.textContent).toMatch(/Viewing turn 2\b/);
-    expect(hp()).toBe('HP 100% (100/100)');
+    expect(hp()).toBe('HP 100%');
     expect(status()).toBe('PAR');
     await advanceFx();
     expect(status()).toBeNull();
     await advanceFx();
-    expect(hp()).toBe('HP 50% (50/100)');
+    expect(hp()).toBe('HP 50%');
 
     await click(previous);
     expect(container.textContent).toMatch(/Viewing turn 1\b/);
     // Back on turn 1, the stage is reset to before its animations: no paralysis yet,
     // full HP, and the paralysis cue starts fresh.
-    expect(hp()).toBe('HP 100% (100/100)');
+    expect(hp()).toBe('HP 100%');
     expect(status()).toBeNull();
     expect(container.querySelector('.battle-fx-status-overlay')?.getAttribute('data-status')).toBe(
       'par',
@@ -947,13 +947,11 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.textContent).toMatch(/Viewing turn 1\b/);
     await advanceFx();
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
-    expect(container.querySelector('.mon-panel-opponent .hp-text')?.textContent).toBe(
-      'HP 0% (0/100)',
-    );
+    expect(container.querySelector('.mon-panel-opponent .hp-text')?.textContent).toBe('HP 0%');
     await advanceFx();
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Vaporeon');
     expect(container.querySelector('.battle-fx-switch-overlay')).not.toBeNull();
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
     await advanceFx();
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
 
@@ -962,12 +960,12 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       await click(next);
     }
     expect(container.textContent).toMatch(/Viewing turn 2\b/);
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
     expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
       'Electric',
     );
     await advanceFx();
-    expect(opponentHp()).toBe('HP 50% (50/100)');
+    expect(opponentHp()).toBe('HP 50%');
   });
 
   it('ends a turn with its post-upkeep switch for the logged faint without reviving the fainted Pokemon', async () => {
@@ -1036,9 +1034,9 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     // While the turn plays out, Gligar never regains HP after fainting.
     let sawFaintedGligar = false;
     for (const step of seen) {
-      if (step.name === 'Gligar' && step.hp === 'HP 0% (0/100)') sawFaintedGligar = true;
+      if (step.name === 'Gligar' && step.hp === 'HP 0%') sawFaintedGligar = true;
       if (sawFaintedGligar && step.name === 'Gligar') {
-        expect(step.hp).toBe('HP 0% (0/100)');
+        expect(step.hp).toBe('HP 0%');
       }
     }
     expect(sawFaintedGligar).toBe(true);
@@ -1048,7 +1046,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     ).toBe(true);
     const final = board();
     expect(final.name).toBe('Landorus');
-    expect(final.hp).toBe('HP 88% (88/100)');
+    expect(final.hp).toBe('HP 88%');
     expect(container.querySelector('.mon-panel-opponent .hp-text')?.textContent).toBe(
       'HP 46% (200/432)',
     );
@@ -1185,13 +1183,9 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
         .querySelector('.mon-panel-self .battle-fx-incap-overlay')
         ?.getAttribute('data-kind'),
     ).toBe('confusion');
-    expect(container.querySelector('.mon-panel-self .hp-text')?.textContent).toBe(
-      'HP 100% (100/100)',
-    );
+    expect(container.querySelector('.mon-panel-self .hp-text')?.textContent).toBe('HP 100%');
     await advanceFx();
-    expect(container.querySelector('.mon-panel-self .hp-text')?.textContent).toBe(
-      'HP 75% (75/100)',
-    );
+    expect(container.querySelector('.mon-panel-self .hp-text')?.textContent).toBe('HP 75%');
   });
 
   it('replays missed attacks with the miss cue and target dodge in history turns', async () => {

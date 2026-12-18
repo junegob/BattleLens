@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 513 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 253 tests,
+`pnpm format:check`, `pnpm test` 60 files / 515 tests, `pnpm build`, `pnpm test:coach` 23 files /
+142 tests, `pnpm test:teambuilder` 8 files / 75 tests, `pnpm test:app` 20 files / 254 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -97,7 +97,9 @@ inferring unrevealed abilities); tiny team-icon
 strips mirror each other above the opponent's box and below the player's box with species-specific
 menu sprites, show an at-a-glance HP bar and status badge on every icon for the full own party and
 for opponent members whose condition has been revealed (unrevealed opponent bench shows an unknown
-HP bar and no status badge), keep fuller quick info on hover/focus, stat stages shown as a full-width row of colored +/- chips instead of a cramped detail cell, keep fainted members visible
+HP bar and no status badge), show exact current/max HP only when the total HP is known and show just
+the percentage otherwise (opponent/public `/100` percentage placeholders and request-less History
+logs omit the fraction), keep fuller quick info on hover/focus, stat stages shown as a full-width row of colored +/- chips instead of a cramped detail cell, keep fainted members visible
 in greyscale with an FNT badge, and clicking an available own bench icon performs the same
 explicit switch action as the switch cards; team preview lead selection shows own Pokémon nicknames as the main name with the species in smaller text beneath when they differ (falling back to the saved team set), fielded active Pokémon headings and bench-strip tooltips show the nickname as the main name with the species in smaller text beneath when it differs, for both sides; battle moves drive lightweight CSS-only retrospective
 effects derived from already-logged events (attacker lunge, physical slash connecting at impact
@@ -703,7 +705,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 513 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 515 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

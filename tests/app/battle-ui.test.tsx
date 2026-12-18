@@ -1966,6 +1966,40 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
   });
 
+  it('shows exact HP only when the total is known and percentages otherwise', async () => {
+    const request = ACTIVE_REQUEST.replace(
+      '"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100"',
+      '"ident":"p1: Pikachu","details":"Pikachu, M","condition":"135/160"',
+    );
+    const active = await createStoreWithStream(battleStream(request));
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 84% (135/160)');
+    expect(opponentPanel().querySelector('.hp-text')?.textContent).toBe('HP 100%');
+
+    // Revealed opponent bench health stays percentage-only because its total HP is unknown.
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|-damage|p2a: Gyarados|60/100',
+        '|switch|p2a: Vaporeon|Vaporeon, M|100/100',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentStrip = container.querySelector('.battle-team-strip-opponent') as HTMLElement;
+    const gyarados = opponentStrip.querySelector('[aria-label*="Gyarados"]') as HTMLElement | null;
+    expect(gyarados).not.toBeNull();
+    await act(async () => {
+      gyarados!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tip = opponentStrip.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(tip.textContent).toContain('HP 60%');
+    expect(tip.textContent).not.toContain('60/100');
+  });
+
   it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {
     const benchRequest = ACTIVE_REQUEST.replace(
       '"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100"',
@@ -2643,7 +2677,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
       'Dual Wingbeat',
     );
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
     await advance();
     expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
     expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
@@ -2652,10 +2686,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
       'Dual Wingbeat',
     );
-    expect(opponentHp()).toBe('HP 75% (75/100)');
+    expect(opponentHp()).toBe('HP 75%');
     await advance();
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
-    expect(opponentHp()).toBe('HP 50% (50/100)');
+    expect(opponentHp()).toBe('HP 50%');
   });
 
   it('holds active HP until the move animation hit completes', async () => {
@@ -2664,7 +2698,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     await mount(h(Battle, { battle: active.store.getSnapshot() }));
     const opponentHp = () => container.querySelector('.mon-panel-opponent .hp-text')?.textContent;
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
 
     await active.store.ingestServerStream(
       [
@@ -2676,7 +2710,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await mount(h(Battle, { battle: active.store.getSnapshot() }));
     await flush();
     expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
 
     await act(async () => {
       container
@@ -2684,7 +2718,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
     });
     await flush();
-    expect(opponentHp()).toBe('HP 40% (40/100)');
+    expect(opponentHp()).toBe('HP 40%');
   });
 
   it('shows the Substitute sprite, badge, and create/block/break animations', async () => {
@@ -2783,7 +2817,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       await flush();
     };
     expect(opponentName()).toBe('Gyarados');
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
 
     await active.store.ingestServerStream(
       [
@@ -2803,7 +2837,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentName()).toBe('Gyarados');
     expect(opponent().className).toMatch(/fx-hit/);
     expect(opponent().className).not.toMatch(/fx-faint/);
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
     expect(container.querySelector('.battle-fx-projectile')).not.toBeNull();
 
     await advance();
@@ -2812,7 +2846,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponent().className).toMatch(/fx-faint/);
     expect(opponent().className).not.toMatch(/fx-hit/);
     expect(opponent().className).toContain('is-fainted');
-    expect(opponentHp()).toBe('HP 0% (0/100)');
+    expect(opponentHp()).toBe('HP 0%');
     expect(container.querySelector('.battle-fx-projectile')).toBeNull();
 
     await advance();
@@ -2822,12 +2856,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponent().querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
       'Gyarados switched out',
     );
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
 
     await advance();
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
     expect(opponentName()).toBe('Vaporeon');
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
   });
 
   it('applies status icons contextually with the move/effect animation that changed them', async () => {
@@ -3039,7 +3073,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     expect(container.querySelector('.battle-fx-item-overlay')).toBeNull();
     expect(container.querySelector('.battle-fx-weather')).toBeNull();
-    expect(opponentHp()).toBe('HP 100% (100/100)');
+    expect(opponentHp()).toBe('HP 100%');
     await advance();
 
     // Move 2: Waterfall. Sitrus Berry and Sandstorm are still deferred.
@@ -3048,7 +3082,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     expect(container.querySelector('.battle-fx-item-overlay')).toBeNull();
     expect(container.querySelector('.battle-fx-weather')).toBeNull();
-    expect(opponentHp()).toBe('HP 50% (50/100)');
+    expect(opponentHp()).toBe('HP 50%');
     expect(selfHp()).toBe('HP 100% (100/100)');
     await advance();
 
@@ -3057,10 +3091,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(itemOverlay).not.toBeNull();
     expect(itemOverlay.textContent).toContain('Sitrus Berry');
     expect(itemOverlay.className).toContain('is-heal');
-    expect(opponentHp()).toBe('HP 50% (50/100)');
+    expect(opponentHp()).toBe('HP 50%');
     expect(selfHp()).toBe('HP 50% (50/100)');
     await advance();
-    expect(opponentHp()).toBe('HP 75% (75/100)');
+    expect(opponentHp()).toBe('HP 75%');
 
     // Trailing weather: Sandstorm damage applies after the animation step.
     const weather = container.querySelector('.battle-fx-weather') as HTMLElement;
