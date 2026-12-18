@@ -126,7 +126,6 @@ standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For 
    retrospectively, with optional animation cues for moves, hits, statuses, switches, and faints.
 5. **Review later** in **History**. Saved battles replay offline turn by turn, with animations
    shared with the live Battle screen and export to standard Showdown log text.
-6. **Study your team** in **Team Study** for a static type-chart view of your own team.
 
 ## In-app updates
 
