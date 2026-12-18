@@ -198,6 +198,14 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     expect(links).toContain('path == "/rules"');
     expect(links).toContain('path == "/account"');
     expect(links).toContain('url.scheme() != "https"');
+    expect(links).toContain('target_os = "linux"');
+    expect(links).toContain('"xdg-open"');
+
+    const cargo = readText(resolve('desktop/Cargo.toml'));
+    expect(cargo).toContain('target_os = "windows"');
+    expect(cargo).toContain('features = ["windows-native"]');
+    expect(cargo).toContain('target_os = "linux"');
+    expect(cargo).toContain('features = ["linux-native-sync-persistent", "crypto-rust"]');
   });
 
   it('keeps the app official endpoint defaults and local loopback validation', () => {

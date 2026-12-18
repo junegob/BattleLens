@@ -4,14 +4,21 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  release-windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            target: windows
+          - platform: ubuntu-22.04
+            target: linux
+    runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,6 +37,22 @@ jobs:
         with:
           workspaces: desktop -> target
 
+      - name: Install Linux build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev \
+            libssl-dev \
+            libdbus-1-dev \
+            pkg-config \
+            rpm \
+            file
+
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
@@ -39,7 +62,7 @@ jobs:
       - name: Audit JavaScript production dependencies
         run: pnpm run audit:js
 
-      - name: Build signed installers and publish GitHub Release
+      - name: Build signed bundles and attach them to the draft release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,51 +72,47 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Battle Lens v__VERSION__'
           releaseBody: |
-            Battle Lens v__VERSION__ for Windows 10/11 x64.
+            Battle Lens v__VERSION__ for Windows 10/11 x64 and Linux x86_64.
 
-            Download one of the release assets below:
+            Windows downloads:
+            - `Battle.Lens___VERSION___x64-setup.exe` - recommended NSIS installer (also used for in-app updates)
+            - `Battle.Lens___VERSION___x64_en-US.msi` - MSI installer for managed deployments
+            - `Battle.Lens___VERSION___x64-portable.zip` and `Battle.Lens___VERSION___x64-portable.exe` - portable build
+            - The WebView2 runtime is installed automatically by the installer if it is missing; the portable build expects it to already be installed.
 
-            - `Battle Lens___VERSION___x64-setup.exe` - recommended NSIS installer (also used for in-app updates)
-            - `Battle Lens___VERSION___x64_en-US.msi` - MSI installer for managed deployments
-            - `Battle Lens___VERSION___x64-portable.zip` (or the standalone `-portable.exe`) - no-install portable build
-            - `SHA256SUMS.txt` - SHA-256 checksums for the downloadable builds
-            - `latest.json` and `.sig` files - signed in-app updater manifest and signatures
+            Linux downloads:
+            - AppImage (`amd64`) - portable executable for most distributions
+            - `.deb` package (`amd64`) - Debian/Ubuntu installer
+            - `.rpm` package (`x86_64`) - Fedora/RHEL installer
+            - Linux builds use the distribution's WebKitGTK 4.1 runtime and Secret Service credential store.
 
-            The WebView2 runtime is installed automatically by the installer if it is missing.
-            The portable build requires the Microsoft Edge WebView2 Runtime to be installed already.
+            Also attached: `SHA256SUMS.txt` with SHA-256 checksums for every downloadable build, plus
+            `latest.json` and `.sig` files for signed in-app updates on Windows and Linux.
 
             - Complete corresponding source: https://github.com/junegob/BattleLens (AGPL-3.0-only)
             - Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
               or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or
               The Pokémon Company.
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
+          retryAttempts: 3
 
-      - name: Package portable build and SHA-256 checksums
+      - name: Package portable Windows build
+        if: matrix.target == 'windows'
         shell: pwsh
         run: |
           $version = (Get-Content desktop/tauri.conf.json -Raw | ConvertFrom-Json).version
           $assets = "release-assets"
           New-Item -ItemType Directory -Force -Path $assets | Out-Null
-
-          $binary = "desktop/target/release/battle-lens-desktop.exe"
           $portableExe = "$assets/Battle Lens_${version}_x64-portable.exe"
-          Copy-Item -LiteralPath $binary -Destination $portableExe -Force
+          Copy-Item -LiteralPath "desktop/target/release/battle-lens-desktop.exe" -Destination $portableExe -Force
           Compress-Archive -LiteralPath $portableExe -DestinationPath "$assets/Battle Lens_${version}_x64-portable.zip" -Force
-
-          $installerExe = "desktop/target/release/bundle/nsis/Battle Lens_${version}_x64-setup.exe"
-          $installerMsi = "desktop/target/release/bundle/msi/Battle Lens_${version}_x64_en-US.msi"
-          $hashTargets = @($installerExe, $installerMsi, $portableExe, "$assets/Battle Lens_${version}_x64-portable.zip")
-          $hashes = foreach ($file in $hashTargets) {
-            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
-            "$hash  $(Split-Path -Leaf $file)"
-          }
-          $hashes | Set-Content -Path "$assets/SHA256SUMS.txt" -Encoding ascii
           Get-ChildItem -LiteralPath $assets | Select-Object Name, Length
 
-      - name: Upload portable build and checksums to the GitHub Release
+      - name: Upload portable Windows build to the draft release
+        if: matrix.target == 'windows'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -103,6 +122,35 @@ jobs:
           gh release upload "v$version" `
             "$assets/Battle Lens_${version}_x64-portable.exe" `
             "$assets/Battle Lens_${version}_x64-portable.zip" `
-            "$assets/SHA256SUMS.txt" `
             --repo "${{ github.repository }}" `
             --clobber
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate combined SHA-256 checksums and publish the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' desktop/tauri.conf.json | head -n 1)
+          assets=release-assets
+          mkdir -p "$assets"
+          gh release download "v$version" --repo "${{ github.repository }}" --dir "$assets" --clobber
+          cd "$assets"
+          rm -f SHA256SUMS*.txt
+          : > SHA256SUMS.txt
+          for file in *; do
+            case "$file" in
+              *.sig|latest.json|SHA256SUMS*) continue ;;
+            esac
+            sha256sum "$file" >> SHA256SUMS.txt
+          done
+          sort -k2 -o SHA256SUMS.txt SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "v$version" SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
+          gh release edit "v$version" --repo "${{ github.repository }}" --draft=false --latest

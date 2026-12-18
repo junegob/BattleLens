@@ -2,7 +2,7 @@
 //
 // Password handling: the password exists only transiently inside a login attempt (and is passed
 // straight to the credential store/login IPC); it is never placed in AccountSession state, meta
-// storage, error text, or logs. Credentials live only in Windows Credential Manager via the Rust
+// storage, error text, or logs. Credentials live only in the OS credential store via the Rust
 // credentials commands.
 
 import { extractAdvertisedFormatIds } from '../../../coach/src/protocol/stream';
@@ -611,7 +611,7 @@ export class SessionStore {
         await this.failPending(
           'network_unreachable',
           undefined,
-          'Could not read the saved credential from Windows Credential Manager.',
+          'Could not read the saved credential from your system credential store.',
         );
         return;
       }

@@ -104,7 +104,7 @@ export function SignIn({
             <p>
               Credential saved:{' '}
               {session.credentialStored
-                ? 'Credential saved in Windows Credential Manager'
+                ? 'Credential saved in your system credential store'
                 : 'Not saved'}
             </p>
             {session.credentialKey && <p class="account-credential-key">{session.credentialKey}</p>}

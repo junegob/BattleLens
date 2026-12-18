@@ -40,7 +40,16 @@ pub fn open_external(url: String) -> Result<(), String> {
         Ok(())
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(parsed.as_str())
+            .spawn()
+            .map_err(|_| "external_open_failed".to_string())?;
+        Ok(())
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = parsed;
         Err("unsupported_platform".to_string())

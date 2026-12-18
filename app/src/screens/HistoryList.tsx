@@ -25,7 +25,7 @@ export const HISTORY_RESULT_META: Record<
   tie: { label: 'Tie', symbol: '—' },
 };
 
-/** Format a battle date using the host/Windows locale through Intl.DateTimeFormat defaults. */
+/** Format a battle date using the host/system locale through Intl.DateTimeFormat defaults. */
 export function formatHistoryDate(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
@@ -60,7 +60,7 @@ function run(action: (() => void | Promise<void>) | undefined): void {
 }
 
 /**
- * Battle history list (T077, FR-039-FR-041): chronological newest-first list showing Windows-locale
+ * Battle history list (T077, FR-039-FR-041): chronological newest-first list showing system-locale
  * date, format, opponent, result, and team used, with confirmed per-entry delete and clear-all.
  */
 export function HistoryList({

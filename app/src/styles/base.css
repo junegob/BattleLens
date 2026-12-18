@@ -132,7 +132,7 @@
   --hero-divider: rgba(255, 255, 255, 0.1);
 }
 
-/* Follow the Windows theme before a preference is resolved, unless an explicit theme is set. */
+/* Follow the OS theme before a preference is resolved, unless an explicit theme is set. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;

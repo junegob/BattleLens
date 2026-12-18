@@ -1,9 +1,9 @@
 # Battle Lens
 
-A standalone Windows desktop client for Pokémon Showdown focused on **learning Monotype**.
-Battle Lens lets you build a legal Monotype team offline, play real Gen 9 Monotype ladder battles
-on the official Pokémon Showdown server (or an explicitly configured loopback practice server), and
-read a plain-language, retrospective explanation of every logged action.
+A standalone desktop client for Pokémon Showdown on **Windows and Linux**, focused on **learning
+Monotype**. Battle Lens lets you build a legal Monotype team offline, play real Gen 9 Monotype
+ladder battles on the official Pokémon Showdown server (or an explicitly configured loopback
+practice server), and read a plain-language, retrospective explanation of every logged action.
 
 The coach is strictly retrospective: it explains completed events and current state only. It gives
 no advice, no predictions, no damage/speed calculators for decisions, and performs no automated
@@ -11,9 +11,10 @@ actions.
 
 ## What this is
 
-Battle Lens is a Tauri v2 + WebView2 desktop app with a Preact/TypeScript frontend and a thin Rust
-capability layer. It connects directly to Pokémon Showdown over its normal WebSocket protocol and
-keeps your teams, battle history, settings, and sprite cache on your own machine.
+Battle Lens is a Tauri v2 desktop app (WebView2 on Windows, WebKitGTK on Linux) with a
+Preact/TypeScript frontend and a thin Rust capability layer. It connects directly to Pokémon
+Showdown over its normal WebSocket protocol and keeps your teams, battle history, settings, and
+sprite cache on your own machine.
 
 It is not a bot, an overlay, a damage calculator, or a Showdown replacement. It is a study and
 play client built around one question: **what just happened in this battle, and why?**
@@ -35,8 +36,9 @@ play client built around one question: **what just happened in this battle, and 
 - **Review and learn from past battles.** Local History stores your logs; the viewer steps through
   turns, replays lightweight CSS battle animations, and lets you search, filter, export, or delete
   entries. Nothing is uploaded.
-- **Readable on your desktop.** System/Light/Dark themes, reduced-motion support, keyboard
-  navigation, visible focus states, and an optional Battle animations toggle.
+- **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
+  reduced-motion support, keyboard navigation, visible focus states, and an optional Battle
+  animations toggle.
 - **Updates built in.** Future signed releases are published on GitHub Releases and can be checked
   and installed from **Settings & About → Application → Updates**.
 
@@ -57,33 +59,54 @@ More loading, empty, error, and populated state screenshots for every screen are
 
 ## How to install it
 
-### Install the Windows app (recommended)
+Open the [Battle Lens GitHub Releases page](https://github.com/junegob/BattleLens/releases) and
+pick the build for your operating system. `SHA256SUMS.txt` contains SHA-256 checksums for every
+downloadable build; verify a download before running it if you want extra assurance.
 
-1. Open the [Battle Lens GitHub Releases page](https://github.com/junegob/BattleLens/releases).
-2. Download one of the Windows builds for version 0.1.0:
-   - **Recommended installer:** `Battle Lens_0.1.0_x64-setup.exe` (NSIS; installed per-user and
+### Windows (10/11 x64)
+
+1. Download one of these builds for version 0.1.0:
+   - **Recommended installer:** `Battle.Lens_0.1.0_x64-setup.exe` (NSIS; installed per-user and
      used by in-app updates).
-   - **MSI installer:** `Battle Lens_0.1.0_x64_en-US.msi` (for managed deployments).
-   - **Portable build:** `Battle Lens_0.1.0_x64-portable.exe` or
-     `Battle Lens_0.1.0_x64-portable.zip` (no installer; WebView2 must already be installed).
-   - `SHA256SUMS.txt` contains SHA-256 checksums for the downloadable builds.
-3. Run the installer or launch the portable executable. Battle Lens requires Windows 10/11 x64
-   and the Microsoft Edge WebView2 Runtime; the installer's bootstrapper downloads WebView2 if it
-   is missing.
-4. Launch **Battle Lens** from the Start menu (or from the portable executable). Windows may show
+   - **MSI installer:** `Battle.Lens_0.1.0_x64_en-US.msi` (for managed deployments).
+   - **Portable build:** `Battle.Lens_0.1.0_x64-portable.exe` or
+     `Battle.Lens_0.1.0_x64-portable.zip` (no installer; WebView2 must already be installed).
+2. Run the installer or launch the portable executable. Battle Lens requires the Microsoft Edge
+   WebView2 Runtime; the installer's bootstrapper downloads WebView2 if it is missing.
+3. Launch **Battle Lens** from the Start menu (or from the portable executable). Windows may show
    a SmartScreen warning for a new unsigned build; choose **More info → Run anyway** only if you
    downloaded it from this repository's Releases page and its checksum matches `SHA256SUMS.txt`.
 
-Battle Lens 0.1.0 is the first release. It is not code-signed with a commercial Windows
+### Linux (x86_64)
+
+Linux builds are produced for x86_64 distributions with GTK 3 and WebKitGTK 4.1.
+
+1. Download one of these builds for version 0.1.0:
+   - **AppImage (recommended for most distributions):** a single portable executable; make it
+     executable with `chmod +x <downloaded-AppImage>.AppImage` and run it. If FUSE is unavailable,
+     run it with `--appimage-extract-and-run`.
+   - **Debian/Ubuntu `.deb` package:** install with `sudo apt install ./<downloaded>.deb`.
+   - **Fedora/RHEL `.rpm` package:** install with `sudo dnf install ./<downloaded>.rpm`.
+2. On minimal installations make sure the WebKitGTK 4.1 runtime and Secret Service provider (for
+   example `gnome-keyring` or `KWallet`) are installed; the `.deb`/`.rpm` packages declare their
+   distribution dependencies automatically.
+3. Launch **Battle Lens** from your application launcher or by running the AppImage. Linux builds
+   are not OS-code-signed; verify the published `SHA256SUMS.txt` checksum.
+
+Battle Lens 0.1.0 is the first release. Windows builds are not signed with a commercial Windows
 certificate, so SmartScreen reputation may take time to build.
 
 ### Build from source
 
 Prerequisites:
 
-- Windows 10/11 x64 with the WebView2 runtime.
+- **Windows:** Windows 10/11 x64 with the WebView2 runtime, Rust stable (1.90 or newer) with MSVC
+  build tools (Desktop development with C++).
+- **Linux:** x86_64 with `build-essential`, `libwebkit2gtk-4.1-dev`,
+  `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, `libxdo-dev`, `libssl-dev`,
+  `libdbus-1-dev`, `pkg-config`, `rpm`, and `file` (on Debian/Ubuntu:
+  `sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev libdbus-1-dev pkg-config rpm file`).
 - Node 22 LTS and pnpm 10.
-- Rust stable (1.90 or newer) with MSVC build tools (Desktop development with C++).
 - Rust dependency audit tool: `cargo install cargo-audit --locked` (required for `pnpm run audit`).
 - Optional: a locally run Pokémon Showdown server for development/practice at a loopback address
   configured explicitly in Settings & About.
@@ -96,8 +119,9 @@ pnpm build
 pnpm tauri build
 ```
 
-The installers are written under `desktop/target/release/bundle/` and the standalone executable
-is `desktop/target/release/battle-lens-desktop.exe`. For development, run `pnpm tauri dev`.
+Bundles are written under `desktop/target/release/bundle/`: NSIS `.exe`, `.msi`, and the
+standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For development, run
+`pnpm tauri dev`.
 
 ## Using Battle Lens
 
@@ -122,8 +146,9 @@ Battle Lens uses the official Tauri updater plugin with signed GitHub Releases a
   `https://github.com/junegob/BattleLens/releases/latest/download/latest.json` from the Rust
   updater plugin (not from the WebView page), compares the signed release version with the
   installed version, and shows release notes when a newer version exists.
-- Choose **Download and install** to fetch and verify the signed NSIS update package, then restart
-  the app. No update is downloaded or installed automatically.
+- Choose **Download and install** to fetch and verify the signed update package (NSIS installer on
+  Windows, AppImage on Linux), then restart the app. No update is downloaded or installed
+  automatically.
 - Update manifests and packages are verified against the updater public key embedded in
   `desktop/tauri.conf.json`. The private signing key is never committed; it is stored outside the
   repository and supplied to CI through the `TAURI_SIGNING_PRIVATE_KEY` secret.
@@ -135,10 +160,10 @@ Battle Lens uses the official Tauri updater plugin with signed GitHub Releases a
 ### Publishing a release (maintainers)
 
 The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow runs when a `v*` tag
-is pushed. It installs dependencies, runs the test suite, builds the signed Windows bundles with
-`tauri-action`, generates `latest.json` for the updater endpoint, and publishes the GitHub Release
-with the NSIS setup `.exe`, `.msi`, standalone portable `.exe` and `.zip`, updater signatures, and
-`SHA256SUMS.txt`.
+is pushed. It builds Windows (NSIS setup `.exe`, `.msi`, portable `.exe`/`.zip`) and Linux
+(`.AppImage`, `.deb`, `.rpm`) bundles in a matrix, merges both platforms into the signed
+`latest.json` updater manifest, attaches combined `SHA256SUMS.txt`, and publishes the GitHub
+Release only after every job succeeds.
 
 Required repository secrets:
 
@@ -151,9 +176,10 @@ updater endpoint always points at the latest non-draft GitHub Release.
 
 ## Overview
 
-- **Desktop shell**: Tauri v2 + WebView2 with a thin Rust capability layer (login POST, Windows
-  Credential Manager, app-data storage, single WebSocket bridge, allowlisted external links, and
-  signed in-app updates).
+- **Desktop shell**: Tauri v2 with WebView2 on Windows and WebKitGTK on Linux, plus a thin Rust
+  capability layer (login POST, Windows Credential Manager / Linux Secret Service credentials,
+  app-data storage, single WebSocket bridge, allowlisted external links, and signed in-app
+  updates).
 - **Frontend and coach**: TypeScript 6 + Preact 10.29 + esbuild in a pnpm workspace
   (`coach/`, `teambuilder/`, `app/`, `desktop/`).
 - **Shared game data**: pinned `@pkmn/dex`, `@pkmn/sim`, `@pkmn/protocol`, and `@pkmn/client`
@@ -188,7 +214,8 @@ updater endpoint always points at the latest non-draft GitHub Release.
   the configured loopback practice server, and the updater check/download from GitHub Releases when
   you use **Check for updates**.
 - **Local storage**: teams, settings, and battle history live in the app data directory. Passwords
-  are stored only in Windows Credential Manager. Battle logs are saved as plain text on your
+  are stored only in the operating system credential store (Windows Credential Manager on Windows,
+  Secret Service via the system keyring on Linux). Battle logs are saved as plain text on your
   machine, so treat exported logs and history files as private data.
 - **No bundled artwork**: sprites and type icons are fetched on demand and cached locally under
   `sprite-cache`.
@@ -277,8 +304,8 @@ and **0 unresolved code findings**, with final release sign-off pending the manu
 below. Manual validation items that require a human or an environment prerequisite remain
 explicitly marked pending there: final official-server login/queue/battle and validator parity
 smoke check, interactive desktop GUI walkthrough and packaged release binary/source-offering
-verification, Windows system text-size/screen-reader manual check, and the five first-time-player
-usability sessions described in `docs/usability-validation.md`.
+verification on Windows and Linux, system text-size/screen-reader manual check, and the five
+first-time-player usability sessions described in `docs/usability-validation.md`.
 
 ## Licence and source availability (AGPL-3.0)
 

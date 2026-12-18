@@ -154,15 +154,17 @@ mod tests {
         let root = Path::new("root");
         assert!(resolve_confined(root, "settings.json").is_ok());
         assert!(resolve_confined(root, "teams/index.json").is_ok());
-        for bad in [
+        let mut bad_paths = vec![
             "",
             "..",
             "../secret",
             "teams/../../secret",
             "/etc/passwd",
-            "C:\\Windows\\system.ini",
             "teams\\..\\..\\secret",
-        ] {
+        ];
+        #[cfg(windows)]
+        bad_paths.push("C:\\Windows\\system.ini");
+        for bad in bad_paths {
             assert!(
                 resolve_confined(root, bad).is_err(),
                 "accepted bad path: {bad}"

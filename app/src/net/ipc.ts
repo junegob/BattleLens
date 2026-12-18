@@ -71,7 +71,7 @@ export function assertConfinedStorageDir(relDir: string): string {
   return assertConfinedStoragePath(relDir);
 }
 
-// Credentials (Windows Credential Manager only)
+// Credentials (OS credential store only: Windows Credential Manager or Linux Secret Service)
 export function credentialsStore(
   server: string,
   username: string,

@@ -260,7 +260,7 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/could not open/i);
   });
 
-  it('uses Windows-locale date and number formatting for generatedAt and local port', async () => {
+  it('uses system-locale date and number formatting for generatedAt and local port', async () => {
     const version = { ...getDataVersion(), generatedAt: '2026-12-17T12:34:56.000Z' };
     const settings: Settings = {
       ...OFFICIAL_SETTINGS,

@@ -12,7 +12,7 @@ Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentat
 137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 18 files / 230 tests,
 `pnpm test:compliance` 8 files / 42 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
-clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 468 crates).
+clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
 No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
@@ -472,8 +472,9 @@ search/filter, tabbed Settings, History header, and signed in-app update panel.
   app/coach/teambuilder/desktop source, no direct browser network APIs (`fetch`, `XMLHttpRequest`,
   `new WebSocket`), CSP confinement to local assets plus official Showdown image hosts, Tauri
   capability confinement to event/window/update permissions, signed GitHub Releases updater
-  endpoint/pubkey configuration, desktop `ws.rs`/`login.rs`/`links.rs` allowlist assertions, and
-  official endpoint defaults plus loopback-only local URL validation;
+  endpoint/pubkey configuration, desktop `ws.rs`/`login.rs`/`links.rs` allowlist assertions
+  (`rundll32` on Windows, `xdg-open` on Linux), and official endpoint defaults plus loopback-only
+  local URL validation;
   `tests/app/settings-about.test.tsx` validates local URL scheme/host/credentials;
   `tests/app/ipc.test.ts`; `desktop/tauri.conf.json` CSP has `connect-src ipc:
 http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` is an offline
@@ -491,17 +492,20 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   `tests/app/settings-about.test.tsx` covers idle/checking/up-to-date/available/downloading/ready/
   error states and the non-Tauri fallback.
 
-- [x] Credentials stored only in Windows Credential Manager; secret scan of files/logs/exports finds
-      zero credential material (FR-044, SC-008).
+- [x] Credentials stored only in the operating system credential store (Windows Credential Manager
+      or Linux Secret Service); secret scan of files/logs/exports finds zero credential material
+      (FR-044, SC-008).
 
-  **Evidence:** `tests/compliance/secrets.test.ts` — "never writes passwords or login assertions
+  **Evidence:** `tests/compliance/secrets.test.ts` - "never writes passwords or login assertions
   into settings, teams, session meta, history, logs, exports, or errors", "redacts server-echoed
   passwords from login failures and session state", "contains no credential-like material in the
   committed source or local fixture logs"; `tests/app/session.test.ts` password-never-exposed and
-  redaction tests; `desktop/src/commands/credentials.rs` uses `keyring`/Windows Credential Manager
-  only (secret never returned in errors); `desktop/src/commands/login.rs` redacts password echoes
-  (Rust unit tests pass via `cargo test`, 12/12 tests including `never_echoes_the_password_in_failures_or_server_messages`
-  and `redacts_unicode_password_echoes_without_panicking`; TS/compliance scans cover the same
+  redaction tests; `desktop/src/commands/credentials.rs` uses `keyring` with the platform backend
+  only (Windows Credential Manager on Windows; persistent kernel-keyring + Secret Service on Linux
+  via `linux-native-sync-persistent`/`crypto-rust`; secret never returned in errors);
+  `desktop/src/commands/login.rs` redacts password echoes (Rust unit tests pass via `cargo test`,
+  14/14 tests including `never_echoes_the_password_in_failures_or_server_messages` and
+  `redacts_unicode_password_echoes_without_panicking`; TS/compliance scans cover the same
   invariants here).
 
 - [x] No scraping/bulk collection of replays/ladder/user lists/other players' info (FR-050).
@@ -628,7 +632,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
   **Evidence:** `pnpm run audit` (2026-12-18) runs `tools/audit-deps.mjs`: `pnpm audit --prod`
   reports "No known vulnerabilities found" for JS production dependencies, and `cargo audit
---file desktop/Cargo.lock` (cargo-audit 0.23.0, 1662 RustSec advisories, 468 crate dependencies)
+--file desktop/Cargo.lock` (cargo-audit 0.23.0, 1662 RustSec advisories, 529 crate dependencies)
   exited 0 with no vulnerabilities; `package.json` exposes `audit`, `audit:js`, and `audit:rust`
   scripts as repeatable pre-release gates.
 
@@ -677,8 +681,13 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   `cargo test --manifest-path desktop/Cargo.toml` all exited 0 (14 Rust tests passed). **Launch
   smoke PASS (2026-12-17):** with Cargo on PATH, `pnpm tauri dev` from the repository root built the
   frontend via the `beforeDevCommand` (`pnpm build`, `cwd: ../app`), compiled the desktop crate and
-  launched `battle-lens-desktop.exe` successfully. **Pending manual checks:** interactive GUI
-  walkthrough, Windows system text-size scaling/screen-reader check, and official-server flows.
+  launched `battle-lens-desktop.exe` successfully. **Release build PASS (2026-12-18):** local
+  `pnpm tauri build` produced signed NSIS/MSI artifacts (MSI/NSIS `.sig` files generated from the
+  updater key). **Linux build:** the GitHub Actions release matrix compiles the Linux bundles
+  (`AppImage`, `.deb`, `.rpm`) with the Linux keyring backend and `xdg-open` link handler; see the
+  release run recorded in the Sign-off section. **Pending manual checks:** interactive GUI
+  walkthrough on Windows and Linux, system text-size scaling/screen-reader check, and
+  official-server flows.
 
 - [x] UI accessibility check: keyboard-only operation, visible focus, non-colour-only meaning,
       system text scaling without clipping (FR-045).

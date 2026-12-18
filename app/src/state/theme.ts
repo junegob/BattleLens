@@ -1,4 +1,4 @@
-// Theme preference resolution. 'system' follows Windows light/dark mode; 'light' and 'dark'
+// Theme preference resolution. 'system' follows the OS light/dark mode; 'light' and 'dark'
 // override it explicitly. The resolved theme is written to <html data-theme="..."> and the CSS
 // colour-scheme property so native controls, scrollbars and the stylesheet stay in sync.
 

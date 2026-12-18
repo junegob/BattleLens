@@ -11,7 +11,7 @@ const THEME_OPTIONS: ReadonlyArray<{
   {
     id: 'system',
     label: 'System',
-    description: 'Follow your Windows light or dark setting',
+    description: 'Follow your system light or dark setting',
     icon: 'monitor',
   },
   {
@@ -72,7 +72,7 @@ export interface SettingsAboutProps {
   updateService?: UpdateService;
 }
 
-/** Format an ISO timestamp using the host/Windows locale through Intl defaults. */
+/** Format an ISO timestamp using the host/system locale through Intl defaults. */
 export function formatLocaleDateTime(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
@@ -82,7 +82,7 @@ export function formatLocaleDateTime(isoDate: string): string {
   }).format(date);
 }
 
-/** Format a number using the host/Windows locale through Intl defaults. */
+/** Format a number using the host/system locale through Intl defaults. */
 export function formatLocaleNumber(value: number): string {
   return new Intl.NumberFormat(undefined).format(value);
 }
@@ -146,7 +146,7 @@ function localPortFromUrl(url: string | null): number | null {
  * Settings & About screen (T081, FR-042, FR-043, FR-053): explicit official/local server
  * selection with a validated loopback local URL, canonical DataVersion fields from
  * getDataVersion(), client version, licence/attribution info, allowlisted external links,
- * Windows-locale date/number formatting, and loading/empty/error/populated states. Saving
+ * system-locale date/number formatting, and loading/empty/error/populated states. Saving
  * server settings never triggers a reconnect or automatic sign-in.
  */
 export function SettingsAbout({
@@ -325,7 +325,7 @@ export function SettingsAbout({
             <h4 id="appearance-heading">Appearance</h4>
           </div>
           <p class="picker-note">
-            Choose a colour theme. System follows your Windows light or dark setting.
+            Choose a colour theme. System follows your operating system light or dark setting.
           </p>
           {themeError && (
             <p class="field-error" role="alert">
@@ -532,7 +532,7 @@ export function SettingsAbout({
             </div>
           </dl>
           <p class="picker-note">
-            Dates and numbers follow your Windows locale; interface and explanation text are in
+            Dates and numbers follow your system locale; interface and explanation text are in
             English.
           </p>
         </section>
