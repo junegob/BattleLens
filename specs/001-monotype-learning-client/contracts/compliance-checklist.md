@@ -583,6 +583,12 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   release workflow with Windows (NSIS setup `.exe`, `.msi`, portable `.exe`/`.zip`), Linux
   (`AppImage`, `.deb`, `.rpm`), updater signatures/`latest.json`, and `SHA256SUMS.txt`; the release
   notes link to this repository as the complete corresponding source for every binary.
+  **Release evidence (2026-12-18, v0.1.1):** GitHub Release
+  [`v0.1.1`](https://github.com/junegob/BattleLens/releases/tag/v0.1.1) was published by run
+  [`50321185653`](https://github.com/junegob/BattleLens/actions/runs/50321185653) with the same
+  Windows and Linux artifact set, updater signatures, merged `latest.json` (version `0.1.1` for
+  `windows-x86_64*` and `linux-x86_64*`), and combined `SHA256SUMS.txt`; its notes link to this
+  repository as the complete corresponding source and describe the Random Battle queue fix.
   **Pending manual verification:** launch/install the published Windows and Linux packages and
   confirm the release-page source link and checksums on a clean machine.
 
@@ -691,7 +697,11 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   job on `windows-latest` and the Linux job on `ubuntu-22.04` (with the Linux keyring backend and
   `xdg-open` link handler), attached NSIS/MSI/`.exe`/`.zip` and AppImage/`.deb`/`.rpm` artifacts,
   merged `latest.json` entries for `windows-x86_64` and `linux-x86_64`, generated combined
-  `SHA256SUMS.txt`, and published release `v0.1.0` only after both jobs succeeded. **Pending
+  `SHA256SUMS.txt`, and published release `v0.1.0` only after both jobs succeeded. **GitHub
+  Actions release pipeline PASS (2026-12-18, v0.1.1):** run
+  [`50321185653`](https://github.com/junegob/BattleLens/actions/runs/50321185653) built both
+  platform jobs, attached portable Windows artifacts, merged `latest.json` for version `0.1.1`,
+  generated `SHA256SUMS.txt`, and published `v0.1.1` only after both jobs succeeded. **Pending
   manual checks:** interactive GUI walkthrough on Windows and Linux, installed-package and live
   signed-update check against a newer release, system text-size scaling/screen-reader check, and
   official-server flows.
@@ -813,3 +823,4 @@ packaged desktop build.
 | Release                                                    | Date       | Reviewer                                                                             | Open findings                                                                             | Pending manual validation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | v0.1.0 (automated gates complete; manual sign-off pending) | 2026-12-18 | Automated gates + GitHub Actions release pipeline; developer manual sign-off pending | 0 code findings, dependency audits clean; v0.1.0 published with Windows + Linux artifacts | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough and installed-package/launch/signed-update verification on Windows and Linux; system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); binary/source-offering verification on a clean machine (release notes link the complete corresponding source: https://github.com/junegob/BattleLens) |
+| v0.1.1 (automated gates complete; manual sign-off pending) | 2026-12-18 | Automated gates + GitHub Actions release pipeline; developer manual sign-off pending | 0 code findings, dependency audits clean; v0.1.1 published with Windows + Linux artifacts | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough and installed-package/launch/signed-update verification on Windows and Linux; system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); binary/source-offering verification on a clean machine (release notes link the complete corresponding source: https://github.com/junegob/BattleLens) |
