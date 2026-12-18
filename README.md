@@ -60,13 +60,19 @@ More loading, empty, error, and populated state screenshots for every screen are
 ### Install the Windows app (recommended)
 
 1. Open the [Battle Lens GitHub Releases page](https://github.com/junegob/BattleLens/releases).
-2. Download the latest Windows installer (`Battle Lens_0.1.0_x64-setup.exe` for version 0.1.0)
-   from the release assets.
-3. Run the installer. Battle Lens requires Windows 10/11 x64 and the Microsoft Edge WebView2
-   Runtime; the installer's bootstrapper downloads WebView2 if it is missing.
-4. Launch **Battle Lens** from the Start menu. Windows may show a SmartScreen warning for a new
-   unsigned installer; choose **More info → Run anyway** only if you downloaded it from this
-   repository's Releases page.
+2. Download one of the Windows builds for version 0.1.0:
+   - **Recommended installer:** `Battle Lens_0.1.0_x64-setup.exe` (NSIS; installed per-user and
+     used by in-app updates).
+   - **MSI installer:** `Battle Lens_0.1.0_x64_en-US.msi` (for managed deployments).
+   - **Portable build:** `Battle Lens_0.1.0_x64-portable.exe` or
+     `Battle Lens_0.1.0_x64-portable.zip` (no installer; WebView2 must already be installed).
+   - `SHA256SUMS.txt` contains SHA-256 checksums for the downloadable builds.
+3. Run the installer or launch the portable executable. Battle Lens requires Windows 10/11 x64
+   and the Microsoft Edge WebView2 Runtime; the installer's bootstrapper downloads WebView2 if it
+   is missing.
+4. Launch **Battle Lens** from the Start menu (or from the portable executable). Windows may show
+   a SmartScreen warning for a new unsigned build; choose **More info → Run anyway** only if you
+   downloaded it from this repository's Releases page and its checksum matches `SHA256SUMS.txt`.
 
 Battle Lens 0.1.0 is the first release. It is not code-signed with a commercial Windows
 certificate, so SmartScreen reputation may take time to build.
@@ -90,8 +96,8 @@ pnpm build
 pnpm tauri build
 ```
 
-The installers are written under `desktop/target/release/bundle/`. For development, run
-`pnpm tauri dev`.
+The installers are written under `desktop/target/release/bundle/` and the standalone executable
+is `desktop/target/release/battle-lens-desktop.exe`. For development, run `pnpm tauri dev`.
 
 ## Using Battle Lens
 
@@ -130,7 +136,9 @@ Battle Lens uses the official Tauri updater plugin with signed GitHub Releases a
 
 The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow runs when a `v*` tag
 is pushed. It installs dependencies, runs the test suite, builds the signed Windows bundles with
-`tauri-action`, generates `latest.json` for the updater endpoint, and publishes the GitHub Release.
+`tauri-action`, generates `latest.json` for the updater endpoint, and publishes the GitHub Release
+with the NSIS setup `.exe`, `.msi`, standalone portable `.exe` and `.zip`, updater signatures, and
+`SHA256SUMS.txt`.
 
 Required repository secrets:
 

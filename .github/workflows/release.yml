@@ -51,11 +51,18 @@ jobs:
           releaseBody: |
             Battle Lens v__VERSION__ for Windows 10/11 x64.
 
-            Download the Windows `-setup.exe` installer from the assets below and run it. The
-            WebView2 runtime is installed automatically if it is missing.
+            Download one of the release assets below:
+
+            - `Battle Lens___VERSION___x64-setup.exe` - recommended NSIS installer (also used for in-app updates)
+            - `Battle Lens___VERSION___x64_en-US.msi` - MSI installer for managed deployments
+            - `Battle Lens___VERSION___x64-portable.zip` (or the standalone `-portable.exe`) - no-install portable build
+            - `SHA256SUMS.txt` - SHA-256 checksums for the downloadable builds
+            - `latest.json` and `.sig` files - signed in-app updater manifest and signatures
+
+            The WebView2 runtime is installed automatically by the installer if it is missing.
+            The portable build requires the Microsoft Edge WebView2 Runtime to be installed already.
 
             - Complete corresponding source: https://github.com/junegob/BattleLens (AGPL-3.0-only)
-            - In-app updates are signed and delivered through this release's `latest.json` asset.
             - Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
               or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or
               The Pokémon Company.
@@ -63,3 +70,39 @@ jobs:
           prerelease: false
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
+
+      - name: Package portable build and SHA-256 checksums
+        shell: pwsh
+        run: |
+          $version = (Get-Content desktop/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $assets = "release-assets"
+          New-Item -ItemType Directory -Force -Path $assets | Out-Null
+
+          $binary = "desktop/target/release/battle-lens-desktop.exe"
+          $portableExe = "$assets/Battle Lens_${version}_x64-portable.exe"
+          Copy-Item -LiteralPath $binary -Destination $portableExe -Force
+          Compress-Archive -LiteralPath $portableExe -DestinationPath "$assets/Battle Lens_${version}_x64-portable.zip" -Force
+
+          $installerExe = "desktop/target/release/bundle/nsis/Battle Lens_${version}_x64-setup.exe"
+          $installerMsi = "desktop/target/release/bundle/msi/Battle Lens_${version}_x64_en-US.msi"
+          $hashTargets = @($installerExe, $installerMsi, $portableExe, "$assets/Battle Lens_${version}_x64-portable.zip")
+          $hashes = foreach ($file in $hashTargets) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path -Leaf $file)"
+          }
+          $hashes | Set-Content -Path "$assets/SHA256SUMS.txt" -Encoding ascii
+          Get-ChildItem -LiteralPath $assets | Select-Object Name, Length
+
+      - name: Upload portable build and checksums to the GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content desktop/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $assets = "release-assets"
+          gh release upload "v$version" `
+            "$assets/Battle Lens_${version}_x64-portable.exe" `
+            "$assets/Battle Lens_${version}_x64-portable.zip" `
+            "$assets/SHA256SUMS.txt" `
+            --repo "${{ github.repository }}" `
+            --clobber
