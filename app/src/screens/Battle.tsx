@@ -1625,11 +1625,9 @@ export function Battle({
                     <>
                       <div class="battle-force-switch" role="status">
                         <h4>Choose a replacement Pokémon</h4>
-                        <p>
-                          {isDoublesTurn
-                            ? 'Choose a replacement for each fainted active slot.'
-                            : 'Select a benched Pokémon from your team strip to send out.'}
-                        </p>
+                        {!isDoublesTurn && (
+                          <p>Select a benched Pokémon from your team strip to send out.</p>
+                        )}
                       </div>
                       {isDoublesTurn && (
                         <div class="move-controls move-controls-doubles">
@@ -1653,9 +1651,6 @@ export function Battle({
                                         </span>
                                       )}
                                     </header>
-                                    <p class="battle-double-slot-hint">
-                                      Click a team sprite above to send in a replacement.
-                                    </p>
                                   </section>
                                 );
                               })()

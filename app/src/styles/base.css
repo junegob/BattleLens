@@ -15797,12 +15797,6 @@ body:has(.battle-layout) {
   margin-left: auto;
 }
 
-.battle-double-slot-hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-}
-
 .mon-panel.is-targetable {
   outline: 2px dashed color-mix(in srgb, var(--accent) 78%, transparent);
   outline-offset: 2px;
