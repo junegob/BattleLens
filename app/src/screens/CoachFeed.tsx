@@ -6,8 +6,8 @@ import type {
   CoachCard,
   ReferenceEntry,
 } from '../../../coach/src/cards/types';
+import { InlineReferenceText } from '../components/InlineReferenceText';
 import { ReferenceCard } from '../components/ReferenceCard';
-import { Tooltip } from '../components/Tooltip';
 import { settingsStore, type SettingsStore } from '../state/settings';
 
 export interface CoachFeedProps {
@@ -92,9 +92,12 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
   const detailItems = card.detail.filter(
     (item) => item.label !== 'Server message' && !isRawServerLine(item.value),
   );
-  const hasSecondary =
-    detailItems.length > 0 || card.claims.length > 0 || card.references.length > 0;
+  const hasSecondary = detailItems.length > 0 || card.claims.length > 0;
   const titleId = `${card.id}-title`;
+  const inlineRefProps = {
+    references: card.references,
+    entriesById,
+  };
   return (
     <article
       class={`coach-card coach-card-${card.category}${card.inferred ? ' is-inferred' : ''}`}
@@ -105,7 +108,11 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
     >
       <header class="coach-card-header">
         <h4 class="coach-card-title" id={titleId}>
-          {card.title}
+          <InlineReferenceText
+            text={card.title}
+            idPrefix={`${card.id}-title`}
+            {...inlineRefProps}
+          />
         </h4>
         <span class="coach-card-badges">
           <span class="badge badge-side">{SIDE_LABEL[card.side]}</span>
@@ -113,30 +120,28 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
           {card.inferred && <span class="badge badge-inferred">Inferred</span>}
         </span>
       </header>
-      <p class="coach-card-summary">{card.summary}</p>
+      <p class="coach-card-summary">
+        <InlineReferenceText
+          text={card.summary}
+          idPrefix={`${card.id}-summary`}
+          {...inlineRefProps}
+        />
+      </p>
       {hasSecondary && (
         <details class="coach-card-details">
           <summary>Details</summary>
-          {card.references.length > 0 && (
-            <p class="coach-card-references">
-              <span class="coach-detail-heading">References:</span>{' '}
-              {card.references.map((ref, index) => {
-                const entry = entriesById.get(ref.entryId) ?? null;
-                return (
-                  <span class="coach-reference-item" key={ref.entryId}>
-                    {index > 0 ? ' ' : ''}
-                    <Tooltip label={ref.label} entry={entry} />
-                  </span>
-                );
-              })}
-            </p>
-          )}
           {detailItems.length > 0 && (
             <dl class="coach-card-detail-list">
               {detailItems.map((item, index) => (
                 <div class="coach-detail-row" data-kind={item.kind} key={`${item.label}-${index}`}>
                   <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
+                  <dd>
+                    <InlineReferenceText
+                      text={item.value}
+                      idPrefix={`${card.id}-detail-${index}`}
+                      {...inlineRefProps}
+                    />
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -152,9 +157,22 @@ export function CoachCardView({ card, entriesById }: CoachCardViewProps) {
                   <span class={`badge badge-grounding badge-${claim.groundedIn}`}>
                     {GROUNDING_LABEL[claim.groundedIn]}
                   </span>{' '}
-                  <span class="coach-claim-text">{claim.text}</span>
+                  <span class="coach-claim-text">
+                    <InlineReferenceText
+                      text={claim.text}
+                      idPrefix={`${card.id}-claim-${index}`}
+                      {...inlineRefProps}
+                    />
+                  </span>
                   {claim.detail && !isRawServerLine(claim.detail) && (
-                    <span class="coach-claim-detail"> — {claim.detail}</span>
+                    <span class="coach-claim-detail">
+                      {' — '}
+                      <InlineReferenceText
+                        text={claim.detail}
+                        idPrefix={`${card.id}-claim-detail-${index}`}
+                        {...inlineRefProps}
+                      />
+                    </span>
                   )}
                 </li>
               ))}

@@ -133,6 +133,74 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       (detail.textContent ?? '').includes('|move|'),
     );
     expect(wrappedClaim).toBeUndefined();
+    // The separate References section is gone; mentions are inline links with tooltips.
+    expect(cardEl.querySelector('.coach-card-references')).toBeNull();
+    expect(cardEl.textContent).not.toContain('References:');
+    const titleTrigger = cardEl.querySelector(
+      '.coach-card-title .reference-trigger',
+    ) as HTMLButtonElement;
+    expect(titleTrigger).not.toBeNull();
+    expect(titleTrigger.textContent).toBe('Waterfall');
+    const summaryTriggers = [
+      ...cardEl.querySelectorAll('.coach-card-summary .reference-trigger'),
+    ].map((trigger) => trigger.textContent);
+    expect(summaryTriggers).toEqual(expect.arrayContaining(['Waterfall', 'Gyarados', 'Pikachu']));
+    const gyaradosTrigger = [
+      ...cardEl.querySelectorAll('.coach-card-summary .reference-trigger'),
+    ].find((trigger) => trigger.textContent === 'Gyarados') as HTMLButtonElement;
+    await act(async () => {
+      gyaradosTrigger.focus();
+    });
+    await flush();
+    const gyaradosTip = cardEl.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(gyaradosTip).not.toBeNull();
+    expect(gyaradosTip.textContent).toContain('Gyarados');
+    expect(gyaradosTip.textContent).toContain('Water/Flying');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(cardEl.querySelector('[role="tooltip"]')).toBeNull();
+    // Links are also inline in detail values and claims.
+    expect(details.querySelector('.coach-detail-row dd .reference-trigger')).not.toBeNull();
+    expect(details.querySelector('.coach-claim-text .reference-trigger')).not.toBeNull();
+  });
+
+  it('links Pokemon and item mentions inline on item cards without a References list', async () => {
+    const result = explainBattle({
+      log: basicBattle('|-item|p2a: Gyarados|Leftovers'),
+      format: 'gen9monotype',
+    });
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    const itemCard = result.cards.find((card) => card.category === 'item')!;
+    expect(itemCard).toBeDefined();
+    const el = container.querySelector(`[data-card-id="${itemCard.id}"]`) as HTMLElement;
+    expect(el).not.toBeNull();
+    expect(el.querySelector('.coach-card-references')).toBeNull();
+    expect(el.querySelector('.coach-card-title .reference-trigger')?.textContent).toBe('Leftovers');
+    const summaryLabels = [...el.querySelectorAll('.coach-card-summary .reference-trigger')].map(
+      (trigger) => trigger.textContent,
+    );
+    expect(summaryLabels).toEqual(expect.arrayContaining(['Gyarados', 'Leftovers']));
+    const leftoversTrigger = el.querySelector(
+      '.coach-card-title .reference-trigger',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      leftoversTrigger.click();
+    });
+    await flush();
+    const tip = el.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(tip.textContent).toContain('Leftovers');
+    expect(tip.querySelector('.badge-reference-kind')?.textContent).toBe('Item');
   });
 
   it('auto-appends new cards without interaction and shows a visible Inferred badge', async () => {
