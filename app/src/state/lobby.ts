@@ -21,7 +21,7 @@ export interface LobbyTeam {
   sharedType?: string;
   leadSpecies?: string;
   leadShiny?: boolean;
-  members?: Array<{ species: string; shiny?: boolean }>;
+  members?: Array<{ species: string; shiny?: boolean; nickname?: string }>;
   packedTeam?: string;
   showdownText?: string;
 }

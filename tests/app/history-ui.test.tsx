@@ -19,6 +19,7 @@ import { HistoryList } from '../../app/src/screens/HistoryList';
 import { HistoryViewer } from '../../app/src/screens/HistoryViewer';
 import { createSettingsStore } from '../../app/src/state/settings';
 import { historyLogPath, type BattleHistoryEntry } from '../../app/src/state/history';
+import { formatLabel } from '../../coach/src/dex';
 import { explainBattle } from '../../coach/src/index';
 import { basicBattle, withLeads } from '../coach/fixtures/logs';
 import { buildStressLog } from '../coach/fixtures/stress';
@@ -39,6 +40,15 @@ const SAMPLE_LOG = basicBattle(
   ].join('\n'),
 );
 
+const DEFAULT_TEAM_POKEMON = [
+  { species: 'Pikachu', shiny: false },
+  { species: 'Charizard', shiny: false },
+  { species: 'Blastoise', shiny: false },
+  { species: 'Venusaur', shiny: false },
+  { species: 'Snorlax', shiny: false },
+  { species: 'Dragonite', shiny: false },
+];
+
 function makeEntry(id: string, overrides: Partial<BattleHistoryEntry> = {}): BattleHistoryEntry {
   return {
     id,
@@ -47,7 +57,11 @@ function makeEntry(id: string, overrides: Partial<BattleHistoryEntry> = {}): Bat
     opponent: 'Bob',
     result: 'win',
     reason: null,
-    teamUsed: { id: 'team-1', name: 'Water Squad' },
+    teamUsed: {
+      id: 'team-1',
+      name: 'Water Squad',
+      pokemon: DEFAULT_TEAM_POKEMON.map((member) => ({ ...member })),
+    },
     logPath: historyLogPath(id),
     ...overrides,
   };
@@ -184,11 +198,34 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     const text = container.textContent ?? '';
     expect(text).toContain('Battle history');
     expect(text).toContain(expectedDate(entry.date));
-    expect(text).toContain('gen9monotype');
+    expect(text).toContain(formatLabel(entry.format));
+    expect(text).not.toContain(entry.format);
     expect(text).toContain('Carol');
-    expect(text).toContain('Water Squad');
+    expect(text).not.toContain('Water Squad');
     expect(text).toContain('Carol won');
-    expect(text).toMatch(/Loss/);
+    expect(text).toMatch(/✕\s*Loss/);
+    // Result appears only once in the middle metadata row: no left emblem and no header badge.
+    expect(container.querySelector('.history-result-emblem')).toBeNull();
+    expect(container.querySelector('.badge.history-result')).toBeNull();
+    expect(container.querySelectorAll('.history-meta-result')).toHaveLength(1);
+    expect(container.querySelector('.history-meta-result')?.textContent).toMatch(/✕\s*Loss/);
+    // All six own-team sprites are shown and the team name is not.
+    const sprites = [...container.querySelectorAll('.history-team-sprite')];
+    expect(sprites).toHaveLength(6);
+    expect(sprites.map((sprite) => sprite.getAttribute('data-species'))).toEqual(
+      DEFAULT_TEAM_POKEMON.map((member) => member.species),
+    );
+    expect(container.querySelector('.history-team-sprites')?.textContent).not.toContain(
+      'Water Squad',
+    );
+    // The three action buttons sit together to the right of the entry body.
+    const main = container.querySelector('.history-entry-main') as HTMLElement;
+    const body = main.querySelector(':scope > .history-entry-body') as HTMLElement;
+    const actions = main.querySelector(':scope > .history-entry-actions') as HTMLElement;
+    expect(body).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(actions.querySelectorAll('button')).toHaveLength(3);
+    expect([...main.children].indexOf(actions)).toBeGreaterThan([...main.children].indexOf(body));
   });
 
   it('lists entries chronologically (newest first) with locale date and text/symbol metadata', async () => {
@@ -220,11 +257,15 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     const newest = items[0] as HTMLElement;
     const oldest = items[1] as HTMLElement;
     expect(newest.textContent).toContain(expectedDate(newer.date));
-    expect(newest.textContent).toContain(newer.format);
+    expect(newest.textContent).toContain(formatLabel(newer.format));
+    expect(newest.textContent).not.toContain(newer.format);
     expect(newest.textContent).toContain('Bob');
-    expect(newest.textContent).toContain('Water Squad');
+    expect(newest.textContent).not.toContain('Water Squad');
     expect(newest.textContent).toMatch(/✓\s*Win/);
+    expect((newest.textContent?.match(/Win/g) ?? []).length).toBe(1);
     expect(oldest.textContent).toMatch(/—\s*Tie/);
+    expect(newest.querySelector('.history-result-emblem')).toBeNull();
+    expect(newest.querySelector('.badge.history-result')).toBeNull();
     // The date is rendered in a semantic <time> element with the ISO value preserved.
     expect(newest.querySelector('time')?.getAttribute('datetime')).toBe(newer.date);
 
@@ -288,27 +329,29 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(onClearAll).toHaveBeenCalledTimes(1);
   });
 
-  it('searches and filters saved battles by opponent, team, result, and format', async () => {
+  it('searches and filters saved battles by opponent, team Pokemon, result, and format', async () => {
     const alice = makeEntry('battle-alice', {
       date: '2026-12-15T10:00:00.000Z',
       opponent: 'Alice',
       result: 'loss',
       format: 'gen9monotype',
-      teamUsed: { id: 'team-1', name: 'Water Squad' },
     });
     const bob = makeEntry('battle-bob', {
       date: '2026-12-16T10:00:00.000Z',
       opponent: 'Bob',
       result: 'win',
       format: 'gen9monotype',
-      teamUsed: { id: 'team-2', name: 'Fire Crew' },
+      teamUsed: {
+        id: 'team-2',
+        name: 'Fire Crew',
+        pokemon: [{ species: 'Cinderace', shiny: false }, ...DEFAULT_TEAM_POKEMON.slice(1)],
+      },
     });
     const carol = makeEntry('battle-carol', {
       date: '2026-12-17T10:00:00.000Z',
       opponent: 'Carol',
       result: 'tie',
       format: 'gen9ou',
-      teamUsed: { id: 'team-1', name: 'Water Squad' },
     });
     await mount(
       h(HistoryList, {
@@ -333,10 +376,15 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
       );
 
     expect(search).not.toBeNull();
+    expect([...formatSelect.options].map((option) => option.textContent)).toEqual([
+      'All formats',
+      'Gen 9 Monotype',
+      'OU',
+    ]);
     expect(visibleIds()).toEqual([carol.id, bob.id, alice.id]);
 
     await act(async () => {
-      search.value = 'fire';
+      search.value = 'cinderace';
       search.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await flush();
@@ -374,13 +422,17 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(visibleIds()).toEqual([carol.id, bob.id, alice.id]);
   });
 
-  it('styles the delete popup and anchors the delete actions to the right', () => {
+  it('styles the delete popup and keeps all action buttons right-aligned and inline with the entry text', () => {
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.history-modal-backdrop\s*\{[^}]*position:\s*fixed/s);
     expect(css).toMatch(/\.history-modal-backdrop\s*\{[^}]*place-items:\s*center/s);
+    expect(css).toMatch(/\.history-entry-main\s*\{[^}]*display:\s*flex/s);
+    expect(css).toMatch(/\.history-entry-main\s*\{[^}]*align-items:\s*center/s);
     expect(css).toMatch(
-      /\.history-entry-actions \.history-delete-button\s*\{[^}]*margin-left:\s*auto/s,
+      /\.history-entry-actions\s*\{[^}]*flex-wrap:\s*nowrap[^}]*margin-left:\s*auto/s,
     );
+    expect(css).not.toMatch(/\.history-result-emblem\s*\{/);
+    expect(css).not.toMatch(/\.badge\.history-result-/);
     expect(css).toMatch(/\.history-summary-row\s*\{[^}]*align-items:\s*center/s);
     expect(css).not.toMatch(/\.history-confirm\s*\{/);
   });
@@ -484,9 +536,15 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     const text = container.textContent ?? '';
     expect(text).toContain('Carol');
     expect(text).toContain(expectedDate(entry.date));
-    expect(text).toContain('gen9monotype');
-    expect(text).toContain('Water Squad');
+    expect(text).toContain(formatLabel(entry.format));
+    expect(text).not.toContain(entry.format);
+    expect(text).not.toContain('Water Squad');
     expect(text).toMatch(/✓\s*Win/);
+    expect(
+      [...container.querySelectorAll('.history-viewer-header .history-team-sprite')].map((sprite) =>
+        sprite.getAttribute('data-species'),
+      ),
+    ).toEqual(DEFAULT_TEAM_POKEMON.map((member) => member.species));
     expect(container.querySelector('.history-raw-log')).toBeNull();
     expect(container.querySelector('.history-raw-details')).toBeNull();
     expect(container.querySelector('.coach-feed')).not.toBeNull();

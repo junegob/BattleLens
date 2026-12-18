@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 
+import { formatLabel } from '../../../coach/src/dex';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { HistoryTeamSprites } from '../components/HistoryTeamSprites';
 import { Icon } from '../components/Icon';
 import type { BattleHistoryEntry } from '../state/history';
 
@@ -110,8 +112,9 @@ export function HistoryList({
   const wins = sorted.filter((entry) => entry.result === 'win').length;
   const losses = sorted.filter((entry) => entry.result === 'loss').length;
   const ties = sorted.filter((entry) => entry.result === 'tie').length;
-  const formatOptions = [...new Set(sorted.map((entry) => entry.format))].sort((left, right) =>
-    left.localeCompare(right),
+  const formatOptions = [...new Set(sorted.map((entry) => entry.format))].sort(
+    (left, right) =>
+      formatLabel(left).localeCompare(formatLabel(right)) || left.localeCompare(right),
   );
   const normalizedQuery = query.trim().toLowerCase();
   const hasActiveFilters =
@@ -124,8 +127,8 @@ export function HistoryList({
     const searchable = [
       entry.opponent,
       entry.format,
-      entry.teamUsed.name,
-      entry.teamUsed.id,
+      formatLabel(entry.format),
+      ...entry.teamUsed.pokemon.flatMap((member) => [member.species, member.nickname ?? '']),
       entry.reason ?? '',
       formatDate(entry.date),
       resultMeta.label,
@@ -161,7 +164,7 @@ export function HistoryList({
               <input
                 type="search"
                 value={query}
-                placeholder="Search opponents, teams, formats..."
+                placeholder="Search opponents, Pokémon, formats..."
                 aria-label="Search battle history"
                 onInput={(event) => setQuery(event.currentTarget.value)}
               />
@@ -186,7 +189,7 @@ export function HistoryList({
               <option value="all">All formats</option>
               {formatOptions.map((format) => (
                 <option key={format} value={format}>
-                  {format}
+                  {formatLabel(format)}
                 </option>
               ))}
             </select>
@@ -256,26 +259,15 @@ export function HistoryList({
             return (
               <li
                 key={entry.id}
-                class={`history-entry history-result-${entry.result}`}
+                class="history-entry"
                 data-entry-id={entry.id}
                 data-result={entry.result}
               >
                 <div class="history-entry-main">
-                  <span class="history-result-emblem" aria-hidden="true">
-                    {resultMeta.symbol}
-                  </span>
                   <div class="history-entry-body">
-                    <div class="history-entry-header">
-                      <h4 class="history-entry-title">
-                        Battle vs {entry.opponent || 'Unknown opponent'}
-                      </h4>
-                      <span
-                        class={`badge history-result history-result-${entry.result}`}
-                        data-result={entry.result}
-                      >
-                        <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
-                      </span>
-                    </div>
+                    <h4 class="history-entry-title">
+                      Battle vs {entry.opponent || 'Unknown opponent'}
+                    </h4>
                     <dl class="history-entry-meta-grid">
                       <div class="history-meta-item">
                         <dt>Date:</dt>
@@ -286,7 +278,7 @@ export function HistoryList({
                       <div class="history-meta-item">
                         <dt>Format:</dt>
                         <dd>
-                          <strong>{entry.format}</strong>
+                          <strong>{formatLabel(entry.format)}</strong>
                         </dd>
                       </div>
                       <div class="history-meta-item">
@@ -295,7 +287,7 @@ export function HistoryList({
                           <strong>{entry.opponent || 'Unknown'}</strong>
                         </dd>
                       </div>
-                      <div class="history-meta-item">
+                      <div class="history-meta-item history-meta-result" data-result={entry.result}>
                         <dt>Result:</dt>
                         <dd>
                           <strong>
@@ -303,44 +295,44 @@ export function HistoryList({
                           </strong>
                         </dd>
                       </div>
-                      <div class="history-meta-item">
+                      <div class="history-meta-item history-meta-item-team">
                         <dt>Team used:</dt>
                         <dd>
-                          <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
+                          <HistoryTeamSprites members={entry.teamUsed.pokemon} />
                         </dd>
                       </div>
                     </dl>
                     {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
+                  </div>
 
-                    <div class="history-entry-actions">
-                      <button
-                        type="button"
-                        class="button button-primary-soft button-small button-icon-only"
-                        aria-label="Open"
-                        title="Open"
-                        onClick={() => onOpen(entry.id)}
-                      >
-                        <Icon name="viewer" class="button-icon" />
-                      </button>
-                      <button
-                        type="button"
-                        class="button button-small button-icon-only"
-                        aria-label="Export log"
-                        title="Export log"
-                        onClick={() => run(() => onExport?.(entry))}
-                      >
-                        <Icon name="import" class="button-icon" />
-                      </button>
-                      <button
-                        type="button"
-                        class="button button-danger-ghost button-small button-icon-only history-delete-button"
-                        aria-label="Delete"
-                        title="Delete"
-                        onClick={() => setConfirmAction({ kind: 'delete', entry })}
-                      >
-                        <Icon name="trash" class="button-icon" />
-                      </button>
-                    </div>
+                  <div class="history-entry-actions">
+                    <button
+                      type="button"
+                      class="button button-primary-soft button-small button-icon-only"
+                      aria-label="Open"
+                      title="Open"
+                      onClick={() => onOpen(entry.id)}
+                    >
+                      <Icon name="viewer" class="button-icon" />
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-small button-icon-only"
+                      aria-label="Export log"
+                      title="Export log"
+                      onClick={() => run(() => onExport?.(entry))}
+                    >
+                      <Icon name="import" class="button-icon" />
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-danger-ghost button-small button-icon-only history-delete-button"
+                      aria-label="Delete"
+                      title="Delete"
+                      onClick={() => setConfirmAction({ kind: 'delete', entry })}
+                    >
+                      <Icon name="trash" class="button-icon" />
+                    </button>
                   </div>
                 </div>
               </li>

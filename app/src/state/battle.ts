@@ -23,7 +23,14 @@ import {
   buildUndoMessage,
   SUPPORTED_FORMAT,
 } from '../net/showdown-client';
-import { createHistoryStore, type BattleHistoryEntry, type HistoryStorage } from './history';
+import {
+  createHistoryStore,
+  normalizeHistoryTeamMembers,
+  type BattleHistoryEntry,
+  type BattleHistoryTeamMember,
+  type BattleHistoryTeamUsed,
+  type HistoryStorage,
+} from './history';
 
 export { HISTORY_INDEX_PATH } from './history';
 export type { BattleHistoryEntry } from './history';
@@ -103,7 +110,7 @@ export interface BattleSnapshot {
   pendingChoice: BattlePendingChoice | null;
   pendingForfeit: boolean;
   canQueueAgain: boolean;
-  teamUsed: { id: string; name: string };
+  teamUsed: BattleHistoryTeamUsed;
   /** Faithful raw battle-room broadcast/chat/moderation lines (never filtered or altered). */
   serverMessages: string[];
   /** Room users who are neither player, sorted by display name. */
@@ -113,7 +120,7 @@ export interface BattleSnapshot {
 export interface BattleStoreOptions {
   send: (message: string) => Promise<void>;
   storage?: BattleHistoryStorage;
-  teamUsed?: { id: string; name: string };
+  teamUsed?: { id: string; name: string; pokemon?: readonly BattleHistoryTeamMember[] };
   now?: () => string;
   battleId?: string;
 }
@@ -156,6 +163,93 @@ function isShinyDetails(details: string): boolean {
 function nicknameFromIdent(ident: string): string {
   const colon = ident.indexOf(':');
   return colon >= 0 ? ident.slice(colon + 1).trim() : '';
+}
+
+function sideIdFromIdent(ident: string): SideId | null {
+  const match = /^(p[12])(?:[a-z])?:/.exec(ident.trim());
+  if (match?.[1] === 'p1') return 'p1';
+  if (match?.[1] === 'p2') return 'p2';
+  return null;
+}
+
+function cloneTeamMembers(members: readonly BattleHistoryTeamMember[]): BattleHistoryTeamMember[] {
+  return members.map((member) => ({
+    species: member.species,
+    shiny: member.shiny,
+    ...(member.nickname ? { nickname: member.nickname } : {}),
+  }));
+}
+
+function teamMembersOverlap(a: BattleHistoryTeamMember, b: BattleHistoryTeamMember): boolean {
+  return (
+    Boolean(a.nickname && b.nickname && normalizeName(a.nickname) === normalizeName(b.nickname)) ||
+    normalizeName(a.species) === normalizeName(b.species)
+  );
+}
+
+function enrichedTeamMember(
+  base: BattleHistoryTeamMember,
+  incoming: BattleHistoryTeamMember,
+): BattleHistoryTeamMember {
+  const species = incoming.species || base.species;
+  const rawNickname = incoming.nickname || base.nickname || '';
+  const nickname =
+    rawNickname && normalizeName(rawNickname) !== normalizeName(species) ? rawNickname : undefined;
+  const member: BattleHistoryTeamMember = {
+    species,
+    shiny: incoming.shiny || base.shiny,
+  };
+  if (nickname) member.nickname = nickname;
+  return member;
+}
+
+/**
+ * Merge a known roster with a newly revealed roster. Existing order is preserved when it already
+ * covers every revealed member; otherwise the revealed roster order wins and old known members
+ * are appended to fill gaps up to six slots.
+ */
+function mergeTeamRoster(
+  existingMembers: readonly BattleHistoryTeamMember[],
+  incomingMembers: readonly BattleHistoryTeamMember[],
+): BattleHistoryTeamMember[] {
+  const existing = cloneTeamMembers(normalizeHistoryTeamMembers(existingMembers));
+  const incoming = normalizeHistoryTeamMembers(incomingMembers);
+  if (incoming.length === 0) return existing;
+  const covered = incoming.every((entry) =>
+    existing.some((current) => teamMembersOverlap(current, entry)),
+  );
+  if (covered || existing.length < 6) {
+    const matchedIncoming = new Set<number>();
+    const merged = existing.map((current) => {
+      const incomingIndex = incoming.findIndex(
+        (entry, index) => !matchedIncoming.has(index) && teamMembersOverlap(current, entry),
+      );
+      if (incomingIndex < 0) return current;
+      matchedIncoming.add(incomingIndex);
+      return enrichedTeamMember(current, incoming[incomingIndex]!);
+    });
+    incoming.forEach((entry, index) => {
+      if (!matchedIncoming.has(index) && merged.length < 6) merged.push(entry);
+    });
+    return merged.slice(0, 6);
+  }
+  const matchedExisting = new Set<number>();
+  const merged: BattleHistoryTeamMember[] = [];
+  for (const entry of incoming) {
+    const existingIndex = existing.findIndex(
+      (candidate, index) => !matchedExisting.has(index) && teamMembersOverlap(candidate, entry),
+    );
+    if (existingIndex >= 0) {
+      matchedExisting.add(existingIndex);
+      merged.push(enrichedTeamMember(existing[existingIndex]!, entry));
+    } else {
+      merged.push(entry);
+    }
+  }
+  existing.forEach((current, index) => {
+    if (!matchedExisting.has(index) && merged.length < 6) merged.push(current);
+  });
+  return merged.slice(0, 6);
 }
 
 function distinctPreviewNickname(
@@ -219,7 +313,9 @@ export class BattleStore {
   private resultReason: string | null = null;
   private historyFinalized = false;
   private historyStorage: BattleHistoryStorage;
-  private teamUsed: { id: string; name: string };
+  private teamUsed: BattleHistoryTeamUsed;
+  private initialTeamSnapshot: BattleHistoryTeamMember[];
+  private snapshotSelfSide: SideId = 'p1';
   private readonly listeners = new Set<BattleListener>();
 
   constructor(options: BattleStoreOptions) {
@@ -227,7 +323,13 @@ export class BattleStore {
     this.storage = options.storage ?? defaultHistoryStorage;
     this.historyStorage = this.storage;
     this.now = options.now ?? (() => new Date().toISOString());
-    this.teamUsed = options.teamUsed ? { ...options.teamUsed } : { id: '', name: '' };
+    const initialMembers = normalizeHistoryTeamMembers(options.teamUsed?.pokemon ?? []);
+    this.teamUsed = {
+      id: options.teamUsed?.id ?? '',
+      name: options.teamUsed?.name ?? '',
+      pokemon: cloneTeamMembers(initialMembers),
+    };
+    this.initialTeamSnapshot = cloneTeamMembers(initialMembers);
     this.battleId = options.battleId ?? null;
     if (this.battleId) {
       this.format = this.formatFromRoomId(this.battleId);
@@ -239,8 +341,19 @@ export class BattleStore {
     return () => this.listeners.delete(listener);
   }
 
-  setTeamUsed(teamUsed: { id: string; name: string }): void {
-    this.teamUsed = { ...teamUsed };
+  setTeamUsed(teamUsed: {
+    id: string;
+    name: string;
+    pokemon?: readonly BattleHistoryTeamMember[];
+  }): void {
+    const members = teamUsed.pokemon
+      ? cloneTeamMembers(normalizeHistoryTeamMembers(teamUsed.pokemon))
+      : this.teamUsed.pokemon;
+    this.teamUsed = { id: teamUsed.id, name: teamUsed.name, pokemon: members };
+    if (teamUsed.pokemon) {
+      this.initialTeamSnapshot = cloneTeamMembers(members);
+      this.snapshotSelfSide = this.selfSide;
+    }
     this.notify();
   }
 
@@ -323,7 +436,11 @@ export class BattleStore {
         : null,
       pendingForfeit: this.pendingForfeit,
       canQueueAgain: this.status === 'ended' && result !== null,
-      teamUsed: { ...this.teamUsed },
+      teamUsed: {
+        id: this.teamUsed.id,
+        name: this.teamUsed.name,
+        pokemon: cloneTeamMembers(this.teamUsed.pokemon),
+      },
       serverMessages: [...this.serverMessages],
       spectators: this.spectatorNames(),
     };
@@ -613,11 +730,31 @@ export class BattleStore {
       }
     } else if (raw === '|teampreview|' || raw.startsWith('|teampreview|')) {
       this.status = 'preview';
+      this.applyOwnTeamRosterFromPreview();
       this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
+    } else if (
+      raw.startsWith('|switch|') ||
+      raw.startsWith('|drag|') ||
+      raw.startsWith('|replace|')
+    ) {
+      const parts = raw.split('|');
+      const ident = parts[2] ?? '';
+      const details = parts[3] ?? '';
+      if (sideIdFromIdent(ident) === this.selfSide) {
+        const species = speciesFromDetails(details);
+        if (species) {
+          this.recordOwnTeamMember({
+            species,
+            nickname: nicknameFromIdent(ident),
+            shiny: isShinyDetails(details),
+          });
+        }
+      }
     } else if (raw.startsWith('|request|')) {
       this.handleRequest(raw.slice('|request|'.length));
     } else if (raw === '|start|' || raw.startsWith('|start|')) {
       this.status = 'active';
+      this.applyOwnTeamRosterFromPreview();
       this.request = null;
       this.pendingChoice = null;
     } else if (raw === '|tie|' || raw.startsWith('|tie|')) {
@@ -685,6 +822,12 @@ export class BattleStore {
         this.sideNames[this.selfSide] = side.name;
       }
     }
+    if (this.snapshotSelfSide !== this.selfSide) {
+      this.snapshotSelfSide = this.selfSide;
+      this.teamUsed.pokemon = cloneTeamMembers(this.initialTeamSnapshot);
+    }
+    this.applyOwnTeamRosterFromPreview();
+    this.applyOwnTeamRosterFromRequestSide(side);
     const wait = parsed.wait === true;
     const noCancel = parsed.noCancel === true;
     if (parsed.teamPreview === true) {
@@ -790,6 +933,57 @@ export class BattleStore {
     return options;
   }
 
+  private applyOwnTeamRosterFromPreview(): void {
+    const speciesList = this.previewBySide[this.selfSide];
+    if (speciesList.length === 0) return;
+    const entries: BattleHistoryTeamMember[] = speciesList.map((species) => {
+      const nickname =
+        distinctPreviewNickname(species, this.previewNicknameBySide[this.selfSide].get(species)) ??
+        '';
+      return {
+        species,
+        nickname,
+        shiny: this.previewShinyBySide[this.selfSide].get(species) === true,
+      };
+    });
+    this.teamUsed.pokemon = mergeTeamRoster(this.teamUsed.pokemon, entries);
+  }
+
+  private applyOwnTeamRosterFromRequestSide(side: Record<string, unknown> | undefined): void {
+    if (!side || !Array.isArray(side.pokemon)) return;
+    const entries: BattleHistoryTeamMember[] = [];
+    for (const rawPokemon of side.pokemon) {
+      const pokemon = rawPokemon as Record<string, unknown>;
+      const details = String(pokemon.details ?? '');
+      const species = speciesFromDetails(details);
+      if (!species) continue;
+      entries.push({
+        species,
+        nickname: nicknameFromIdent(String(pokemon.ident ?? '')),
+        shiny: isShinyDetails(details),
+      });
+    }
+    if (entries.length > 0) {
+      this.teamUsed.pokemon = mergeTeamRoster(this.teamUsed.pokemon, entries);
+    }
+  }
+
+  private recordOwnTeamMember(member: BattleHistoryTeamMember): void {
+    const normalized = normalizeHistoryTeamMembers([member])[0];
+    if (!normalized) return;
+    const existing = this.teamUsed.pokemon;
+    const index = existing.findIndex((candidate) => teamMembersOverlap(candidate, normalized));
+    if (index >= 0) {
+      this.teamUsed.pokemon = existing.map((candidate, candidateIndex) =>
+        candidateIndex === index ? enrichedTeamMember(candidate, normalized) : candidate,
+      );
+      return;
+    }
+    if (existing.length < 6) {
+      this.teamUsed.pokemon = [...existing, normalized];
+    }
+  }
+
   private resolvedOrder(length: number): number[] {
     const expected = Math.min(6, Math.max(0, length));
     const current = this.teamPreviewOrder;
@@ -824,7 +1018,11 @@ export class BattleStore {
       opponent: snapshot.battle.players.opponent.name,
       result,
       reason: this.resultReason,
-      teamUsed: { ...this.teamUsed },
+      teamUsed: {
+        id: this.teamUsed.id,
+        name: this.teamUsed.name,
+        pokemon: cloneTeamMembers(this.teamUsed.pokemon),
+      },
       logPath,
     };
     try {

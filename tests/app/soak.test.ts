@@ -328,6 +328,14 @@ describe('SC-007 50-battle soak run on the local/mock server', () => {
       expect(entry, `history entry for ${id}`).toBeDefined();
       expect(entry!.opponent).toBe('SoakOpponent');
       expect(entry!.teamUsed.id).toBe(created.id);
+      expect(entry!.teamUsed.pokemon.map((member) => member.species)).toEqual([
+        'Pikachu',
+        'Charizard',
+        'Blastoise',
+        'Venusaur',
+        'Snorlax',
+        'Dragonite',
+      ]);
       const log = await history.exportLog(id);
       expect(log).toContain('|player|p1|SoakUser|1|');
       expect(log.length).toBeGreaterThan(0);

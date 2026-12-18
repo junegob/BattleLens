@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Reworked History: each card shows the result only once in its metadata row, displays readable format names, places the Open, Export, and Delete buttons together on the right in line with the entry text, and replaces the team name with small sprites for all six Pokémon from an own-team snapshot saved at battle start and kept updated through the battle as members are revealed.
 - Hovering or focusing a Pokémon's type badges now shows what the single type or dual type combo is weak to, resists, is immune to, and strong against (including combined 4× and 0.25× matchups).
 - Submitted moves, switches, and team-preview choices can now be canceled with the Showdown `/undo` command while waiting for the opponent, restoring the choice controls.
 - The app now flashes its Windows taskbar button (and requests attention on other platforms) when a battle is found or a new turn is waiting for your action while the window is unfocused, clearing when you return to the window.

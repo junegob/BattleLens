@@ -19,6 +19,19 @@ export interface HistoryAnnotationsCache {
   referenceEntries: ReferenceEntry[];
 }
 
+export interface BattleHistoryTeamMember {
+  species: string;
+  nickname?: string;
+  shiny: boolean;
+}
+
+export interface BattleHistoryTeamUsed {
+  id: string;
+  name: string;
+  /** Own-team roster snapshot, captured at battle start and filled in as the battle reveals it. */
+  pokemon: BattleHistoryTeamMember[];
+}
+
 export interface BattleHistoryEntry {
   id: string;
   date: string;
@@ -26,7 +39,7 @@ export interface BattleHistoryEntry {
   opponent: string;
   result: 'win' | 'loss' | 'tie';
   reason: string | null;
-  teamUsed: { id: string; name: string };
+  teamUsed: BattleHistoryTeamUsed;
   logPath: string;
   annotationsCache?: HistoryAnnotationsCache;
 }
@@ -84,6 +97,32 @@ function sanitizeAnnotationsCache(value: unknown): HistoryAnnotationsCache | und
   };
 }
 
+function normalizeTeamText(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** Normalize and cap an own-team roster snapshot (max six members, own side only). */
+export function normalizeHistoryTeamMembers(value: unknown): BattleHistoryTeamMember[] {
+  if (!Array.isArray(value)) return [];
+  const members: BattleHistoryTeamMember[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue;
+    const record = raw as Record<string, unknown>;
+    const species = typeof record.species === 'string' ? record.species.trim() : '';
+    if (!species) continue;
+    const rawNickname = typeof record.nickname === 'string' ? record.nickname.trim() : '';
+    const nickname =
+      rawNickname && normalizeTeamText(rawNickname) !== normalizeTeamText(species)
+        ? rawNickname
+        : undefined;
+    const member: BattleHistoryTeamMember = { species, shiny: record.shiny === true };
+    if (nickname) member.nickname = nickname;
+    members.push(member);
+    if (members.length >= 6) break;
+  }
+  return members;
+}
+
 function sanitizeEntry(value: unknown): BattleHistoryEntry | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Record<string, unknown>;
@@ -103,6 +142,7 @@ function sanitizeEntry(value: unknown): BattleHistoryEntry | null {
     teamUsed: {
       id: typeof teamRaw.id === 'string' ? teamRaw.id : '',
       name: typeof teamRaw.name === 'string' ? teamRaw.name : '',
+      pokemon: normalizeHistoryTeamMembers(teamRaw.pokemon),
     },
     // Always derive the confined log path from the safe entry id; never trust/read arbitrary
     // paths from index.json.

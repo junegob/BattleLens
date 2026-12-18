@@ -69,6 +69,15 @@ const FULL_TEAM_REQUEST =
   '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}' +
   ']}}';
 
+const OWN_TEAM_SNAPSHOT = [
+  'Pikachu',
+  'Charizard',
+  'Blastoise',
+  'Venusaur',
+  'Snorlax',
+  'Dragonite',
+].map((species) => ({ species, shiny: false }));
+
 const OWN_REQUEST_POKEMON =
   '"side":{"id":"p1","name":"Alice","pokemon":[' +
   '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
@@ -133,8 +142,13 @@ function createBattleStore(
   overrides: {
     send?: (message: string) => Promise<void>;
     storage?: BattleHistoryStorage;
-    teamUsed?: { id: string; name: string };
+    teamUsed?: {
+      id: string;
+      name: string;
+      pokemon?: readonly { species: string; nickname?: string; shiny: boolean }[];
+    };
     now?: () => string;
+    battleId?: string;
   } = {},
 ) {
   const sent: string[] = [];
@@ -147,6 +161,7 @@ function createBattleStore(
     storage,
     teamUsed: overrides.teamUsed ?? { id: 'team-1', name: 'Water Squad' },
     now: overrides.now ?? (() => '2026-12-17T12:00:00.000Z'),
+    battleId: overrides.battleId,
   });
   return { store, sent, storage };
 }
@@ -1466,7 +1481,7 @@ describe('battle result and idempotent history writes (FR-013, FR-039, SC-007)',
       opponent: 'Bob',
       result: 'win',
       reason: 'Bob forfeited.',
-      teamUsed: { id: 'team-1', name: 'Water Squad' },
+      teamUsed: { id: 'team-1', name: 'Water Squad', pokemon: OWN_TEAM_SNAPSHOT },
       logPath: 'history/logs/battle-gen9monotype-1234.log',
     });
     expect('log' in entry).toBe(false);
@@ -1525,10 +1540,77 @@ describe('battle result and idempotent history writes (FR-013, FR-039, SC-007)',
       format: 'gen9monotype',
       opponent: 'Bob',
       result: 'loss',
-      teamUsed: { id: 'team-2', name: 'Dragon Squad' },
+      teamUsed: { id: 'team-2', name: 'Dragon Squad', pokemon: OWN_TEAM_SNAPSHOT },
       logPath: 'history/logs/battle-gen9monotype-5555.log',
     });
     expect(entries[0].reason).toMatch(/disconnect|connection/i);
     expect(storage.files.get('history/logs/battle-gen9monotype-5555.log')).toBeTruthy();
+  });
+
+  it('snapshots the own team at battle start and fills unknown members from own-side reveals only', async () => {
+    const storage = memoryHistoryStorage();
+    const { store } = createBattleStore({
+      storage,
+      teamUsed: {
+        id: 'team-1',
+        name: 'Water Squad',
+        pokemon: [{ species: 'Charizard', nickname: 'Blaze', shiny: true }],
+      },
+      now: () => '2026-12-17T14:00:00.000Z',
+      battleId: 'battle-gen9monotype-7777',
+    });
+
+    await store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7777',
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|clearpoke',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p1|Charizard, M, shiny|',
+        '|poke|p2|Gyarados, M|',
+        '|teampreview',
+        '|request|{"teamPreview":true,"side":{"id":"p1","name":"Alice","pokemon":[' +
+          '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":false},' +
+          '{"ident":"p1: Blaze","details":"Charizard, M, shiny","condition":"100/100","moves":[],"active":false}' +
+          ']}}',
+        '|start',
+        '|switch|p1a: Pikachu|Pikachu, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|switch|p1a: Venusaur|Venusaur, F, shiny|100/100',
+      ].join('\n'),
+    );
+    expect(store.getSnapshot().teamUsed.pokemon).toEqual([
+      { species: 'Charizard', nickname: 'Blaze', shiny: true },
+      { species: 'Pikachu', shiny: false },
+      { species: 'Venusaur', shiny: true },
+    ]);
+    expect(JSON.stringify(store.getSnapshot().teamUsed)).not.toContain('Gyarados');
+
+    // A full active request fills the rest of the own roster and preserves the earlier order.
+    await store.ingestServerStream(
+      '>battle-gen9monotype-7777\n' +
+        '|request|{"side":{"id":"p1","name":"Alice","pokemon":[' +
+        '{"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+        '{"ident":"p1: Blaze","details":"Charizard, M, shiny","condition":"100/100","moves":[],"active":false},' +
+        '{"ident":"p1: Venusaur","details":"Venusaur, F, shiny","condition":"100/100","moves":[],"active":false},' +
+        '{"ident":"p1: Blastoise","details":"Blastoise, M","condition":"100/100","moves":[],"active":false},' +
+        '{"ident":"p1: Snorlax","details":"Snorlax, M","condition":"100/100","moves":[],"active":false},' +
+        '{"ident":"p1: Dragonite","details":"Dragonite, M","condition":"100/100","moves":[],"active":false}' +
+        ']},"active":[{"moves":[{"move":"Thunderbolt","id":"thunderbolt","pp":24,"maxpp":24,"disabled":false}]}]}',
+    );
+    expect(store.getSnapshot().teamUsed.pokemon.map((member) => member.species)).toEqual([
+      'Charizard',
+      'Pikachu',
+      'Venusaur',
+      'Blastoise',
+      'Snorlax',
+      'Dragonite',
+    ]);
+    expect(store.getSnapshot().teamUsed.pokemon[0]).toEqual({
+      species: 'Charizard',
+      nickname: 'Blaze',
+      shiny: true,
+    });
   });
 });

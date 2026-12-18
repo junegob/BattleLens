@@ -362,7 +362,7 @@ terms like STAB, hazards, screens, stat stages, Tera defined for novices.
 | opponent | string | Opponent username only for this entry (no profile store) |
 | result | `'win' \| 'loss' \| 'tie'` | |
 | reason | string \| null | |
-| teamUsed | { id: string; name: string } | Snapshot ref/name |
+| teamUsed | { id: string; name: string; pokemon: { species: string; nickname?: string; shiny: boolean }[] } | Own-team snapshot (max six members) captured at battle start and updated from own-side reveals through the battle; history UI shows sprites, no team name |
 | logPath | string | Relative path to `history/logs/<id>.log` |
 | log | string (loaded, not stored in index.json) | Full raw standard Showdown log; loaded on demand from `logPath` (`history/logs/<id>.log`), never duplicated inside `history/index.json` |
 | annotationsCache | optional derived | Coach feed recomputed from log when opened offline (same cards) |

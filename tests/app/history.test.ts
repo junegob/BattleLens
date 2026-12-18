@@ -79,7 +79,7 @@ function makeEntry(id: string, overrides: Partial<BattleHistoryEntry> = {}): Bat
     opponent: 'Bob',
     result: 'win',
     reason: null,
-    teamUsed: { id: 'team-1', name: 'Water Squad' },
+    teamUsed: { id: 'team-1', name: 'Water Squad', pokemon: [] },
     logPath: historyLogPath(id),
     ...overrides,
   };
@@ -119,7 +119,7 @@ describe('history store (T074, T076, FR-039-FR-041, FR-050)', () => {
       opponent: 'Bob',
       result: 'win',
       reason: null,
-      teamUsed: { id: 'team-1', name: 'Water Squad' },
+      teamUsed: { id: 'team-1', name: 'Water Squad', pokemon: [] },
       logPath: `history/logs/${newer.id}.log`,
     });
     expect('log' in entries[0]!).toBe(false);
@@ -199,7 +199,11 @@ describe('history store (T074, T076, FR-039-FR-041, FR-050)', () => {
       format: 'gen9monotype',
       opponent: 'Bob',
       result: 'loss',
-      teamUsed: { id: 'team-1', name: 'Water Squad' },
+      teamUsed: {
+        id: 'team-1',
+        name: 'Water Squad',
+        pokemon: [{ species: 'Pikachu', shiny: false }],
+      },
       logPath: 'history/logs/battle-gen9monotype-4321.log',
     });
     const log = await store.loadLog(entries[0]!.id);
@@ -346,7 +350,7 @@ describe('history store (T074, T076, FR-039-FR-041, FR-050)', () => {
     ];
     for (const entry of persisted as Array<Record<string, unknown>>) {
       expect(Object.keys(entry).every((key) => allowedEntryKeys.includes(key))).toBe(true);
-      expect(Object.keys(entry.teamUsed as object).sort()).toEqual(['id', 'name']);
+      expect(Object.keys(entry.teamUsed as object).sort()).toEqual(['id', 'name', 'pokemon']);
       expect(typeof entry.opponent).toBe('string');
       expect(entry).not.toHaveProperty('opponentProfile');
       expect(entry).not.toHaveProperty('scoutingNotes');
@@ -358,7 +362,11 @@ describe('history store (T074, T076, FR-039-FR-041, FR-050)', () => {
     const listed = await store.list();
     expect(listed).toHaveLength(2);
     expect(listed.map((entry) => entry.opponent)).toEqual(['Rival', 'Rival']);
-    expect(listed[0]!.teamUsed).toEqual({ id: 'team-1', name: 'Water Squad' });
+    expect(listed[0]!.teamUsed).toEqual({
+      id: 'team-1',
+      name: 'Water Squad',
+      pokemon: [],
+    });
   });
 
   it('routes default history persistence through confined storage IPC', async () => {

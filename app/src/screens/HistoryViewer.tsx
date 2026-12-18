@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { BattleFxLayers } from '../components/BattleFxLayers';
 import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
+import { HistoryTeamSprites } from '../components/HistoryTeamSprites';
 import { Icon } from '../components/Icon';
 import { MonPanel } from '../components/MonPanel';
 import { replayFixture } from '../../../coach/src/replay';
@@ -13,7 +14,7 @@ import type {
   BattleEvent,
   BattleProjection,
 } from '../../../coach/src/protocol/types';
-import { isTeraAllowedInFormat } from '../../../coach/src/dex';
+import { formatLabel, isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import {
   activeShinyBefore,
@@ -762,7 +763,7 @@ export function HistoryViewer({
               </span>{' '}
               -{' '}
               <span>
-                Format: <strong>{entry.format}</strong>
+                Format: <strong>{formatLabel(entry.format)}</strong>
               </span>{' '}
               -{' '}
               <span>
@@ -776,8 +777,12 @@ export function HistoryViewer({
                 </strong>
               </span>{' '}
               -{' '}
-              <span>
-                Team used: <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
+              <span class="history-viewer-team-used">
+                Team used:{' '}
+                <HistoryTeamSprites
+                  members={entry.teamUsed.pokemon}
+                  class="history-team-sprites-inline"
+                />
               </span>
             </p>
             {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}

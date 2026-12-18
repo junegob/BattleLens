@@ -693,8 +693,16 @@ export function AppShell({
                   write: (path, contents) => storageWrite(path, contents),
                 },
                 teamUsed: selected
-                  ? { id: selected.id, name: selected.name }
-                  : { id: '', name: '' },
+                  ? {
+                      id: selected.id,
+                      name: selected.name,
+                      pokemon: (selected.members ?? []).slice(0, 6).map((member) => ({
+                        species: member.species,
+                        shiny: member.shiny === true,
+                        ...(member.nickname ? { nickname: member.nickname } : {}),
+                      })),
+                    }
+                  : { id: '', name: '', pokemon: [] },
                 battleId: roomId,
               });
               store.subscribe(setBattleSnapshot);
@@ -741,7 +749,11 @@ export function AppShell({
         leadShiny: team.sets[0]?.shiny === true,
         members: team.sets
           .filter((set) => Boolean(set.species))
-          .map((set) => ({ species: set.species, shiny: set.shiny === true })),
+          .map((set) => ({
+            species: set.species,
+            shiny: set.shiny === true,
+            ...(set.nickname?.trim() ? { nickname: set.nickname.trim() } : {}),
+          })),
         showdownText: team.showdownText,
       }));
       teamsRef.current = lobbyList;
@@ -1011,7 +1023,11 @@ export function AppShell({
           leadShiny: team.sets[0]?.shiny === true,
           members: team.sets
             .filter((set) => Boolean(set.species))
-            .map((set) => ({ species: set.species, shiny: set.shiny === true })),
+            .map((set) => ({
+              species: set.species,
+              shiny: set.shiny === true,
+              ...(set.nickname?.trim() ? { nickname: set.nickname.trim() } : {}),
+            })),
           showdownText: team.showdownText,
         }));
         teamsRef.current = lobbyList;

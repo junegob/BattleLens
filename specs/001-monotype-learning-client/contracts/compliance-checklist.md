@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 60 files / 506 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 250 tests,
+`pnpm format:check`, `pnpm test` 60 files / 507 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 20 files / 251 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -170,9 +170,12 @@ also offers a confirmed Delete team action; deleting the open team returns to th
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
 icons with aria-label and title tooltips, and History delete/clear-all confirmations open a
 centered modal popup with Cancel and confirm buttons (Escape or clicking the backdrop closes it)
-rather than an inline red confirmation box; History also provides a search box plus result and
-format filters with a result count and clear-filters control, and its delete/card trash actions
-are anchored to the right edge of the history boxes. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
+rather than an inline red confirmation box; each History card shows its result once in the
+middle metadata row (no left emblem or top-right result badge), displays human-readable format
+labels, shows the own-team snapshot as up to six small Pokémon sprites with no team name, and
+places its Open, Export log, and Delete icon buttons together on the right in line with the
+entry text; History also provides a search box plus result and format filters with a result
+count and clear-filters control. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
 from the clickable current-item box), with no inline species or item search box on the main editor
 page. Clicking a selected move opens a Replace move popup to swap that slot (already-selected moves
 are omitted), and clicking the current-item box opens a Replace item popup when an item is set or
@@ -456,8 +459,11 @@ removed from the committed repository.
   stored server log as standard Showdown text; neither the History viewer nor the Battle screen
   displays the raw log in-app. `app/src/screens/HistoryViewer.tsx` reuses the Battle view provider
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
-  with its header showing the back arrow inline with the saved-battle title and no result emblem,
-  without the move controls or chat; stepping turns replays the stored log so the board reflects
+  with its header showing the back arrow inline with the saved-battle title, readable format label,
+  and own-team snapshot sprites instead of a team name, and no result emblem,
+  without the move controls or chat; the own-team snapshot is saved on the battle history entry at
+  battle start and filled in from own-side reveals through the battle if not everything is known
+  (`app/src/state/battle.ts`, `app/src/state/history.ts`); stepping turns replays the stored log so the board reflects
   that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state
   (player side is identified from the saved opponent name), ending the turn with its logged
   post-upkeep replacement switch and entry effects while keeping the turn's own active Pokémon
@@ -686,7 +692,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 506 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 60 test files passed, 507 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;
