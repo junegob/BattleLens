@@ -10,6 +10,8 @@ import { InlineReferenceText } from '../components/InlineReferenceText';
 import { ReferenceCard } from '../components/ReferenceCard';
 import { settingsStore, type SettingsStore } from '../state/settings';
 
+export type CoachFeedViewMode = 'paged' | 'scrollable';
+
 export interface CoachFeedProps {
   cards: CoachCard[];
   referenceEntries?: ReferenceEntry[];
@@ -20,6 +22,10 @@ export interface CoachFeedProps {
   settings?: SettingsStore;
   /** Optional turn to scroll to (works for both plain and virtualized feeds). */
   scrollToTurn?: number | null;
+  /** Default layout: one turn per page, or a single scrollable list. */
+  defaultViewMode?: CoachFeedViewMode;
+  /** Follow new entries by moving to the last page or scrolling to the bottom. */
+  autoFollow?: boolean;
 }
 
 const SIDE_LABEL: Record<CoachCard['side'], string> = {
@@ -77,6 +83,24 @@ export function turnHeading(turn: number): string {
 
 function rowHeight(row: FeedRow): number {
   return row.kind === 'turn' ? TURN_ROW_HEIGHT : CARD_ROW_HEIGHT;
+}
+
+interface TurnCardGroup {
+  turn: number;
+  cards: CoachCard[];
+}
+
+function groupCardsByTurn(cards: readonly CoachCard[]): TurnCardGroup[] {
+  const groups: TurnCardGroup[] = [];
+  for (const card of cards) {
+    const last = groups[groups.length - 1];
+    if (!last || last.turn !== card.turn) {
+      groups.push({ turn: card.turn, cards: [card] });
+    } else {
+      last.cards.push(card);
+    }
+  }
+  return groups;
 }
 
 interface CoachCardViewProps {
@@ -188,9 +212,17 @@ interface FeedRowsViewProps {
   rows: FeedRow[];
   entriesById: Map<string, ReferenceEntry>;
   scrollToTurn?: number | null;
+  autoFollow: boolean;
+  followKey: string;
 }
 
-function FeedRowsView({ rows, entriesById, scrollToTurn = null }: FeedRowsViewProps) {
+function FeedRowsView({
+  rows,
+  entriesById,
+  scrollToTurn = null,
+  autoFollow,
+  followKey,
+}: FeedRowsViewProps) {
   const virtualize = rows.length > VIRTUAL_THRESHOLD_ROWS;
   const [scrollTop, setScrollTop] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -204,6 +236,19 @@ function FeedRowsView({ rows, entriesById, scrollToTurn = null }: FeedRowsViewPr
     }
     return { offsets: nextOffsets, totalHeight: running };
   }, [rows]);
+
+  useEffect(() => {
+    if (!autoFollow) return;
+    if (virtualize) {
+      const maxScroll = Math.max(0, totalHeight - VIEWPORT_HEIGHT);
+      setScrollTop(maxScroll);
+      if (scrollRef.current) scrollRef.current.scrollTop = maxScroll;
+      return;
+    }
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [autoFollow, followKey, virtualize, totalHeight]);
 
   useEffect(() => {
     if (scrollToTurn === null || scrollToTurn === undefined) return;
@@ -223,7 +268,7 @@ function FeedRowsView({ rows, entriesById, scrollToTurn = null }: FeedRowsViewPr
   }, [scrollToTurn, virtualize, rows, offsets, totalHeight]);
 
   if (!virtualize) {
-    const groups: Array<{ turn: number; cards: CoachCard[] }> = [];
+    const groups: TurnCardGroup[] = [];
     for (const row of rows) {
       if (row.kind === 'turn') {
         groups.push({ turn: row.turn, cards: [] });
@@ -232,26 +277,36 @@ function FeedRowsView({ rows, entriesById, scrollToTurn = null }: FeedRowsViewPr
       }
     }
     return (
-      <div class="coach-feed-list" data-virtualized="false" ref={scrollRef}>
-        {groups.map((group) => (
-          <section
-            class="coach-turn-group"
-            data-turn={group.turn}
-            aria-labelledby={`coach-turn-${group.turn}`}
-            key={group.turn}
-          >
-            <h3 class="coach-turn-heading" id={`coach-turn-${group.turn}`}>
-              {turnHeading(group.turn)}
-            </h3>
-            <ol class="coach-card-list">
-              {group.cards.map((card) => (
-                <li class="coach-card-item" key={card.id}>
-                  <CoachCardView card={card} entriesById={entriesById} />
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+      <div
+        class="coach-feed-scroll"
+        data-virtualized="false"
+        role="region"
+        aria-label="Battle Log entries"
+        ref={scrollRef}
+        tabIndex={0}
+        style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto' }}
+      >
+        <div class="coach-feed-list">
+          {groups.map((group) => (
+            <section
+              class="coach-turn-group"
+              data-turn={group.turn}
+              aria-labelledby={`coach-turn-${group.turn}`}
+              key={group.turn}
+            >
+              <h3 class="coach-turn-heading" id={`coach-turn-${group.turn}`}>
+                {turnHeading(group.turn)}
+              </h3>
+              <ol class="coach-card-list">
+                {group.cards.map((card) => (
+                  <li class="coach-card-item" key={card.id}>
+                    <CoachCardView card={card} entriesById={entriesById} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
       </div>
     );
   }
@@ -331,13 +386,46 @@ export function CoachFeed({
   onRetry,
   settings = settingsStore,
   scrollToTurn = null,
+  defaultViewMode = 'paged',
+  autoFollow = true,
 }: CoachFeedProps) {
   const [visible, setVisible] = useState<boolean>(() => settings.get().coachFeedVisible);
+  const groups = useMemo(() => groupCardsByTurn(cards), [cards]);
+  const [viewMode, setViewMode] = useState<CoachFeedViewMode>(defaultViewMode);
+  const [pageIndex, setPageIndex] = useState(() => Math.max(0, groups.length - 1));
+  const pagedScrollRef = useRef<HTMLDivElement>(null);
+  const followScrollRef = useRef(false);
+  const latestSignature =
+    cards.length > 0
+      ? `${cards.length}:${cards[cards.length - 1]!.id}:${cards[cards.length - 1]!.turn}`
+      : '';
 
   useEffect(() => {
     setVisible(settings.get().coachFeedVisible);
     return settings.subscribe((next) => setVisible(next.coachFeedVisible));
   }, [settings]);
+
+  useEffect(() => {
+    if (!autoFollow || groups.length === 0) return;
+    followScrollRef.current = true;
+    if (viewMode === 'paged') {
+      setPageIndex(groups.length - 1);
+    }
+  }, [autoFollow, groups.length, latestSignature, viewMode]);
+
+  useEffect(() => {
+    if (viewMode !== 'paged' || !followScrollRef.current) return;
+    followScrollRef.current = false;
+    const scroller = pagedScrollRef.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [pageIndex, latestSignature, viewMode]);
+
+  useEffect(() => {
+    if (scrollToTurn === null || scrollToTurn === undefined) return;
+    if (viewMode !== 'paged') return;
+    const index = groups.findIndex((group) => group.turn === scrollToTurn);
+    if (index >= 0) setPageIndex(index);
+  }, [scrollToTurn, viewMode, groups]);
 
   const entriesById = useMemo(() => {
     const map = new Map<string, ReferenceEntry>();
@@ -355,25 +443,52 @@ export function CoachFeed({
     });
   };
 
+  const toggleViewMode = () => {
+    const next: CoachFeedViewMode = viewMode === 'paged' ? 'scrollable' : 'paged';
+    setViewMode(next);
+    if (next === 'paged') {
+      if (autoFollow || scrollToTurn === null || scrollToTurn === undefined) {
+        followScrollRef.current = autoFollow;
+        setPageIndex(Math.max(0, groups.length - 1));
+      }
+    }
+  };
+
+  const safePageIndex = Math.min(pageIndex, Math.max(0, groups.length - 1));
+  const activeGroup = groups[safePageIndex] ?? null;
+
   return (
     <section class="coach-feed" aria-label="Battle Log">
       <header class="coach-feed-header">
         <h3 class="coach-feed-heading">Battle Log</h3>
-        <button
-          type="button"
-          class="button coach-feed-toggle"
-          aria-expanded={visible}
-          aria-controls="coach-feed-body"
-          onClick={toggleVisible}
-        >
-          {visible ? 'Hide battle log' : 'Show battle log'}
-        </button>
+        <div class="coach-feed-actions">
+          {visible && !loading && !error && rows.length > 0 && (
+            <button
+              type="button"
+              class="button coach-feed-view-toggle"
+              aria-pressed={viewMode === 'scrollable'}
+              title="Switch between turn pages and a single scrollable log"
+              onClick={toggleViewMode}
+            >
+              Scrollable view
+            </button>
+          )}
+          <button
+            type="button"
+            class="button coach-feed-toggle"
+            aria-expanded={visible}
+            aria-controls="coach-feed-body"
+            onClick={toggleVisible}
+          >
+            {visible ? 'Hide battle log' : 'Show battle log'}
+          </button>
+        </div>
       </header>
 
       {loading ? (
         <section class="state-panel state-loading" role="status" aria-live="polite">
           <p class="state-indicator" aria-hidden="true">
-            ◌
+            ?
           </p>
           <p>Loading battle log…</p>
         </section>
@@ -389,7 +504,7 @@ export function CoachFeed({
         </section>
       ) : !visible ? (
         <p class="coach-feed-hidden-note">
-          The battle log is hidden. Use “Show battle log” to reopen it; explanations are still being
+          The battle log is hidden. Use "Show battle log" to reopen it; explanations are still being
           recorded.
         </p>
       ) : (
@@ -399,8 +514,70 @@ export function CoachFeed({
               <h3>No battle log entries yet</h3>
               <p>Explanations will appear here automatically as the battle progresses.</p>
             </section>
+          ) : viewMode === 'paged' ? (
+            <div class="coach-feed-paged" data-view="paged">
+              <div class="coach-feed-pager" role="group" aria-label="Battle Log pages">
+                <button
+                  type="button"
+                  class="button button-small coach-feed-page-prev"
+                  disabled={safePageIndex <= 0}
+                  onClick={() => setPageIndex((value) => Math.max(0, value - 1))}
+                >
+                  Previous page
+                </button>
+                <span class="coach-feed-page-status" role="status" aria-live="polite">
+                  {activeGroup
+                    ? `${turnHeading(activeGroup.turn)} - Page ${safePageIndex + 1} of ${groups.length}`
+                    : ''}
+                </span>
+                <button
+                  type="button"
+                  class="button button-small coach-feed-page-next"
+                  disabled={safePageIndex >= groups.length - 1}
+                  onClick={() => setPageIndex((value) => Math.min(groups.length - 1, value + 1))}
+                >
+                  Next page
+                </button>
+              </div>
+              {activeGroup && (
+                <div
+                  class="coach-feed-scroll coach-feed-page-scroll"
+                  data-virtualized="false"
+                  data-paged="true"
+                  role="region"
+                  aria-label="Battle Log entries"
+                  ref={pagedScrollRef}
+                  tabIndex={0}
+                  style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto' }}
+                >
+                  <section
+                    class="coach-turn-group"
+                    data-turn={activeGroup.turn}
+                    aria-labelledby={`coach-turn-${activeGroup.turn}`}
+                    key={activeGroup.turn}
+                  >
+                    <h3 class="coach-turn-heading" id={`coach-turn-${activeGroup.turn}`}>
+                      {turnHeading(activeGroup.turn)}
+                    </h3>
+                    <ol class="coach-card-list">
+                      {activeGroup.cards.map((card) => (
+                        <li class="coach-card-item" key={card.id}>
+                          <CoachCardView card={card} entriesById={entriesById} />
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                </div>
+              )}
+            </div>
           ) : (
-            <FeedRowsView rows={rows} entriesById={entriesById} scrollToTurn={scrollToTurn} />
+            <FeedRowsView
+              rows={rows}
+              entriesById={entriesById}
+              scrollToTurn={scrollToTurn}
+              autoFollow={autoFollow}
+              followKey={latestSignature}
+            />
           )}
         </div>
       )}

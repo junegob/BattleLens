@@ -12631,3 +12631,38 @@ button.status-pill {
   display: block;
   font-size: 0.7rem;
 }
+
+/* Battle Log turn paging and view toggle */
+.coach-feed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.coach-feed-view-toggle[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.coach-feed-paged {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.coach-feed-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.coach-feed-page-status {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

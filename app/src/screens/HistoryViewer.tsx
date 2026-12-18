@@ -232,6 +232,8 @@ export function HistoryViewer({
             referenceEntries={result.referenceEntries}
             settings={settings}
             scrollToTurn={currentTurn}
+            defaultViewMode="scrollable"
+            autoFollow={false}
           />
         </div>
 

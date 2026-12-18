@@ -154,6 +154,8 @@ describe('app performance (SC-004, SC-010, 300+ turn responsiveness)', () => {
           cards: result.cards,
           referenceEntries: result.referenceEntries,
           settings: store,
+          defaultViewMode: 'scrollable',
+          autoFollow: false,
         }),
         container,
       );

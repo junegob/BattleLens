@@ -93,6 +93,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
         cards: result.cards,
         referenceEntries: result.referenceEntries,
         settings: store,
+        defaultViewMode: 'scrollable',
       }),
     );
 
@@ -419,6 +420,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
         cards: result.cards,
         referenceEntries: result.referenceEntries,
         settings: store,
+        defaultViewMode: 'scrollable',
+        autoFollow: false,
       }),
     );
 
@@ -456,6 +459,87 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const early = result.cards.find((c) => c.category === 'move' && c.title === 'Waterfall')!;
     expect(early.turn).toBe(1);
     expect(countRuleFirings(result.firings)['turn.start']).toBe(320);
+  });
+
+  it('pages the Battle Log by turn by default, follows new entries, and toggles to scrollable view', async () => {
+    const result = sampleResult();
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    const baseProps = {
+      referenceEntries: result.referenceEntries,
+      settings: store,
+    };
+    await mount(h(CoachFeed, { cards: result.cards, ...baseProps }));
+    expect(container.querySelector('.coach-feed-paged')).not.toBeNull();
+    expect(container.querySelectorAll('.coach-turn-group')).toHaveLength(1);
+    expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Turn 2');
+    const status = () => container.querySelector('.coach-feed-page-status') as HTMLElement;
+    expect(status().textContent).toContain('Turn 2');
+    expect(status().textContent).toContain('Page 3 of 3');
+    const prev = container.querySelector('.coach-feed-page-prev') as HTMLButtonElement;
+    const next = container.querySelector('.coach-feed-page-next') as HTMLButtonElement;
+    expect(prev.disabled).toBe(false);
+    expect(next.disabled).toBe(true);
+
+    await act(async () => {
+      prev.click();
+    });
+    await flush();
+    expect(status().textContent).toContain('Turn 1');
+    expect(status().textContent).toContain('Page 2 of 3');
+    expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Turn 1');
+    expect(next.disabled).toBe(false);
+
+    const newest = {
+      ...result.cards[result.cards.length - 1]!,
+      id: 'card-extra-newest',
+      turn: 3,
+      title: 'Newest entry',
+      summary: 'A new entry arrived.',
+      claims: [],
+    };
+    await mount(h(CoachFeed, { cards: [...result.cards, newest], ...baseProps }));
+    expect(status().textContent).toContain('Turn 3');
+    expect(status().textContent).toContain('Page 4 of 4');
+    expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Turn 3');
+    expect(container.textContent).toContain('Newest entry');
+
+    const viewToggle = container.querySelector('.coach-feed-view-toggle') as HTMLButtonElement;
+    expect(viewToggle.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => {
+      viewToggle.click();
+    });
+    await flush();
+    expect(viewToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('.coach-feed-paged')).toBeNull();
+    const scroller = container.querySelector('.coach-feed-scroll') as HTMLElement;
+    expect(scroller).not.toBeNull();
+    expect(scroller.getAttribute('data-virtualized')).toBe('false');
+    expect(scroller.getAttribute('role')).toBe('region');
+    expect(scroller.getAttribute('aria-label')).toBe('Battle Log entries');
+    expect(container.querySelectorAll('.coach-turn-group')).toHaveLength(4);
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 777 });
+    const secondNewest = {
+      ...newest,
+      id: 'card-extra-newest-2',
+      title: 'Second new entry',
+      summary: 'Another entry arrived.',
+    };
+    await mount(
+      h(CoachFeed, {
+        cards: [...result.cards, newest, secondNewest],
+        ...baseProps,
+      }),
+    );
+    expect((container.querySelector('.coach-feed-scroll') as HTMLElement).scrollTop).toBe(777);
+
+    const toggleBack = container.querySelector('.coach-feed-view-toggle') as HTMLButtonElement;
+    await act(async () => {
+      toggleBack.click();
+    });
+    await flush();
+    expect(container.querySelector('.coach-feed-paged')).not.toBeNull();
+    expect(status().textContent).toContain('Page 4 of 4');
   });
 
   it('shows loading, empty, and error states with retry', async () => {
