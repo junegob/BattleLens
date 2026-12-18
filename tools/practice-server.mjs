@@ -267,13 +267,19 @@ function popup(conn, lines) {
   sendText(conn, `|popup|${lines.join('||')}`);
 }
 
+function orderedOwn(battle) {
+  const active = battle.own[battle.activeSelf];
+  if (!active) return battle.own.slice();
+  return [active, ...battle.own.filter((_, index) => index !== battle.activeSelf)];
+}
+
 function sidePokemon(battle) {
-  return battle.own.map((mon, index) => ({
+  return orderedOwn(battle).map((mon, index) => ({
     ident: `p1: ${monLabel(mon)}`,
     details: `${mon.species}, M`,
     condition: mon.hp <= 0 ? '0/100 fnt' : `${mon.hp}/100`,
     moves: [],
-    active: index === battle.activeSelf,
+    active: index === 0,
   }));
 }
 
@@ -455,8 +461,9 @@ function handleChooseSwitch(conn, battle, argument) {
   if (battle.phase !== 'active' && battle.phase !== 'force-switch') return;
   const slot = Number.parseInt(argument, 10);
   const targetIndex = Number.isInteger(slot) ? slot - 1 : -1;
-  const target = battle.own[targetIndex];
-  if (!target || target.hp <= 0 || targetIndex === battle.activeSelf) {
+  const ordered = orderedOwn(battle);
+  const target = ordered[targetIndex];
+  if (!target || targetIndex === 0 || target.hp <= 0) {
     const request =
       battle.phase === 'force-switch' ? forceSwitchRequest(battle) : activeRequest(battle);
     sendRoom(conn, battle, [
@@ -465,7 +472,7 @@ function handleChooseSwitch(conn, battle, argument) {
     ]);
     return;
   }
-  battle.activeSelf = targetIndex;
+  battle.activeSelf = battle.own.indexOf(target);
   const lines = [`|switch|p1a: ${monLabel(target)}|${target.species}, M|${target.hp}/100`];
   if (battle.phase === 'force-switch') {
     battle.phase = 'active';

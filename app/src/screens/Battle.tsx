@@ -543,43 +543,12 @@ export function Battle({
                   </div>
                 ) : null}
 
-                {request &&
-                  request.switches.length > 0 &&
-                  (request.forceSwitch || request.moves.length > 0) && (
-                    <div class="switch-controls">
-                      <h4>
-                        {request.forceSwitch ? 'Choose a replacement Pokémon' : 'Switch Pokémon'}
-                      </h4>
-                      <div class="button-row switch-grid">
-                        {request.switches.map((option) => {
-                          const types = safeTypes(option.species);
-                          return (
-                            <button
-                              type="button"
-                              class="button battle-switch-button switch-card"
-                              key={`${option.slot}-${option.species}`}
-                              data-type={types[0] ?? 'Normal'}
-                              data-type2={types[1] ?? undefined}
-                              disabled={blockedByModeration}
-                              onClick={() => invoke(() => onChooseSwitch?.(option.slot))}
-                            >
-                              <SpeciesSprite
-                                species={option.species}
-                                shiny={option.shiny}
-                                class="switch-card-sprite"
-                              />
-                              <span class="switch-card-label">Switch to {option.species}</span>
-                              <span class="switch-card-types">
-                                {types.map((type) => (
-                                  <TypeBadge type={type} class="mon-type-chip" key={type} />
-                                ))}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+                {request?.forceSwitch && !request.wait && (
+                  <div class="battle-force-switch" role="status">
+                    <h4>Choose a replacement Pokémon</h4>
+                    <p>Select a benched Pokémon from your team strip to send out.</p>
+                  </div>
+                )}
 
                 {!request && (
                   <div class="battle-waiting">

@@ -20,8 +20,10 @@ Signed-out users see a plain username/password form inside a small centered pane
 app navigation) with connection status/Reconnect and an icon-only theme toggle in the top status
 bar. Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
 username at the top right instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
-sprite platforms and type-coloured move/switch command cards; move and switch controls sit
-directly under the arena, a separated Battle chat box below the command deck lets players exchange
+sprite platforms and type-coloured move cards; moves sit directly under the arena, switching uses
+the clickable bench Pokémon icons in the team strip (there is no separate Switch Pokémon box, only
+a replacement prompt when a forced switch is required), and a separated Battle chat box below the
+command deck lets players exchange
 explicit battle-room chat messages; a spectator counter in the battle header shows the number of
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,

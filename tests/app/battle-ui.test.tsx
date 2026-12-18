@@ -816,7 +816,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
-  it('renders shiny sprites in team preview, active HUD, and switch cards', async () => {
+  it('renders shiny sprites in team preview and active HUD', async () => {
     const preview = await createStoreWithStream(
       PREVIEW_STREAM.replace('|poke|p1|Pikachu, M|', '|poke|p1|Pikachu, M, shiny|').replace(
         '|poke|p2|Gyarados, M|',
@@ -856,15 +856,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(
       container.querySelector('[data-side="opponent"] img.mon-sprite')?.getAttribute('src'),
     ).toContain('ani-shiny');
-
-    const charizardSwitch = [...container.querySelectorAll('.switch-card')].find((card) =>
-      card.textContent?.includes('Charizard'),
-    ) as HTMLElement | undefined;
-    expect(charizardSwitch?.querySelector('img')?.getAttribute('src')).toContain('ani-shiny');
-    const blastoiseSwitch = [...container.querySelectorAll('.switch-card')].find((card) =>
-      card.textContent?.includes('Blastoise'),
-    ) as HTMLElement | undefined;
-    expect(blastoiseSwitch?.querySelector('img')?.getAttribute('src')).not.toContain('ani-shiny');
+    expect(container.querySelector('.switch-card')).toBeNull();
   });
 
   it('shows both actives, field conditions, revealed info, timer, log, and live coach cards with no advice UI', async () => {
@@ -1198,8 +1190,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onQueueAgain: vi.fn(),
       }),
     );
-    const switchButton = [...container.querySelectorAll('button')].find((button) =>
-      /switch to charizard/i.test(button.textContent ?? ''),
+    expect(container.querySelector('.switch-controls')).toBeNull();
+    expect(container.querySelectorAll('.switch-card')).toHaveLength(0);
+    expect(container.textContent).not.toContain('Switch Pokémon');
+    const switchButton = container.querySelector(
+      'button[aria-label="Switch to Charizard"]',
     ) as HTMLButtonElement;
     expect(switchButton).not.toBeNull();
     await act(async () => {
@@ -1226,9 +1221,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       }),
     );
     expect(container.textContent).toMatch(/replacement/i);
-    const replaceButton = [...container.querySelectorAll('button')].find((button) =>
-      /switch to charizard/i.test(button.textContent ?? ''),
+    expect(container.querySelector('.battle-force-switch')).not.toBeNull();
+    expect(container.querySelector('.switch-controls')).toBeNull();
+    expect(container.querySelectorAll('.switch-card')).toHaveLength(0);
+    const replaceButton = container.querySelector(
+      'button[aria-label="Switch to Charizard"]',
     ) as HTMLButtonElement;
+    expect(replaceButton).not.toBeNull();
     await act(async () => {
       replaceButton.click();
     });
