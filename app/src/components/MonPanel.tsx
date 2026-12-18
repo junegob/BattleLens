@@ -442,81 +442,6 @@ export function MonPanel({
       <div class="mon-title">
         <h4 class="mon-name">{displayName}</h4>
         {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
-        <div class="mon-type-line">
-          {teraActive ? (
-            <span
-              class="mon-tera-active-type"
-              data-field={teraAllowed ? 'tera' : undefined}
-              data-type={teraType}
-              data-terastallized="true"
-            >
-              <TypeMatchupBadges
-                types={[teraType]}
-                class="mon-type-row"
-                badgeClass="mon-type-chip is-tera-type"
-                id={`battle-type-tip-${side}`}
-                leading={
-                  <span
-                    class="mon-tera-crystal mon-tera-header-crystal"
-                    aria-hidden="true"
-                    title="Terastallized"
-                  />
-                }
-              />
-            </span>
-          ) : (
-            <>
-              {types.length > 0 && (
-                <TypeMatchupBadges
-                  types={types}
-                  class="mon-type-row"
-                  badgeClass="mon-type-chip"
-                  id={`battle-type-tip-${side}`}
-                />
-              )}
-              {teraAllowed && (
-                <span
-                  class={`mon-tera-inline${teraPlanned ? ' is-tera-planned is-lit' : ' is-unlit'}${teraActionable ? ' is-tera-actionable' : ''}`}
-                  data-field="tera"
-                  data-type={pokemon.teraType ?? undefined}
-                  data-terastallized="false"
-                  data-tera-planned={teraPlanned ? 'true' : undefined}
-                >
-                  {teraActionable && onToggleTera && (
-                    <button
-                      type="button"
-                      class="mon-tera-toggle"
-                      aria-pressed={teraPlanned}
-                      aria-label={
-                        teraPlanned
-                          ? `Cancel Terastallize ${displayName}`
-                          : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
-                      }
-                      title={
-                        teraPlanned
-                          ? 'Cancel Terastallize'
-                          : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onToggleTera();
-                      }}
-                    />
-                  )}
-                  <span class="mon-tera-crystal" aria-hidden="true" />
-                  {pokemon.teraType && (
-                    <TypeMatchupBadges
-                      types={[pokemon.teraType]}
-                      class="mon-tera-type-row"
-                      badgeClass="mon-tera-type-chip"
-                      id={`battle-tera-type-tip-${side}`}
-                    />
-                  )}
-                </span>
-              )}
-            </>
-          )}
-        </div>
       </div>
       <div
         class={`mon-header-side ${
@@ -537,6 +462,81 @@ export function MonPanel({
         </span>
       </div>
 
+      <div class="mon-type-line">
+        {teraActive ? (
+          <span
+            class="mon-tera-active-type"
+            data-field={teraAllowed ? 'tera' : undefined}
+            data-type={teraType}
+            data-terastallized="true"
+          >
+            <TypeMatchupBadges
+              types={[teraType]}
+              class="mon-type-row"
+              badgeClass="mon-type-chip is-tera-type"
+              id={`battle-type-tip-${side}`}
+              leading={
+                <span
+                  class="mon-tera-crystal mon-tera-header-crystal"
+                  aria-hidden="true"
+                  title="Terastallized"
+                />
+              }
+            />
+          </span>
+        ) : (
+          <>
+            {types.length > 0 && (
+              <TypeMatchupBadges
+                types={types}
+                class="mon-type-row"
+                badgeClass="mon-type-chip"
+                id={`battle-type-tip-${side}`}
+              />
+            )}
+            {teraAllowed && (
+              <span
+                class={`mon-tera-inline${teraPlanned ? ' is-tera-planned is-lit' : ' is-unlit'}${teraActionable ? ' is-tera-actionable' : ''}`}
+                data-field="tera"
+                data-type={pokemon.teraType ?? undefined}
+                data-terastallized="false"
+                data-tera-planned={teraPlanned ? 'true' : undefined}
+              >
+                {teraActionable && onToggleTera && (
+                  <button
+                    type="button"
+                    class="mon-tera-toggle"
+                    aria-pressed={teraPlanned}
+                    aria-label={
+                      teraPlanned
+                        ? `Cancel Terastallize ${displayName}`
+                        : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
+                    }
+                    title={
+                      teraPlanned
+                        ? 'Cancel Terastallize'
+                        : `Terastallize ${displayName}${pokemon.teraType ? ` into ${pokemon.teraType}` : ''}`
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleTera();
+                    }}
+                  />
+                )}
+                <span class="mon-tera-crystal" aria-hidden="true" />
+                {pokemon.teraType && (
+                  <TypeMatchupBadges
+                    types={[pokemon.teraType]}
+                    class="mon-tera-type-row"
+                    badgeClass="mon-tera-type-chip"
+                    id={`battle-tera-type-tip-${side}`}
+                  />
+                )}
+              </span>
+            )}
+          </>
+        )}
+      </div>
       <div class="mon-info">
         <div class="hp-block">
           <div class="hp-bar-row">

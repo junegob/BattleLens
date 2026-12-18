@@ -1116,20 +1116,26 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(selfTera).not.toBeNull();
     expect(selfTera.classList.contains('is-unlit')).toBe(true);
     expect(selfTera.classList.contains('is-lit')).toBe(false);
-    expect(selfPanel.querySelector('.mon-title .mon-type-line')?.parentElement).toBe(
-      selfPanel.querySelector('.mon-title'),
-    );
+    const selfTypeLine = selfPanel.querySelector('.mon-type-line') as HTMLElement;
+    expect(selfTypeLine).not.toBeNull();
+    expect(selfTypeLine.parentElement).toBe(selfPanel);
     expect(selfPanel.querySelector('.mon-details [data-field="tera"]')).toBeNull();
 
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(
+      /\.mon-type-line\s*\{[^}]*grid-area:\s*types[^}]*flex-wrap:\s*nowrap[^}]*align-items:\s*center/s,
+    );
+    expect(css).toMatch(/\.mon-tera-inline\s*\{[^}]*padding:\s*0 0\.25rem/s);
     expect(css).toMatch(/\.mon-panel\.is-terastallized\s*\{/);
     expect(css).toMatch(/\.mon-info\s*\{[^}]*align-self:\s*stretch[^}]*\}/s);
     expect(css).toMatch(
       /\.mon-sprite-column\s*\{[^}]*grid-area:\s*sprite[^}]*justify-content:\s*flex-start/s,
     );
-    expect(css).toMatch(/\.mon-panel-self\s*\{[^}]*'sprite title side'[^}]*'sprite info info'/s);
     expect(css).toMatch(
-      /\.mon-panel-opponent\s*\{[^}]*'title side sprite'[^}]*'info info sprite'/s,
+      /\.mon-panel-self\s*\{[^}]*'sprite title side'[^}]*'sprite types types'[^}]*'sprite info info'/s,
+    );
+    expect(css).toMatch(
+      /\.mon-panel-opponent\s*\{[^}]*'title side sprite'[^}]*'types types sprite'[^}]*'info info sprite'/s,
     );
     expect(css).toMatch(/\.mon-title\s*\{[^}]*align-items:\s*flex-start[^}]*text-align:\s*left/s);
     expect(css).toMatch(
