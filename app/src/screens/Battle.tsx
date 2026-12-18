@@ -766,6 +766,7 @@ export function Battle({
                     fxSwitchOut={fx?.opponent.switchOut ?? null}
                     fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
                     fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
+                    fxIncap={fx?.opponent.incap ?? null}
                     toxicStage={opponentToxicStage}
                   />
                 </div>
@@ -787,6 +788,7 @@ export function Battle({
                     fxSwitchOut={fx?.self.switchOut ?? null}
                     fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
                     fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
+                    fxIncap={fx?.self.incap ?? null}
                     toxicStage={selfToxicStage}
                   />
                   <div class="battle-bench-row battle-bench-row-self">

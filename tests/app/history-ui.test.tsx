@@ -945,6 +945,70 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     );
   });
 
+  it('replays missed-turn sleep and confusion animations in history turns', async () => {
+    const entry = makeEntry('battle-gen9monotype-9460', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|cant|p2a: Gyarados|slp',
+        '|upkeep',
+        '|turn|2',
+        '|-activate|p1a: Pikachu|confusion',
+        '|-damage|p1a: Pikachu|75/100|[from] confusion',
+      ].join('\n'),
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
+      /fx-asleep/,
+    );
+    expect(
+      container
+        .querySelector('.mon-panel-opponent .battle-fx-incap-overlay')
+        ?.getAttribute('data-kind'),
+    ).toBe('slp');
+    await advanceFx();
+    expect(container.querySelector('.battle-fx-incap-overlay')).toBeNull();
+
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).toMatch(
+      /fx-confused/,
+    );
+    expect(
+      container
+        .querySelector('.mon-panel-self .battle-fx-incap-overlay')
+        ?.getAttribute('data-kind'),
+    ).toBe('confusion');
+    expect(container.querySelector('.mon-panel-self .hp-text')?.textContent).toBe(
+      'HP 100% (100/100)',
+    );
+    await advanceFx();
+    expect(container.querySelector('.mon-panel-self .hp-text')?.textContent).toBe(
+      'HP 75% (75/100)',
+    );
+  });
+
   it('replays missed attacks with the miss cue and target dodge in history turns', async () => {
     const entry = makeEntry('battle-gen9monotype-9462', {
       opponent: 'Bob',

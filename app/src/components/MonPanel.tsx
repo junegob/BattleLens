@@ -4,7 +4,12 @@ import { Icons, Sprites } from '@pkmn/img';
 
 import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
-import { formatBoostLabel, type PanelBoostFx, type PanelItemFx } from '../state/battle-animations';
+import {
+  formatBoostLabel,
+  type PanelBoostFx,
+  type PanelIncapFx,
+  type PanelItemFx,
+} from '../state/battle-animations';
 import { getStatusInfo, statusNextTickText, type StatusInfo } from '../state/status-info';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
@@ -36,6 +41,7 @@ export interface MonPanelProps {
   fxSwitchOut?: string | null;
   fxSwitchOutLabel?: string | null;
   fxSwitchOutShiny?: boolean;
+  fxIncap?: PanelIncapFx | null;
   /** Stage the next badly-poisoned tick will deal, derived from logged poison ticks. */
   toxicStage?: number;
 }
@@ -183,6 +189,7 @@ export function MonPanel({
   fxSwitchOut = null,
   fxSwitchOutLabel = null,
   fxSwitchOutShiny = false,
+  fxIncap = null,
   toxicStage = 1,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
@@ -639,6 +646,22 @@ export function MonPanel({
           data-status={fxStatus}
           aria-hidden="true"
         />
+      )}
+      {fxIncap && (
+        <span
+          key={`fx-incap-${fxToken}`}
+          class="battle-fx-incap-overlay"
+          data-kind={fxIncap.kind}
+          aria-hidden="true"
+        >
+          <span class="battle-fx-incap-icon">
+            {fxIncap.kind === 'slp' ? 'Zzz' : fxIncap.kind === 'par' ? 'PAR' : 'CNF'}
+          </span>
+          <span class="battle-fx-incap-text">
+            <strong>{fxIncap.label}</strong>
+            <span>{fxIncap.detail}</span>
+          </span>
+        </span>
       )}
       {fxBoost && (
         <span

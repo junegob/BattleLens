@@ -5,7 +5,53 @@ import { getMove } from '../../../coach/src/dex';
 import type { ActivePokemon, BattleEvent, SideRef, Stat } from '../../../coach/src/protocol/types';
 
 export type BattleFxSide = 'self' | 'opponent';
-export type PanelFxAnimation = 'lunge-up' | 'lunge-down' | 'hit' | 'dodge' | 'faint' | 'switch-in';
+export type PanelFxAnimation =
+  | 'lunge-up'
+  | 'lunge-down'
+  | 'hit'
+  | 'dodge'
+  | 'faint'
+  | 'switch-in'
+  | 'asleep'
+  | 'paralyzed'
+  | 'confused';
+
+export interface PanelIncapFx {
+  kind: 'slp' | 'par' | 'confusion';
+  label: string;
+  detail: string;
+}
+
+function incapFxForCause(cause: string | undefined): {
+  animation: PanelFxAnimation;
+  kind: PanelIncapFx['kind'];
+  label: string;
+} | null {
+  const normalized = String(cause ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  if (normalized === 'slp' || normalized === 'sleep') {
+    return { animation: 'asleep', kind: 'slp', label: 'Asleep' };
+  }
+  if (normalized === 'par' || normalized === 'paralysis') {
+    return { animation: 'paralyzed', kind: 'par', label: 'Paralyzed' };
+  }
+  if (normalized === 'confusion' || normalized === 'confused') {
+    return { animation: 'confused', kind: 'confusion', label: 'Confused' };
+  }
+  return null;
+}
+
+function isConfusionDamage(event: BattleEvent): boolean {
+  return event.reportedEffects.some(
+    (effect) =>
+      effect.type === 'damage' &&
+      String(effect.cause ?? '')
+        .trim()
+        .toLowerCase() === 'confusion',
+  );
+}
 
 export interface PanelBoostFx {
   direction: 'up' | 'down';
@@ -40,6 +86,8 @@ export interface PanelFx {
   switchOut: string | null;
   switchOutLabel: string | null;
   switchOutShiny: boolean;
+  /** Missed-turn condition animation (sleep, paralysis, or confusion self-hit). */
+  incap: PanelIncapFx | null;
   hp: PanelHpFx | null;
 }
 
@@ -113,6 +161,7 @@ function emptyPanelFx(): PanelFx {
     switchOut: null,
     switchOutLabel: null,
     switchOutShiny: false,
+    incap: null,
     hp: null,
   };
 }
@@ -478,7 +527,8 @@ function eventHasFx(event: BattleEvent): boolean {
       effect.type === 'unboost' ||
       effect.type === 'protect' ||
       effect.type === 'field' ||
-      effect.type === 'faint',
+      effect.type === 'faint' ||
+      (effect.type === 'cant' && incapFxForCause(effect.cause) !== null),
   );
 }
 
@@ -575,7 +625,20 @@ function applyEventFx(
   for (const effect of event.reportedEffects) {
     if (effect.type === 'damage') {
       const panel = fx[effect.target.side];
-      if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
+      const confusionSelfHit =
+        String(effect.cause ?? '')
+          .trim()
+          .toLowerCase() === 'confusion';
+      if (confusionSelfHit) {
+        if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
+          panel.animation = 'confused';
+        }
+        panel.incap = {
+          kind: 'confusion',
+          label: 'Confused',
+          detail: 'Hurt itself in confusion',
+        };
+      } else if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
         panel.animation = 'hit';
       }
       panel.hp = {
@@ -584,6 +647,18 @@ function applyEventFx(
         fainted: effect.hpAfter <= 0,
       };
       touched = true;
+    } else if (effect.type === 'cant') {
+      const info = incapFxForCause(effect.cause);
+      if (info) {
+        const panel = fx[effect.target.side];
+        if (panel.animation !== 'faint') panel.animation = info.animation;
+        panel.incap = {
+          kind: info.kind,
+          label: info.label,
+          detail: "Can't move",
+        };
+        touched = true;
+      }
     } else if (effect.type === 'heal') {
       const panel = fx[effect.target.side];
       panel.hp = {
@@ -769,7 +844,12 @@ export function deriveBattleFxSequence(
     }
     const isMove = event.parsed.type === 'move';
     const isSwitch = event.parsed.type === 'switch';
-    if (isMove || isSwitch) {
+    const isMissedTurn =
+      isConfusionDamage(event) ||
+      event.reportedEffects.some(
+        (effect) => effect.type === 'cant' && incapFxForCause(effect.cause) !== null,
+      );
+    if (isMove || isSwitch || isMissedTurn) {
       currentPrimary = createFxStep();
       if (isSwitch && trailing.length > 0) {
         // Post-upkeep replacement switches happen after residual effects in the log.

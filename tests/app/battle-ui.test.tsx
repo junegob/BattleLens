@@ -2311,6 +2311,68 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
+  it('animates missed turns for sleep, paralysis, and confusion', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7781'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+
+    await active.store.ingestServerStream(
+      ['>battle-gen9monotype-7781', '|cant|p1a: Pikachu|slp'].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(selfPanel().className).toMatch(/fx-asleep/);
+    const sleepOverlay = selfPanel().querySelector('.battle-fx-incap-overlay') as HTMLElement;
+    expect(sleepOverlay).not.toBeNull();
+    expect(sleepOverlay.getAttribute('data-kind')).toBe('slp');
+    expect(sleepOverlay.textContent).toContain('Asleep');
+    expect(sleepOverlay.textContent).toContain("Can't move");
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(container.querySelector('.battle-fx-incap-overlay')).toBeNull();
+
+    await active.store.ingestServerStream(
+      ['>battle-gen9monotype-7781', '|cant|p2a: Gyarados|par'].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(opponentPanel().className).toMatch(/fx-paralyzed/);
+    const parOverlay = opponentPanel().querySelector('.battle-fx-incap-overlay') as HTMLElement;
+    expect(parOverlay.getAttribute('data-kind')).toBe('par');
+    expect(parOverlay.textContent).toContain('Paralyzed');
+    await advance();
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7781',
+        '|-activate|p1a: Pikachu|confusion',
+        '|-damage|p1a: Pikachu|75/100|[from] confusion',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(selfPanel().className).toMatch(/fx-confused/);
+    const confusionOverlay = selfPanel().querySelector('.battle-fx-incap-overlay') as HTMLElement;
+    expect(confusionOverlay.getAttribute('data-kind')).toBe('confusion');
+    expect(confusionOverlay.textContent).toContain('Confused');
+    expect(confusionOverlay.textContent).toContain('Hurt itself in confusion');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100% (100/100)');
+    await advance();
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 75% (75/100)');
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+  });
+
   it('animates a Pokemon switching out and its replacement switching in, preserving shiny sprites', async () => {
     const shinyStream = battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7778').replace(
       '|switch|p1a: Pikachu|Pikachu, M|',

@@ -1096,6 +1096,72 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(steps[1]!.self.switchOutLabel).toBe('Charizard was dragged out');
   });
 
+  it('derives distinct missed-turn animations for sleep, paralysis, and confusion', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|cant|p1a: Pikachu|slp',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|80/100',
+          '|turn|2',
+          '|cant|p2a: Gyarados|par',
+          '|turn|3',
+          '|-activate|p1a: Pikachu|confusion',
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+          '|turn|4',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|70/100',
+          '|-activate|p1a: Pikachu|confusion',
+          '|-damage|p1a: Pikachu|60/100|[from] confusion',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const sleepIndex = events.findIndex((event) => event.rawMessage === '|cant|p1a: Pikachu|slp');
+    const steps = deriveBattleFxSequence(events.slice(sleepIndex), 80);
+    expect(steps[0]!.self.animation).toBe('asleep');
+    expect(steps[0]!.self.incap).toEqual({
+      kind: 'slp',
+      label: 'Asleep',
+      detail: "Can't move",
+    });
+    expect(steps[0]!.projectile).toBeNull();
+    expect(panelFxClass(steps[0], 'self')).toContain('fx-asleep');
+    expect(steps[1]!.projectile?.actorSide).toBe('opponent');
+    expect(steps[2]!.opponent.animation).toBe('paralyzed');
+    expect(steps[2]!.opponent.incap).toEqual({
+      kind: 'par',
+      label: 'Paralyzed',
+      detail: "Can't move",
+    });
+    expect(panelFxClass(steps[2], 'opponent')).toContain('fx-paralyzed');
+
+    const turn4Index = events.findLastIndex((event) => event.rawMessage === '|turn|4');
+    const confusionPassIndex = events.findIndex(
+      (event) => event.rawMessage === '|-activate|p1a: Pikachu|confusion',
+    );
+    const passSteps = deriveBattleFxSequence(events.slice(confusionPassIndex, turn4Index), 90);
+    expect(passSteps).toHaveLength(1);
+    expect(passSteps[0]!.self.incap).toBeNull();
+    expect(passSteps[0]!.self.animation).toBe('lunge-up');
+    expect(passSteps[0]!.opponent.animation).toBe('hit');
+
+    const hitSteps = deriveBattleFxSequence(events.slice(turn4Index + 1), 95);
+    expect(hitSteps).toHaveLength(2);
+    expect(hitSteps[0]!.projectile?.actorSide).toBe('opponent');
+    expect(hitSteps[1]!.self.animation).toBe('confused');
+    expect(hitSteps[1]!.self.incap).toEqual({
+      kind: 'confusion',
+      label: 'Confused',
+      detail: 'Hurt itself in confusion',
+    });
+    expect(hitSteps[1]!.self.hp?.hp).toBe(60);
+    expect(panelFxClass(hitSteps[1], 'self')).toContain('fx-confused');
+  });
+
   it('keeps the outgoing shiny state when deriving switch-out cues', async () => {
     const { store } = createBattleStore();
     const stream = activeBattleStream(
