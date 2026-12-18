@@ -462,7 +462,7 @@ code {
   gap: 0.6rem;
   width: 100%;
   min-width: 0;
-  padding: 0 1.75rem;
+  padding: 0 3rem 0 1.75rem;
 }
 
 .brand-mark {
@@ -491,15 +491,15 @@ code {
 
 .sidebar-collapse-button {
   position: absolute;
-  top: 0.35rem;
+  top: 0.475rem;
   right: 0;
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0.55rem;
   border: 1px solid transparent;
-  border-radius: 0.45rem;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--sidebar-muted);
   cursor: pointer;
@@ -516,8 +516,8 @@ code {
 }
 
 .sidebar-collapse-icon {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .app-nav {
