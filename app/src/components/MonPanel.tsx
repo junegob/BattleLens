@@ -434,7 +434,6 @@ export function MonPanel({
           type="button"
           class="mon-actor-pick"
           aria-label={actorActionLabel ?? `Choose moves for ${displayName}`}
-          title={actorActionLabel ?? `Choose moves for ${displayName}`}
           onClick={(event) => {
             event.stopPropagation();
             onActorSelect();
