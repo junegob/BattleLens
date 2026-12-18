@@ -4821,12 +4821,6 @@ input[type='checkbox'] {
   gap: 0.9rem;
 }
 
-.mon-stats-tooltip-total {
-  margin-top: 0.15rem;
-  padding-top: 0.25rem;
-  border-top: 1px solid var(--border);
-}
-
 .mon-stats-tooltip-label {
   color: var(--text-muted);
   font-weight: 650;

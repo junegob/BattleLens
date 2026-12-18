@@ -1419,7 +1419,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(plainField.querySelector('.field-tile-wide')).toBeNull();
   });
 
-  it('shows computed stats and their total on hover/focus over your active Pokemon sprite only', async () => {
+  it('shows computed stats on hover/focus over your active Pokemon sprite only', async () => {
     let pikachu = createSetForSpecies('Pikachu', 'Electric');
     pikachu = updateEv(pikachu, 'spa', 252).set;
     pikachu = updateEv(pikachu, 'spd', 4).set;
@@ -1436,7 +1436,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const trigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('aria-label')).toContain('Attack 103');
-    expect(trigger.getAttribute('aria-label')).toContain('Total 1072');
+    expect(trigger.getAttribute('aria-label')).not.toContain('Total');
 
     // Hovering the box outside the Pokemon sprite does not open the stats card.
     await act(async () => {
@@ -1465,8 +1465,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       { label: 'Sp. Atk', value: '199' },
       { label: 'Sp. Def', value: '137' },
       { label: 'Speed', value: '306' },
-      { label: 'Total', value: '1072' },
     ]);
+    expect(tooltip.textContent).not.toContain('Total');
+    expect(tooltip.textContent).not.toContain('1072');
     expect(tooltip.querySelector('[data-stat],[data-tone],[data-type],[data-nature]')).toBeNull();
 
     await act(async () => {
@@ -1485,7 +1486,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       trigger.focus();
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('1072');
+    expect(selfPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('306');
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });

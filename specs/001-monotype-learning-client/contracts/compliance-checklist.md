@@ -36,7 +36,7 @@ Gravity, Wonder Room, Magic Room and other pseudo-weather) only while active, wi
 remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; hovering or focusing
 your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
-from its saved IVs, EVs, level and nature) plus their total as plain non-color-coded values, and
+from its saved IVs, EVs, level and nature) as plain non-color-coded values, and
 hovering or focusing the opponent's active sprite shows its speed range derived from its base Speed,
 level and the full possible IV/EV/nature range (not shown for your own active); Battle Log mentions of
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are

@@ -86,21 +86,15 @@ interface MonStatRow {
   value: number;
 }
 
-function computedStatsForSet(
-  pokemonSet: PokemonSet | null | undefined,
-): { rows: MonStatRow[]; total: number } | null {
+function computedStatsForSet(pokemonSet: PokemonSet | null | undefined): MonStatRow[] | null {
   if (!pokemonSet) return null;
   try {
     const derived = computeDerivedStats(pokemonSet);
-    const rows = STAT_ORDER.map((stat) => ({
+    return STAT_ORDER.map((stat) => ({
       stat,
       label: STAT_LABEL[stat],
       value: derived[stat] ?? 0,
     }));
-    return {
-      rows,
-      total: rows.reduce((sum, row) => sum + row.value, 0),
-    };
   } catch {
     return null;
   }
@@ -226,9 +220,7 @@ export function MonPanel({
   const statsTipId = `battle-stats-tip-${side}`;
   const statsTooltipOpen = openStats && hasSpriteInfo && !openTip && !openStatus;
   const statsLabel = ownStats
-    ? `${pokemon.species} stats: ${ownStats.rows
-        .map((row) => `${row.label} ${row.value}`)
-        .join(', ')}, Total ${ownStats.total}`
+    ? `${pokemon.species} stats: ${ownStats.map((row) => `${row.label} ${row.value}`).join(', ')}`
     : opponentSpeedRange
       ? `${pokemon.species} speed range: ${opponentSpeedRange.min} to ${opponentSpeedRange.max}`
       : '';
@@ -510,16 +502,12 @@ export function MonPanel({
         })()}
         {statsTooltipOpen && ownStats && (
           <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
-            {ownStats.rows.map((row) => (
+            {ownStats.map((row) => (
               <span class="mon-stats-tooltip-row" key={row.stat}>
                 <span class="mon-stats-tooltip-label">{row.label}</span>
                 <span class="mon-stats-tooltip-value">{row.value}</span>
               </span>
             ))}
-            <span class="mon-stats-tooltip-row mon-stats-tooltip-total">
-              <span class="mon-stats-tooltip-label">Total</span>
-              <span class="mon-stats-tooltip-value">{ownStats.total}</span>
-            </span>
           </span>
         )}
         {statsTooltipOpen && opponentSpeedRange && (
