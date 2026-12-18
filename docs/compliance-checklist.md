@@ -17,8 +17,8 @@ evidence notes and in the Sign-off section; they are **not** claimed as passed.
 **UI review (2026-12-17):** the application uses a plain desktop layout: left sidebar navigation,
 a compact status bar, flat surfaces, small radii and no marketing hero or landing-page copy.
 Signed-out users see a plain username/password form inside a small centered panel (no sidebar or
-app navigation) with connection status/Reconnect and an icon-only theme toggle in the top status
-bar; the panel keeps a fixed 23rem maximum width while typing, and the Saved account block appears
+app navigation) with a connection warning/Reconnect control only when the connection is down and
+an icon-only theme toggle in the top status bar; the panel keeps a fixed 23rem maximum width while typing, and the Saved account block appears
 only for an actually saved session (not for text typed into the username field). Signed-in users get the sidebar and status bar, with Sign out in an account menu under the
 username at the top right instead of in the sidebar; the theme toggle is icon-only. The battle screen uses a Pokémon-style arena with opponent/player HUDs,
 sprite platforms and type-coloured move cards showing full inline details like the team builder
@@ -419,8 +419,8 @@ and expands it again. All 48 UI state screenshots under
   **Evidence:** `tests/app/session.test.ts` connection states/conflict/reconnect;
   `tests/app/local-server-scenario.test.ts` disconnect mid-battle, no auto-retry, explicit
   reconnect, conflict notice; `tests/app/ui-shell.test.tsx` covers the top status-bar
-  `ConnectionStatus` (connected indicator, explicit Reconnect action, moderation-disabled state,
-  and reconnecting indicator); `tests/app/battle-ui.test.tsx` asserts Sign-in, Lobby, and Battle
+  `ConnectionStatus` (hidden while connected, explicit Reconnect action, moderation-disabled state,
+  and reconnecting indicator only when the connection is down); `tests/app/battle-ui.test.tsx` asserts Sign-in, Lobby, and Battle
   screens contain no duplicate connection readouts, recovery panels, or per-screen Reconnect
   buttons (all connection info and reconnect are handled from the top status bar, including the
   signed-out auth top bar); `tests/app/soak.test.ts`
@@ -687,8 +687,9 @@ Fixes applied:
 - `app/src/styles/base.css`: added `text-size-adjust: 100%`, `overflow-wrap: anywhere` on body,
   and visible focus styling for the skip link; verified no fixed-pixel font sizes; existing global
   `:focus-visible` outline and reduced-motion rule retained.
-- Connection status and Reconnect are centralized in the top status bar (`ConnectionStatus`),
-  available on both the signed-in workspace and signed-out auth shell, with the disconnected pill
+- Connection warnings and Reconnect are centralized in the top status bar (`ConnectionStatus`) and
+  hidden while connected, available on both the signed-in workspace and signed-out auth shell, with
+  disconnection/reconnecting shown only when the connection goes down and the disconnected pill
   becoming an accessible Reconnect button disabled during moderation; duplicate connection pills,
   recovery panels, and Sign-in connection labels/Reconnect buttons were removed.
 - Verified existing accessibility features: text/symbol labels for connection, battle result,

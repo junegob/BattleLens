@@ -1,8 +1,7 @@
 import type { AccountSession } from '../state/session';
 
-const CONNECTION_TEXT: Record<AccountSession['connectionState'], string> = {
-  connected: 'Connected',
-  reconnecting: 'Reconnecting…',
+const CONNECTION_TEXT: Record<Exclude<AccountSession['connectionState'], 'connected'>, string> = {
+  reconnecting: 'Reconnecting.',
   disconnected: 'Disconnected',
 };
 
@@ -13,10 +12,12 @@ export interface ConnectionStatusProps {
 }
 
 /**
- * Top status-bar connection indicator. When the connection is closed, the same control becomes an
- * explicit Reconnect button; nothing reconnects automatically.
+ * Top status-bar connection warning. Nothing is shown while connected; when the connection goes
+ * down, the same control shows reconnecting or becomes an explicit Reconnect button. Nothing
+ * reconnects automatically.
  */
 export function ConnectionStatus({ state, blocked = false, onReconnect }: ConnectionStatusProps) {
+  if (state === 'connected') return null;
   if (state === 'disconnected') {
     return (
       <button

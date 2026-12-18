@@ -132,10 +132,8 @@ describe('application shell and workflow affordances', () => {
     });
     await flush();
     expect(container.querySelector('button')).toBeNull();
-    expect(container.querySelector('.status-pill')?.textContent).toContain('Connected');
-    expect(container.querySelector('.status-pill')?.getAttribute('data-connection-state')).toBe(
-      'connected',
-    );
+    expect(container.querySelector('.status-pill')).toBeNull();
+    expect(container.textContent).not.toContain('Connected');
 
     await act(async () => {
       render(h(ConnectionStatus, { state: 'disconnected', onReconnect }), container);
