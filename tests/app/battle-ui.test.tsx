@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
 import { act } from '../../app/node_modules/preact/test-utils/dist/testUtils.mjs';
 
-import { getAbility, getItem } from '../../coach/src/dex';
+import { getAbility, getItem, getMove } from '../../coach/src/dex';
 import { Battle } from '../../app/src/screens/Battle';
 import { Lobby } from '../../app/src/screens/Lobby';
 import { SignIn } from '../../app/src/screens/SignIn';
@@ -1118,6 +1118,28 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const surf = moveButtons.find((button) => /Surf/.test(button.textContent ?? ''))!;
     expect(thunderbolt.disabled).toBe(false);
     expect(surf.disabled).toBe(true);
+    // Move buttons show full inline details like the team builder cards.
+    const thunderboltDetails = getMove('Thunderbolt');
+    const thunderboltText = thunderbolt.textContent ?? '';
+    expect(thunderbolt.querySelector('.battle-move-head .move-type-chip')).not.toBeNull();
+    expect(
+      thunderbolt.querySelector('.move-category-icon, .move-category-fallback'),
+    ).not.toBeNull();
+    expect(thunderboltText).toContain('Power');
+    expect(thunderboltText).toContain('90');
+    expect(thunderboltText).toContain('Accuracy');
+    expect(thunderboltText).toContain('100%');
+    expect(thunderboltText).toContain('PP');
+    expect(thunderboltText).toContain('24/24');
+    expect(thunderboltText).toContain('Priority');
+    expect(thunderboltText).toContain('0');
+    expect(thunderboltText).toContain(
+      thunderboltDetails.shortDesc || thunderboltDetails.desc || 'No description available.',
+    );
+    expect(surf.textContent).toContain('15/15');
+    expect(surf.querySelector('.battle-move-desc')?.textContent).toBe(
+      getMove('Surf').shortDesc || getMove('Surf').desc || 'No description available.',
+    );
     thunderbolt.focus();
     expect(document.activeElement).toBe(thunderbolt);
     await act(async () => {

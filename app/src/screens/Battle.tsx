@@ -17,8 +17,9 @@ import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
 import { Icon } from '../components/Icon';
+import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
 import { SpeciesSprite } from '../components/SpeciesSprite';
-import { TypeBadge, TypeLabel } from '../components/TypeIcon';
+import { TypeBadge } from '../components/TypeIcon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
@@ -42,6 +43,37 @@ function safeMoveType(moveName: string): string {
   } catch {
     return 'Normal';
   }
+}
+
+interface BattleMoveDetails {
+  type: string;
+  category: string;
+  power: string;
+  accuracy: string;
+  priority: string;
+  description: string;
+}
+
+function battleMoveDetails(moveName: string, moveId: string): BattleMoveDetails {
+  let move: ReturnType<typeof getMove> | null = null;
+  try {
+    const found = getMove(moveId || moveName);
+    if (found.exists) move = found;
+    else {
+      const byName = getMove(moveName);
+      if (byName.exists) move = byName;
+    }
+  } catch {
+    move = null;
+  }
+  return {
+    type: move?.type ?? safeMoveType(moveName),
+    category: move?.category ?? '',
+    power: move && move.basePower > 0 ? String(move.basePower) : '-',
+    accuracy: move ? (typeof move.accuracy === 'number' ? `${move.accuracy}%` : 'Always') : '-',
+    priority: move ? (move.priority > 0 ? `+${move.priority}` : String(move.priority)) : '-',
+    description: move?.shortDesc || move?.desc || 'No description available.',
+  };
 }
 
 export interface BattleProps {
@@ -517,24 +549,44 @@ export function Battle({
                     <h4>Your moves</h4>
                     <div class="button-row move-grid">
                       {request.moves.map((move, index) => {
-                        const moveType = safeMoveType(move.name);
+                        const details = battleMoveDetails(move.name, move.id);
                         return (
                           <button
                             type="button"
-                            class="button battle-move-button move-card"
+                            class="button battle-move-button move-card battle-move-card"
                             key={`${move.id}-${index}`}
-                            data-type={moveType}
+                            data-type={details.type}
+                            data-category={details.category || undefined}
                             disabled={move.disabled || blockedByModeration}
                             onClick={() => invoke(() => onChooseMove?.(index + 1))}
                           >
-                            <span class="move-card-name">{move.name}</span>
-                            <span class="move-card-meta">
-                              <span class="move-type-tag" data-type={moveType}>
-                                <TypeLabel type={moveType}>{moveType}</TypeLabel>
+                            <span class="selected-move-head battle-move-head">
+                              <span class="move-card-name">{move.name}</span>
+                              <TypeBadge type={details.type} class="move-type-chip" />
+                              {details.category && <MoveCategoryIcon category={details.category} />}
+                            </span>
+                            <span class="selected-move-stats battle-move-stats">
+                              <span class="selected-move-stat">
+                                <span>Power</span>
+                                <strong>{details.power}</strong>
                               </span>
-                              <span class="move-card-pp">
-                                PP {move.pp}/{move.maxpp}
+                              <span class="selected-move-stat">
+                                <span>Accuracy</span>
+                                <strong>{details.accuracy}</strong>
                               </span>
+                              <span class="selected-move-stat">
+                                <span>PP</span>
+                                <strong>
+                                  {move.pp}/{move.maxpp}
+                                </strong>
+                              </span>
+                              <span class="selected-move-stat">
+                                <span>Priority</span>
+                                <strong>{details.priority}</strong>
+                              </span>
+                            </span>
+                            <span class="selected-move-desc battle-move-desc">
+                              {details.description}
                             </span>
                           </button>
                         );

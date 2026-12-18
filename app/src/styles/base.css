@@ -12617,3 +12617,23 @@ button.status-pill {
   color: var(--text-muted);
   font-size: 0.82rem;
 }
+
+/* Battle move cards show the full move details inline, matching the team builder */
+.battle-move-card {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.3rem;
+}
+
+.battle-move-head {
+  width: 100%;
+}
+
+.battle-move-stats {
+  width: 100%;
+}
+
+.battle-move-desc {
+  display: block;
+  font-size: 0.7rem;
+}
