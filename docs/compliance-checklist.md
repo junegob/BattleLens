@@ -641,6 +641,13 @@ http://ipc.localhost` only; the vendored parser/serializer and its shared-dex sh
   Windows and Linux artifact set, updater signatures, merged `latest.json` (version `0.1.1` for
   `windows-x86_64*` and `linux-x86_64*`), and combined `SHA256SUMS.txt`; its notes link to this
   repository as the complete corresponding source and describe the Random Battle queue fix.
+  **Release evidence (2026-12-18, v0.1.2):** GitHub Release
+  [`v0.1.2`](https://github.com/junegob/BattleLens/releases/tag/v0.1.2) was published by run
+  [`50340406116`](https://github.com/junegob/BattleLens/actions/runs/50340406116) with the Windows
+  and Linux artifact set (including portable Windows `.exe`/`.zip`), updater signatures, merged
+  `latest.json` (version `0.1.2` for `windows-x86_64*` and `linux-x86_64*`), and combined
+  `SHA256SUMS.txt`; its release notes link to this repository as the complete corresponding source
+  and contain the v0.1.2 changelog.
   **Release changelog (future releases):** `CHANGELOG.md` holds per-version change entries;
   `.github/workflows/release.yml` extracts the matching version section with
   `tools/release-notes.mjs` and uses it as the GitHub Release body with a short source-offer footer,
@@ -761,7 +768,11 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
   Actions release pipeline PASS (2026-12-18, v0.1.1):** run
   [`50321185653`](https://github.com/junegob/BattleLens/actions/runs/50321185653) built both
   platform jobs, attached portable Windows artifacts, merged `latest.json` for version `0.1.1`,
-  generated `SHA256SUMS.txt`, and published `v0.1.1` only after both jobs succeeded. **Pending
+  generated `SHA256SUMS.txt`, and published `v0.1.1` only after both jobs succeeded. **GitHub
+  Actions release pipeline PASS (2026-12-18, v0.1.2):** run
+  [`50340406116`](https://github.com/junegob/BattleLens/actions/runs/50340406116) built both
+  platform jobs, attached portable Windows artifacts, merged `latest.json` for version `0.1.2`,
+  generated `SHA256SUMS.txt`, and published `v0.1.2` only after both jobs succeeded. **Pending
   manual checks:** interactive GUI walkthrough on Windows and Linux, installed-package and live
   signed-update check against a newer release, system text-size scaling/screen-reader check, and
   official-server flows.
@@ -886,3 +897,4 @@ packaged desktop build.
 | ---------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | v0.1.0 (automated gates complete; manual sign-off pending) | 2026-12-18 | Automated gates + GitHub Actions release pipeline; developer manual sign-off pending | 0 code findings, dependency audits clean; v0.1.0 published with Windows + Linux artifacts | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough and installed-package/launch/signed-update verification on Windows and Linux; system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); binary/source-offering verification on a clean machine (release notes link the complete corresponding source: https://github.com/junegob/BattleLens) |
 | v0.1.1 (automated gates complete; manual sign-off pending) | 2026-12-18 | Automated gates + GitHub Actions release pipeline; developer manual sign-off pending | 0 code findings, dependency audits clean; v0.1.1 published with Windows + Linux artifacts | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough and installed-package/launch/signed-update verification on Windows and Linux; system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); binary/source-offering verification on a clean machine (release notes link the complete corresponding source: https://github.com/junegob/BattleLens) |
+| v0.1.2 (automated gates complete; manual sign-off pending) | 2026-12-18 | Automated gates + GitHub Actions release pipeline; developer manual sign-off pending | 0 code findings, dependency audits clean; v0.1.2 published with Windows + Linux artifacts | Live official-server login/queue/battle and validator parity smoke checks; interactive desktop GUI walkthrough and installed-package/launch/signed-update verification on Windows and Linux; system text-size scaling and screen-reader manual check; T086 five-participant usability sessions (`docs/usability-validation.md` protocol/rubric complete, results pending developer execution); binary/source-offering verification on a clean machine (release notes link the complete corresponding source: https://github.com/junegob/BattleLens) |
