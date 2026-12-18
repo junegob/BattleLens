@@ -102,7 +102,9 @@ outcome pill near the target impact flare that combines the move name with any M
 or No effect result and appears after the flare starts, lingering with a longer 950ms
 step/500ms impact flare so it can be read, status tint with pulse ring, stat-change sparkle, Protect shield overlay
 with its name label, weather overlays for rain/sun/sand/snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued
-so each move in a turn plays in order one step at a time rather than simultaneously, with
+so each move in a turn plays in order one step at a time rather than simultaneously (multihit
+moves repeat the move animation once per hit with each hit's HP change applied after its own
+step), with
 item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
 after both moves resolve (with their HP changes applied when those steps complete), and active HP
 held until the step's hit animation completes (for both live and history playback), active status

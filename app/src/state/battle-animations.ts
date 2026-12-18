@@ -591,6 +591,22 @@ function createFxStep(): BattleFxState {
   };
 }
 
+function isPrimaryHitDamage(event: BattleEvent, fx: BattleFxState): boolean {
+  const projectile = fx.projectile;
+  if (!projectile || projectile.missed || projectile.actorSide === projectile.targetSide) {
+    return false;
+  }
+  return event.reportedEffects.some(
+    (effect) =>
+      effect.type === 'damage' && !effect.cause && effect.target.side === projectile.targetSide,
+  );
+}
+
+function isHitModifierEvent(event: BattleEvent): boolean {
+  if (/^\|-crit(\||$)/i.test(event.rawMessage)) return true;
+  return event.reportedEffects.some((effect) => effect.type === 'miss');
+}
+
 /**
  * Derive one ordered animation step per move plus trailing end-of-turn steps for item triggers,
  * weather effects, and residual damage/healing so those happen after both moves resolve.
@@ -604,6 +620,8 @@ export function deriveBattleFxSequence(
   let currentPrimary: BattleFxState | null = null;
   let currentTrailing: BattleFxState | null = null;
   let trailingKey: string | null = null;
+  let currentMoveEvent: BattleEvent | null = null;
+  let currentHitResolved = false;
 
   for (const event of events) {
     if (!eventHasFx(event)) continue;
@@ -618,11 +636,31 @@ export function deriveBattleFxSequence(
       continue;
     }
     const isMove = event.parsed.type === 'move';
-    if (!currentPrimary || isMove) {
+    if (isMove) {
       currentPrimary = createFxStep();
       primary.push(currentPrimary);
+      currentMoveEvent = event;
+      currentHitResolved = false;
+    } else if (currentPrimary && currentMoveEvent && currentHitResolved) {
+      const nextHit = isPrimaryHitDamage(event, currentPrimary) || isHitModifierEvent(event);
+      if (nextHit) {
+        currentPrimary = createFxStep();
+        applyEventFx(currentPrimary, currentMoveEvent);
+        primary.push(currentPrimary);
+        currentHitResolved = false;
+      }
+    } else if (!currentPrimary) {
+      currentPrimary = createFxStep();
+      primary.push(currentPrimary);
+      currentMoveEvent = null;
+      currentHitResolved = false;
     }
-    applyEventFx(currentPrimary, event);
+    if (currentPrimary) {
+      applyEventFx(currentPrimary, event);
+      if (!isMove && isPrimaryHitDamage(event, currentPrimary)) {
+        currentHitResolved = true;
+      }
+    }
   }
 
   const steps = [...primary, ...trailing];

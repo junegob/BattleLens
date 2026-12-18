@@ -2265,6 +2265,52 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     }
   });
 
+  it('repeats the move animation for each hit of a multihit move', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7776'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentHp = () => container.querySelector('.mon-panel-opponent .hp-text')?.textContent;
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7776',
+        '|move|p1a: Pikachu|Dual Wingbeat|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|75/100',
+        '|-damage|p2a: Gyarados|50/100',
+        '|-hitcount|p2a: Gyarados|2',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Flying',
+    );
+    expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
+      'Dual Wingbeat',
+    );
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Flying',
+    );
+    expect(container.querySelector('.battle-fx-layer .battle-fx-move-label')?.textContent).toBe(
+      'Dual Wingbeat',
+    );
+    expect(opponentHp()).toBe('HP 75% (75/100)');
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(opponentHp()).toBe('HP 50% (50/100)');
+  });
+
   it('holds active HP until the move animation hit completes', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7777'),

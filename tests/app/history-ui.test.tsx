@@ -559,7 +559,17 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
         .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
     });
     await flush();
+    // Dual Wingbeat plays once per hit, dropping HP after each hit.
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 35% (35/100)');
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
     expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 20% (20/100)');
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
 
     // Opponent names identify the player's side even when the saved player was p2.
     const p2Entry = makeEntry('battle-gen9monotype-9402', {
@@ -721,6 +731,17 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
 
     await click(buttonByText(/next turn/i));
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(
+      (container.querySelector('.battle-fx-projectile') as HTMLElement).getAttribute('data-type'),
+    ).toBe('Flying');
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    // The second hit of Dual Wingbeat plays its own animation step.
     expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
     expect(
       (container.querySelector('.battle-fx-projectile') as HTMLElement).getAttribute('data-type'),

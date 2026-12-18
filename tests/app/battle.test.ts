@@ -1019,6 +1019,46 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(leftoversStep!.opponent.hp?.hp).toBe(81);
   });
 
+  it('plays multihit moves once per hit with per-hit HP changes', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Dual Wingbeat|p2a: Gyarados',
+          '|-supereffective|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|75/100',
+          '|-supereffective|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|50/100',
+          '|-hitcount|p2a: Gyarados|2',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 60);
+    expect(steps).toHaveLength(2);
+    expect(steps.map((step) => step.token)).toEqual([60, 61]);
+    expect(steps[0]!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Flying',
+      category: 'Physical',
+    });
+    expect(steps[0]!.opponent.hp?.hp).toBe(75);
+    expect(steps[0]!.self.animation).toBe('lunge-up');
+    expect(steps[0]!.opponent.animation).toBe('hit');
+    expect(steps[1]!.projectile).toMatchObject({
+      actorSide: 'self',
+      targetSide: 'opponent',
+      moveType: 'Flying',
+      category: 'Physical',
+    });
+    expect(steps[1]!.opponent.hp?.hp).toBe(50);
+    expect(steps[1]!.self.animation).toBe('lunge-up');
+    expect(steps[1]!.opponent.animation).toBe('hit');
+  });
+
   it('splits multiple moves in one turn into sequential animation steps', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(
