@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
-import { getAbility, getItem } from '../../../coach/src/dex';
+import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { formatBoostLabel, type PanelBoostFx } from '../state/battle-animations';
 import { getStatusInfo, type StatusInfo } from '../state/status-info';
@@ -73,6 +73,20 @@ function abilityDescription(abilityName: string): string | null {
   }
 }
 
+function baseStatTotalForSpecies(speciesName: string): number | null {
+  try {
+    const species = getSpecies(speciesName);
+    if (!species.exists) return null;
+    const stats = species.baseStats as Record<string, number>;
+    return ['hp', 'atk', 'def', 'spa', 'spd', 'spe'].reduce(
+      (total, key) => total + (stats[key] ?? 0),
+      0,
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
 export function MonPanel({
   side,
@@ -101,19 +115,21 @@ export function MonPanel({
   const iconSrc = useSpriteSrc(icon?.url ?? null);
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
   const [openStatus, setOpenStatus] = useState<string | null>(null);
+  const [openStats, setOpenStats] = useState(false);
 
   useEffect(() => {
-    if (!openTip && !openStatus) return undefined;
+    if (!openTip && !openStatus && !openStats) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpenTip(null);
         setOpenStatus(null);
+        setOpenStats(false);
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [openTip, openStatus]);
+  }, [openTip, openStatus, openStats]);
 
   if (!pokemon || !sprite || !icon) {
     return (
@@ -154,6 +170,24 @@ export function MonPanel({
   const primaryType = types[0] ?? 'Normal';
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
   const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
+  const baseStatTotal = side === 'self' ? baseStatTotalForSpecies(pokemon.species) : null;
+  const statsTipId = `battle-stats-tip-${side}`;
+  const statsTooltipOpen = openStats && baseStatTotal !== null && !openTip && !openStatus;
+  const panelStatsHandlers =
+    side === 'self' && baseStatTotal !== null
+      ? {
+          onMouseEnter: () => setOpenStats(true),
+          onMouseOver: () => setOpenStats(true),
+          onMouseLeave: () => setOpenStats(false),
+          onMouseOut: (event: MouseEvent) => {
+            const next = event.relatedTarget as Node | null;
+            const current = event.currentTarget as HTMLElement | null;
+            if (!next || !current || !current.contains(next)) {
+              setOpenStats(false);
+            }
+          },
+        }
+      : {};
   const tipHandlers = (kind: 'ability' | 'item') => ({
     onMouseEnter: () => setOpenTip(kind),
     onMouseOver: () => setOpenTip(kind),
@@ -178,6 +212,7 @@ export function MonPanel({
       data-hp-tone={tone}
       data-type={primaryType}
       data-type2={types[1] ?? undefined}
+      {...panelStatsHandlers}
     >
       <div class="mon-info">
         <header class="mon-panel-header">
@@ -367,32 +402,60 @@ export function MonPanel({
       </div>
 
       <div class="mon-sprite-wrap" data-type={primaryType} data-type2={types[1] ?? undefined}>
-        {spriteSrc ? (
-          <img
-            class="mon-sprite"
-            src={spriteSrc}
-            width={sprite.w}
-            height={sprite.h}
-            alt={`${pokemon.species} sprite`}
-          />
-        ) : (
-          <span
-            class="mon-sprite mon-sprite-placeholder"
-            style={{ width: `${sprite.w}px`, height: `${sprite.h}px` }}
-            aria-hidden="true"
-          />
+        {(() => {
+          const artwork = (
+            <>
+              {spriteSrc ? (
+                <img
+                  class="mon-sprite"
+                  src={spriteSrc}
+                  width={sprite.w}
+                  height={sprite.h}
+                  alt={`${pokemon.species} sprite`}
+                />
+              ) : (
+                <span
+                  class="mon-sprite mon-sprite-placeholder"
+                  style={{ width: `${sprite.w}px`, height: `${sprite.h}px` }}
+                  aria-hidden="true"
+                />
+              )}
+              <span
+                class="mon-icon"
+                role="img"
+                aria-label={`${pokemon.species} icon`}
+                style={{
+                  backgroundImage: iconSrc ? `url(${iconSrc})` : undefined,
+                  backgroundPosition: `${icon.left}px ${icon.top}px`,
+                  width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
+                  height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
+                }}
+              />
+            </>
+          );
+          return side === 'self' && baseStatTotal !== null ? (
+            <button
+              type="button"
+              class="mon-stats-trigger"
+              aria-label={`${pokemon.species} base stat total: ${baseStatTotal}`}
+              aria-describedby={statsTooltipOpen ? statsTipId : undefined}
+              aria-expanded={statsTooltipOpen}
+              onFocus={() => setOpenStats(true)}
+              onBlur={() => setOpenStats(false)}
+              onClick={() => setOpenStats((current) => !current)}
+            >
+              {artwork}
+            </button>
+          ) : (
+            artwork
+          );
+        })()}
+        {statsTooltipOpen && (
+          <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
+            <span class="mon-stats-tooltip-label">Base stat total</span>
+            <span class="mon-stats-tooltip-value">{baseStatTotal}</span>
+          </span>
         )}
-        <span
-          class="mon-icon"
-          role="img"
-          aria-label={`${pokemon.species} icon`}
-          style={{
-            backgroundImage: iconSrc ? `url(${iconSrc})` : undefined,
-            backgroundPosition: `${icon.left}px ${icon.top}px`,
-            width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
-            height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
-          }}
-        />
       </div>
       {fxStatus && (
         <span

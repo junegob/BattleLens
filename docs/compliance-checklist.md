@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 416 tests, `pnpm build`, `pnpm test:coach` 21 files /
-131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 173 tests,
+`pnpm format:check`, `pnpm test` 54 files / 417 tests, `pnpm build`, `pnpm test:coach` 21 files /
+131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 174 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -29,7 +29,9 @@ explicit battle-room chat messages; a spectator counter in the battle header sho
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into Everyone (weather, terrain, field effects), Just you (hazards,
 screens, Tailwind), and Just opponent (hazards, screens, Tailwind) sections above the Battle Log, with no remaining-Pokémon boxes there; revealed ability and item names keep their
-full descriptions out of the battle box and show them only in hover/focus cards; Battle Log mentions of
+full descriptions out of the battle box and show them only in hover/focus cards; your active Pokémon's
+battle box shows only its plain base stat total on hover/focus (not color-coded, and not shown for the
+opponent's active); Battle Log mentions of
 Pokémon, moves, items, abilities, types, statuses, field effects and other referenced terms are
 inline links with the same hover/focus reference cards instead of a separate References list
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;

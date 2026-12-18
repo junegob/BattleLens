@@ -1319,6 +1319,53 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentTitle.indexOf('Gyarados')).toBeGreaterThan(opponentTitle.indexOf('Gary'));
   });
 
+  it('shows the base stat total on hover/focus for your active Pokemon only', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(selfPanel.querySelector('.mon-stats-trigger')).not.toBeNull();
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(opponentPanel.querySelector('.mon-stats-trigger')).toBeNull();
+
+    await act(async () => {
+      selfPanel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tooltip = selfPanel.querySelector('.mon-stats-tooltip') as HTMLElement;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip.getAttribute('role')).toBe('tooltip');
+    expect(tooltip.textContent).toContain('Base stat total');
+    expect(tooltip.textContent).toContain('320');
+
+    await act(async () => {
+      selfPanel.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    await flush();
+    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    await act(async () => {
+      opponentPanel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    const trigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-label')).toMatch(/base stat total/i);
+    expect(trigger.getAttribute('aria-label')).toContain('320');
+    await act(async () => {
+      trigger.focus();
+    });
+    await flush();
+    expect(selfPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('320');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+  });
+
   it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {
     const benchRequest = ACTIVE_REQUEST.replace(
       '"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100"',

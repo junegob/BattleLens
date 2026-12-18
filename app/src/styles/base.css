@@ -4628,6 +4628,59 @@ input[type='checkbox'] {
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 
+.mon-stats-trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+.mon-stats-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.mon-stats-tooltip {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 140;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mon-stats-tooltip-label {
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.mon-stats-tooltip-value {
+  color: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .mon-panel.game-combatant .hp-bar {
   height: 0.82rem;
   border: 2px solid color-mix(in srgb, var(--border-strong) 78%, #000000);
