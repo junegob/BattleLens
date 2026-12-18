@@ -11392,8 +11392,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-chat.is-collapsed {
-  width: max-content;
-  max-width: min(26rem, calc(100vw - 2rem));
+  width: min(26rem, calc(100vw - 2rem));
 }
 
 .battle-chat-header {

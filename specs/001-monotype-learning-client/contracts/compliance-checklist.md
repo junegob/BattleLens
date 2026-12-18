@@ -24,9 +24,10 @@ sprite platforms and type-coloured move cards showing full inline details like t
 (type and category icons, power, accuracy, current/max PP, priority, and description); moves sit merged inside the main battle box below the active arena with no separate Your moves heading or box, switching uses
 the clickable bench Pokémon icons in the team strip (there is no separate Switch Pokémon box, only
 a replacement prompt when a forced switch is required), and Battle chat is a collapsible widget docked
-to the bottom window edge near the right side with a small right-edge gap, wider expanded panel, and
-low-curvature corners, showing a compact red unread-message counter while collapsed and new messages
-are present, expanding to let players exchange explicit battle-room chat messages; a spectator counter in the battle header shows the number of
+to the bottom window edge near the right side with a small right-edge gap, keeping the collapsed bar
+as wide as the expanded panel with low-curvature corners, showing a compact red unread-message counter
+while collapsed and new messages are present, expanding to let players exchange explicit battle-room
+chat messages; a spectator counter in the battle header shows the number of
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into compact unboxed Everyone (weather, terrain, field effects), Your side
 (hazards, screens, Tailwind), and Opponent's side (hazards, screens, Tailwind) rows above the Battle Log
