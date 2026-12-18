@@ -1056,23 +1056,6 @@ export function Battle({
     healthKnown: member.healthKnown,
     switchSlot: null,
   }));
-  const renderDoublesBench = () =>
-    ownMembers.length > 0 ? (
-      <div class="battle-control-bench">
-        <BattleTeamStrip
-          side="self"
-          members={ownMembers}
-          disabled={blockedByModeration}
-          onChooseSwitch={(slot) => {
-            const targetSlot = firstSwitchTargetSlot();
-            setTargetPrompt(null);
-            setSelectedControlSlot(null);
-            invoke(() => onChooseSwitch?.(slot, targetSlot));
-          }}
-        />
-      </div>
-    ) : null;
-
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
       <header class="battle-header state-panel">
@@ -1427,30 +1410,23 @@ export function Battle({
                   )}
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />
-                    {ownMembers.length > 0 &&
-                      !(
-                        isDoublesTurn &&
-                        status === 'active' &&
-                        request &&
-                        !request.wait &&
-                        !request.teamPreview
-                      ) && (
-                        <BattleTeamStrip
-                          side="self"
-                          members={ownMembers}
-                          disabled={blockedByModeration}
-                          onChooseSwitch={(slot) => {
-                            const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
-                            setTargetPrompt(null);
-                            setSelectedControlSlot(null);
-                            invoke(() =>
-                              isDoublesTurn
-                                ? onChooseSwitch?.(slot, targetSlot)
-                                : onChooseSwitch?.(slot),
-                            );
-                          }}
-                        />
-                      )}
+                    {ownMembers.length > 0 && (
+                      <BattleTeamStrip
+                        side="self"
+                        members={ownMembers}
+                        disabled={blockedByModeration}
+                        onChooseSwitch={(slot) => {
+                          const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
+                          setTargetPrompt(null);
+                          setSelectedControlSlot(null);
+                          invoke(() =>
+                            isDoublesTurn
+                              ? onChooseSwitch?.(slot, targetSlot)
+                              : onChooseSwitch?.(slot),
+                          );
+                        }}
+                      />
+                    )}
                     <div class="battle-arena-aside battle-arena-aside-forfeit">
                       {status !== 'ended' && (
                         <section class="forfeit-section" aria-label="Forfeit">
@@ -1528,7 +1504,6 @@ export function Battle({
                             </button>
                           </div>
                         )}
-                        {renderDoublesBench()}
                         {activeMoveSlot
                           ? (() => {
                               const slotIndex = activeMoveSlot.index;
@@ -1622,7 +1597,6 @@ export function Battle({
                       </div>
                       {isDoublesTurn && (
                         <div class="move-controls move-controls-doubles">
-                          {renderDoublesBench()}
                           {activeReplacementSlot !== null
                             ? (() => {
                                 const slotIndex = activeReplacementSlot;

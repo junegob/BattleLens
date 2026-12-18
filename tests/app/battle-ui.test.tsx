@@ -3612,18 +3612,21 @@ describe('doubles battle UI and team preview', () => {
     ).not.toBeNull();
 
     const controls = container.querySelector('.battle-controls') as HTMLElement;
-    const benchBar = controls.querySelector('.battle-control-bench') as HTMLElement;
-    expect(benchBar).not.toBeNull();
-    expect(benchBar.querySelector('.battle-team-strip-self')).not.toBeNull();
-    expect(controls.querySelector('.battle-double-slot')?.previousElementSibling).toBe(benchBar);
+    expect(container.querySelector('.battle-control-bench')).toBeNull();
+    const selfBenchRow = container.querySelector('.battle-bench-row-self') as HTMLElement;
+    expect(selfBenchRow.querySelector('.battle-team-strip-self')).not.toBeNull();
+    expect(selfBenchRow.querySelector('.forfeit-section')).not.toBeNull();
     expect(container.querySelectorAll('.battle-team-strip-self')).toHaveLength(1);
-    expect(container.querySelector('.battle-bench-row-self .battle-team-strip-self')).toBeNull();
+    expect(controls.querySelector('.battle-team-strip-self')).toBeNull();
     expect(controls.textContent).not.toContain('Switch to Blastoise');
     const battleCss = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
-    expect(battleCss).toMatch(/\.battle-control-bench\s*\{[^}]*justify-content:\s*flex-start/s);
+    expect(battleCss).toMatch(
+      /\.battle-bench-row-self \.battle-team-strip\s*\{[^}]*justify-content:\s*flex-start/s,
+    );
     expect(battleCss).toMatch(
       /\.battle-bench-row-self \.battle-arena-aside-forfeit\s*\{[^}]*margin-left:\s*auto/s,
     );
+    expect(battleCss).toMatch(/\.battle-bench-row\s*\{[^}]*align-items:\s*center/s);
 
     const thunderbolt = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.includes('Thunderbolt') ?? false,
@@ -3745,7 +3748,7 @@ describe('doubles battle UI and team preview', () => {
     const { store, sent } = active;
     const { renderBattle } = await mountBattle(store, sent);
     const benchSwitch = container.querySelector(
-      '.battle-control-bench button[aria-label="Switch to Blastoise"]',
+      '.battle-bench-row-self button[aria-label="Switch to Blastoise"]',
     ) as HTMLButtonElement;
     expect(benchSwitch).not.toBeNull();
     await act(async () => {

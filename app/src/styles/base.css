@@ -15719,13 +15719,7 @@ body:has(.battle-layout) {
     0 14px 30px -18px var(--accent);
 }
 
-.battle-control-bench {
-  display: flex;
-  justify-content: flex-start;
-  min-width: 0;
-}
-
-.battle-control-bench .battle-team-strip {
+.battle-bench-row-self .battle-team-strip {
   justify-content: flex-start;
 }
 
