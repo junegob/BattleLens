@@ -1190,6 +1190,28 @@ export function Battle({
     opponentMembers.length,
     teamPreview.opponent.length,
   );
+  const choiceSummary =
+    (battle.slotChoices ?? []).length > 0 ? (
+      <div class="battle-double-choice-summary" role="status">
+        <span>
+          Chosen:{' '}
+          {(battle.slotChoices ?? [])
+            .map((choice) => choiceLabel(choice) ?? choice.label)
+            .join(' + ')}
+        </span>
+        <button
+          type="button"
+          class="button button-small"
+          disabled={selectionBlocked}
+          onClick={() => {
+            if (selectionBlocked) return;
+            invoke(() => onClearSlotChoice?.());
+          }}
+        >
+          Clear choices
+        </button>
+      </div>
+    ) : null;
   return (
     <section class="battle-screen" aria-labelledby="battle-heading">
       {!headerInTopbar && (
@@ -1613,27 +1635,6 @@ export function Battle({
                   ) : request && moveRequestSlots.length > 0 && !request.forceSwitch ? (
                     isDoublesTurn ? (
                       <div class="move-controls move-controls-doubles">
-                        {(battle.slotChoices ?? []).length > 0 && (
-                          <div class="battle-double-choice-summary" role="status">
-                            <span>
-                              Chosen:{' '}
-                              {(battle.slotChoices ?? [])
-                                .map((choice) => choiceLabel(choice) ?? choice.label)
-                                .join(' + ')}
-                            </span>
-                            <button
-                              type="button"
-                              class="button button-small"
-                              disabled={selectionBlocked}
-                              onClick={() => {
-                                if (selectionBlocked) return;
-                                invoke(() => onClearSlotChoice?.());
-                              }}
-                            >
-                              Clear choices
-                            </button>
-                          </div>
-                        )}
                         {activeMoveSlot
                           ? (() => {
                               const slotIndex = activeMoveSlot.index;
@@ -1688,6 +1689,7 @@ export function Battle({
                               );
                             })()
                           : null}
+                        {choiceSummary}
                       </div>
                     ) : (
                       <div class="move-controls">
@@ -1703,6 +1705,7 @@ export function Battle({
                             />
                           ))}
                         </div>
+                        {choiceSummary}
                       </div>
                     )
                   ) : null}

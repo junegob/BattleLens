@@ -1922,6 +1922,29 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.textContent).toContain('Thunderbolt');
   });
 
+  it('places the chosen-move summary below the move grid in singles', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7836'),
+    );
+    const snapshot = active.store.getSnapshot();
+    await mount(
+      h(Battle, {
+        battle: {
+          ...snapshot,
+          slotChoices: [{ slot: 0, kind: 'move', moveIndex: 1, label: 'Thunderbolt' }],
+        },
+      }),
+    );
+    const controls = container.querySelector('.move-controls') as HTMLElement;
+    const summary = controls.querySelector('.battle-double-choice-summary') as HTMLElement;
+    const grid = controls.querySelector('.move-grid') as HTMLElement;
+    expect(summary).not.toBeNull();
+    expect(summary.textContent).toContain('Chosen: Thunderbolt');
+    expect([...controls.children].indexOf(summary)).toBeGreaterThan(
+      [...controls.children].indexOf(grid),
+    );
+  });
+
   it('shows active Pokemon nicknames with the species in smaller text for both sides', async () => {
     const nickRequest = ACTIVE_REQUEST.replace(
       '"ident":"p1: Pikachu","details":"Pikachu, M"',
@@ -3970,6 +3993,15 @@ describe('doubles battle UI and team preview', () => {
     });
     await renderBattle();
     expect(container.textContent).toContain('Chosen: Thunderbolt');
+    const doublesControls = container.querySelector('.move-controls-doubles') as HTMLElement;
+    const doublesSummary = doublesControls.querySelector(
+      '.battle-double-choice-summary',
+    ) as HTMLElement;
+    const doublesSlot = doublesControls.querySelector('.battle-double-slot') as HTMLElement;
+    expect(doublesSummary).not.toBeNull();
+    expect([...doublesControls.children].indexOf(doublesSummary)).toBeGreaterThan(
+      [...doublesControls.children].indexOf(doublesSlot),
+    );
     expect(
       container.querySelector('.mon-panel-self.is-actor-selected')?.getAttribute('data-species'),
     ).toBe('Charizard');
