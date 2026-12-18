@@ -1,6 +1,6 @@
 {
   "name": "@battle-lens/teambuilder",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Battle Lens offline team builder with Monotype support",
   "license": "AGPL-3.0-only",

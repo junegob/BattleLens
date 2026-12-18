@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-19
+
 - Fixed the battle timer parsing current Showdown timer messages ("sec this turn / sec total / sec grace"): opponent public timer notices no longer create an empty timer showing "-s"; the timer now shows "On" while waiting for the player's countdown and displays the real turn/total seconds and grace state when it arrives.
 - Added a Spectate section under Play: filter and refresh active public Showdown battles, join as a read-only spectator without saving to History, see the currently watched battle, and return to it or the Spectate list. Spectated battles use spectator chat and hide play controls.
 - Added Import replay in History: paste a Showdown replay log or choose a .log/.txt file, automatically detect the format, players, result, and revealed team preview, save it locally, and open it in the existing History viewer. Duplicate imports are detected by content/header id.
