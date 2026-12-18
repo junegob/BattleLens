@@ -13056,6 +13056,8 @@ body:has(.battle-layout) {
   align-self: stretch;
   contain: size;
   overflow: hidden;
+  /* Keep the Battle Log and its pager clear of the collapsed docked chat bar. */
+  padding-bottom: 3.25rem;
 }
 
 .app-shell:has(.battle-layout) .battle-side-column .field-bar {

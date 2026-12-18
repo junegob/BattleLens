@@ -63,7 +63,8 @@ top-left nor get clipped by the Battle Log scroll box, and hover cards expand to
 content without ever showing an internal scrollbar); the
 the active battle screen fits the viewport without an outer page scrollbar, with the main column
 scrollable without a visible scrollbar when needed and the Battle Log sidebar bottom-aligned with
-the main battle box height so its box is never cut off; Battle Log defaults to turn pages in a
+the main battle box height so its box is never cut off, and raised clear of the collapsed docked
+Battle chat bar so the log and its pager never sit underneath it; Battle Log defaults to turn pages in a
 stable-height scroll viewport sized to the available sidebar space with icon-only
 first/previous/next/last arrow controls placed below
 the log content, automatically advances to the last page when new entries arrive (or scrolls to the
