@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 418 tests, `pnpm build`, `pnpm test:coach` 21 files /
-131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 175 tests,
+`pnpm format:check`, `pnpm test` 54 files / 419 tests, `pnpm build`, `pnpm test:coach` 21 files /
+131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 176 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -27,9 +27,12 @@ a replacement prompt when a forced switch is required), and a separated Battle c
 command deck lets players exchange
 explicit battle-room chat messages; a spectator counter in the battle header shows the number of
 room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
-field conditions grouped into compact unboxed Everyone (weather, terrain, field effects), Just you
-(hazards, screens, Tailwind), and Just opponent (hazards, screens, Tailwind) rows above the Battle Log
-without a redundant Field heading or inner tile boxes, with no remaining-Pokémon boxes there; revealed ability and item names keep their
+field conditions grouped into compact unboxed Everyone (weather, terrain, field effects), Your side
+(hazards, screens, Tailwind), and Opponent's side (hazards, screens, Tailwind) rows above the Battle Log
+without a redundant Field heading or inner tile boxes, with hover/focus tooltips explaining every
+condition row, showing Tailwind only on sides where it is active and Field effects (Trick Room,
+Gravity, Wonder Room, Magic Room and other pseudo-weather) only while active, with no
+remaining-Pokémon boxes there; revealed ability and item names keep their
 full descriptions out of the battle box and show them only in hover/focus cards; hovering or focusing
 your active Pokémon's sprite shows its computed stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed
 from its saved IVs, EVs, level and nature) plus their total as plain non-color-coded values, and

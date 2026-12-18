@@ -930,14 +930,16 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(everyoneGroup?.textContent).toContain('Weather');
     expect(everyoneGroup?.textContent).toContain('Terrain');
     expect(everyoneGroup?.textContent).not.toContain('Stealth Rock');
-    expect(selfGroup?.textContent).toContain('Just you');
+    expect(selfGroup?.textContent).toContain('Your side');
     expect(selfGroup?.textContent).toContain('Reflect');
     expect(selfGroup?.textContent).toContain('Tailwind');
     expect(selfGroup?.textContent).toContain('Active');
     expect(selfGroup?.textContent).not.toContain('Stealth Rock');
-    expect(opponentGroup?.textContent).toContain('Just opponent');
+    expect(selfGroup?.textContent).not.toContain('Just you');
+    expect(opponentGroup?.textContent).toContain("Opponent's side");
     expect(opponentGroup?.textContent).toContain('Stealth Rock');
     expect(opponentGroup?.textContent).not.toContain('Reflect');
+    expect(opponentGroup?.textContent).not.toContain('Just opponent');
     expect(container.querySelector('.battle-coach-column')).toBeNull();
     expect(container.querySelector('.battle-header .status-pill')).toBeNull();
     expect(container.querySelector('.recovery-panel')).toBeNull();
@@ -1325,6 +1327,82 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const opponentTitle = opponentPanel.querySelector('.mon-title')?.textContent ?? '';
     expect(opponentTitle.indexOf('Gary')).toBeGreaterThanOrEqual(0);
     expect(opponentTitle.indexOf('Gyarados')).toBeGreaterThan(opponentTitle.indexOf('Gary'));
+  });
+
+  it('shows hover/focus tooltips for every field condition row', async () => {
+    const { store } = await createStoreWithStream(
+      battleStream(
+        [
+          ACTIVE_REQUEST,
+          '|-weather|RainDance',
+          '|-fieldstart|move: Electric Terrain',
+          '|-fieldstart|move: Trick Room',
+          '|-sidestart|p2: Bob|move: Stealth Rock',
+          '|-sidestart|p1: Alice|move: Reflect',
+          '|-sidestart|p1: Alice|move: Tailwind',
+        ].join('\n'),
+      ),
+    );
+    await mount(h(Battle, { battle: store.getSnapshot() }));
+    const fieldPanel = container.querySelector('.field-bar') as HTMLElement;
+    expect(fieldPanel.textContent).toContain('Your side');
+    expect(fieldPanel.textContent).toContain("Opponent's side");
+    expect(fieldPanel.textContent).not.toContain('Just you');
+    expect(fieldPanel.textContent).not.toContain('Just opponent');
+
+    const everyoneRows = [...fieldPanel.querySelectorAll('.field-group-everyone .field-row')];
+    const selfRows = [...fieldPanel.querySelectorAll('.field-group-self .field-row')];
+    const opponentRows = [...fieldPanel.querySelectorAll('.field-group-opponent .field-row')];
+    expect(everyoneRows).toHaveLength(3);
+    expect(selfRows).toHaveLength(3);
+    expect(opponentRows).toHaveLength(2);
+    expect(fieldPanel.querySelector('.field-group-opponent .field-tile-tailwind')).toBeNull();
+    const cases: Array<{ row: Element; name: RegExp; description: RegExp }> = [
+      { row: everyoneRows[0]!, name: /Rain/, description: /Water-type/ },
+      { row: everyoneRows[1]!, name: /Electric Terrain/, description: /Electric-type/ },
+      { row: everyoneRows[2]!, name: /Trick Room/, description: /slower/ },
+      { row: selfRows[0]!, name: /Hazards/, description: /No entry hazards are set on this side/ },
+      { row: selfRows[1]!, name: /Reflect/, description: /physical moves/ },
+      { row: selfRows[2]!, name: /Tailwind/, description: /Speed/ },
+      { row: opponentRows[0]!, name: /Stealth Rock/, description: /Rock-type/ },
+      { row: opponentRows[1]!, name: /Screens/, description: /No screens are active on this side/ },
+    ];
+    for (const entry of cases) {
+      await act(async () => {
+        entry.row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      });
+      await flush();
+      const tooltip = entry.row.querySelector('[role="tooltip"]') as HTMLElement;
+      expect(tooltip).not.toBeNull();
+      expect(tooltip.querySelector('.field-tooltip-title')?.textContent).toMatch(entry.name);
+      expect(tooltip.querySelector('.field-tooltip-desc')?.textContent).toMatch(entry.description);
+      await act(async () => {
+        entry.row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      });
+      await flush();
+      expect(entry.row.querySelector('[role="tooltip"]')).toBeNull();
+    }
+
+    const weatherRow = everyoneRows[0] as HTMLElement;
+    await act(async () => {
+      weatherRow.focus();
+    });
+    await flush();
+    expect(weatherRow.querySelector('[role="tooltip"]')?.textContent).toMatch(/Water-type/);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(weatherRow.querySelector('[role="tooltip"]')).toBeNull();
+
+    // Inactive optional field effects (Tailwind, Trick Room, other pseudo-weather) are hidden.
+    const plain = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    await mount(h(Battle, { battle: plain.store.getSnapshot() }));
+    const plainField = container.querySelector('.field-bar') as HTMLElement;
+    expect(plainField.textContent).not.toContain('Tailwind');
+    expect(plainField.textContent).not.toContain('Trick Room');
+    expect(plainField.querySelector('.field-tile-tailwind')).toBeNull();
+    expect(plainField.querySelector('.field-tile-wide')).toBeNull();
   });
 
   it('shows computed stats and their total on hover/focus over your active Pokemon sprite only', async () => {
