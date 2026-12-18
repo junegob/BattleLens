@@ -33,7 +33,6 @@ const PROPERTY_LABELS: Record<string, string> = {
   specialAttack: 'Sp. Atk',
   specialDefense: 'Sp. Def',
   speed: 'Speed',
-  baseStatTotal: 'Base stat total',
   abilities: 'Possible abilities',
 };
 
@@ -74,6 +73,7 @@ function displayProperties(entry: ReferenceEntry): Array<[string, string | numbe
     species = null;
   }
   const properties = new Map<string, string | number>(Object.entries(entry.properties));
+  properties.delete('baseStatTotal');
   if (species) {
     const stats = species.baseStats as Record<string, number>;
     if (!properties.has('types')) properties.set('types', species.types.join(', '));
@@ -88,12 +88,6 @@ function displayProperties(entry: ReferenceEntry): Array<[string, string | numbe
     for (const [key, value] of statValues) {
       if (!properties.has(key)) properties.set(key, value);
     }
-    if (!properties.has('baseStatTotal')) {
-      properties.set(
-        'baseStatTotal',
-        statValues.reduce((total, [, value]) => total + value, 0),
-      );
-    }
     const abilities = speciesAbilityText(
       species as unknown as { abilities?: Record<string, string | undefined> },
     );
@@ -107,7 +101,6 @@ function displayProperties(entry: ReferenceEntry): Array<[string, string | numbe
     'specialAttack',
     'specialDefense',
     'speed',
-    'baseStatTotal',
     'abilities',
   ];
   const ordered: Array<[string, string | number]> = [];
