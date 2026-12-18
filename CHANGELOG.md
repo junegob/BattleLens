@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed live doubles animation staging: per-slot HP bars and faint/greyscale state now update only when each move's animation step completes instead of dropping before moves play or showing the wrong Pokémon as fainted.
 - Fixed reconnecting to an ongoing battle after a crash leaving the app on team preview when the resumed stream lacked a start line.
 - Kept the Fainted badge inside the Pokémon box by letting it wrap under the non-wrapping type/Tera row when the active panel is too narrow.
 - Moved the Chosen/Clear choices summary box below the move grid in both doubles and singles.

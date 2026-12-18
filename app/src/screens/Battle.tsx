@@ -9,6 +9,7 @@ import {
   alignDisplayedHpWithActives,
   deriveBattleFxSequence,
   displayedHpAfterFx,
+  displayedHpAfterPanelFx,
   displayedHpFromActive,
   panelFxClass,
   panelFxClassForSlot,
@@ -416,6 +417,68 @@ function switchInDisplayedHp(
   };
 }
 
+interface ActiveSlotArrays {
+  self: Array<ActivePokemon | null>;
+  opponent: Array<ActivePokemon | null>;
+}
+
+interface DisplayedSlotHpState {
+  self: Array<DisplayedHp | null>;
+  opponent: Array<DisplayedHp | null>;
+}
+
+function activeSlotsFromState(state: {
+  activeSlots?: Partial<ActiveSlotArrays>;
+  actives: { self: ActivePokemon | null; opponent: ActivePokemon | null };
+}): ActiveSlotArrays {
+  const sideSlots = (side: 'self' | 'opponent'): Array<ActivePokemon | null> => {
+    const slots = state.activeSlots?.[side];
+    if (slots && slots.length > 0) return [...slots];
+    return [state.actives[side] ?? null];
+  };
+  return { self: sideSlots('self'), opponent: sideSlots('opponent') };
+}
+
+function syncSlotDisplayedHp(slots: ActiveSlotArrays): DisplayedSlotHpState {
+  return {
+    self: slots.self.map((pokemon) => displayedHpFromActive(pokemon)),
+    opponent: slots.opponent.map((pokemon) => displayedHpFromActive(pokemon)),
+  };
+}
+
+function alignSlotDisplayedHpWithActives(
+  current: DisplayedSlotHpState,
+  slots: ActiveSlotArrays,
+): DisplayedSlotHpState {
+  const alignSide = (side: 'self' | 'opponent'): Array<DisplayedHp | null> =>
+    slots[side].map((active, slotIndex) => {
+      const fresh = displayedHpFromActive(active);
+      if (!fresh) return null;
+      const existing = current[side][slotIndex] ?? null;
+      return existing && existing.speciesKey === fresh.speciesKey ? existing : fresh;
+    });
+  return { self: alignSide('self'), opponent: alignSide('opponent') };
+}
+
+function displayedSlotHpAfterFx(
+  current: DisplayedSlotHpState,
+  fx: BattleFxState,
+  slots: ActiveSlotArrays,
+): DisplayedSlotHpState {
+  const applySide = (side: 'self' | 'opponent'): Array<DisplayedHp | null> => {
+    const targetSlots = slots[side];
+    const fxSlots = fx.slots[side];
+    return targetSlots.map((active, slotIndex) =>
+      displayedHpAfterPanelFx(
+        current[side][slotIndex] ?? null,
+        fxSlots[slotIndex === 1 ? 1 : 0] ?? null,
+        active,
+      ),
+    );
+  };
+  return { self: applySide('self'), opponent: applySide('opponent') };
+}
+
 /** Safely dispatch a user-action callback without unhandled promise rejections. */
 function invoke(action: (() => Promise<void> | void) | undefined): void {
   if (!action) return;
@@ -465,6 +528,9 @@ export function Battle({
 }: BattleProps) {
   const fxSettings = settings ?? settingsStore;
   const snapshotActives = battle?.battle.state.actives ?? { self: null, opponent: null };
+  const snapshotSlots = activeSlotsFromState(
+    battle?.battle.state ?? { actives: { self: null, opponent: null } },
+  );
   const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(
     () => fxSettings.get().battleAnimations !== false,
   );
@@ -483,6 +549,10 @@ export function Battle({
     self: null,
     opponent: null,
   });
+  const [displayedSlots, setDisplayedSlots] = useState<ActiveSlotArrays>(() => snapshotSlots);
+  const [displayedSlotHp, setDisplayedSlotHp] = useState<DisplayedSlotHpState>(() =>
+    syncSlotDisplayedHp(snapshotSlots),
+  );
   const [displayedActives, setDisplayedActives] = useState<{
     self: ActivePokemon | null;
     opponent: ActivePokemon | null;
@@ -498,13 +568,36 @@ export function Battle({
     opponent: ActivePokemon | null | undefined;
   }>({ self: null, opponent: null });
   snapshotActivesRef.current = snapshotActives;
+  const snapshotSlotsRef = useRef(snapshotSlots);
+  snapshotSlotsRef.current = snapshotSlots;
+  const displayedSlotsRef = useRef(displayedSlots);
+  displayedSlotsRef.current = displayedSlots;
+  const displayedSlotSpeciesKey = [
+    ...displayedSlots.self.map((pokemon) => pokemon?.species ?? ''),
+    '|',
+    ...displayedSlots.opponent.map((pokemon) => pokemon?.species ?? ''),
+  ].join(',');
+  const snapshotSlotSpeciesKey = [
+    ...snapshotSlots.self.map(
+      (pokemon) => `${pokemon?.species ?? ''}:${pokemon?.fainted ? 'f' : 'a'}`,
+    ),
+    '|',
+    ...snapshotSlots.opponent.map(
+      (pokemon) => `${pokemon?.species ?? ''}:${pokemon?.fainted ? 'f' : 'a'}`,
+    ),
+  ].join(',');
   const fxTokenRef = useRef(0);
   const activeFxRef = useRef<BattleFxState | null>(null);
   const pendingFxRef = useRef<BattleFxState[]>([]);
   const displayedActivesRef = useRef(displayedActives);
   displayedActivesRef.current = displayedActives;
   const knownActivesRef = useRef<Record<string, ActivePokemon>>({});
-  for (const active of [snapshotActives.self, snapshotActives.opponent]) {
+  for (const active of [
+    ...snapshotSlots.self,
+    ...snapshotSlots.opponent,
+    snapshotActives.self,
+    snapshotActives.opponent,
+  ]) {
     if (active) knownActivesRef.current[speciesKey(active.species)] = active;
   }
 
@@ -525,17 +618,67 @@ export function Battle({
     };
     const switchSelf = resolveSwitch('self');
     const switchOpponent = resolveSwitch('opponent');
-    if (!switchSelf && !switchOpponent) return;
-    setDisplayedActives((previous) => ({
-      self: switchSelf ?? previous.self,
-      opponent: switchOpponent ?? previous.opponent,
-    }));
-    setDisplayedHp((previous) => ({
-      self: switchSelf ? switchInDisplayedHp(switchSelf, step.self.switchHp) : previous.self,
-      opponent: switchOpponent
-        ? switchInDisplayedHp(switchOpponent, step.opponent.switchHp)
-        : previous.opponent,
-    }));
+    if (switchSelf || switchOpponent) {
+      setDisplayedActives((previous) => ({
+        self: switchSelf ?? previous.self,
+        opponent: switchOpponent ?? previous.opponent,
+      }));
+      setDisplayedHp((previous) => ({
+        self: switchSelf ? switchInDisplayedHp(switchSelf, step.self.switchHp) : previous.self,
+        opponent: switchOpponent
+          ? switchInDisplayedHp(switchOpponent, step.opponent.switchHp)
+          : previous.opponent,
+      }));
+    }
+
+    const currentSlots = displayedSlotsRef.current;
+    const snapshotSlotsNow = snapshotSlotsRef.current;
+    const nextSlots: ActiveSlotArrays = {
+      self: [...currentSlots.self],
+      opponent: [...currentSlots.opponent],
+    };
+    const slotHpUpdates: Array<{
+      side: 'self' | 'opponent';
+      slot: number;
+      hp: DisplayedHp;
+    }> = [];
+    for (const side of ['self', 'opponent'] as const) {
+      const slotCount = Math.max(snapshotSlotsNow[side].length, currentSlots[side].length, 1);
+      while (nextSlots[side].length < slotCount) nextSlots[side].push(null);
+      for (let slotIndex = 0; slotIndex < slotCount; slotIndex += 1) {
+        const panel = step.slots[side][slotIndex === 1 ? 1 : 0];
+        if (!panel || panel.animation !== 'switch-in') continue;
+        const incoming = snapshotSlotsNow[side][slotIndex] ?? null;
+        const wanted = panel.switchSpecies;
+        let incomingPokemon = incoming;
+        if (wanted) {
+          if (incoming && speciesKey(incoming.species) === speciesKey(wanted)) {
+            incomingPokemon = incoming;
+          } else {
+            const known = knownActivesRef.current[speciesKey(wanted)];
+            if (known) incomingPokemon = known;
+          }
+        }
+        if (!incomingPokemon) continue;
+        nextSlots[side][slotIndex] = incomingPokemon;
+        slotHpUpdates.push({
+          side,
+          slot: slotIndex,
+          hp: switchInDisplayedHp(incomingPokemon, panel.switchHp),
+        });
+      }
+    }
+    if (slotHpUpdates.length > 0) {
+      setDisplayedSlots(nextSlots);
+      setDisplayedSlotHp((previous) => {
+        const next: DisplayedSlotHpState = {
+          self: [...previous.self],
+          opponent: [...previous.opponent],
+        };
+        for (const update of slotHpUpdates) next[update.side][update.slot] = update.hp;
+        return next;
+      });
+    }
   };
 
   const showNextFx = (): void => {
@@ -557,6 +700,9 @@ export function Battle({
     setDisplayedHp((previous) =>
       displayedHpAfterFx(previous, completed, displayedActivesRef.current),
     );
+    setDisplayedSlotHp((previous) =>
+      displayedSlotHpAfterFx(previous, completed, displayedSlotsRef.current),
+    );
     const next = pendingFxRef.current.shift() ?? null;
     activeFxRef.current = next;
     if (next) {
@@ -573,6 +719,9 @@ export function Battle({
         self: snapshot.self ? displayedHpFromActive(snapshot.self) : previous.self,
         opponent: snapshot.opponent ? displayedHpFromActive(snapshot.opponent) : previous.opponent,
       }));
+      const snapshotSlotsNow = snapshotSlotsRef.current;
+      setDisplayedSlots(snapshotSlotsNow);
+      setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
     }
   };
 
@@ -614,15 +763,22 @@ export function Battle({
         opponent: snapshot.opponent ?? null,
       });
       setDisplayedHp(syncDisplayedHp(snapshot));
+      const snapshotSlotsNow = snapshotSlotsRef.current;
+      setDisplayedSlots(snapshotSlotsNow);
+      setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
       return;
     }
     setDisplayedHp((previous) =>
       alignDisplayedHpWithActives(previous, displayedActivesRef.current),
     );
+    setDisplayedSlotHp((previous) =>
+      alignSlotDisplayedHpWithActives(previous, displayedSlotsRef.current),
+    );
   }, [
     battle?.battle.id,
     displayedActives.self?.species ?? null,
     displayedActives.opponent?.species ?? null,
+    displayedSlotSpeciesKey,
   ]);
 
   useLayoutEffect(() => {
@@ -634,6 +790,9 @@ export function Battle({
         opponent: snapshot.opponent ?? null,
       });
       setDisplayedHp(syncDisplayedHp(snapshot));
+      const snapshotSlotsNow = snapshotSlotsRef.current;
+      setDisplayedSlots(snapshotSlotsNow);
+      setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
       return;
     }
     const events = battle?.battle.events ?? [];
@@ -649,6 +808,9 @@ export function Battle({
         opponent: snapshot.opponent ?? null,
       });
       setDisplayedHp(syncDisplayedHp(snapshot));
+      const snapshotSlotsNow = snapshotSlotsRef.current;
+      setDisplayedSlots(snapshotSlotsNow);
+      setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
       return;
     }
     if (processedSeqRef.current === null) {
@@ -666,6 +828,9 @@ export function Battle({
         opponent: snapshot.opponent ?? null,
       });
       setDisplayedHp(syncDisplayedHp(snapshot));
+      const snapshotSlotsNow = snapshotSlotsRef.current;
+      setDisplayedSlots(snapshotSlotsNow);
+      setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
       return;
     }
     const initialSlotActives = activeSlotSpeciesBefore(events, fresh[0]!.seq);
@@ -682,6 +847,9 @@ export function Battle({
           opponent: snapshot.opponent ?? null,
         });
         setDisplayedHp(syncDisplayedHp(snapshot));
+        const snapshotSlotsNow = snapshotSlotsRef.current;
+        setDisplayedSlots(snapshotSlotsNow);
+        setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
       }
       return;
     }
@@ -715,6 +883,39 @@ export function Battle({
     ) {
       setDisplayedActives(nextDisplayed);
     }
+    const snapshotSlotsNow = snapshotSlotsRef.current;
+    const currentSlots = displayedSlotsRef.current;
+    const nextSlots: ActiveSlotArrays = {
+      self: [...currentSlots.self],
+      opponent: [...currentSlots.opponent],
+    };
+    let slotsChanged = false;
+    for (const side of twoSides) {
+      const slotCount = Math.max(snapshotSlotsNow[side].length, currentSlots[side].length, 1);
+      while (nextSlots[side].length < slotCount) nextSlots[side].push(null);
+      for (let slotIndex = 0; slotIndex < slotCount; slotIndex += 1) {
+        const incoming = snapshotSlotsNow[side][slotIndex] ?? null;
+        const shown = currentSlots[side][slotIndex] ?? null;
+        const hasSwitchStep = steps.some(
+          (step) => step.slots[side][slotIndex === 1 ? 1 : 0]?.animation === 'switch-in',
+        );
+        const speciesChanged =
+          (shown?.species ?? '').toLowerCase() !== (incoming?.species ?? '').toLowerCase();
+        let nextSlot: ActivePokemon | null;
+        if (!incoming) {
+          nextSlot = shown;
+        } else if (shown && speciesChanged && (hadPendingFx || hasSwitchStep)) {
+          nextSlot = shown;
+        } else if (hasSwitchStep && !shown) {
+          nextSlot = shown;
+        } else {
+          nextSlot = incoming;
+        }
+        nextSlots[side][slotIndex] = nextSlot;
+        if (nextSlot !== shown) slotsChanged = true;
+      }
+    }
+    if (slotsChanged) setDisplayedSlots(nextSlots);
     fxTokenRef.current += steps.length;
     pendingFxRef.current.push(...steps);
     if (!activeFxRef.current) showNextFx();
@@ -736,10 +937,29 @@ export function Battle({
         opponent: snapshot.opponent ?? previous.opponent,
       };
     });
+    const snapshotSlotsNow = snapshotSlotsRef.current;
+    setDisplayedSlots((previous) => {
+      const sameSide = (side: 'self' | 'opponent'): boolean => {
+        const count = Math.max(previous[side].length, snapshotSlotsNow[side].length);
+        for (let slotIndex = 0; slotIndex < count; slotIndex += 1) {
+          if (
+            speciesKey(previous[side][slotIndex]?.species ?? '') !==
+            speciesKey(snapshotSlotsNow[side][slotIndex]?.species ?? '')
+          ) {
+            return false;
+          }
+        }
+        return true;
+      };
+      if (sameSide('self') && sameSide('opponent')) return previous;
+      return snapshotSlotsNow;
+    });
+    setDisplayedSlotHp((previous) => alignSlotDisplayedHpWithActives(previous, snapshotSlotsNow));
   }, [
     battle?.battle.state.actives.self?.species ?? null,
     battle?.battle.state.actives.opponent?.species ?? null,
     battle?.battle.status,
+    snapshotSlotSpeciesKey,
   ]);
 
   if (loading) {
@@ -815,17 +1035,26 @@ export function Battle({
     if (!pokemon) return null;
     const set = findOwnTeamSet(ownTeamSets, pokemon);
     const requestSlot = request?.activeSlots?.find((slot) => slot.index === slotIndex);
-    return {
+    const panel: ActivePokemon = {
       ...pokemon,
       teraType: pokemon.teraType ?? requestSlot?.canTerastallize ?? null,
       nickname: battleDisplayName(pokemon.species, pokemon.nickname, set?.nickname),
     };
+    return activeWithDisplayedHp(panel, displayedSlotHp.self[slotIndex] ?? null);
   };
+  const displayedSelfSlots = rawSelfSlots.map((raw, index) =>
+    index < displayedSlots.self.length ? (displayedSlots.self[index] ?? null) : raw,
+  );
+  const displayedOpponentSlots = rawOpponentSlots.map((raw, index) =>
+    index < displayedSlots.opponent.length ? (displayedSlots.opponent[index] ?? null) : raw,
+  );
   const selfPanels: Array<ActivePokemon | null> = multiSlotDisplay
-    ? rawSelfSlots.map((pokemon, index) => selfPanelFor(pokemon, index))
+    ? displayedSelfSlots.map((pokemon, index) => selfPanelFor(pokemon, index))
     : [activeSelfPanel];
   const opponentPanels: Array<ActivePokemon | null> = multiSlotDisplay
-    ? rawOpponentSlots
+    ? displayedOpponentSlots.map((pokemon, index) =>
+        pokemon ? activeWithDisplayedHp(pokemon, displayedSlotHp.opponent[index] ?? null) : null,
+      )
     : [activeOpponentPanel];
   const slotChoiceBySlot = new Map<number, BattleSlotChoice>(
     (battle.slotChoices ?? []).map((choice) => [choice.slot, choice]),

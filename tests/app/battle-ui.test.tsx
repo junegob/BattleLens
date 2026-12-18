@@ -4114,6 +4114,67 @@ describe('doubles battle UI and team preview', () => {
     expect(sent).toEqual(['battle-gen9doublesou-4321|/choose switch 3, move 1']);
   });
 
+  it('stages doubles HP and faint state per active slot instead of dropping HP before moves play', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
+    await flush();
+    await store.ingestServerStream(
+      [
+        '>battle-gen9doublesou-4321',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|faint|p2a: Gyarados',
+        '|move|p2b: Vaporeon|Surf|p1a: Pikachu',
+        '|-damage|p1a: Pikachu|40/100',
+        '|-damage|p1b: Charizard|30/100',
+      ].join('\n'),
+    );
+    await renderBattle();
+    await flush();
+    const panels = (side: 'self' | 'opponent') =>
+      [...container.querySelectorAll(`.mon-panel-${side}`)] as HTMLElement[];
+    const hp = (side: 'self' | 'opponent', slot: number) =>
+      panels(side)[slot]?.querySelector('.hp-text')?.textContent;
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    // Incoming damage/faints are staged: every panel starts at full HP.
+    expect(hp('self', 0)).toBe('HP 100% (100/100)');
+    expect(hp('self', 1)).toBe('HP 100% (100/100)');
+    expect(hp('opponent', 0)).toBe('HP 100%');
+    expect(hp('opponent', 1)).toBe('HP 100%');
+    expect(container.querySelectorAll('.mon-panel.is-fainted')).toHaveLength(0);
+
+    // Thunderbolt hits Gyarados; Pikachu and Charizard stay untouched and alive.
+    await advanceFx();
+    expect(hp('opponent', 0)).toBe('HP 0%');
+    expect(hp('self', 0)).toBe('HP 100% (100/100)');
+    expect(hp('self', 1)).toBe('HP 100% (100/100)');
+    expect(panels('self').some((panel) => panel.className.includes('is-fainted'))).toBe(false);
+    expect(panels('opponent')[0]?.className).toMatch(/fx-faint/);
+
+    // Gyarados finishes fainting, then Surf resolves across both own slots one hit at a time.
+    await advanceFx();
+    expect(hp('self', 0)).toBe('HP 100% (100/100)');
+    expect(hp('self', 1)).toBe('HP 100% (100/100)');
+    await advanceFx();
+    expect(hp('self', 0)).toBe('HP 40% (40/100)');
+    expect(hp('self', 1)).toBe('HP 100% (100/100)');
+    expect(panels('self').some((panel) => panel.className.includes('is-fainted'))).toBe(false);
+    await advanceFx();
+    expect(hp('self', 0)).toBe('HP 40% (40/100)');
+    expect(hp('self', 1)).toBe('HP 30% (30/100)');
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(panels('self').some((panel) => panel.className.includes('is-fainted'))).toBe(false);
+  });
+
   it('applies doubles hit and lunge animations only to the targeted active slots', async () => {
     const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
     const { store, sent } = active;

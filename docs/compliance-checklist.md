@@ -128,8 +128,7 @@ knockouts play the hit/damage animation first so the Pok�mon drops to 0 HP and
 separate faint fade/fall step, and the fainted Pok�mon stays on stage until a replacement's own
 switch-in step (including live battles, where move, damage, faint, switch, and next-turn move
 frames can arrive as separate updates and are staged in order), Substitute shows the cached official
-substitute sprite with an in-place badge and create/block/break animations plus callouts, and active HP
-held until the step's hit animation completes (for both live and history playback), Terastallized
+substitute sprite with an in-place badge and create/block/break animations plus callouts, and active HP and faint/greyscale state staged per left/right slot and held until each slot's own step animation completes (for both live and history doubles playback, so HP bars no longer drop before moves play and an attacking Pokémon is not shown fainted when its target faints), Terastallized
 Pok�mon light the inline Tera crystal and type badge beside their type, switch their displayed
 type badges to the Tera type, and recolour the active panel background and border to that type;
 when the window is unfocused, finding a battle or a new player turn requests OS taskbar attention
