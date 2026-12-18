@@ -2574,6 +2574,12 @@ input[type='checkbox'] {
   margin-left: auto;
 }
 
+.battle-queue-error {
+  margin-top: 0.25rem;
+  color: var(--danger-text);
+  font-weight: 650;
+}
+
 .battle-rejections {
   padding: 0.85rem 1rem;
 }

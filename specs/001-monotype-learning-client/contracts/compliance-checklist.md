@@ -317,7 +317,9 @@ unsupported or unadvertised formats stay unavailable. Each
 saved-team entry in the Lobby includes an edit pencil shortcut that opens that team in the editor
 (disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
 page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
-status with Cancel queue while searching), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (one lead in singles, two ordered leads in doubles; the rest keep their team order, then Confirm lead/leads sends the order), and battle rooms use their room-id format with the format-generic retrospective
+status with Cancel queue while searching), the ended battle result has a Queue again button that
+re-queues the same battle's format and team without leaving the battle screen (showing queueing/
+queued status, disabling repeat clicks, and surfacing any queue error on the result panel), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (one lead in singles, two ordered leads in doubles; the rest keep their team order, then Confirm lead/leads sends the order), and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar header shows the logo and a larger, centered Battle Lens name with no
 tagline; below it are a single Play entry (opens the Lobby, and switches to Battle with the
 battle live indicator while a battle is in progress, returning to the battle screen when clicked),

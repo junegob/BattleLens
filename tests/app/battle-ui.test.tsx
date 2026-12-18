@@ -3575,6 +3575,26 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(onQueueAgain).toHaveBeenCalledTimes(1);
+
+    await mount(h(Battle, { battle: store.getSnapshot(), onQueueAgain, queueAgainBusy: true }));
+    const busyButton = container.querySelector('.queue-again-button') as HTMLButtonElement;
+    expect(busyButton.disabled).toBe(true);
+    expect(busyButton.textContent).toContain('Queueing...');
+
+    await mount(
+      h(Battle, {
+        battle: store.getSnapshot(),
+        onQueueAgain,
+        queued: true,
+        queueAgainError: 'This team has not been accepted by the server validator.',
+      }),
+    );
+    const queuedButton = container.querySelector('.queue-again-button') as HTMLButtonElement;
+    expect(queuedButton.disabled).toBe(true);
+    expect(queuedButton.textContent).toMatch(/queued/i);
+    expect(container.querySelector('.battle-queue-error')?.textContent).toContain(
+      'accepted by the server validator',
+    );
   });
 
   it('defines visible keyboard focus styles and floating chat widget positioning in the app stylesheet', () => {

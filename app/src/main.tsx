@@ -145,6 +145,8 @@ interface ScreenContentProps {
   selectedTeamId: string | null;
   selectedFormatId: string;
   queued: boolean;
+  queueAgainBusy: boolean;
+  queueAgainError: string | null;
   lobbyError: string | null;
   battleSnapshot: BattleSnapshot | null;
   historyEntries: BattleHistoryEntry[];
@@ -220,6 +222,8 @@ function renderScreen(props: ScreenContentProps) {
     selectedFormatId,
     onSelectFormat,
     queued,
+    queueAgainBusy,
+    queueAgainError,
     lobbyError,
     battleSnapshot,
     historyEntries,
@@ -300,6 +304,9 @@ function renderScreen(props: ScreenContentProps) {
         connectionState={session.connectionState}
         moderationNotice={session.moderationNotice}
         blocked={session.moderationBlocked}
+        queued={queued}
+        queueAgainBusy={queueAgainBusy}
+        queueAgainError={queueAgainError}
         onChooseMove={battleActions.chooseMove}
         onChooseSwitch={battleActions.chooseSwitch}
         onSetPreviewLead={battleActions.setPreviewLead}
@@ -464,6 +471,8 @@ export function AppShell({
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedFormatId, setSelectedFormatId] = useState('gen9monotype');
   const [queued, setQueued] = useState(false);
+  const [queueAgainBusy, setQueueAgainBusy] = useState(false);
+  const [queueAgainError, setQueueAgainError] = useState<string | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
   const [battleSnapshot, setBattleSnapshot] = useState<BattleSnapshot | null>(null);
   const [historyEntries, setHistoryEntries] = useState<BattleHistoryEntry[]>([]);
@@ -513,6 +522,7 @@ export function AppShell({
   const formatPinnedRef = useRef(false);
   const serverValidatorRef = useRef<ReturnType<typeof createServerValidator> | null>(null);
   const editorTeamIdRef = useRef<string | null>(null);
+  const queueAgainBusyRef = useRef(false);
 
   const pickTeamForFormat = (formatId: string): LobbyTeam | null => {
     const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
@@ -558,6 +568,12 @@ export function AppShell({
     const inBattle = Boolean(battleSnapshot && battleSnapshot.battle.status !== 'ended');
     appTeamStore.setEditLock({ queued, inBattle });
   }, [queued, battleSnapshot?.battle.status]);
+
+  useEffect(() => {
+    queueAgainBusyRef.current = false;
+    setQueueAgainBusy(false);
+    setQueueAgainError(null);
+  }, [battleSnapshot?.battle.id]);
 
   useEffect(() => {
     if (state.screen !== 'history-list') return;
@@ -1259,10 +1275,66 @@ export function AppShell({
       await battleRef.current?.cancelChoice();
     },
     queueAgain: async () => {
-      battleRef.current = null;
-      setBattleSnapshot(null);
+      const controller = lobbyRef.current;
+      const snapshot = battleRef.current?.getSnapshot() ?? battleSnapshot;
+      if (
+        !controller ||
+        !snapshot ||
+        snapshot.battle.status !== 'ended' ||
+        controller.isQueued() ||
+        queueAgainBusyRef.current
+      ) {
+        return;
+      }
+      const currentSession = sessionStore.get();
+      const battleFormat = snapshot.battle.format || selectedFormatRef.current;
+      const formatInfo = resolveFormatInfo(battleFormat, currentSession.advertisedFormats);
+      const formatId = formatInfo?.id ?? battleFormat;
+      controller.setFormat(formatId);
+      selectedFormatRef.current = formatId;
+      setSelectedFormatId(formatId);
+      let team: LobbyTeam | null = null;
+      if (formatInfo?.teamMode !== 'random') {
+        const teamId = snapshot.teamUsed.id || selectedRef.current;
+        team = teamId
+          ? (teamsRef.current.find((candidate) => candidate.id === teamId) ?? null)
+          : null;
+      }
+      if (team) {
+        controller.selectTeam(team.id);
+        selectedRef.current = team.id;
+        setSelectedTeamId(team.id);
+      } else if (formatInfo?.teamMode === 'random') {
+        controller.selectTeam(null);
+        selectedRef.current = null;
+        setSelectedTeamId(null);
+      }
+      queueAgainBusyRef.current = true;
+      setQueueAgainBusy(true);
+      setQueueAgainError(null);
       setLobbyError(null);
-      navigation.navigate('lobby');
+      try {
+        const result = await controller.joinQueue(team, formatId);
+        setQueued(controller.isQueued());
+        const message = result.ok ? null : (result.error ?? 'Could not join the queue.');
+        setLobbyError(message);
+        setQueueAgainError(message);
+        if (result.ok && settingsStore.get().lastFormatId !== formatId) {
+          void settingsStore
+            .update({ lastFormatId: formatId })
+            .then(setSettings)
+            .catch(() => {
+              // Remembering the last mode is best-effort; queueing still proceeds.
+            });
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        setQueueAgainError(message);
+        setLobbyError(message);
+      } finally {
+        queueAgainBusyRef.current = false;
+        setQueueAgainBusy(false);
+      }
     },
     sendChat: async (text) => {
       if (!battleRef.current) throw new Error('battle_unavailable');
@@ -1508,6 +1580,8 @@ export function AppShell({
               selectedTeamId,
               selectedFormatId,
               queued,
+              queueAgainBusy,
+              queueAgainError,
               lobbyError,
               battleSnapshot,
               historyEntries,

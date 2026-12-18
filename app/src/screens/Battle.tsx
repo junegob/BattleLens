@@ -329,6 +329,12 @@ export interface BattleProps {
   onCancelForfeit?: () => void;
   onCancelChoice?: () => Promise<void> | void;
   onQueueAgain?: () => Promise<void> | void;
+  /** True while this ended battle's matchmaking queue request is being sent. */
+  queueAgainBusy?: boolean | undefined;
+  /** True once the player is queued again after this ended battle. */
+  queued?: boolean | undefined;
+  /** Error from the most recent Queue again attempt. */
+  queueAgainError?: string | null | undefined;
   onSendChat?: (text: string) => Promise<void> | void;
   settings?: SettingsStore;
   onRetryCoach?: () => void;
@@ -401,6 +407,9 @@ export function Battle({
   onCancelForfeit,
   onCancelChoice,
   onQueueAgain,
+  queueAgainBusy = false,
+  queued = false,
+  queueAgainError = null,
   onSendChat,
   settings,
   onRetryCoach,
@@ -1723,13 +1732,23 @@ export function Battle({
                   {fight.resultReason && (
                     <p class="battle-result-reason">Reason: {fight.resultReason}</p>
                   )}
+                  {queueAgainError && (
+                    <p class="battle-result-reason battle-queue-error" role="alert">
+                      {queueAgainError}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
                   class="button button-primary queue-again-button"
+                  disabled={queued || queueAgainBusy || blockedByModeration}
                   onClick={() => invoke(onQueueAgain)}
                 >
-                  Queue again
+                  {queueAgainBusy
+                    ? 'Queueing...'
+                    : queued
+                      ? 'Queued - waiting for match...'
+                      : 'Queue again'}
                 </button>
               </section>
             )}
