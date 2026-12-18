@@ -136,15 +136,14 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
     await mount(h(SignIn, { session: signedIn, onSignIn, onSignOut }));
     expect(container.textContent).toContain('Alice');
     expect(container.textContent).toMatch(/signed in/i);
-    expect(container.textContent).toContain('Connected');
+    expect(container.textContent).not.toMatch(/Connection:/i);
     expect(container.textContent).toContain('Credential saved');
     expect(container.querySelector('.state-empty')).toBeNull();
   });
 
-  it('submits via keyboard form controls, never echoes the password, and offers sign-out/reconnect controls', async () => {
+  it('submits via keyboard form controls, never echoes the password, and offers sign-out controls', async () => {
     const onSignIn = vi.fn(async () => {});
     const onSignOut = vi.fn(async () => {});
-    const onReconnect = vi.fn(async () => {});
 
     await mount(
       h(SignIn, {
@@ -156,7 +155,6 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
         }),
         onSignIn,
         onSignOut,
-        onReconnect,
       }),
     );
 
@@ -179,7 +177,7 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
     expect(onSignIn).toHaveBeenCalledWith('Alice', 'super-secret-pw');
     expect(container.textContent).not.toContain('super-secret-pw');
 
-    // Signed-in populated state offers sign-out; disconnected saved session offers reconnect.
+    // Signed-in populated state offers sign-out; connection controls live in the top status bar.
     await mount(
       h(SignIn, {
         session: makeSession({
@@ -189,7 +187,6 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
         }),
         onSignIn,
         onSignOut,
-        onReconnect,
       }),
     );
     const signOutButton = [...container.querySelectorAll('button')].find((button) =>
@@ -213,27 +210,22 @@ describe('SignIn screen (FR-001-FR-003, FR-045)', () => {
         }),
         onSignIn,
         onSignOut,
-        onReconnect,
       }),
     );
-    const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
-      /reconnect/i.test(button.textContent ?? ''),
-    ) as HTMLButtonElement;
-    expect(reconnectButton).toBeTruthy();
-    await act(async () => {
-      reconnectButton.click();
-    });
-    await flush();
-    expect(onReconnect).toHaveBeenCalledTimes(1);
+    expect(
+      [...container.querySelectorAll('button')].some((button) =>
+        /reconnect/i.test(button.textContent ?? ''),
+      ),
+    ).toBe(false);
+    expect(container.textContent).not.toMatch(/Connection:/i);
   });
 });
 
 describe('SignIn moderation handling', () => {
-  it('blocks sign-in/reconnect controls during moderation but still offers sign-out', async () => {
+  it('blocks sign-in controls during moderation but still offers sign-out', async () => {
     const notice = 'You are locked from the Monotype ladder for 30 minutes.';
     const onSignIn = vi.fn(async () => {});
     const onSignOut = vi.fn(async () => {});
-    const onReconnect = vi.fn(async () => {});
     await mount(
       h(SignIn, {
         session: makeSession({
@@ -245,15 +237,9 @@ describe('SignIn moderation handling', () => {
         }),
         onSignIn,
         onSignOut,
-        onReconnect,
       }),
     );
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(notice);
-    const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
-      /reconnect/i.test(button.textContent ?? ''),
-    ) as HTMLButtonElement;
-    expect(reconnectButton).toBeTruthy();
-    expect(reconnectButton.disabled).toBe(true);
     const username = container.querySelector('input[name="username"]') as HTMLInputElement;
     const password = container.querySelector('input[name="password"]') as HTMLInputElement;
     expect(username.disabled).toBe(true);
@@ -269,7 +255,6 @@ describe('SignIn moderation handling', () => {
     await flush();
     expect(onSignOut).toHaveBeenCalledTimes(1);
     expect(onSignIn).not.toHaveBeenCalled();
-    expect(onReconnect).not.toHaveBeenCalled();
   });
 });
 
@@ -293,7 +278,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
       onSelectTeam: vi.fn(),
       onJoinQueue: vi.fn(async () => {}),
       onCancelQueue: vi.fn(async () => {}),
-      onReconnect: vi.fn(async () => {}),
     };
 
     await mount(h(Lobby, { ...baseProps, loading: true }));
@@ -341,7 +325,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam: vi.fn(),
         onJoinQueue: vi.fn(async () => {}),
         onCancelQueue: vi.fn(async () => {}),
-        onReconnect: vi.fn(async () => {}),
       }),
     );
     const strip = container.querySelector('.team-option-sprites') as HTMLElement;
@@ -365,7 +348,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
       onSelectTeam: vi.fn(),
       onJoinQueue: vi.fn(async () => {}),
       onCancelQueue: vi.fn(async () => {}),
-      onReconnect: vi.fn(async () => {}),
       onEditTeam,
     };
     await mount(h(Lobby, baseProps));
@@ -408,7 +390,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam,
         onJoinQueue,
         onCancelQueue,
-        onReconnect: vi.fn(async () => {}),
       }),
     );
 
@@ -442,7 +423,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam,
         onJoinQueue,
         onCancelQueue,
-        onReconnect: vi.fn(async () => {}),
       }),
     );
     const enabledJoin = [...container.querySelectorAll('button')].find((button) =>
@@ -467,7 +447,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam,
         onJoinQueue,
         onCancelQueue,
-        onReconnect: vi.fn(async () => {}),
       }),
     );
     expect(container.textContent).toMatch(/queued|searching/i);
@@ -505,7 +484,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectFormat,
         onJoinQueue,
         onCancelQueue: vi.fn(async () => {}),
-        onReconnect: vi.fn(async () => {}),
       }),
     );
     expect(container.textContent).toContain('Queue for OU');
@@ -559,7 +537,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectFormat,
         onJoinQueue,
         onCancelQueue: vi.fn(async () => {}),
-        onReconnect: vi.fn(async () => {}),
       }),
     );
     expect(container.textContent).toContain('Queue for Random Battle');
@@ -576,10 +553,9 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
     expect(onJoinQueue).toHaveBeenLastCalledWith(null);
   });
 
-  it('shows format unavailable from the advertised list without queueing another format, and surfaces recovery/moderation', async () => {
+  it('shows format unavailable from the advertised list without queueing another format, and surfaces moderation', async () => {
     const onJoinQueue = vi.fn(async () => {});
     const onCancelQueue = vi.fn(async () => {});
-    const onReconnect = vi.fn(async () => {});
 
     await mount(
       h(Lobby, {
@@ -591,7 +567,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam: vi.fn(),
         onJoinQueue,
         onCancelQueue,
-        onReconnect,
       }),
     );
     expect(container.textContent).toMatch(/gen 9 monotype is not available/i);
@@ -623,7 +598,6 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam: vi.fn(),
         onJoinQueue,
         onCancelQueue,
-        onReconnect,
       }),
     );
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(notice);
@@ -646,21 +620,17 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam: vi.fn(),
         onJoinQueue,
         onCancelQueue,
-        onReconnect,
       }),
     );
-    expect(container.textContent).toMatch(/connection is closed/i);
-    const reconnectButton = [...container.querySelectorAll('button')].find((button) =>
-      /reconnect/i.test(button.textContent ?? ''),
-    ) as HTMLButtonElement;
-    expect(reconnectButton).toBeTruthy();
-    await act(async () => {
-      reconnectButton.click();
-    });
-    await flush();
-    expect(onReconnect).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.recovery-panel')).toBeNull();
+    expect(
+      [...container.querySelectorAll('button')].some((button) =>
+        /reconnect/i.test(button.textContent ?? ''),
+      ),
+    ).toBe(false);
+    expect(container.textContent).toMatch(/sign in, connect/i);
 
-    // Moderation block disables the reconnect action while keeping the notice visible.
+    // Moderation block keeps the notice visible in the Lobby.
     const blockedNotice = 'Your account is locked from ladder play.';
     await mount(
       h(Lobby, {
@@ -678,15 +648,14 @@ describe('Lobby screen (FR-004, FR-007, FR-014, FR-045)', () => {
         onSelectTeam: vi.fn(),
         onJoinQueue,
         onCancelQueue,
-        onReconnect,
       }),
     );
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(blockedNotice);
-    const blockedReconnect = [...container.querySelectorAll('button')].find((button) =>
-      /reconnect/i.test(button.textContent ?? ''),
-    ) as HTMLButtonElement;
-    expect(blockedReconnect).toBeTruthy();
-    expect(blockedReconnect.disabled).toBe(true);
+    expect(
+      [...container.querySelectorAll('button')].some((button) =>
+        /reconnect/i.test(button.textContent ?? ''),
+      ),
+    ).toBe(false);
   });
 });
 
@@ -808,7 +777,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: vi.fn(),
         onCancelForfeit: vi.fn(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     expect(container.querySelector('[role="status"]')?.textContent).toMatch(/loading/i);
@@ -824,7 +792,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: vi.fn(),
         onCancelForfeit: vi.fn(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     expect(container.querySelector('.state-empty')).not.toBeNull();
@@ -842,7 +809,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: vi.fn(),
         onCancelForfeit: vi.fn(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(
@@ -942,7 +908,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => store.confirmForfeit(),
         onCancelForfeit: () => store.cancelForfeit(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
 
@@ -974,6 +939,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentGroup?.textContent).toContain('Stealth Rock');
     expect(opponentGroup?.textContent).not.toContain('Reflect');
     expect(container.querySelector('.battle-coach-column')).toBeNull();
+    expect(container.querySelector('.battle-header .status-pill')).toBeNull();
+    expect(container.querySelector('.recovery-panel')).toBeNull();
 
     const text = container.textContent ?? '';
     expect(text).toContain('Pikachu');
@@ -1180,7 +1147,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => preview.store.confirmForfeit(),
         onCancelForfeit: () => preview.store.cancelForfeit(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     expect(container.textContent).toContain('Team preview');
@@ -1230,7 +1196,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => active.store.confirmForfeit(),
         onCancelForfeit: () => active.store.cancelForfeit(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     const switchButton = [...container.querySelectorAll('button')].find((button) =>
@@ -1258,7 +1223,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => forced.store.confirmForfeit(),
         onCancelForfeit: () => forced.store.cancelForfeit(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     expect(container.textContent).toMatch(/replacement/i);
@@ -1284,7 +1248,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       onConfirmForfeit: async () => forfeit.store.confirmForfeit(),
       onCancelForfeit: () => forfeit.store.cancelForfeit(),
       onQueueAgain: vi.fn(),
-      onReconnect: vi.fn(),
     };
     await mount(h(Battle, forfeitProps));
     const forfeitButton = [...container.querySelectorAll('button')].find(
@@ -1352,7 +1315,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => active.store.confirmForfeit(),
         onCancelForfeit: () => active.store.cancelForfeit(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
       }),
     );
     const arena = container.querySelector('.battle-actives') as HTMLElement;
@@ -1482,7 +1444,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => active.store.confirmForfeit(),
         onCancelForfeit: () => active.store.cancelForfeit(),
         onQueueAgain: vi.fn(),
-        onReconnect: vi.fn(),
         onSendChat,
       }),
     );
@@ -1699,7 +1660,6 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         onConfirmForfeit: async () => store.confirmForfeit(),
         onCancelForfeit: () => store.cancelForfeit(),
         onQueueAgain,
-        onReconnect: vi.fn(),
       }),
     );
     const text = container.textContent ?? '';

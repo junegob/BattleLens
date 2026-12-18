@@ -17,6 +17,7 @@ import { SettingsAbout, type SettingsSavePayload } from './screens/SettingsAbout
 import { ErrorState } from './components/States';
 import { Icon, type IconName } from './components/Icon';
 import { AccountMenu } from './components/AccountMenu';
+import { ConnectionStatus } from './components/ConnectionStatus';
 import { SidebarNav } from './components/SidebarNav';
 import { navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
@@ -110,12 +111,6 @@ interface TeamActions {
   dirtyChange: (dirty: boolean) => void;
 }
 
-const CONNECTION_TEXT: Record<AccountSession['connectionState'], string> = {
-  connected: 'Connected',
-  reconnecting: 'Reconnecting…',
-  disconnected: 'Disconnected',
-};
-
 const THEME_LABEL: Record<ThemePreference, string> = {
   system: 'System',
   light: 'Light',
@@ -165,7 +160,6 @@ interface ScreenContentProps {
   onBattleAnimationsChange: (enabled: boolean) => Promise<void>;
   onSignIn: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
-  onReconnect: () => Promise<void>;
   onSelectTeam: (teamId: string) => void;
   onSelectFormat: (formatId: string) => void;
   onJoinQueue: (teamId: string | null) => Promise<void>;
@@ -235,7 +229,6 @@ function renderScreen(props: ScreenContentProps) {
     onBattleAnimationsChange,
     onSignIn,
     onSignOut,
-    onReconnect,
     onSelectTeam,
     onJoinQueue,
     onCancelQueue,
@@ -253,7 +246,6 @@ function renderScreen(props: ScreenContentProps) {
         loading={session.connectionState === 'reconnecting'}
         onSignIn={onSignIn}
         onSignOut={onSignOut}
-        onReconnect={onReconnect}
       />
     );
   }
@@ -272,7 +264,6 @@ function renderScreen(props: ScreenContentProps) {
         onSelectFormat={onSelectFormat}
         onJoinQueue={onJoinQueue}
         onCancelQueue={onCancelQueue}
-        onReconnect={onReconnect}
         onEditTeam={teamActions.open}
         editLocked={editLocked}
       />
@@ -293,7 +284,6 @@ function renderScreen(props: ScreenContentProps) {
         onConfirmForfeit={battleActions.confirmForfeit}
         onCancelForfeit={battleActions.cancelForfeit}
         onQueueAgain={battleActions.queueAgain}
-        onReconnect={onReconnect}
         onSendChat={battleActions.sendChat}
       />
     );
@@ -1245,7 +1235,16 @@ export function AppShell() {
         <a class="skip-link" href="#main-content">
           Skip to main content
         </a>
-        <div class="auth-topbar">{themeButton}</div>
+        <div class="auth-topbar">
+          <div class="topbar-status">
+            <ConnectionStatus
+              state={session.connectionState}
+              blocked={session.moderationBlocked}
+              onReconnect={onReconnect}
+            />
+            {themeButton}
+          </div>
+        </div>
         <main class="auth-main" id="main-content" tabIndex={-1}>
           <p class="auth-app-name">Battle Lens</p>
           <ErrorBoundary>
@@ -1254,7 +1253,6 @@ export function AppShell() {
               loading={session.connectionState === 'reconnecting'}
               onSignIn={onSignIn}
               onSignOut={onSignOut}
-              onReconnect={onReconnect}
             />
           </ErrorBoundary>
         </main>
@@ -1299,14 +1297,11 @@ export function AppShell() {
       <div class="app-workspace">
         <header class="app-topbar">
           <div class="topbar-status">
-            <span
-              class="status-pill"
-              data-connection-state={session.connectionState}
-              title="Connection status"
-            >
-              <span class="status-dot" aria-hidden="true" />
-              {CONNECTION_TEXT[session.connectionState]}
-            </span>
+            <ConnectionStatus
+              state={session.connectionState}
+              blocked={session.moderationBlocked}
+              onReconnect={onReconnect}
+            />
             <AccountMenu username={session.username} onSignOut={onSignOut} />
             {themeButton}
           </div>
@@ -1375,7 +1370,6 @@ export function AppShell() {
               onBattleAnimationsChange,
               onSignIn,
               onSignOut,
-              onReconnect,
               onSelectTeam,
               onSelectFormat,
               onJoinQueue,

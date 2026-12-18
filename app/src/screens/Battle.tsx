@@ -61,7 +61,6 @@ export interface BattleProps {
   onConfirmForfeit?: () => Promise<void> | void;
   onCancelForfeit?: () => void;
   onQueueAgain?: () => Promise<void> | void;
-  onReconnect?: () => Promise<void> | void;
   onSendChat?: (text: string) => Promise<void> | void;
   settings?: SettingsStore;
   onRetryCoach?: () => void;
@@ -109,7 +108,6 @@ export function Battle({
   onConfirmForfeit,
   onCancelForfeit,
   onQueueAgain,
-  onReconnect,
   onSendChat,
   settings,
   onRetryCoach,
@@ -267,33 +265,8 @@ export function Battle({
               {status === 'preview' ? 'Team preview' : `Turn ${fight.turn}`}
             </span>
           )}
-          {connectionState && (
-            <p class="connection-state status-pill" data-connection-state={connectionState}>
-              <span class="status-dot" aria-hidden="true" />
-              Connection:{' '}
-              {connectionState === 'connected'
-                ? '● Connected'
-                : connectionState === 'reconnecting'
-                  ? '◌ Reconnecting…'
-                  : '○ Disconnected'}
-            </p>
-          )}
         </div>
       </header>
-
-      {connectionState === 'disconnected' && onReconnect && (
-        <section class="state-panel recovery-panel" aria-label="Connection recovery">
-          <p>The connection closed. Reconnect only when you choose to.</p>
-          <button
-            type="button"
-            class="button"
-            disabled={blockedByModeration}
-            onClick={() => invoke(onReconnect)}
-          >
-            Reconnect
-          </button>
-        </section>
-      )}
 
       {moderationNotice && (
         <section

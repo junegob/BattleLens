@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 406 tests, `pnpm build`, `pnpm test:coach` 21 files /
-128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 166 tests,
+`pnpm format:check`, `pnpm test` 54 files / 407 tests, `pnpm build`, `pnpm test:coach` 21 files /
+128 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 167 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -332,7 +332,12 @@ screenshots under `docs/screenshots/` were regenerated from these screens.
 
   **Evidence:** `tests/app/session.test.ts` connection states/conflict/reconnect;
   `tests/app/local-server-scenario.test.ts` disconnect mid-battle, no auto-retry, explicit
-  reconnect, conflict notice; `tests/app/battle-ui.test.tsx` recovery panel; `tests/app/soak.test.ts`
+  reconnect, conflict notice; `tests/app/ui-shell.test.tsx` covers the top status-bar
+  `ConnectionStatus` (connected indicator, explicit Reconnect action, moderation-disabled state,
+  and reconnecting indicator); `tests/app/battle-ui.test.tsx` asserts Sign-in, Lobby, and Battle
+  screens contain no duplicate connection readouts, recovery panels, or per-screen Reconnect
+  buttons (all connection info and reconnect are handled from the top status bar, including the
+  signed-out auth top bar); `tests/app/soak.test.ts`
   50-battle local/mock soak with mid-battle disconnects, duplicate end/disconnect signals, zero
   crashes, zero lost teams/history, and exactly one history entry per battle;
   `tests/app/ipc.test.ts` rejects malformed paths before IPC; `tests/app/battle.test.ts` preserves
@@ -585,6 +590,10 @@ Fixes applied:
 - `app/src/styles/base.css`: added `text-size-adjust: 100%`, `overflow-wrap: anywhere` on body,
   and visible focus styling for the skip link; verified no fixed-pixel font sizes; existing global
   `:focus-visible` outline and reduced-motion rule retained.
+- Connection status and Reconnect are centralized in the top status bar (`ConnectionStatus`),
+  available on both the signed-in workspace and signed-out auth shell, with the disconnected pill
+  becoming an accessible Reconnect button disabled during moderation; duplicate connection pills,
+  recovery panels, and Sign-in connection labels/Reconnect buttons were removed.
 - Verified existing accessibility features: text/symbol labels for connection, battle result,
   history result, study categories, inferred badge and stat stages; `role="progressbar"` with
   `aria-label` on HP bars; `role="tooltip"` + `aria-describedby` + focus/blur/Escape handling;

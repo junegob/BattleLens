@@ -14,6 +14,7 @@ vi.mock('../../app/node_modules/@tauri-apps/api/event.js', () => ({
 }));
 
 import { AccountMenu } from '../../app/src/components/AccountMenu';
+import { ConnectionStatus } from '../../app/src/components/ConnectionStatus';
 import { SpeciesSprite } from '../../app/src/components/SpeciesSprite';
 import { Lobby } from '../../app/src/screens/Lobby';
 import type { AccountSession } from '../../app/src/state/session';
@@ -124,6 +125,49 @@ describe('application shell and workflow affordances', () => {
     expect(container.querySelector('[role="menuitem"]')).toBeNull();
   });
 
+  it('handles connection status and Reconnect from the top status-bar control', async () => {
+    const onReconnect = vi.fn(async () => {});
+    await act(async () => {
+      render(h(ConnectionStatus, { state: 'connected', onReconnect }), container);
+    });
+    await flush();
+    expect(container.querySelector('button')).toBeNull();
+    expect(container.querySelector('.status-pill')?.textContent).toContain('Connected');
+    expect(container.querySelector('.status-pill')?.getAttribute('data-connection-state')).toBe(
+      'connected',
+    );
+
+    await act(async () => {
+      render(h(ConnectionStatus, { state: 'disconnected', onReconnect }), container);
+    });
+    await flush();
+    const reconnect = container.querySelector('button.status-pill-reconnect') as HTMLButtonElement;
+    expect(reconnect).not.toBeNull();
+    expect(reconnect.textContent).toMatch(/disconnected/i);
+    expect(reconnect.textContent).toMatch(/reconnect/i);
+    await act(async () => {
+      reconnect.click();
+    });
+    await flush();
+    expect(onReconnect).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      render(h(ConnectionStatus, { state: 'disconnected', blocked: true, onReconnect }), container);
+    });
+    await flush();
+    const blockedReconnect = container.querySelector(
+      'button.status-pill-reconnect',
+    ) as HTMLButtonElement;
+    expect(blockedReconnect.disabled).toBe(true);
+
+    await act(async () => {
+      render(h(ConnectionStatus, { state: 'reconnecting', onReconnect }), container);
+    });
+    await flush();
+    expect(container.querySelector('button')).toBeNull();
+    expect(container.querySelector('.status-pill')?.textContent).toContain('Reconnecting');
+  });
+
   it('loads sprites through the local desktop sprite cache and renders them from blob URLs', async () => {
     const tauriWindow = window as unknown as { __TAURI_INTERNALS__?: unknown };
     const previous = tauriWindow.__TAURI_INTERNALS__;
@@ -183,7 +227,6 @@ describe('application shell and workflow affordances', () => {
           onSelectTeam: vi.fn(),
           onJoinQueue: vi.fn(),
           onCancelQueue: vi.fn(),
-          onReconnect: vi.fn(),
         }),
         container,
       );

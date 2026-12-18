@@ -9,14 +9,7 @@ export interface SignInProps {
   error?: string | null;
   onSignIn: (username: string, password: string) => Promise<void> | void;
   onSignOut: () => Promise<void> | void;
-  onReconnect?: () => Promise<void> | void;
 }
-
-const CONNECTION_LABEL: Record<AccountSession['connectionState'], string> = {
-  connected: '● Connected',
-  reconnecting: '◌ Reconnecting…',
-  disconnected: '○ Disconnected',
-};
 
 /**
  * SignIn screen (FR-001-FR-003, FR-044): username/password entry, plain-language errors without
@@ -28,7 +21,6 @@ export function SignIn({
   error = null,
   onSignIn,
   onSignOut,
-  onReconnect,
 }: SignInProps) {
   const [username, setUsername] = useState(session.username);
   const [password, setPassword] = useState('');
@@ -74,9 +66,6 @@ export function SignIn({
           <h3 id="sign-in-heading" class="section-heading">
             Sign in
           </h3>
-          <p class="connection-state" data-connection-state={session.connectionState}>
-            Connection: {CONNECTION_LABEL[session.connectionState]}
-          </p>
         </header>
 
         {session.conflictNotice && (
@@ -112,7 +101,6 @@ export function SignIn({
           <section class="account-summary state-panel" aria-label="Signed-in account">
             <h4>Signed in as {session.username}</h4>
             <p>Account status: Signed in</p>
-            <p>Connection: {CONNECTION_LABEL[session.connectionState]}</p>
             <p>
               Credential saved:{' '}
               {session.credentialStored
@@ -139,22 +127,7 @@ export function SignIn({
               />
             ) : (
               <section class="state-panel saved-session-panel" aria-label="Saved session">
-                <p>
-                  Saved account: {username || session.username}
-                  {session.connectionState === 'disconnected' ? ' (disconnected)' : ''}
-                </p>
-                {onReconnect && hasSavedSession && (
-                  <button
-                    type="button"
-                    class="button"
-                    disabled={moderationBlocked}
-                    onClick={() => {
-                      void Promise.resolve(onReconnect()).catch(() => {});
-                    }}
-                  >
-                    Reconnect
-                  </button>
-                )}
+                <p>Saved account: {username || session.username}</p>
                 <button
                   type="button"
                   class="button"

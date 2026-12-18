@@ -29,14 +29,13 @@ export interface LobbyProps {
   onSelectFormat?: (formatId: string) => void;
   onJoinQueue: (teamId: string | null) => Promise<void> | void;
   onCancelQueue: () => Promise<void> | void;
-  onReconnect: () => Promise<void> | void;
   onEditTeam?: (teamId: string) => void;
   editLocked?: boolean;
 }
 
 /**
  * Lobby screen (FR-004, FR-007, FR-014, FR-034, FR-045): saved-team selection, server-sourced
- * queue gate, server-advertised format availability, queue/cancel, recovery, and moderation
+ * queue gate, server-advertised format availability, queue/cancel, and moderation
  * notices. No automatic queueing or reconnect happens here.
  */
 export function Lobby({
@@ -52,7 +51,6 @@ export function Lobby({
   onSelectFormat,
   onJoinQueue,
   onCancelQueue,
-  onReconnect,
   onEditTeam,
   editLocked = false,
 }: LobbyProps) {
@@ -114,22 +112,6 @@ export function Lobby({
           aria-label="Moderation notice"
         >
           <p>{notice}</p>
-        </section>
-      )}
-
-      {session.connectionState === 'disconnected' && (
-        <section class="state-panel recovery-panel" aria-label="Connection recovery">
-          <p>The connection is closed. Reconnecting only happens when you choose it.</p>
-          <button
-            type="button"
-            class="button"
-            disabled={moderationBlocked}
-            onClick={() => {
-              void Promise.resolve(onReconnect()).catch(() => {});
-            }}
-          >
-            Reconnect
-          </button>
         </section>
       )}
 
