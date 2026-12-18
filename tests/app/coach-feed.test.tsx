@@ -553,6 +553,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     );
     expect(contentIndex).toBeGreaterThanOrEqual(0);
     expect(pagerIndex).toBeGreaterThan(contentIndex);
+    const pageScroller = () => container.querySelector('.coach-feed-page-scroll') as HTMLElement;
+    expect(pageScroller().style.height).toBe('600px');
     const status = () => container.querySelector('.coach-feed-page-status') as HTMLElement;
     expect(status().textContent).toContain('Turn 2');
     expect(status().textContent).toContain('Page 3 of 3');
@@ -582,6 +584,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     });
     await flush();
     expect(status().textContent).toContain('Page 1 of 3');
+    expect(pageScroller().style.height).toBe('600px');
     expect(first.disabled).toBe(true);
     expect(prev.disabled).toBe(true);
     expect(next.disabled).toBe(false);
@@ -632,6 +635,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(container.querySelector('.coach-feed-paged')).toBeNull();
     const scroller = container.querySelector('.coach-feed-scroll') as HTMLElement;
     expect(scroller).not.toBeNull();
+    expect(scroller.style.height).toBe('600px');
     expect(scroller.getAttribute('data-virtualized')).toBe('false');
     expect(scroller.getAttribute('role')).toBe('region');
     expect(scroller.getAttribute('aria-label')).toBe('Battle Log entries');

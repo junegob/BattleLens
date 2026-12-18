@@ -293,7 +293,7 @@ function FeedRowsView({
         aria-label="Battle Log entries"
         ref={scrollRef}
         tabIndex={0}
-        style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto' }}
+        style={{ height: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto' }}
       >
         <div class="coach-feed-list">
           {groups.map((group) => (
@@ -345,7 +345,7 @@ function FeedRowsView({
       aria-label="Battle Log entries"
       ref={scrollRef}
       tabIndex={0}
-      style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto', position: 'relative' }}
+      style={{ height: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto', position: 'relative' }}
       onScroll={(event) => {
         setScrollTop((event.currentTarget as HTMLElement).scrollTop);
       }}
@@ -541,7 +541,7 @@ export function CoachFeed({
                   aria-label="Battle Log entries"
                   ref={pagedScrollRef}
                   tabIndex={0}
-                  style={{ maxHeight: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto' }}
+                  style={{ height: `${VIEWPORT_HEIGHT}px`, overflowY: 'auto' }}
                 >
                   <section
                     class="coach-turn-group"
