@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed History playback for doubles battles: both active Pokémon per side, per-slot HP staging across turns, left/right-targeted animations, and post-upkeep replacements in the correct slot.
 - Fixed consumed berries animating twice in live battles by applying each multi-line server message atomically before deriving animation steps.
 - Locked move, target, and Tera selection until queued battle animations finish, so actions cannot be chosen while the turn is still animating.
 - Moved the Cancel move/switch/choice button directly below the selected move summary while waiting for the server instead of beside it.

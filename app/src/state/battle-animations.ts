@@ -409,6 +409,63 @@ export function alignDisplayedHpWithActives(
   return { self, opponent };
 }
 
+/** Apply the delayed HP and status changes carried by one panel's completed animation step. */
+export function displayedHpAfterPanelFx(
+  existing: DisplayedHp | null,
+  panelFx: PanelFx | null,
+  active: ActivePokemon | null | undefined,
+): DisplayedHp | null {
+  if (!active || !panelFx) return existing;
+  const key = hpSpeciesKey(active.species);
+  if (existing && existing.speciesKey !== key) return existing;
+  const base = existing ?? {
+    speciesKey: key,
+    hp: active.hp,
+    hpMax: active.hpMax,
+    hpMaxKnown: Boolean(active.hpMaxKnown),
+    fainted: active.fainted,
+    status: active.status,
+    substitute: active.substitute === true,
+  };
+  const hpFx = panelFx.hp;
+  let hp = base.hp;
+  let hpMax = base.hpMax;
+  let hpMaxKnown = base.hpMaxKnown;
+  let fainted = base.fainted;
+  if (hpFx) {
+    const fallbackMax = base.hpMax > 0 ? base.hpMax : active.hpMax;
+    hpMax = hpFx.hpMax && hpFx.hpMax > 0 ? hpFx.hpMax : fallbackMax;
+    const safeMax = hpMax > 0 ? hpMax : active.hp;
+    hp = Math.max(0, Math.min(safeMax, hpFx.hp));
+    hpMax = safeMax;
+    if (hpFx.hpMax && hpFx.hpMax > 0) {
+      hpMaxKnown = hpMaxKnown && hpFx.hpMax === base.hpMax;
+    }
+    fainted = hpFx.fainted || hp <= 0;
+  }
+  let status = base.status;
+  if (panelFx.status !== null) {
+    status = panelFx.status;
+  } else if (panelFx.statusCleared || panelFx.animation === 'faint') {
+    status = null;
+  }
+  let substitute = base.substitute;
+  if (panelFx.substitute !== null) substitute = panelFx.substitute;
+  if (panelFx.animation === 'faint' || fainted) substitute = false;
+  if (
+    existing &&
+    hp === base.hp &&
+    hpMax === base.hpMax &&
+    hpMaxKnown === base.hpMaxKnown &&
+    fainted === base.fainted &&
+    status === base.status &&
+    substitute === base.substitute
+  ) {
+    return existing;
+  }
+  return { speciesKey: key, hp, hpMax, hpMaxKnown, fainted, status, substitute };
+}
+
 /** Apply the delayed HP and status changes carried by a completed animation step. */
 export function displayedHpAfterFx(
   current: DisplayedHpState,
@@ -418,64 +475,8 @@ export function displayedHpAfterFx(
     opponent: ActivePokemon | null | undefined;
   },
 ): DisplayedHpState {
-  const nextSide = (
-    side: BattleFxSide,
-    existing: DisplayedHp | null,
-    active: ActivePokemon | null | undefined,
-  ): DisplayedHp | null => {
-    if (!active) return existing;
-    const panelFx = fx[side];
-    const key = hpSpeciesKey(active.species);
-    if (existing && existing.speciesKey !== key) return existing;
-    const base = existing ?? {
-      speciesKey: key,
-      hp: active.hp,
-      hpMax: active.hpMax,
-      hpMaxKnown: Boolean(active.hpMaxKnown),
-      fainted: active.fainted,
-      status: active.status,
-      substitute: active.substitute === true,
-    };
-    const hpFx = panelFx.hp;
-    let hp = base.hp;
-    let hpMax = base.hpMax;
-    let hpMaxKnown = base.hpMaxKnown;
-    let fainted = base.fainted;
-    if (hpFx) {
-      const fallbackMax = base.hpMax > 0 ? base.hpMax : active.hpMax;
-      hpMax = hpFx.hpMax && hpFx.hpMax > 0 ? hpFx.hpMax : fallbackMax;
-      const safeMax = hpMax > 0 ? hpMax : active.hp;
-      hp = Math.max(0, Math.min(safeMax, hpFx.hp));
-      hpMax = safeMax;
-      if (hpFx.hpMax && hpFx.hpMax > 0) {
-        hpMaxKnown = hpMaxKnown && hpFx.hpMax === base.hpMax;
-      }
-      fainted = hpFx.fainted || hp <= 0;
-    }
-    let status = base.status;
-    if (panelFx.status !== null) {
-      status = panelFx.status;
-    } else if (panelFx.statusCleared || panelFx.animation === 'faint') {
-      status = null;
-    }
-    let substitute = base.substitute;
-    if (panelFx.substitute !== null) substitute = panelFx.substitute;
-    if (panelFx.animation === 'faint' || fainted) substitute = false;
-    if (
-      existing &&
-      hp === base.hp &&
-      hpMax === base.hpMax &&
-      hpMaxKnown === base.hpMaxKnown &&
-      fainted === base.fainted &&
-      status === base.status &&
-      substitute === base.substitute
-    ) {
-      return existing;
-    }
-    return { speciesKey: key, hp, hpMax, hpMaxKnown, fainted, status, substitute };
-  };
-  const self = nextSide('self', current.self, actives.self);
-  const opponent = nextSide('opponent', current.opponent, actives.opponent);
+  const self = displayedHpAfterPanelFx(current.self, fx.self, actives.self);
+  const opponent = displayedHpAfterPanelFx(current.opponent, fx.opponent, actives.opponent);
   if (self === current.self && opponent === current.opponent) return current;
   return { self, opponent };
 }

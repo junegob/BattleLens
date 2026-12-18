@@ -490,7 +490,9 @@ removed from the committed repository.
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
   with its header showing the back arrow inline with the saved-battle title, readable format label,
   and own-team snapshot sprites instead of a team name, and no result emblem,
-  without the move controls or chat; the own-team snapshot is saved on the battle history entry at
+  without the move controls or chat; saved doubles battles show both left/right active panels per side
+  with per-slot displayed HP staging, slot-targeted projectile/impact animations, and post-upkeep
+  replacement switches staged independently in their own slot; the own-team snapshot is saved on the battle history entry at
   battle start and filled in from own-side reveals through the battle if not everything is known
   (`app/src/state/battle.ts`, `app/src/state/history.ts`); stepping turns replays the stored log so the board reflects
   that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state

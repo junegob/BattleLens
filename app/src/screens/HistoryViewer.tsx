@@ -21,13 +21,13 @@ import {
   activeSpeciesBefore,
   activeWithDisplayedHp,
   deriveBattleFxSequence,
-  displayedHpAfterFx,
+  displayedHpAfterPanelFx,
   displayedHpFromActive,
-  panelFxClass,
+  panelFxClassForSlot,
+  panelFxForSlot,
   prefersReducedMotion,
-  syncDisplayedHp,
   type BattleFxState,
-  type DisplayedHpState,
+  type DisplayedHp,
 } from '../state/battle-animations';
 import type { BattleHistoryEntry } from '../state/history';
 import { settingsStore, type SettingsStore } from '../state/settings';
@@ -75,6 +75,55 @@ function normalizeName(name: string): string {
 interface DisplayedEventPosition {
   turn: number;
   lineIndex: number;
+}
+
+type ActiveSlotArrays = {
+  self: Array<ActivePokemon | null>;
+  opponent: Array<ActivePokemon | null>;
+};
+
+type DisplayedSlotHpState = {
+  self: Array<DisplayedHp | null>;
+  opponent: Array<DisplayedHp | null>;
+};
+
+function slotIndexForSideRef(ref: { slot?: 'a' | 'b' } | null | undefined): number {
+  return ref?.slot === 'b' ? 1 : 0;
+}
+
+function projectionActiveSlots(projection: BattleProjection | null | undefined): ActiveSlotArrays {
+  const sideSlots = (side: 'self' | 'opponent'): Array<ActivePokemon | null> => {
+    const slots = projection?.activeSlots?.[side];
+    if (slots && slots.length > 0) return [...slots];
+    return [projection?.actives?.[side] ?? null];
+  };
+  return { self: sideSlots('self'), opponent: sideSlots('opponent') };
+}
+
+function syncSlotDisplayedHp(slots: ActiveSlotArrays): DisplayedSlotHpState {
+  return {
+    self: slots.self.map((pokemon) => displayedHpFromActive(pokemon)),
+    opponent: slots.opponent.map((pokemon) => displayedHpFromActive(pokemon)),
+  };
+}
+
+function displayedSlotHpAfterFx(
+  current: DisplayedSlotHpState,
+  fx: BattleFxState,
+  slots: ActiveSlotArrays,
+): DisplayedSlotHpState {
+  const applySide = (side: 'self' | 'opponent'): Array<DisplayedHp | null> => {
+    const targetSlots = slots[side];
+    const fxSlots = fx.slots[side];
+    return targetSlots.map((active, slotIndex) =>
+      displayedHpAfterPanelFx(
+        current[side][slotIndex] ?? null,
+        fxSlots[slotIndex === 1 ? 1 : 0] ?? null,
+        active,
+      ),
+    );
+  };
+  return { self: applySide('self'), opponent: applySide('opponent') };
 }
 
 /**
@@ -127,11 +176,8 @@ function initialDisplayedHpForTurn(
   player: 'p1' | 'p2',
   turnEvents: readonly BattleEvent[],
   displayedEvents: ReadonlyMap<number, DisplayedEventPosition>,
-  endActives: {
-    self: ActivePokemon | null | undefined;
-    opponent: ActivePokemon | null | undefined;
-  },
-): DisplayedHpState | null {
+  endSlots: ActiveSlotArrays,
+): DisplayedSlotHpState | null {
   if (turnEvents.length === 0) return null;
   const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   let firstLine = Number.POSITIVE_INFINITY;
@@ -141,87 +187,106 @@ function initialDisplayedHpForTurn(
   }
   if (!Number.isFinite(firstLine)) return null;
   const defaultCut = firstLine - 1;
-  const cutForSide = (side: 'self' | 'opponent'): number => {
-    const endActive = endActives[side];
-    if (!endActive) return defaultCut;
-    let lastSwitch: BattleEvent | null = null;
-    for (const event of turnEvents) {
-      if (event.parsed.type !== 'switch' || event.actor?.side !== side) continue;
-      if (speciesKey(event.parsed.species) === speciesKey(endActive.species)) {
-        lastSwitch = event;
+  const targets: Array<{ side: 'self' | 'opponent'; slot: number; cut: number }> = [];
+  for (const side of ['self', 'opponent'] as const) {
+    endSlots[side].forEach((target, slotIndex) => {
+      if (!target) return;
+      let lastSwitch: BattleEvent | null = null;
+      for (const event of turnEvents) {
+        if (event.parsed.type !== 'switch' || event.actor?.side !== side) continue;
+        if (slotIndexForSideRef(event.actor) !== slotIndex) continue;
+        if (speciesKey(event.parsed.species) === speciesKey(target.species)) {
+          lastSwitch = event;
+        }
       }
-    }
-    if (!lastSwitch) return defaultCut;
-    return displayedEvents.get(lastSwitch.seq)?.lineIndex ?? defaultCut;
-  };
-  const selfCut = cutForSide('self');
-  const opponentCut = cutForSide('opponent');
-  const maxCut = Math.max(selfCut, opponentCut);
+      const cut = lastSwitch
+        ? (displayedEvents.get(lastSwitch.seq)?.lineIndex ?? defaultCut)
+        : defaultCut;
+      targets.push({ side, slot: slotIndex, cut });
+    });
+  }
+  if (targets.length === 0) return null;
+  const maxCut = Math.max(...targets.map((target) => target.cut));
   if (maxCut < 0) return null;
   try {
     const tracker = new BattleTracker({ player });
-    let selfActive: ActivePokemon | null | undefined = null;
-    let opponentActive: ActivePokemon | null | undefined = null;
+    const result: DisplayedSlotHpState = {
+      self: endSlots.self.map(() => null),
+      opponent: endSlots.opponent.map(() => null),
+    };
     for (let index = 0; index <= maxCut; index += 1) {
       tracker.add(lines[index] ?? '');
-      if (index === selfCut) selfActive = tracker.getProjection().actives.self;
-      if (index === opponentCut) opponentActive = tracker.getProjection().actives.opponent;
+      const due = targets.filter((target) => target.cut === index);
+      if (due.length === 0) continue;
+      const projection = tracker.getProjection();
+      const slots = projectionActiveSlots(projection);
+      for (const target of due) {
+        const active =
+          slots[target.side][target.slot] ??
+          (target.slot === 0 ? projection.actives[target.side] : null);
+        result[target.side][target.slot] = displayedHpFromActive(active);
+      }
     }
-    const initial = {
-      self: displayedHpFromActive(selfActive),
-      opponent: displayedHpFromActive(opponentActive),
-    };
-    if (!initial.self && !initial.opponent) return null;
-    return initial;
+    if (!result.self.some(Boolean) && !result.opponent.some(Boolean)) return null;
+    return result;
   } catch {
     return null;
   }
 }
 
-/** Switch-in HP/status for Pokémon that enter during the selected turn. */
+/** Switch-in HP/status for slots whose Pokemon enter during the selected turn. */
 function switchInDisplayedHpForTurn(
   log: string,
   player: 'p1' | 'p2',
   turnEvents: readonly BattleEvent[],
   displayedEvents: ReadonlyMap<number, DisplayedEventPosition>,
-  targetActives: {
-    self: ActivePokemon | null | undefined;
-    opponent: ActivePokemon | null | undefined;
-  },
-): DisplayedHpState {
-  const empty: DisplayedHpState = { self: null, opponent: null };
+  targetSlots: ActiveSlotArrays,
+): DisplayedSlotHpState {
+  const empty: DisplayedSlotHpState = {
+    self: targetSlots.self.map(() => null),
+    opponent: targetSlots.opponent.map(() => null),
+  };
   if (turnEvents.length === 0) return empty;
   const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  const cutForSide = (side: 'self' | 'opponent'): number => {
-    const target = targetActives[side];
-    if (!target) return -1;
-    let lastSwitch: BattleEvent | null = null;
-    for (const event of turnEvents) {
-      if (event.parsed.type !== 'switch' || event.actor?.side !== side) continue;
-      if (speciesKey(event.parsed.species) === speciesKey(target.species)) {
-        lastSwitch = event;
+  const targets: Array<{ side: 'self' | 'opponent'; slot: number; cut: number }> = [];
+  for (const side of ['self', 'opponent'] as const) {
+    targetSlots[side].forEach((target, slotIndex) => {
+      if (!target) return;
+      let lastSwitch: BattleEvent | null = null;
+      for (const event of turnEvents) {
+        if (event.parsed.type !== 'switch' || event.actor?.side !== side) continue;
+        if (slotIndexForSideRef(event.actor) !== slotIndex) continue;
+        if (speciesKey(event.parsed.species) === speciesKey(target.species)) {
+          lastSwitch = event;
+        }
       }
-    }
-    if (!lastSwitch) return -1;
-    return displayedEvents.get(lastSwitch.seq)?.lineIndex ?? -1;
-  };
-  const selfCut = cutForSide('self');
-  const opponentCut = cutForSide('opponent');
-  const maxCut = Math.max(selfCut, opponentCut);
+      if (!lastSwitch) return;
+      const cut = displayedEvents.get(lastSwitch.seq)?.lineIndex ?? -1;
+      if (cut >= 0) targets.push({ side, slot: slotIndex, cut });
+    });
+  }
+  const maxCut = Math.max(-1, ...targets.map((target) => target.cut));
   if (maxCut < 0) return empty;
   try {
     const tracker = new BattleTracker({ player });
-    let selfActive: ActivePokemon | null | undefined = null;
-    let opponentActive: ActivePokemon | null | undefined = null;
+    const result: DisplayedSlotHpState = {
+      self: targetSlots.self.map(() => null),
+      opponent: targetSlots.opponent.map(() => null),
+    };
     for (let index = 0; index <= maxCut; index += 1) {
       tracker.add(lines[index] ?? '');
-      if (index === selfCut) selfActive = tracker.getProjection().actives.self;
-      if (index === opponentCut) opponentActive = tracker.getProjection().actives.opponent;
+      const due = targets.filter((target) => target.cut === index);
+      if (due.length === 0) continue;
+      const projection = tracker.getProjection();
+      const slots = projectionActiveSlots(projection);
+      for (const target of due) {
+        const active =
+          slots[target.side][target.slot] ??
+          (target.slot === 0 ? projection.actives[target.side] : null);
+        result[target.side][target.slot] = displayedHpFromActive(active);
+      }
     }
-    return {
-      self: displayedHpFromActive(selfActive),
-      opponent: displayedHpFromActive(opponentActive),
-    };
+    return result;
   } catch {
     return empty;
   }
@@ -250,35 +315,45 @@ function replayPrefixProjection(
     const tracker = new BattleTracker({ player });
     tracker.add(prefix.join('\n'));
     const projection = tracker.getProjection();
+    const slots = projectionActiveSlots(projection);
     const actives = { ...projection.actives };
     let patched = false;
     for (const sideKey of ['self', 'opponent'] as const) {
-      if (actives[sideKey]) continue;
       const sideId = sideKey === 'self' ? player : player === 'p1' ? 'p2' : 'p1';
-      const faintPrefix = `|faint|${sideId}`;
-      let faintIndex = -1;
-      for (let index = prefix.length - 1; index >= 0; index -= 1) {
-        const line = prefix[index] ?? '';
-        if (
-          line.startsWith(faintPrefix) &&
-          (line[faintPrefix.length] === ':' || /^[a-z]:/.test(line.slice(faintPrefix.length)))
-        ) {
-          faintIndex = index;
-          break;
+      for (let slotIndex = 0; slotIndex < slots[sideKey].length; slotIndex += 1) {
+        if (slots[sideKey][slotIndex]) continue;
+        const slotLetter = slotIndex === 1 ? 'b' : 'a';
+        const faintPrefix = `|faint|${sideId}${slotLetter}:`;
+        let faintIndex = -1;
+        for (let index = prefix.length - 1; index >= 0; index -= 1) {
+          if ((prefix[index] ?? '').startsWith(faintPrefix)) {
+            faintIndex = index;
+            break;
+          }
+        }
+        if (faintIndex < 0) continue;
+        // @pkmn/client clears the active slot on the faint line; replay just before that line so
+        // the selected turn still shows the Pokemon that was fielded for it as fainted.
+        const beforeFaint = new BattleTracker({ player });
+        beforeFaint.add(prefix.slice(0, faintIndex).join('\n'));
+        const fallbackProjection = beforeFaint.getProjection();
+        const fallbackSlots = projectionActiveSlots(fallbackProjection);
+        const fallback =
+          fallbackSlots[sideKey][slotIndex] ??
+          (slotIndex === 0 ? fallbackProjection.actives[sideKey] : null);
+        if (fallback) {
+          slots[sideKey][slotIndex] = fallback;
+          patched = true;
         }
       }
-      if (faintIndex < 0) continue;
-      // @pkmn/client clears the active slot on the faint line; replay just before that line so
-      // the selected turn still shows the Pokemon that was fielded for it as fainted.
-      const beforeFaint = new BattleTracker({ player });
-      beforeFaint.add(prefix.slice(0, faintIndex).join('\n'));
-      const fallback = beforeFaint.getProjection().actives[sideKey];
-      if (fallback) {
-        actives[sideKey] = fallback;
+      const primary =
+        slots[sideKey].find((pokemon): pokemon is ActivePokemon => Boolean(pokemon)) ?? null;
+      if (!actives[sideKey] && primary) {
+        actives[sideKey] = primary;
         patched = true;
       }
     }
-    return patched ? { ...projection, actives } : projection;
+    return patched ? { ...projection, actives, activeSlots: slots } : projection;
   } catch {
     return null;
   }
@@ -382,12 +457,12 @@ export function HistoryViewer({
   const [activePlaybackKey, setActivePlaybackKey] = useState('');
   const [playedSwitch, setPlayedSwitch] = useState<{
     key: string;
-    self: boolean;
-    opponent: boolean;
-  }>({ key: '', self: false, opponent: false });
-  const [displayedHp, setDisplayedHp] = useState<DisplayedHpState>({
-    self: null,
-    opponent: null,
+    self: boolean[];
+    opponent: boolean[];
+  }>({ key: '', self: [], opponent: [] });
+  const [displayedHp, setDisplayedHp] = useState<DisplayedSlotHpState>({
+    self: [],
+    opponent: [],
   });
   const fxTokenRef = useRef(0);
   const activeFxRef = useRef<BattleFxState | null>(null);
@@ -395,40 +470,47 @@ export function HistoryViewer({
   const fxKeyRef = useRef<string | null>(null);
   const displayedEntryRef = useRef<string | null | undefined>(undefined);
   const turnKeyRef = useRef('');
-  const preActivesRef = useRef<{
-    self: ActivePokemon | null | undefined;
-    opponent: ActivePokemon | null | undefined;
-  }>({ self: null, opponent: null });
-  const finalActivesRef = useRef<{
-    self: ActivePokemon | null | undefined;
-    opponent: ActivePokemon | null | undefined;
-  }>({ self: null, opponent: null });
-  const switchInHpRef = useRef<DisplayedHpState>({ self: null, opponent: null });
-  const snapshotActivesRef = useRef<{
-    self: ActivePokemon | null | undefined;
-    opponent: ActivePokemon | null | undefined;
-  }>({ self: null, opponent: null });
+  const preActivesRef = useRef<ActiveSlotArrays>({ self: [], opponent: [] });
+  const finalActivesRef = useRef<ActiveSlotArrays>({ self: [], opponent: [] });
+  const switchInHpRef = useRef<DisplayedSlotHpState>({ self: [], opponent: [] });
+  const snapshotActivesRef = useRef<ActiveSlotArrays>({ self: [], opponent: [] });
 
   const activateFx = (next: BattleFxState | null): void => {
     activeFxRef.current = next;
     if (next) {
       const key = turnKeyRef.current;
-      const selfSwitch = next.self.animation === 'switch-in';
-      const opponentSwitch = next.opponent.animation === 'switch-in';
-      if (selfSwitch || opponentSwitch) {
-        setPlayedSwitch((previous) => ({
-          key,
-          self: previous.key === key ? previous.self || selfSwitch : selfSwitch,
-          opponent: previous.key === key ? previous.opponent || opponentSwitch : opponentSwitch,
-        }));
-        setDisplayedHp((previous) => ({
-          self:
-            selfSwitch && switchInHpRef.current.self ? switchInHpRef.current.self : previous.self,
-          opponent:
-            opponentSwitch && switchInHpRef.current.opponent
-              ? switchInHpRef.current.opponent
-              : previous.opponent,
-        }));
+      const selfSwitches = next.slots.self.map((panel) => panel.animation === 'switch-in');
+      const opponentSwitches = next.slots.opponent.map((panel) => panel.animation === 'switch-in');
+      if (selfSwitches.some(Boolean) || opponentSwitches.some(Boolean)) {
+        setPlayedSwitch((previous) => {
+          const self = previous.key === key ? [...previous.self] : [];
+          const opponent = previous.key === key ? [...previous.opponent] : [];
+          selfSwitches.forEach((switched, slotIndex) => {
+            if (switched) self[slotIndex] = true;
+          });
+          opponentSwitches.forEach((switched, slotIndex) => {
+            if (switched) opponent[slotIndex] = true;
+          });
+          return { key, self, opponent };
+        });
+        setDisplayedHp((previous) => {
+          const applySide = (
+            side: 'self' | 'opponent',
+            switches: boolean[],
+          ): Array<DisplayedHp | null> => {
+            const nextSlots = [...(previous[side] ?? [])];
+            switches.forEach((switched, slotIndex) => {
+              if (!switched) return;
+              const switchHp = switchInHpRef.current[side][slotIndex];
+              if (switchHp) nextSlots[slotIndex] = switchHp;
+            });
+            return nextSlots;
+          };
+          return {
+            self: applySide('self', selfSwitches),
+            opponent: applySide('opponent', opponentSwitches),
+          };
+        });
       }
     }
     setFx(next);
@@ -448,14 +530,14 @@ export function HistoryViewer({
     const completed = activeFxRef.current;
     if (!completed) return;
     setDisplayedHp((previous) =>
-      displayedHpAfterFx(previous, completed, snapshotActivesRef.current),
+      displayedSlotHpAfterFx(previous, completed, snapshotActivesRef.current),
     );
     const next = pendingFxRef.current.shift() ?? null;
     if (next) {
       activateFx(next);
     } else {
       activateFx(null);
-      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
+      setDisplayedHp(syncSlotDisplayedHp(finalActivesRef.current));
     }
   };
 
@@ -509,49 +591,55 @@ export function HistoryViewer({
   }, [entry, log, replay.result, currentTurn, selfSide]);
   const currentProjection = turnProjection ?? replay.result?.battle ?? null;
   const preProjection = preEndProjection ?? currentProjection;
-  const finalActives = currentProjection?.actives ?? { self: null, opponent: null };
-  const preActives = preProjection?.actives ?? { self: null, opponent: null };
-  const postSwitchPending = {
-    self: Boolean(
-      finalActives.self &&
-      (!preActives.self ||
-        speciesKey(finalActives.self.species) !== speciesKey(preActives.self.species)),
-    ),
-    opponent: Boolean(
-      finalActives.opponent &&
-      (!preActives.opponent ||
-        speciesKey(finalActives.opponent.species) !== speciesKey(preActives.opponent.species)),
-    ),
-  };
+  const finalSlots = projectionActiveSlots(currentProjection);
+  const preSlots = projectionActiveSlots(preProjection);
   const turnKey = `${entry?.id ?? ''}|${currentTurn}|${typeof log === 'string' ? log.length : 0}`;
   const playbackStarted = activePlaybackKey === turnKey;
   const playbackIdle = playbackStarted && fx === null;
-  const showFinalSelf =
-    !postSwitchPending.self ||
-    playbackIdle ||
-    (playedSwitch.key === turnKey && playedSwitch.self) ||
-    (playbackStarted && fx?.self.animation === 'switch-in');
-  const showFinalOpponent =
-    !postSwitchPending.opponent ||
-    playbackIdle ||
-    (playedSwitch.key === turnKey && playedSwitch.opponent) ||
-    (playbackStarted && fx?.opponent.animation === 'switch-in');
-  const showFinalBoard =
-    (!postSwitchPending.self && !postSwitchPending.opponent) ||
-    playbackIdle ||
-    ((!postSwitchPending.self || showFinalSelf) &&
-      (!postSwitchPending.opponent || showFinalOpponent));
-  const stagedActives = {
-    self: showFinalSelf ? finalActives.self : preActives.self,
-    opponent: showFinalOpponent ? finalActives.opponent : preActives.opponent,
-  };
+  const stagedSlots: ActiveSlotArrays = { self: [], opponent: [] };
+  const switchStates: Array<{ pending: boolean; shown: boolean }> = [];
+  for (const side of ['self', 'opponent'] as const) {
+    const slotCount = Math.max(finalSlots[side].length, preSlots[side].length, 1);
+    const slots: Array<ActivePokemon | null> = [];
+    for (let slotIndex = 0; slotIndex < slotCount; slotIndex += 1) {
+      const final = finalSlots[side][slotIndex] ?? null;
+      const pre = preSlots[side][slotIndex] ?? null;
+      const pending = Boolean(
+        final && (!pre || speciesKey(final.species) !== speciesKey(pre.species)),
+      );
+      const played = playedSwitch.key === turnKey && Boolean(playedSwitch[side][slotIndex]);
+      const fxSlot = fx?.slots[side][slotIndex === 1 ? 1 : 0];
+      const showFinal =
+        !pending ||
+        playbackIdle ||
+        played ||
+        (playbackStarted && fxSlot?.animation === 'switch-in');
+      switchStates.push({ pending, shown: showFinal });
+      slots.push(showFinal ? final : pre);
+    }
+    stagedSlots[side] = slots;
+  }
+  const showFinalBoard = switchStates.every((state) => !state.pending || state.shown);
+  const primaryFor = (side: 'self' | 'opponent'): ActivePokemon | null =>
+    stagedSlots[side].find((pokemon): pokemon is ActivePokemon => Boolean(pokemon)) ?? null;
+  const stagedActives = { self: primaryFor('self'), opponent: primaryFor('opponent') };
   const baseProjection = showFinalBoard ? currentProjection : preProjection;
-  const stagedProjection = baseProjection ? { ...baseProjection, actives: stagedActives } : null;
-  snapshotActivesRef.current = stagedActives;
+  const stagedProjection = baseProjection
+    ? {
+        ...baseProjection,
+        actives: stagedActives,
+        activeSlots: { self: stagedSlots.self, opponent: stagedSlots.opponent },
+      }
+    : null;
+  const multiSlotDisplay =
+    finalSlots.self.length > 1 ||
+    finalSlots.opponent.length > 1 ||
+    preSlots.self.length > 1 ||
+    preSlots.opponent.length > 1;
+  snapshotActivesRef.current = stagedSlots;
   turnKeyRef.current = turnKey;
-  preActivesRef.current = preActives;
-  finalActivesRef.current = finalActives;
-
+  preActivesRef.current = preSlots;
+  finalActivesRef.current = finalSlots;
   useEffect(() => {
     setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
     return fxSettings.subscribe((next) => setAnimationsEnabled(next.battleAnimations !== false));
@@ -561,7 +649,7 @@ export function HistoryViewer({
     const entryId = entry?.id ?? null;
     if (displayedEntryRef.current === entryId) return;
     displayedEntryRef.current = entryId;
-    setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
+    setDisplayedHp(syncSlotDisplayedHp(snapshotActivesRef.current));
   }, [entry?.id]);
 
   useEffect(() => {
@@ -574,17 +662,17 @@ export function HistoryViewer({
       fxKeyRef.current = null;
       clearFxQueue();
       setActivePlaybackKey(key);
-      setPlayedSwitch({ key, self: false, opponent: false });
-      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
+      setPlayedSwitch({ key, self: [], opponent: [] });
+      setDisplayedHp(syncSlotDisplayedHp(finalActivesRef.current));
       return;
     }
     if (fxKeyRef.current === key) return;
     fxKeyRef.current = key;
     clearFxQueue();
     setActivePlaybackKey(key);
-    setPlayedSwitch({ key, self: false, opponent: false });
+    setPlayedSwitch({ key, self: [], opponent: [] });
     if (!replay.result || prefersReducedMotion()) {
-      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
+      setDisplayedHp(syncSlotDisplayedHp(finalActivesRef.current));
       return;
     }
     const turnEvents = eventsForDisplayedTurn(replay.result.events, displayedEvents, currentTurn);
@@ -599,7 +687,7 @@ export function HistoryViewer({
       initialShiny,
     });
     if (steps.length === 0) {
-      setDisplayedHp(syncDisplayedHp(finalActivesRef.current));
+      setDisplayedHp(syncSlotDisplayedHp(finalActivesRef.current));
       return;
     }
     const initialHp =
@@ -621,7 +709,10 @@ export function HistoryViewer({
             displayedEvents,
             finalActivesRef.current,
           )
-        : { self: null, opponent: null };
+        : {
+            self: finalActivesRef.current.self.map(() => null),
+            opponent: finalActivesRef.current.opponent.map(() => null),
+          };
     switchInHpRef.current = switchInHp;
     if (initialHp) setDisplayedHp(initialHp);
     fxTokenRef.current += steps.length;
@@ -686,20 +777,54 @@ export function HistoryViewer({
   const resultMeta = HISTORY_RESULT_META[entry.result];
   const progress = turnNumbers.length > 0 ? ((turnIndex + 1) / turnNumbers.length) * 100 : 0;
   const teraAllowed = isTeraAllowedInFormat(entry.format);
-  const selfSet = findOwnTeamSet(ownTeamSets, projection.actives.self);
-  const activeSelf = projection.actives.self
-    ? {
-        ...projection.actives.self,
-        nickname: battleDisplayName(
-          projection.actives.self.species,
-          projection.actives.self.nickname,
-          selfSet?.nickname,
-        ),
-      }
-    : null;
-  const activeOpponent = projection.actives.opponent;
-  const activeSelfPanel = activeWithDisplayedHp(activeSelf, displayedHp.self);
-  const activeOpponentPanel = activeWithDisplayedHp(activeOpponent, displayedHp.opponent);
+  const selfSlotPanels = stagedSlots.self.map((active, slotIndex) => {
+    if (!active) return { pokemon: null as ActivePokemon | null, set: null as PokemonSet | null };
+    const set = findOwnTeamSet(ownTeamSets, active);
+    const named = {
+      ...active,
+      nickname: battleDisplayName(active.species, active.nickname, set?.nickname),
+    };
+    return {
+      pokemon: activeWithDisplayedHp(named, displayedHp.self[slotIndex] ?? null),
+      set,
+    };
+  });
+  const opponentSlotPanels = stagedSlots.opponent.map((active, slotIndex) =>
+    active ? activeWithDisplayedHp(active, displayedHp.opponent[slotIndex] ?? null) : null,
+  );
+  const slotCountForSide = (side: 'self' | 'opponent'): number =>
+    side === 'self' ? selfSlotPanels.length : opponentSlotPanels.length;
+  const monPanelFor = (
+    side: 'self' | 'opponent',
+    slotIndex: number,
+    pokemon: ActivePokemon | null,
+    pokemonSet: PokemonSet | null = null,
+  ) => {
+    const panelFx = panelFxForSlot(fx, side, slotIndex);
+    return (
+      <MonPanel
+        key={`${side}-${pokemon?.species ?? 'empty'}-${slotIndex}`}
+        side={side}
+        doublesLayout={slotCountForSide(side) > 1}
+        pokemon={pokemon}
+        pokemonSet={pokemonSet}
+        teraAllowed={teraAllowed}
+        fxClass={panelFxClassForSlot(fx, side, slotIndex)}
+        fxToken={fx?.token ?? 0}
+        fxStatus={panelFx?.status ?? null}
+        fxBoost={panelFx?.boost ?? null}
+        fxProtect={panelFx?.protect ?? null}
+        fxItem={panelFx?.item ?? null}
+        fxSwitchLabel={panelFx?.switchLabel ?? null}
+        fxSwitchOut={panelFx?.switchOut ?? null}
+        fxSwitchOutLabel={panelFx?.switchOutLabel ?? null}
+        fxSwitchOutShiny={panelFx?.switchOutShiny ?? false}
+        fxIncap={panelFx?.incap ?? null}
+        fxSubstituteNotice={panelFx?.substituteNotice ?? null}
+        toxicStage={side === 'self' ? selfToxicStage : opponentToxicStage}
+      />
+    );
+  };
 
   const partyHpLabel = (member: (typeof projection.party.self)[number]): string | null =>
     member.healthKnown && member.hpPercent !== null
@@ -857,47 +982,33 @@ export function HistoryViewer({
                     )}
                     <span class="battle-bench-spacer" aria-hidden="true" />
                   </div>
-                  <MonPanel
-                    side="opponent"
-                    pokemon={activeOpponentPanel}
-                    teraAllowed={teraAllowed}
-                    fxClass={panelFxClass(fx, 'opponent')}
-                    fxToken={fx?.token ?? 0}
-                    fxStatus={fx?.opponent.status ?? null}
-                    fxBoost={fx?.opponent.boost ?? null}
-                    fxProtect={fx?.opponent.protect ?? null}
-                    fxItem={fx?.opponent.item ?? null}
-                    fxSwitchLabel={fx?.opponent.switchLabel ?? null}
-                    fxSwitchOut={fx?.opponent.switchOut ?? null}
-                    fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
-                    fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
-                    fxIncap={fx?.opponent.incap ?? null}
-                    fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
-                    toxicStage={opponentToxicStage}
-                  />
+                  {opponentSlotPanels.length > 1 ? (
+                    <div class="battle-active-panels is-doubles">
+                      {opponentSlotPanels.map((panel, slotIndex) =>
+                        monPanelFor('opponent', slotIndex, panel),
+                      )}
+                    </div>
+                  ) : (
+                    monPanelFor('opponent', 0, opponentSlotPanels[0] ?? null)
+                  )}
                 </div>
               </div>
               <div class="battle-arena-row battle-arena-row-self">
                 <div class="battle-arena-combatant battle-arena-combatant-self">
-                  <MonPanel
-                    side="self"
-                    pokemon={activeSelfPanel}
-                    pokemonSet={selfSet}
-                    teraAllowed={teraAllowed}
-                    fxClass={panelFxClass(fx, 'self')}
-                    fxToken={fx?.token ?? 0}
-                    fxStatus={fx?.self.status ?? null}
-                    fxBoost={fx?.self.boost ?? null}
-                    fxProtect={fx?.self.protect ?? null}
-                    fxItem={fx?.self.item ?? null}
-                    fxSwitchLabel={fx?.self.switchLabel ?? null}
-                    fxSwitchOut={fx?.self.switchOut ?? null}
-                    fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
-                    fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
-                    fxIncap={fx?.self.incap ?? null}
-                    fxSubstituteNotice={fx?.self.substituteNotice ?? null}
-                    toxicStage={selfToxicStage}
-                  />
+                  {selfSlotPanels.length > 1 ? (
+                    <div class="battle-active-panels is-doubles">
+                      {selfSlotPanels.map(({ pokemon, set }, slotIndex) =>
+                        monPanelFor('self', slotIndex, pokemon, set),
+                      )}
+                    </div>
+                  ) : (
+                    monPanelFor(
+                      'self',
+                      0,
+                      selfSlotPanels[0]?.pokemon ?? null,
+                      selfSlotPanels[0]?.set ?? null,
+                    )
+                  )}
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />
                     {ownMembers.length > 0 && <BattleTeamStrip side="self" members={ownMembers} />}
@@ -910,6 +1021,7 @@ export function HistoryViewer({
               </div>
               <BattleFxLayers
                 fx={fx}
+                doubles={multiSlotDisplay}
                 onLifecycleEnd={() => {
                   if (!fx || activeFxRef.current?.token !== fx.token) return;
                   completeActiveFx();

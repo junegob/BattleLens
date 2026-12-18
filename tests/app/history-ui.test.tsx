@@ -40,6 +40,43 @@ const SAMPLE_LOG = basicBattle(
   ].join('\n'),
 );
 
+const DOUBLES_HISTORY_LOG = [
+  '|gametype|doubles',
+  '|player|p1|Alice|1|',
+  '|player|p2|Bob|2|',
+  '|gen|9',
+  '|tier|[Gen 9] Random Doubles Battle',
+  '|rated|',
+  '|clearpoke',
+  '|poke|p1|Pikachu, L80, M|',
+  '|poke|p1|Charizard, L80, M|',
+  '|poke|p1|Blastoise, L80, M|',
+  '|poke|p2|Gyarados, L80, M|',
+  '|poke|p2|Vaporeon, L80, M|',
+  '|poke|p2|Toxapex, L80, M|',
+  '|teampreview',
+  '|start',
+  '|switch|p1a: Pikachu|Pikachu, L80, M|100/100',
+  '|switch|p1b: Charizard|Charizard, L80, M|100/100',
+  '|switch|p2a: Gyarados|Gyarados, L80, M|100/100',
+  '|switch|p2b: Vaporeon|Vaporeon, L80, M|100/100',
+  '|turn|1',
+  '|move|p1a: Pikachu|Thunderbolt|p2b: Vaporeon',
+  '|-damage|p2b: Vaporeon|40/100',
+  '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+  '|-damage|p1a: Pikachu|50/100',
+  '|move|p1b: Charizard|Heat Wave|p2a: Gyarados',
+  '|-damage|p2a: Gyarados|55/100',
+  '|-damage|p2b: Vaporeon|25/100',
+  '|upkeep',
+  '|turn|2',
+  '|move|p2b: Vaporeon|Surf|p1b: Charizard',
+  '|-damage|p1b: Charizard|35/100',
+  '|-damage|p1a: Pikachu|20/100',
+  '|-damage|p2a: Gyarados|15/100',
+  '|upkeep',
+].join('\n');
+
 const DEFAULT_TEAM_POKEMON = [
   { species: 'Pikachu', shiny: false },
   { species: 'Charizard', shiny: false },
@@ -737,6 +774,160 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.battle-chat')).toBeNull();
     expect(container.querySelector('.history-raw-log')).toBeNull();
     expect(container.querySelector('button[aria-label="Export log"]')).toBeNull();
+  });
+
+  it('renders and steps through both active slots in saved doubles battles', async () => {
+    const entry = makeEntry('battle-gen9randomdoublesbattle-9601', {
+      opponent: 'Bob',
+      format: 'gen9randomdoublesbattle',
+    });
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log: DOUBLES_HISTORY_LOG, settings }));
+    const selfNames = () =>
+      [...container.querySelectorAll('.mon-panel-self .mon-name')].map((node) => node.textContent);
+    const opponentNames = () =>
+      [...container.querySelectorAll('.mon-panel-opponent .mon-name')].map(
+        (node) => node.textContent,
+      );
+    const hpFor = (side: 'self' | 'opponent', slotIndex: number) => {
+      const panels = container.querySelectorAll(
+        side === 'self' ? '.mon-panel-self' : '.mon-panel-opponent',
+      );
+      return panels[slotIndex]?.querySelector('.hp-text')?.textContent;
+    };
+    expect(container.querySelectorAll('.battle-active-panels.is-doubles')).toHaveLength(2);
+    expect(selfNames()).toEqual(['Pikachu', 'Charizard']);
+    expect(opponentNames()).toEqual(['Gyarados', 'Vaporeon']);
+
+    const next = buttonByText(/next turn/i);
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    expect(hpFor('self', 0)).toBe('HP 100%');
+    expect(hpFor('self', 1)).toBe('HP 100%');
+    expect(hpFor('opponent', 0)).toBe('HP 100%');
+    expect(hpFor('opponent', 1)).toBe('HP 100%');
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    // Thunderbolt targets Vaporeon's right slot, not the middle of the arena.
+    expect(container.querySelector('.battle-fx-layer')?.className).toContain('is-doubles');
+    expect(container.querySelector('.battle-fx-projectile')?.className).toContain(
+      'is-target-slot-1',
+    );
+    expect(container.querySelector('.battle-fx-impact')?.className).toContain('is-target-slot-1');
+    await advanceFx();
+    expect(hpFor('opponent', 1)).toBe('HP 40%');
+    expect(hpFor('self', 0)).toBe('HP 100%');
+    await advanceFx();
+    expect(hpFor('self', 0)).toBe('HP 50%');
+    // Heat Wave cleaves both opposing slots.
+    expect(container.querySelector('.battle-fx-projectile')?.className).toContain('is-cleave');
+    expect(container.querySelectorAll('.battle-fx-impact')).toHaveLength(2);
+    await advanceFx();
+    expect(hpFor('opponent', 0)).toBe('HP 55%');
+    expect(hpFor('opponent', 1)).toBe('HP 40%');
+    await advanceFx();
+    expect(hpFor('opponent', 1)).toBe('HP 25%');
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    expect(hpFor('self', 0)).toBe('HP 50%');
+    expect(hpFor('self', 1)).toBe('HP 100%');
+    expect(hpFor('opponent', 0)).toBe('HP 55%');
+    expect(hpFor('opponent', 1)).toBe('HP 25%');
+    await advanceFx();
+    expect(hpFor('self', 1)).toBe('HP 35%');
+    expect(hpFor('self', 0)).toBe('HP 50%');
+    expect(hpFor('opponent', 0)).toBe('HP 55%');
+    await advanceFx();
+    expect(hpFor('self', 0)).toBe('HP 20%');
+    expect(hpFor('opponent', 0)).toBe('HP 15%');
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+  });
+
+  it('stages post-upkeep doubles replacements in their own active slot', async () => {
+    const entry = makeEntry('battle-gen9randomdoublesbattle-9602', {
+      opponent: 'Bob',
+      format: 'gen9randomdoublesbattle',
+    });
+    const log = [
+      '|gametype|doubles',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|gen|9',
+      '|tier|[Gen 9] Random Doubles Battle',
+      '|rated|',
+      '|clearpoke',
+      '|poke|p1|Pikachu, L80, M|',
+      '|poke|p1|Charizard, L80, M|',
+      '|poke|p2|Gyarados, L80, M|',
+      '|poke|p2|Vaporeon, L80, M|',
+      '|poke|p2|Toxapex, L80, M|',
+      '|teampreview',
+      '|start',
+      '|switch|p1a: Pikachu|Pikachu, L80, M|100/100',
+      '|switch|p1b: Charizard|Charizard, L80, M|100/100',
+      '|switch|p2a: Gyarados|Gyarados, L80, M|100/100',
+      '|switch|p2b: Vaporeon|Vaporeon, L80, M|100/100',
+      '|turn|1',
+      '|move|p1a: Pikachu|Thunderbolt|p2b: Vaporeon',
+      '|-damage|p2b: Vaporeon|0 fnt',
+      '|faint|p2b: Vaporeon',
+      '|upkeep',
+      '|switch|p2b: Toxapex|Toxapex, L80, M|100/100',
+      '|turn|2',
+      '|move|p1a: Pikachu|Thunderbolt|p2b: Toxapex',
+      '|-damage|p2b: Toxapex|60/100',
+    ].join('\n');
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const opponentNames = () =>
+      [...container.querySelectorAll('.mon-panel-opponent .mon-name')].map(
+        (node) => node.textContent,
+      );
+    const opponentHp = (slotIndex: number) => {
+      const panels = container.querySelectorAll('.mon-panel-opponent');
+      return panels[slotIndex]?.querySelector('.hp-text')?.textContent;
+    };
+    const next = buttonByText(/next turn/i);
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(opponentNames()).toEqual(['Gyarados', 'Vaporeon']);
+    expect(opponentHp(1)).toBe('HP 100%');
+    await advanceFx();
+    expect(opponentNames()).toEqual(['Gyarados', 'Vaporeon']);
+    expect(opponentHp(1)).toBe('HP 0%');
+    await advanceFx();
+    expect(opponentNames()).toEqual(['Gyarados', 'Toxapex']);
+    expect(container.querySelectorAll('.mon-panel-opponent')[1]?.className).toMatch(/fx-switch-in/);
+    expect(opponentHp(1)).toBe('HP 100%');
+    await advanceFx();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
   });
 
   it('shows an opponent ability revealed by an immunity effect in the selected turn', async () => {
