@@ -2033,14 +2033,6 @@ input[type='checkbox'] {
   opacity: 0.78;
 }
 
-.mon-panel-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
 .mon-identity {
   display: flex;
   align-items: center;
@@ -2101,16 +2093,31 @@ input[type='checkbox'] {
   justify-content: flex-end;
 }
 
-.mon-self-header-side {
+.mon-header-side {
+  grid-area: side;
   display: flex;
-  flex: none;
   flex-direction: column;
-  align-items: flex-end;
   gap: 0.25rem;
+  min-width: 0;
+  max-width: 8rem;
+}
+
+.mon-self-header-side {
+  align-items: flex-end;
+  justify-self: end;
+}
+
+.mon-opponent-header-side {
+  align-items: flex-start;
+  justify-self: start;
 }
 
 .mon-self-header-side .mon-status-list {
   justify-content: flex-end;
+}
+
+.mon-opponent-header-side .mon-badges {
+  justify-content: flex-start;
 }
 
 .badge-level {
@@ -5126,8 +5133,9 @@ input[type='checkbox'] {
   position: relative;
   z-index: 1;
   display: grid;
-  align-items: center;
-  gap: 0.85rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.55rem 0.75rem;
   padding: 0.8rem 0.95rem;
   border-radius: 1.05rem;
   border: 2px solid color-mix(in srgb, var(--type-color, var(--accent)) 62%, var(--border));
@@ -5138,8 +5146,10 @@ input[type='checkbox'] {
 }
 
 .mon-panel-self {
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'sprite info';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'sprite title side'
+    'sprite info info';
   background: linear-gradient(
     105deg,
     color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
@@ -5149,8 +5159,10 @@ input[type='checkbox'] {
 }
 
 .mon-panel-opponent {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'info sprite';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'side title sprite'
+    'info info sprite';
   background: linear-gradient(
     255deg,
     color-mix(in srgb, var(--type-color, var(--accent)) 26%, var(--surface)) 0%,
@@ -5163,11 +5175,15 @@ input[type='checkbox'] {
   grid-area: sprite;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
   gap: 0.4rem;
   min-width: 0;
   align-self: stretch;
+}
+
+.mon-panel-opponent .mon-sprite-column {
+  align-items: flex-end;
 }
 
 .mon-panel-self .mon-sprite-column {
@@ -5198,37 +5214,52 @@ input[type='checkbox'] {
 }
 
 .mon-title {
+  grid-area: title;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-self: stretch;
   gap: 0.12rem;
   min-width: 0;
+  text-align: center;
 }
 
 .mon-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.12;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mon-species-sub {
+  max-width: 100%;
+  overflow: hidden;
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.01em;
   line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mon-type-row {
   display: inline-flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.25rem;
   margin-top: 0.12rem;
 }
 
-.mon-panel-opponent .mon-badges {
-  justify-content: flex-end;
+.mon-panel-opponent .mon-header-side .mon-badges {
+  justify-content: flex-start;
 }
 
 .mon-sprite-wrap {
@@ -5238,13 +5269,14 @@ input[type='checkbox'] {
   height: 7.6rem;
   display: grid;
   place-items: center;
-  align-self: center;
+  align-self: flex-start;
   flex: none;
 }
 
 .mon-panel-opponent .mon-sprite-wrap {
   width: 7rem;
   height: 7rem;
+  align-self: flex-end;
 }
 
 .mon-sprite-wrap::before {
@@ -5840,9 +5872,21 @@ input[type='checkbox'] {
   .mon-panel.game-combatant {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      'title'
+      'side'
       'sprite'
       'info';
     justify-items: center;
+  }
+
+  .mon-header-side {
+    max-width: 100%;
+  }
+
+  .mon-self-header-side,
+  .mon-opponent-header-side {
+    align-items: center;
+    justify-self: center;
   }
 
   .mon-info {

@@ -1115,6 +1115,18 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(css).toMatch(
       /\.mon-sprite-column\s*\{[^}]*grid-area:\s*sprite[^}]*justify-content:\s*flex-start/s,
     );
+    expect(css).toMatch(/\.mon-panel-self\s*\{[^}]*'sprite title side'[^}]*'sprite info info'/s);
+    expect(css).toMatch(
+      /\.mon-panel-opponent\s*\{[^}]*'side title sprite'[^}]*'info info sprite'/s,
+    );
+    expect(css).toMatch(
+      /\.mon-name\s*\{[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s,
+    );
+    expect(css).toMatch(/\.mon-sprite-wrap\s*\{[^}]*align-self:\s*flex-start/s);
+    expect(css).toMatch(/\.mon-panel-opponent \.mon-sprite-wrap\s*\{[^}]*align-self:\s*flex-end/s);
+    expect(selfPanel.querySelector('.mon-panel-header')).toBeNull();
+    expect(selfPanel.querySelector('.mon-title')?.parentElement).toBe(selfPanel);
+    expect(selfPanel.querySelector('.mon-header-side')?.parentElement).toBe(selfPanel);
     expect(css).toMatch(/\.mon-detail-row-tera\.is-terastallized\s*\{/);
   });
 

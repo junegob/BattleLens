@@ -438,59 +438,47 @@ export function MonPanel({
           }}
         />
       ) : null}
-      <div class="mon-info">
-        <header class="mon-panel-header">
-          <div class="mon-title">
-            <h4 class="mon-name">{displayName}</h4>
-            {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
-            {types.length > 0 && (
-              <TypeMatchupBadges
-                types={types}
-                class="mon-type-row"
-                badgeClass={`mon-type-chip${teraActive ? ' is-tera-type' : ''}`}
-                id={`battle-type-tip-${side}`}
-                leading={
-                  teraActive ? (
-                    <span
-                      class="mon-tera-crystal mon-tera-header-crystal"
-                      aria-hidden="true"
-                      title="Terastallized"
-                    />
-                  ) : null
-                }
-              />
-            )}
-          </div>
-          {side === 'self' ? (
-            <div class="mon-self-header-side">
-              {pokemon.level !== null && (
-                <span class="badge badge-level mon-level-badge">Level {pokemon.level}</span>
-              )}
-              {renderStatusList()}
-              <span class="mon-badges">
-                {pokemon.substitute && !pokemon.fainted && (
-                  <span class="badge badge-substitute" title="Substitute is in place">
-                    Substitute
-                  </span>
-                )}
-                {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
-              </span>
-            </div>
-          ) : (
-            <span class="mon-badges">
-              {pokemon.level !== null && (
-                <span class="badge badge-level">Level {pokemon.level}</span>
-              )}
-              {pokemon.substitute && !pokemon.fainted && (
-                <span class="badge badge-substitute" title="Substitute is in place">
-                  Substitute
-                </span>
-              )}
-              {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
+      <div class="mon-title">
+        <h4 class="mon-name">{displayName}</h4>
+        {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
+        {types.length > 0 && (
+          <TypeMatchupBadges
+            types={types}
+            class="mon-type-row"
+            badgeClass={`mon-type-chip${teraActive ? ' is-tera-type' : ''}`}
+            id={`battle-type-tip-${side}`}
+            leading={
+              teraActive ? (
+                <span
+                  class="mon-tera-crystal mon-tera-header-crystal"
+                  aria-hidden="true"
+                  title="Terastallized"
+                />
+              ) : null
+            }
+          />
+        )}
+      </div>
+      <div
+        class={`mon-header-side ${
+          side === 'self' ? 'mon-self-header-side' : 'mon-opponent-header-side'
+        }`}
+      >
+        {pokemon.level !== null && (
+          <span class="badge badge-level mon-level-badge">Level {pokemon.level}</span>
+        )}
+        {side === 'self' && renderStatusList()}
+        <span class="mon-badges">
+          {pokemon.substitute && !pokemon.fainted && (
+            <span class="badge badge-substitute" title="Substitute is in place">
+              Substitute
             </span>
           )}
-        </header>
+          {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
+        </span>
+      </div>
 
+      <div class="mon-info">
         <div class="hp-block">
           <div class="hp-bar-row">
             <div
