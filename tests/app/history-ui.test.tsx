@@ -696,6 +696,13 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.mon-panel-opponent')).not.toBeNull();
     expect(container.querySelector('.battle-team-strip-self')).not.toBeNull();
     expect(container.querySelector('.battle-team-strip-opponent')).not.toBeNull();
+    expect(container.querySelectorAll('.battle-team-strip-self .battle-team-slot')).toHaveLength(6);
+    const ownBenchLabels = [
+      ...container.querySelectorAll('.battle-team-strip-self .battle-team-icon'),
+    ].map((icon) => icon.getAttribute('aria-label') ?? '');
+    for (const member of DEFAULT_TEAM_POKEMON) {
+      expect(ownBenchLabels.some((label) => label.includes(member.species))).toBe(true);
+    }
     expect(container.querySelector('.battle-side-column .field-bar')).not.toBeNull();
     expect(container.querySelector('.battle-side-column .coach-feed')).not.toBeNull();
     expect(container.querySelector('.battle-controls')).toBeNull();

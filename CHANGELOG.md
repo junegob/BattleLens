@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Filled the History viewer's own-team bench strip from the saved six-member team snapshot when a saved log does not include the opening team list.
 - Fixed doubles turn replays starting from end-of-turn actives or using another slot's Pokémon as the switch-out label; History now stages each turn from its starting actives and tracks switch predecessor species per left/right slot.
 - Slowed all battle animations (move, hit, faint, status, switch, item, weather, field, and step lifecycle cues) by 20%.
 - Removed the spurious switch animation shown when starting a saved doubles replay, since all four opening lead switches are battle setup rather than in-battle switches.

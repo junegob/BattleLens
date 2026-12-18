@@ -817,7 +817,7 @@ export function HistoryViewer({
         ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
         : `HP ${member.hpPercent}%`
       : null;
-  const ownMembers = projection.party.self.map((member) => ({
+  const projectedOwnMembers = projection.party.self.map((member) => ({
     species: member.species,
     nickname: member.nickname,
     shiny: member.shiny,
@@ -829,6 +829,47 @@ export function HistoryViewer({
     healthKnown: member.healthKnown,
     switchSlot: null,
   }));
+  // Saved logs can omit the opening |poke| team list; fill the own bench from the saved team
+  // snapshot so the party strip still shows all six team members.
+  const ownMembers: typeof projectedOwnMembers = [];
+  const usedProjected = new Set<number>();
+  for (const saved of entry.teamUsed.pokemon) {
+    const species = saved.species.trim();
+    if (!species) continue;
+    const key = speciesKey(species);
+    const nicknameKey = speciesKey(saved.nickname ?? '');
+    const matchIndex = projectedOwnMembers.findIndex(
+      (member, index) =>
+        !usedProjected.has(index) &&
+        (speciesKey(member.species) === key ||
+          (nicknameKey.length > 0 && speciesKey(member.nickname ?? '') === nicknameKey)),
+    );
+    if (matchIndex >= 0) {
+      usedProjected.add(matchIndex);
+      const existing = projectedOwnMembers[matchIndex]!;
+      ownMembers.push({
+        ...existing,
+        nickname: existing.nickname ?? distinctNickname(saved.nickname, species),
+        shiny: existing.shiny || saved.shiny,
+      });
+    } else {
+      ownMembers.push({
+        species,
+        nickname: distinctNickname(saved.nickname, species),
+        shiny: saved.shiny,
+        active: false,
+        fainted: false,
+        hpLabel: null,
+        hpPercent: null,
+        status: null,
+        healthKnown: false,
+        switchSlot: null,
+      });
+    }
+  }
+  projectedOwnMembers.forEach((member, index) => {
+    if (!usedProjected.has(index)) ownMembers.push(member);
+  });
   const opponentMembers = projection.party.opponent.map((member) => ({
     species: member.species,
     nickname: member.nickname,
