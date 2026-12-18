@@ -8,11 +8,11 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 55 files / 475 tests, `pnpm build`, `pnpm test:coach` 21 files /
-137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 18 files / 226 tests,
-`pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
+`pnpm format:check`, `pnpm test` 55 files / 480 tests, `pnpm build`, `pnpm test:coach` 21 files /
+137 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 18 files / 230 tests,
+`pnpm test:compliance` 8 files / 42 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
-clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 418 crates).
+clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 468 crates).
 No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
 evidence notes and in the Sign-off section; they are **not** claimed as passed.
@@ -284,8 +284,9 @@ section labels, no standalone Team editor or History viewer item, and a classic 
 icon in the sidebar header collapses the menu to an icon-only rail (with accessible labels/titles)
 and expands it again. All 48 baseline UI state screenshots under `docs/screenshots/` cover these
 screens; on 2026-12-18 the populated `history-list-populated.png`, `history-viewer-populated.png`,
-`settings-about-populated.png`, and new `settings-about-about.png` (49 PNGs total) were refreshed
-from the current screens for the search/filter, tabbed Settings, and History header updates.
+`settings-about-populated.png`, plus `settings-about-about.png` and new
+`settings-about-updates.png` (50 PNGs total) were refreshed from the current screens for the
+search/filter, tabbed Settings, History header, and signed in-app update panel.
 
 ## A. Protocol & identity
 
@@ -470,19 +471,25 @@ from the current screens for the search/filter, tabbed Settings, and History hea
   **Evidence:** `tests/compliance/host-allowlist.test.ts` — no non-Showdown host URLs in
   app/coach/teambuilder/desktop source, no direct browser network APIs (`fetch`, `XMLHttpRequest`,
   `new WebSocket`), CSP confinement to local assets plus official Showdown image hosts, Tauri
-  capability confinement to event/window permissions, desktop `ws.rs`/`login.rs`/`links.rs`
-  allowlist assertions, and official endpoint defaults plus loopback-only local URL validation;
+  capability confinement to event/window/update permissions, signed GitHub Releases updater
+  endpoint/pubkey configuration, desktop `ws.rs`/`login.rs`/`links.rs` allowlist assertions, and
+  official endpoint defaults plus loopback-only local URL validation;
   `tests/app/settings-about.test.tsx` validates local URL scheme/host/credentials;
   `tests/app/ipc.test.ts`; `desktop/tauri.conf.json` CSP has `connect-src ipc:
 http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` is an offline
   rejecting stub (`tests/teambuilder/vendor.test.ts`).
 
-- [x] No telemetry, analytics, crash reporting, or update pings.
+- [x] No telemetry, analytics, crash reporting, or automatic update pings.
 
-  **Evidence:** `tests/compliance/host-allowlist.test.ts` — "declares no telemetry, analytics,
-  crash-reporting, or update dependencies" (scans all workspace `package.json` files) and no direct
-  network APIs; CSP `connect-src`; no analytics calls in source; `tests/app/settings.test.ts` only
-  persists the documented settings fields.
+  **Evidence:** `tests/compliance/host-allowlist.test.ts` - "declares no telemetry or analytics and
+  pins only the official Tauri updater and process plugins" (scans all workspace `package.json`
+  files) and no direct network APIs; CSP `connect-src`; no analytics calls in source;
+  `tests/app/settings.test.ts` only persists the documented settings fields. The signed Tauri
+  updater is user-initiated from **Settings & About → Application → Updates**: `latest.json` is
+  fetched only after **Check for updates**, download/install happens only after the user chooses
+  **Download and install**, and there is no background timer or startup update check;
+  `tests/app/settings-about.test.tsx` covers idle/checking/up-to-date/available/downloading/ready/
+  error states and the non-Tauri fallback.
 
 - [x] Credentials stored only in Windows Credential Manager; secret scan of files/logs/exports finds
       zero credential material (FR-044, SC-008).
@@ -621,13 +628,13 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
   **Evidence:** `pnpm run audit` (2026-12-18) runs `tools/audit-deps.mjs`: `pnpm audit --prod`
   reports "No known vulnerabilities found" for JS production dependencies, and `cargo audit
---file desktop/Cargo.lock` (cargo-audit 0.23.0, 1662 RustSec advisories, 418 crate dependencies)
+--file desktop/Cargo.lock` (cargo-audit 0.23.0, 1662 RustSec advisories, 468 crate dependencies)
   exited 0 with no vulnerabilities; `package.json` exposes `audit`, `audit:js`, and `audit:rust`
   scripts as repeatable pre-release gates.
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 55 test files passed, 475 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 55 test files passed, 480 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`;
   `tests/app/local-server-scenario.test.ts`; `tests/app/soak.test.ts`;
@@ -691,10 +698,11 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Screenshots included for UI changes.
 
-  **Evidence:** 49 PNGs under `docs/screenshots/` covering all 10 screens × loading/empty/error/
-  populated states (plus extra battle/editor/lobby/history/settings-tab states); refreshed on
+  **Evidence:** 50 PNGs under `docs/screenshots/` covering all 10 screens × loading/empty/error/
+  populated states (plus extra battle/editor/lobby/history/settings-tab/update states); refreshed on
   2026-12-18 for the current UI: `history-list-populated.png`, `history-viewer-populated.png`,
-  `settings-about-populated.png`, and new `settings-about-about.png` (Application/About tabs,
+  `settings-about-populated.png`, `settings-about-about.png`, and new
+  `settings-about-updates.png` (Application/About tabs, signed update check/available panel,
   History search/filters and delete popups, Settings Show advanced collapsed box; animation cues
   remain evidenced by component tests rather than static frames); added in Phase 8:
   `coach-feed-{loading,empty,error,populated}.png`,

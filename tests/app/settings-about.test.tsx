@@ -24,6 +24,8 @@ import {
 import { getDataVersion } from '../../coach/src/dex';
 import { DEFAULT_SETTINGS, type Settings } from '../../app/src/state/settings';
 import { CLIENT_VERSION } from '../../app/src/net/showdown-client';
+import { formatByteCount, UpdatesPanel } from '../../app/src/components/UpdatesPanel';
+import type { AvailableUpdate, UpdateService } from '../../app/src/state/updater';
 
 let container: HTMLElement;
 
@@ -410,5 +412,179 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     });
     await flush();
     expect(onThemeChange).toHaveBeenCalledWith('light');
+  });
+
+  it('checks for updates in the Application tab and reports when the app is up to date', async () => {
+    const check = vi.fn(async () => null);
+    const service: UpdateService = { check, relaunch: vi.fn(async () => {}) };
+    await mount(h(SettingsAbout, { settings: OFFICIAL_SETTINGS, updateService: service }));
+    expect(container.querySelector('#updates-heading')?.textContent).toBe('Updates');
+    expect(container.querySelector('[data-field="updates-client-version"]')?.textContent).toBe(
+      CLIENT_VERSION,
+    );
+    expect(
+      container
+        .querySelector('#settings-panel-application')
+        ?.contains(container.querySelector('.updates-panel') ?? null),
+    ).toBe(true);
+
+    await act(async () => {
+      buttonByText(/^check for updates$/i).click();
+    });
+    await flush();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/up to date/i);
+    expect(service.relaunch).not.toHaveBeenCalled();
+  });
+
+  it('downloads and installs an available update after showing notes and progress, then restarts', async () => {
+    let finishInstall: (() => void) | null = null;
+    let progressHandler:
+      ((progress: { downloadedBytes: number; contentLength: number | null }) => void) | null = null;
+    const close = vi.fn(async () => {});
+    const update: AvailableUpdate = {
+      version: '0.2.0',
+      currentVersion: CLIENT_VERSION,
+      date: '2026-12-18T12:00:00.000Z',
+      body: 'Includes coach improvements and fixes.',
+      downloadAndInstall: (onProgress) => {
+        progressHandler = onProgress;
+        return new Promise<void>((resolve) => {
+          finishInstall = resolve;
+        });
+      },
+      close,
+    };
+    const service: UpdateService = {
+      check: vi.fn(async () => update),
+      relaunch: vi.fn(async () => {}),
+    };
+    await mount(h(SettingsAbout, { settings: OFFICIAL_SETTINGS, updateService: service }));
+
+    await act(async () => {
+      buttonByText(/^check for updates$/i).click();
+    });
+    await flush();
+    expect(container.textContent).toContain('Version 0.2.0 is available.');
+    expect(container.textContent).toContain('Includes coach improvements and fixes.');
+
+    await act(async () => {
+      buttonByText(/download and install v0\.2\.0/i).click();
+    });
+    await flush();
+    expect(container.textContent).toMatch(/downloading and installing version 0\.2\.0/i);
+    await act(async () => {
+      progressHandler?.({ downloadedBytes: 0, contentLength: 4096 });
+      await Promise.resolve();
+    });
+    await flush();
+    expect(container.textContent).toContain('0%');
+    await act(async () => {
+      progressHandler?.({ downloadedBytes: 2048, contentLength: 4096 });
+      await Promise.resolve();
+    });
+    await flush();
+    expect(container.textContent).toContain('50%');
+    expect(container.textContent).toContain('2 KB');
+
+    await act(async () => {
+      finishInstall?.();
+      await Promise.resolve();
+    });
+    await flush();
+    expect(container.textContent).toMatch(/restart battle lens/i);
+    const restart = buttonByText(/restart now/i);
+    await act(async () => {
+      restart.click();
+    });
+    await flush();
+    expect(service.relaunch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports update check and install failures in plain language', async () => {
+    const unavailable: UpdateService = {
+      check: vi.fn(async () => {
+        throw new Error('updates_unavailable');
+      }),
+      relaunch: vi.fn(async () => {}),
+    };
+    await mount(h(SettingsAbout, { settings: OFFICIAL_SETTINGS, updateService: unavailable }));
+    await act(async () => {
+      buttonByText(/^check for updates$/i).click();
+    });
+    await flush();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'In-app updates are available in the installed desktop app.',
+    );
+
+    const failingUpdate: AvailableUpdate = {
+      version: '0.2.0',
+      currentVersion: CLIENT_VERSION,
+      date: null,
+      body: null,
+      downloadAndInstall: vi.fn(async () => {
+        throw new Error('network down');
+      }),
+      close: vi.fn(async () => {}),
+    };
+    const networkFailure: UpdateService = {
+      check: vi.fn(async () => failingUpdate),
+      relaunch: vi.fn(async () => {}),
+    };
+    const second = h(SettingsAbout, {
+      settings: OFFICIAL_SETTINGS,
+      updateService: networkFailure,
+    });
+    await mount(second);
+    await act(async () => {
+      buttonByText(/^check for updates$/i).click();
+    });
+    await flush();
+    await act(async () => {
+      buttonByText(/download and install v0\.2\.0/i).click();
+    });
+    await flush();
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
+      /could not download or install the update/i,
+    );
+
+    await mount(h(SettingsAbout, { settings: OFFICIAL_SETTINGS }));
+    await act(async () => {
+      buttonByText(/^check for updates$/i).click();
+    });
+    await flush();
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
+      /available in the installed desktop app/i,
+    );
+
+    expect(formatByteCount(512)).toBe('1 KB');
+    expect(formatByteCount(2 * 1024 * 1024)).toBe('2.0 MB');
+  });
+
+  it('renders the standalone UpdatesPanel with loading, available, and ready states', async () => {
+    const close = vi.fn(async () => {});
+    const service: UpdateService = {
+      check: vi.fn(async () => ({
+        version: '0.2.0',
+        currentVersion: '0.1.0',
+        date: 'not-a-date',
+        body: 'Notes',
+        downloadAndInstall: vi.fn(async () => {}),
+        close,
+      })),
+      relaunch: vi.fn(async () => {}),
+    };
+    await mount(h(UpdatesPanel, { clientVersion: '0.1.0', updateService: service }));
+    await act(async () => {
+      buttonByText(/^check for updates$/i).click();
+    });
+    await flush();
+    expect(container.textContent).toContain('Released not-a-date.');
+    await act(async () => {
+      buttonByText(/download and install v0\.2\.0/i).click();
+    });
+    await flush();
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/finished installing/i);
+    expect(close).toHaveBeenCalled();
   });
 });

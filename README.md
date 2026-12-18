@@ -1,18 +1,151 @@
 # Battle Lens
 
 A standalone Windows desktop client for Pokémon Showdown focused on **learning Monotype**.
-It lets you build a legal Monotype team offline and play real Gen 9 Monotype ladder battles on the
-official Pokémon Showdown server, and — after every action — explains in plain language what just
-happened and why.
+Battle Lens lets you build a legal Monotype team offline, play real Gen 9 Monotype ladder battles
+on the official Pokémon Showdown server (or an explicitly configured loopback practice server), and
+read a plain-language, retrospective explanation of every logged action.
 
 The coach is strictly retrospective: it explains completed events and current state only. It gives
 no advice, no predictions, no damage/speed calculators for decisions, and performs no automated
 actions.
 
+## What this is
+
+Battle Lens is a Tauri v2 + WebView2 desktop app with a Preact/TypeScript frontend and a thin Rust
+capability layer. It connects directly to Pokémon Showdown over its normal WebSocket protocol and
+keeps your teams, battle history, settings, and sprite cache on your own machine.
+
+It is not a bot, an overlay, a damage calculator, or a Showdown replacement. It is a study and
+play client built around one question: **what just happened in this battle, and why?**
+
+## Why should you use it
+
+- **Learn Monotype by playing.** Queue Gen 9 Monotype on the official server, then read plain
+  explanations of completed turns, moves, abilities, items, statuses, field effects, and stat
+  changes as the battle unfolds.
+- **No hidden-information coaching.** The Battle Log and History viewer explain only what is
+  visible in the battle log and your own team. The coach never predicts, recommends a move, or
+  computes damage or speed for your decision.
+- **Build legal teams offline.** The team builder checks species, moves, abilities, items, EVs,
+  IVs, natures, and Monotype shared-type rules locally, imports/exports standard Showdown teams,
+  and only enables queueing after server-sourced validation accepts the team.
+- **Study your team before you queue.** The Team Study screen shows a static type-chart analysis
+  of your own team, plus species and move reference information with keyboard-accessible
+  tooltips.
+- **Review and learn from past battles.** Local History stores your logs; the viewer steps through
+  turns, replays lightweight CSS battle animations, and lets you search, filter, export, or delete
+  entries. Nothing is uploaded.
+- **Readable on your desktop.** System/Light/Dark themes, reduced-motion support, keyboard
+  navigation, visible focus states, and an optional Battle animations toggle.
+- **Updates built in.** Future signed releases are published on GitHub Releases and can be checked
+  and installed from **Settings & About → Application → Updates**.
+
+## Screenshots
+
+| Battle and coach                                                                                                                           | Build and study teams                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/battle-populated.png" alt="Battle screen with active Pokémon, moves, and retrospective Battle Log" width="420"> | <img src="docs/screenshots/team-editor-populated.png" alt="Team builder editing a Pokémon set with type badges and move cards" width="420"> |
+| <img src="docs/screenshots/coach-feed-populated.png" alt="Battle Log retrospective explanation cards" width="420">                         | <img src="docs/screenshots/team-study-populated.png" alt="Team Study type-chart analysis view" width="420">                                 |
+
+| History and review                                                                                                                      | Settings, About, and updates                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/history-list-populated.png" alt="History list with search, filters, and saved Monotype battles" width="420"> | <img src="docs/screenshots/settings-about-populated.png" alt="Settings and About Application tab with appearance, animations, and updates" width="420"> |
+| <img src="docs/screenshots/history-viewer-populated.png" alt="History viewer replaying a saved battle turn by turn" width="420">        | <img src="docs/screenshots/settings-about-about.png" alt="Settings and About About tab with version, licence, and attribution" width="420">             |
+
+More loading, empty, error, and populated state screenshots for every screen are in
+[`docs/screenshots/`](docs/screenshots).
+
+## How to install it
+
+### Install the Windows app (recommended)
+
+1. Open the [Battle Lens GitHub Releases page](https://github.com/junegob/BattleLens/releases).
+2. Download the latest Windows installer (`Battle Lens_0.1.0_x64-setup.exe` for version 0.1.0)
+   from the release assets.
+3. Run the installer. Battle Lens requires Windows 10/11 x64 and the Microsoft Edge WebView2
+   Runtime; the installer's bootstrapper downloads WebView2 if it is missing.
+4. Launch **Battle Lens** from the Start menu. Windows may show a SmartScreen warning for a new
+   unsigned installer; choose **More info → Run anyway** only if you downloaded it from this
+   repository's Releases page.
+
+Battle Lens 0.1.0 is the first release. It is not code-signed with a commercial Windows
+certificate, so SmartScreen reputation may take time to build.
+
+### Build from source
+
+Prerequisites:
+
+- Windows 10/11 x64 with the WebView2 runtime.
+- Node 22 LTS and pnpm 10.
+- Rust stable (1.90 or newer) with MSVC build tools (Desktop development with C++).
+- Rust dependency audit tool: `cargo install cargo-audit --locked` (required for `pnpm run audit`).
+- Optional: a locally run Pokémon Showdown server for development/practice at a loopback address
+  configured explicitly in Settings & About.
+
+From the repository root:
+
+```powershell
+pnpm install
+pnpm build
+pnpm tauri build
+```
+
+The installers are written under `desktop/target/release/bundle/`. For development, run
+`pnpm tauri dev`.
+
+## Using Battle Lens
+
+1. **Sign in** to the official Pokémon Showdown server, or configure a local loopback server in
+   **Settings & About → Show advanced → Server**.
+2. **Build or import a team** in **Teams**. Local checks are labelled as a local preview; the Lobby
+   only allows queueing when the server accepts the team for the selected format.
+3. **Queue** from the Lobby, choose your lead in Team Preview, and play the battle using moves,
+   switches, or a confirmed forfeit.
+4. **Read the Battle Log** beside the battlefield. It explains logged events and current state
+   retrospectively, with optional animation cues for moves, hits, statuses, switches, and faints.
+5. **Review later** in **History**. Saved battles replay offline turn by turn, with animations
+   shared with the live Battle screen and export to standard Showdown log text.
+6. **Study your team** in **Team Study** for a static type-chart view of your own team.
+
+## In-app updates
+
+Battle Lens uses the official Tauri updater plugin with signed GitHub Releases artifacts.
+
+- Open **Settings & About → Application → Updates** and select **Check for updates**.
+- Battle Lens reads
+  `https://github.com/junegob/BattleLens/releases/latest/download/latest.json` from the Rust
+  updater plugin (not from the WebView page), compares the signed release version with the
+  installed version, and shows release notes when a newer version exists.
+- Choose **Download and install** to fetch and verify the signed NSIS update package, then restart
+  the app. No update is downloaded or installed automatically.
+- Update manifests and packages are verified against the updater public key embedded in
+  `desktop/tauri.conf.json`. The private signing key is never committed; it is stored outside the
+  repository and supplied to CI through the `TAURI_SIGNING_PRIVATE_KEY` secret.
+- If an update check fails or is run outside the installed desktop shell, the app reports the
+  problem in plain language without blocking the rest of Settings.
+
+<img src="docs/screenshots/settings-about-updates.png" alt="Updates panel showing version 0.2.0 is available with release notes and a Download and install button" width="560">
+
+### Publishing a release (maintainers)
+
+The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow runs when a `v*` tag
+is pushed. It installs dependencies, runs the test suite, builds the signed Windows bundles with
+`tauri-action`, generates `latest.json` for the updater endpoint, and publishes the GitHub Release.
+
+Required repository secrets:
+
+- `TAURI_SIGNING_PRIVATE_KEY` — contents of the Tauri updater private key file.
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — optional key password (empty when the key has no password).
+
+Before tagging a release, bump the version in `package.json`, `app/package.json`,
+`desktop/Cargo.toml`, and `desktop/tauri.conf.json`, then push a tag such as `v0.2.0`. The
+updater endpoint always points at the latest non-draft GitHub Release.
+
 ## Overview
 
 - **Desktop shell**: Tauri v2 + WebView2 with a thin Rust capability layer (login POST, Windows
-  Credential Manager, app-data storage, single WebSocket bridge, allowlisted external links).
+  Credential Manager, app-data storage, single WebSocket bridge, allowlisted external links, and
+  signed in-app updates).
 - **Frontend and coach**: TypeScript 6 + Preact 10.29 + esbuild in a pnpm workspace
   (`coach/`, `teambuilder/`, `app/`, `desktop/`).
 - **Shared game data**: pinned `@pkmn/dex`, `@pkmn/sim`, `@pkmn/protocol`, and `@pkmn/client`
@@ -39,39 +172,18 @@ actions.
   Lobby queues any format the server advertises (random formats queue without a team). The coach is
   format-generic retrospective explanation; no format-specific coach rules are written yet.
 
-## Status
+## Privacy and local data
 
-Spec-driven development (SDD), Phases 1–8 complete: workspace scaffold, foundation, US1
-retrospective coach engine and feed, US2 account session/lobby/battle/history, US3 offline vendored
-team builder, US4 static own-team type-chart analysis view, US5 offline battle history review, and
-Phase 8 polish (compliance audits, Settings & About, English-only copy audit, accessibility audit
-and screenshots, performance validation, documentation, and validation gates).
-
-- Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
-- Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
-- Plan, research, data model, contracts: [`specs/001-monotype-learning-client/`](specs/001-monotype-learning-client/)
-- Compliance checklist and evidence: [`docs/compliance-checklist.md`](docs/compliance-checklist.md)
-- Usability validation protocol and rubric: [`docs/usability-validation.md`](docs/usability-validation.md)
-- SDD commands live in `.opencode/commands/speckit.*.md` (GitHub Spec Kit 1.4.5)
-
-Automated validation gates pass on the supported Node/pnpm toolchain, including the compliance
-audits and the 50-battle local/mock soak run; `docs/compliance-checklist.md` records the evidence
-and **0 unresolved code findings**, with final release sign-off pending the manual validation items
-below. Manual validation items that require a human or an environment prerequisite remain
-explicitly marked pending there: final official-server login/queue/battle and validator parity
-smoke check, interactive desktop GUI walkthrough and packaged release binary/source-offering
-verification (`pnpm tauri dev` launch smoke, Rust `cargo check`, clippy, fmt, and tests pass on
-this workstation), Windows system text-size/screen-reader manual check, and the five
-first-time-player usability sessions described in `docs/usability-validation.md`.
-
-## Prerequisites
-
-- Windows 10/11 x64 with the WebView2 runtime.
-- Node 22 LTS and pnpm 10.
-- Rust stable with MSVC build tools (Desktop development with C++) for the Tauri desktop shell.
-- Rust dependency audit tool: `cargo install cargo-audit --locked` (required for `pnpm run audit`).
-- Optional: a locally run Pokémon Showdown server for development/practice at a loopback address
-  configured explicitly in Settings & About.
+- **No telemetry, analytics, or crash reporting.** Battle Lens has no analytics SDK, no background
+  network loop, and no remote logging.
+- **Network scope**: Showdown WebSocket/login endpoints, allowlisted Showdown sprite/icon hosts,
+  the configured loopback practice server, and the updater check/download from GitHub Releases when
+  you use **Check for updates**.
+- **Local storage**: teams, settings, and battle history live in the app data directory. Passwords
+  are stored only in Windows Credential Manager. Battle logs are saved as plain text on your
+  machine, so treat exported logs and history files as private data.
+- **No bundled artwork**: sprites and type icons are fetched on demand and cached locally under
+  `sprite-cache`.
 
 ## Build, run, and test
 
@@ -96,6 +208,11 @@ cargo clippy -- -D warnings
 cargo fmt --check
 cargo test
 ```
+
+`pnpm run audit` runs the JavaScript production dependency audit (`pnpm audit --prod`) and the
+Rust advisory audit (`cargo audit --file desktop/Cargo.lock`); `pnpm run audit:js` and
+`pnpm run audit:rust` run each half separately. If `cargo-audit` is not on `PATH`, the script also
+looks in `%USERPROFILE%\.cargo\bin`.
 
 Headless validation against recorded Gen 9 Monotype logs uses the local, git-ignored fixture corpus
 under `tests/fixtures/battles/logs/` when present; synthetic fixtures exercise the same rules in a
@@ -130,17 +247,43 @@ back to Struggle if all move PP is spent) so a battle can be played through to i
 The practice server is not part of the shipped app, binds only to `127.0.0.1`, and is not used by
 the automated test suite.
 
+## Project status and documentation
+
+Spec-driven development (SDD), Phases 1-8 complete: workspace scaffold, foundation, US1
+retrospective coach engine and feed, US2 account session/lobby/battle/history, US3 offline vendored
+team builder, US4 static own-team type-chart analysis view, US5 offline battle history review, and
+Phase 8 polish (compliance audits, Settings & About, English-only copy audit, accessibility audit
+and screenshots, performance validation, documentation, and validation gates). Version 0.1.0 adds
+signed in-app updates from GitHub Releases.
+
+- Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
+- Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
+- Plan, research, data model, contracts: [`specs/001-monotype-learning-client/`](specs/001-monotype-learning-client/)
+- Compliance checklist and evidence: [`docs/compliance-checklist.md`](docs/compliance-checklist.md)
+- Usability validation protocol and rubric: [`docs/usability-validation.md`](docs/usability-validation.md)
+- SDD commands live in `.opencode/commands/speckit.*.md` (GitHub Spec Kit 1.4.5)
+
+Automated validation gates pass on the supported Node/pnpm toolchain, including the compliance
+audits and the 50-battle local/mock soak run; `docs/compliance-checklist.md` records the evidence
+and **0 unresolved code findings**, with final release sign-off pending the manual validation items
+below. Manual validation items that require a human or an environment prerequisite remain
+explicitly marked pending there: final official-server login/queue/battle and validator parity
+smoke check, interactive desktop GUI walkthrough and packaged release binary/source-offering
+verification, Windows system text-size/screen-reader manual check, and the five first-time-player
+usability sessions described in `docs/usability-validation.md`.
+
 ## Licence and source availability (AGPL-3.0)
 
 Battle Lens is licensed under the **GNU Affero General Public License v3.0**
-(`AGPL-3.0-only`; see [`LICENSE`](LICENSE)). The complete corresponding source of this project —
+(`AGPL-3.0-only`; see [`LICENSE`](LICENSE)). The complete corresponding source of this project -
 including all `coach/`, `teambuilder/`, `app/`, and `desktop/` sources, the vendored upstream files
 and additive shims under `teambuilder/vendor/` and `teambuilder/src/vendor-shims/`, and the pinned
-dependency lockfile `pnpm-lock.yaml` — is this repository.
+dependency lockfile `pnpm-lock.yaml` - is this repository.
 
 Under AGPL-3.0, anyone who distributes a built application or modified version MUST make the
 complete corresponding source available to recipients under the same licence. Distributors of
-Battle Lens binaries must publish or offer that corresponding source alongside the binary.
+Battle Lens binaries must publish or offer that corresponding source alongside the binary. Release
+assets link back to this repository, which is the complete corresponding source.
 
 Vendored files from `smogon/pokemon-showdown-client` (commit
 `1926a241109d15260626dbdb1aa3dd6edc976a54`, AGPL-3.0) are recorded in
@@ -164,6 +307,9 @@ disclaimer visible, and respect Pokémon Showdown's rules and usage expectations
 documentation also recommends self-hosting/mirroring to avoid driving up Showdown's bandwidth
 costs; that option requires checking the artwork rights first). This is a project note, not legal
 advice; review the applicable terms and seek legal advice for release or commercial distribution.
+
+Screenshots in `docs/screenshots/` show the app with sprites loaded on demand from the public
+Showdown image hosts for documentation; they are not packaged into the application.
 
 ## Disclaimer
 

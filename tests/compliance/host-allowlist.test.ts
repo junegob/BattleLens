@@ -134,7 +134,7 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     expect(sprites).toContain('sprite-cache');
   });
 
-  it('confines Tauri capabilities to the documented window/event permissions only', () => {
+  it('confines Tauri capabilities to the documented window/event/update permissions only', () => {
     const capability = JSON.parse(readText(resolve('desktop/capabilities/default.json'))) as {
       windows: string[];
       permissions: string[];
@@ -144,7 +144,38 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
       'core:event:allow-listen',
       'core:event:allow-unlisten',
       'core:window:allow-destroy',
+      'updater:default',
+      'process:allow-restart',
     ]);
+  });
+
+  it('configures signed GitHub Releases in-app updates without remote WebView access', () => {
+    const config = JSON.parse(readText(resolve('desktop/tauri.conf.json'))) as {
+      bundle: { createUpdaterArtifacts?: boolean };
+      plugins: {
+        updater: {
+          pubkey?: string;
+          endpoints?: string[];
+          windows?: { installMode?: string };
+        };
+      };
+    };
+    expect(config.bundle.createUpdaterArtifacts).toBe(true);
+    expect(config.plugins.updater.endpoints).toEqual([
+      'https://github.com/junegob/BattleLens/releases/latest/download/latest.json',
+    ]);
+    expect(config.plugins.updater.windows?.installMode).toBe('passive');
+    expect(config.plugins.updater.pubkey).toMatch(/^[A-Za-z0-9+/=]{100,}$/u);
+    expect(config.plugins.updater.pubkey).not.toMatch(/PRIVATE KEY|untrusted comment/iu);
+
+    const main = stripRustTestModules(readText(resolve('desktop/src/main.rs')));
+    expect(main).toContain('tauri_plugin_updater::Builder::new().build()');
+    expect(main).toContain('tauri_plugin_process::init()');
+
+    const updaterSource = readText(resolve('app/src/state/updater.ts'));
+    expect(updaterSource).toContain("import('@tauri-apps/plugin-updater')");
+    expect(updaterSource).toContain("import('@tauri-apps/plugin-process')");
+    expect(updaterSource).not.toMatch(/\bfetch\s*\(|new\s+WebSocket\s*\(|XMLHttpRequest/);
   });
 
   it('validates desktop WebSocket, login, and external link targets against the allowlist', () => {
@@ -181,7 +212,7 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
     expect(settingsAbout).not.toMatch(/window\.open|<a\s+href=/i);
   });
 
-  it('declares no telemetry, analytics, crash-reporting, or update dependencies', () => {
+  it('declares no telemetry or analytics and pins only the official Tauri updater and process plugins', () => {
     const packages = [
       'package.json',
       'app/package.json',
@@ -189,7 +220,7 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
       'teambuilder/package.json',
     ];
     const forbidden =
-      /(sentry|segment|mixpanel|amplitude|posthog|google-analytics|ga4|datadog|newrelic|bugsnag|telemetry|tray-icon|updater)/i;
+      /(sentry|segment|mixpanel|amplitude|posthog|google-analytics|ga4|datadog|newrelic|bugsnag|telemetry|tray-icon)/i;
     for (const path of packages) {
       const pkg = JSON.parse(readFileSync(resolve(path), 'utf8')) as {
         dependencies?: Record<string, string>;
@@ -203,5 +234,15 @@ describe('compliance: host allowlist and network confinement (FR-043, SC-008)', 
         expect(forbidden.test(name), `${path} dependency ${name}`).toBe(false);
       }
     }
+
+    const appPkg = JSON.parse(readText(resolve('app/package.json'))) as {
+      dependencies?: Record<string, string>;
+    };
+    expect(appPkg.dependencies?.['@tauri-apps/plugin-updater']).toMatch(/^\d+\.\d+\.\d+$/u);
+    expect(appPkg.dependencies?.['@tauri-apps/plugin-process']).toMatch(/^\d+\.\d+\.\d+$/u);
+
+    const cargo = readText(resolve('desktop/Cargo.toml'));
+    expect(cargo).toMatch(/^tauri-plugin-updater = "\d+"$/mu);
+    expect(cargo).toMatch(/^tauri-plugin-process = "\d+"$/mu);
   });
 });

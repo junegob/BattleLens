@@ -30,8 +30,10 @@ const THEME_OPTIONS: ReadonlyArray<{
 import type { DataVersion } from '../../../coach/src/protocol/types';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon, type IconName } from '../components/Icon';
+import { UpdatesPanel } from '../components/UpdatesPanel';
 import { openExternal as defaultOpenExternal } from '../net/ipc';
 import { CLIENT_NAME, CLIENT_VERSION } from '../net/showdown-client';
+import type { UpdateService } from '../state/updater';
 import {
   settingsStore,
   type Settings,
@@ -66,6 +68,8 @@ export interface SettingsAboutProps {
   /** Canonical DataVersion object; defaults to getDataVersion(). */
   dataVersion?: DataVersion;
   clientVersion?: string;
+  /** Injected in tests; defaults to the signed Tauri updater service. */
+  updateService?: UpdateService;
 }
 
 /** Format an ISO timestamp using the host/Windows locale through Intl defaults. */
@@ -156,6 +160,7 @@ export function SettingsAbout({
   onOpenExternal,
   dataVersion,
   clientVersion = CLIENT_VERSION,
+  updateService,
 }: SettingsAboutProps) {
   const [mode, setMode] = useState<SettingsServerMode>(settings?.serverMode ?? 'official');
   const [localUrl, setLocalUrl] = useState(settings?.localServerUrl ?? '');
@@ -379,6 +384,8 @@ export function SettingsAbout({
             </span>
           </label>
         </section>
+
+        <UpdatesPanel clientVersion={clientVersion} updateService={updateService} />
 
         <details class="settings-advanced">
           <summary>Show advanced</summary>

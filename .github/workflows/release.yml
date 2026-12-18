@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop -> target
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run automated test suite
+        run: pnpm test
+
+      - name: Audit JavaScript production dependencies
+        run: pnpm run audit:js
+
+      - name: Build signed installers and publish GitHub Release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Battle Lens v__VERSION__'
+          releaseBody: |
+            Battle Lens v__VERSION__ for Windows 10/11 x64.
+
+            Download the Windows `-setup.exe` installer from the assets below and run it. The
+            WebView2 runtime is installed automatically if it is missing.
+
+            - Complete corresponding source: https://github.com/junegob/BattleLens (AGPL-3.0-only)
+            - In-app updates are signed and delivered through this release's `latest.json` asset.
+            - Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
+              or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or
+              The Pokémon Company.
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
