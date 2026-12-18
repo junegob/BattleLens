@@ -165,6 +165,7 @@ export function SettingsAbout({
   const [themeError, setThemeError] = useState<string | null>(null);
   const [animationsError, setAnimationsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<'application' | 'about'>('application');
 
   useEffect(() => {
     setMode(settings?.serverMode ?? 'official');
@@ -278,276 +279,323 @@ export function SettingsAbout({
           Settings &amp; About
         </h3>
         <p class="settings-about-intro">
-          Choose the Showdown server, check the pinned game data version, and review licence and
-          attribution information.
+          Choose application settings, or review version, licence, and attribution information.
         </p>
       </header>
 
-      <section class="settings-panel" aria-labelledby="server-settings-heading">
-        <h4 id="server-settings-heading">Server</h4>
-        <p class="picker-note">
-          The official Pokémon Showdown server is used by default. A local Showdown server is only
-          contacted when you explicitly select it and save its URL.
-        </p>
-        {formError && (
-          <p class="field-error" role="alert">
-            {formError}
-          </p>
-        )}
-        <form class="settings-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-          <fieldset class="server-mode-fieldset">
-            <legend>Server mode</legend>
-            <label class="settings-radio-label">
-              <input
-                type="radio"
-                name="server-mode"
-                value="official"
-                checked={mode === 'official'}
-                onChange={() => {
-                  setMode('official');
-                  setSavedNotice(null);
-                  setFormError(null);
-                }}
-              />
-              Official Pokémon Showdown server
-            </label>
-            <label class="settings-radio-label">
-              <input
-                type="radio"
-                name="server-mode"
-                value="local"
-                checked={mode === 'local'}
-                onChange={() => {
-                  setMode('local');
-                  setSavedNotice(null);
-                  setFormError(null);
-                }}
-              />
-              Local Showdown server (development or practice)
-            </label>
-          </fieldset>
+      <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <button
+          id="settings-tab-application"
+          type="button"
+          role="tab"
+          class={`settings-tab${activeTab === 'application' ? ' is-selected' : ''}`}
+          aria-selected={activeTab === 'application'}
+          aria-controls="settings-panel-application"
+          onClick={() => setActiveTab('application')}
+        >
+          Application
+        </button>
+        <button
+          id="settings-tab-about"
+          type="button"
+          role="tab"
+          class={`settings-tab${activeTab === 'about' ? ' is-selected' : ''}`}
+          aria-selected={activeTab === 'about'}
+          aria-controls="settings-panel-about"
+          onClick={() => setActiveTab('about')}
+        >
+          About
+        </button>
+      </div>
 
-          <div class="form-field">
-            <label for="local-server-url">Local server WebSocket URL</label>
-            <input
-              id="local-server-url"
-              name="local-server-url"
-              type="url"
-              value={localUrl}
-              placeholder="ws://localhost:8000/showdown/websocket"
-              aria-describedby="local-server-url-help"
-              onInput={(event) => {
-                setLocalUrl(event.currentTarget.value);
-                setSavedNotice(null);
-              }}
-            />
-            <p id="local-server-url-help" class="picker-note">
-              Required only when Local is selected. Use a loopback URL on localhost, 127.0.0.1, or
-              ::1; remote hosts are rejected.
-            </p>
-          </div>
-
-          <div class="inline-actions">
-            <button type="submit" class="button button-primary" disabled={saving}>
-              {saving ? 'Saving…' : 'Save server settings'}
-            </button>
+      <div
+        id="settings-panel-application"
+        class="settings-tab-panel"
+        role="tabpanel"
+        aria-labelledby="settings-tab-application"
+        hidden={activeTab !== 'application'}
+      >
+        <section class="settings-panel appearance-panel" aria-labelledby="appearance-heading">
+          <div class="panel-heading">
+            <h4 id="appearance-heading">Appearance</h4>
           </div>
           <p class="picker-note">
-            Changing server settings does not reconnect, sign in, or sign out automatically.
+            Choose a colour theme. System follows your Windows light or dark setting.
           </p>
-        </form>
-
-        {savedNotice && (
-          <p class="settings-saved" role="status" aria-live="polite">
-            {savedNotice}
-          </p>
-        )}
-
-        <dl class="settings-current" aria-label="Saved server settings">
-          <div class="settings-row">
-            <dt>Saved server mode</dt>
-            <dd data-field="serverMode">
-              {settings.serverMode === 'local' ? 'Local server' : 'Official server'}
-            </dd>
-          </div>
-          <div class="settings-row">
-            <dt>Saved local server URL</dt>
-            <dd data-field="localServerUrl">{settings.localServerUrl ?? 'None'}</dd>
-          </div>
-          {savedPort !== null && (
-            <div class="settings-row">
-              <dt>Local server port</dt>
-              <dd data-field="localServerPort">{formatLocaleNumber(savedPort)}</dd>
-            </div>
+          {themeError && (
+            <p class="field-error" role="alert">
+              {themeError}
+            </p>
           )}
-        </dl>
-      </section>
+          <div class="theme-options" role="group" aria-label="Color theme">
+            {THEME_OPTIONS.map((option) => {
+              const selected = activeTheme === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  class={`theme-option${selected ? ' is-selected' : ''}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    void changeTheme(option.id);
+                  }}
+                >
+                  <span class="theme-option-icon" aria-hidden="true">
+                    <Icon name={option.icon} />
+                  </span>
+                  <span class="theme-option-text">
+                    <strong>{option.label}</strong>
+                    <span>{option.description}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-      <section class="settings-panel" aria-labelledby="about-version-heading">
-        <h4 id="about-version-heading">Version and game data</h4>
-        <dl class="version-grid" aria-label="Data version">
-          <div class="settings-row">
-            <dt>Client</dt>
-            <dd data-field="clientVersion">
-              {CLIENT_NAME} {clientVersion}
-            </dd>
-          </div>
-          <div class="settings-row">
-            <dt>@pkmn/dex</dt>
-            <dd data-field="pkmnDex">{version.pkmnDex}</dd>
-          </div>
-          <div class="settings-row">
-            <dt>@pkmn/sim</dt>
-            <dd data-field="pkmnSim">{version.pkmnSim}</dd>
-          </div>
-          <div class="settings-row">
-            <dt>Vendored Showdown client commit</dt>
-            <dd data-field="clientPin">{version.clientPin}</dd>
-          </div>
-          <div class="settings-row">
-            <dt>Data generated</dt>
-            <dd data-field="generatedAt">
-              <time dateTime={version.generatedAt}>
-                {formatLocaleDateTime(version.generatedAt)}
-              </time>{' '}
-              <code class="version-raw">{version.generatedAt}</code>
-            </dd>
-          </div>
-        </dl>
-        <p class="picker-note">
-          Dates and numbers follow your Windows locale; interface and explanation text are in
-          English.
-        </p>
-      </section>
-
-      <section class="settings-panel appearance-panel" aria-labelledby="appearance-heading">
-        <div class="panel-heading">
-          <h4 id="appearance-heading">Appearance</h4>
-        </div>
-        <p class="picker-note">
-          Choose a colour theme. System follows your Windows light or dark setting.
-        </p>
-        {themeError && (
-          <p class="field-error" role="alert">
-            {themeError}
+        <section class="settings-panel" aria-labelledby="battle-animations-heading">
+          <h4 id="battle-animations-heading">Battle animations</h4>
+          <p class="picker-note">
+            Show lightweight visual effects for logged moves, hits, statuses, stat changes, and
+            faints. System reduced-motion settings always disable animations.
           </p>
-        )}
-        <div class="theme-options" role="group" aria-label="Color theme">
-          {THEME_OPTIONS.map((option) => {
-            const selected = activeTheme === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                class={`theme-option${selected ? ' is-selected' : ''}`}
-                aria-pressed={selected}
-                onClick={() => {
-                  void changeTheme(option.id);
-                }}
-              >
-                <span class="theme-option-icon" aria-hidden="true">
-                  <Icon name={option.icon} />
-                </span>
-                <span class="theme-option-text">
-                  <strong>{option.label}</strong>
-                  <span>{option.description}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+          {animationsError && (
+            <p class="field-error" role="alert">
+              {animationsError}
+            </p>
+          )}
+          <label class="settings-toggle-label">
+            <input
+              type="checkbox"
+              name="battle-animations"
+              checked={animationsEnabled}
+              onChange={(event) => {
+                void changeBattleAnimations(event.currentTarget.checked);
+              }}
+            />
+            <span>
+              <strong>Enable battle animations</strong>
+              <span>Uses only already-logged events and existing cached sprites.</span>
+            </span>
+          </label>
+        </section>
 
-      <section class="settings-panel" aria-labelledby="battle-animations-heading">
-        <h4 id="battle-animations-heading">Battle animations</h4>
-        <p class="picker-note">
-          Show lightweight visual effects for logged moves, hits, statuses, stat changes, and
-          faints. System reduced-motion settings always disable animations.
-        </p>
-        {animationsError && (
-          <p class="field-error" role="alert">
-            {animationsError}
+        <details class="settings-advanced">
+          <summary>Show advanced</summary>
+          <div class="settings-advanced-body">
+            <section class="settings-panel" aria-labelledby="server-settings-heading">
+              <h4 id="server-settings-heading">Server</h4>
+              <p class="picker-note">
+                The official Pokémon Showdown server is used by default. A local Showdown server is
+                only contacted when you explicitly select it and save its URL.
+              </p>
+              {formError && (
+                <p class="field-error" role="alert">
+                  {formError}
+                </p>
+              )}
+              <form class="settings-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
+                <fieldset class="server-mode-fieldset">
+                  <legend>Server mode</legend>
+                  <label class="settings-radio-label">
+                    <input
+                      type="radio"
+                      name="server-mode"
+                      value="official"
+                      checked={mode === 'official'}
+                      onChange={() => {
+                        setMode('official');
+                        setSavedNotice(null);
+                        setFormError(null);
+                      }}
+                    />
+                    Official Pokémon Showdown server
+                  </label>
+                  <label class="settings-radio-label">
+                    <input
+                      type="radio"
+                      name="server-mode"
+                      value="local"
+                      checked={mode === 'local'}
+                      onChange={() => {
+                        setMode('local');
+                        setSavedNotice(null);
+                        setFormError(null);
+                      }}
+                    />
+                    Local Showdown server (development or practice)
+                  </label>
+                </fieldset>
+
+                <div class="form-field">
+                  <label for="local-server-url">Local server WebSocket URL</label>
+                  <input
+                    id="local-server-url"
+                    name="local-server-url"
+                    type="url"
+                    value={localUrl}
+                    placeholder="ws://localhost:8000/showdown/websocket"
+                    aria-describedby="local-server-url-help"
+                    onInput={(event) => {
+                      setLocalUrl(event.currentTarget.value);
+                      setSavedNotice(null);
+                    }}
+                  />
+                  <p id="local-server-url-help" class="picker-note">
+                    Required only when Local is selected. Use a loopback URL on localhost,
+                    127.0.0.1, or ::1; remote hosts are rejected.
+                  </p>
+                </div>
+
+                <div class="inline-actions">
+                  <button type="submit" class="button button-primary" disabled={saving}>
+                    {saving ? 'Saving…' : 'Save server settings'}
+                  </button>
+                </div>
+                <p class="picker-note">
+                  Changing server settings does not reconnect, sign in, or sign out automatically.
+                </p>
+              </form>
+
+              {savedNotice && (
+                <p class="settings-saved" role="status" aria-live="polite">
+                  {savedNotice}
+                </p>
+              )}
+
+              <dl class="settings-current" aria-label="Saved server settings">
+                <div class="settings-row">
+                  <dt>Saved server mode</dt>
+                  <dd data-field="serverMode">
+                    {settings.serverMode === 'local' ? 'Local server' : 'Official server'}
+                  </dd>
+                </div>
+                <div class="settings-row">
+                  <dt>Saved local server URL</dt>
+                  <dd data-field="localServerUrl">{settings.localServerUrl ?? 'None'}</dd>
+                </div>
+                {savedPort !== null && (
+                  <div class="settings-row">
+                    <dt>Local server port</dt>
+                    <dd data-field="localServerPort">{formatLocaleNumber(savedPort)}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          </div>
+        </details>
+      </div>
+
+      <div
+        id="settings-panel-about"
+        class="settings-tab-panel"
+        role="tabpanel"
+        aria-labelledby="settings-tab-about"
+        hidden={activeTab !== 'about'}
+      >
+        <section class="settings-panel" aria-labelledby="about-version-heading">
+          <h4 id="about-version-heading">Version and game data</h4>
+          <dl class="version-grid" aria-label="Data version">
+            <div class="settings-row">
+              <dt>Client</dt>
+              <dd data-field="clientVersion">
+                {CLIENT_NAME} {clientVersion}
+              </dd>
+            </div>
+            <div class="settings-row">
+              <dt>@pkmn/dex</dt>
+              <dd data-field="pkmnDex">{version.pkmnDex}</dd>
+            </div>
+            <div class="settings-row">
+              <dt>@pkmn/sim</dt>
+              <dd data-field="pkmnSim">{version.pkmnSim}</dd>
+            </div>
+            <div class="settings-row">
+              <dt>Vendored Showdown client commit</dt>
+              <dd data-field="clientPin">{version.clientPin}</dd>
+            </div>
+            <div class="settings-row">
+              <dt>Data generated</dt>
+              <dd data-field="generatedAt">
+                <time dateTime={version.generatedAt}>
+                  {formatLocaleDateTime(version.generatedAt)}
+                </time>{' '}
+                <code class="version-raw">{version.generatedAt}</code>
+              </dd>
+            </div>
+          </dl>
+          <p class="picker-note">
+            Dates and numbers follow your Windows locale; interface and explanation text are in
+            English.
           </p>
-        )}
-        <label class="settings-toggle-label">
-          <input
-            type="checkbox"
-            name="battle-animations"
-            checked={animationsEnabled}
-            onChange={(event) => {
-              void changeBattleAnimations(event.currentTarget.checked);
-            }}
-          />
-          <span>
-            <strong>Enable battle animations</strong>
-            <span>Uses only already-logged events and existing cached sprites.</span>
-          </span>
-        </label>
-      </section>
+        </section>
 
-      <section class="settings-panel" aria-labelledby="about-licence-heading">
-        <h4 id="about-licence-heading">Licence and attribution</h4>
-        <ul class="about-list">
-          <li>
-            Battle Lens is licensed under the GNU Affero General Public License v3.0
-            (AGPL-3.0-only). Complete corresponding source is offered with every distributed build.
-          </li>
-          <li>
-            The team builder vendors unmodified modules from{' '}
-            <code>smogon/pokemon-showdown-client</code> commit <code>{VENDORED_CLIENT_COMMIT}</code>{' '}
-            under AGPL-3.0, with attribution recorded in <code>teambuilder/vendor/VENDOR.md</code>.
-          </li>
-          <li>
-            Game data and protocol libraries are provided by <code>@pkmn/dex</code>,{' '}
-            <code>@pkmn/sim</code>, <code>@pkmn/protocol</code>, <code>@pkmn/client</code>, and{' '}
-            <code>@pkmn/img</code> under the MIT licence.
-          </li>
-          <li>
-            Sprites and icons are not included in this app. <code>@pkmn/img</code> resolves their
-            URLs and the desktop shell downloads them on demand from the allowlisted official
-            Showdown image endpoints (<code>play.pokemonshowdown.com</code> and{' '}
-            <code>pokemonshowdown.com</code>), then caches them locally in the app data folder.
-            Pokémon artwork remains the property of its respective rights holders.
-          </li>
-          <li>
-            Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
-            or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc., or
-            The Pokémon Company.
-          </li>
-        </ul>
-      </section>
+        <section class="settings-panel" aria-labelledby="about-licence-heading">
+          <h4 id="about-licence-heading">Licence and attribution</h4>
+          <ul class="about-list">
+            <li>
+              Battle Lens is licensed under the GNU Affero General Public License v3.0
+              (AGPL-3.0-only). Complete corresponding source is offered with every distributed
+              build.
+            </li>
+            <li>
+              The team builder vendors unmodified modules from{' '}
+              <code>smogon/pokemon-showdown-client</code> commit{' '}
+              <code>{VENDORED_CLIENT_COMMIT}</code> under AGPL-3.0, with attribution recorded in{' '}
+              <code>teambuilder/vendor/VENDOR.md</code>.
+            </li>
+            <li>
+              Game data and protocol libraries are provided by <code>@pkmn/dex</code>,{' '}
+              <code>@pkmn/sim</code>, <code>@pkmn/protocol</code>, <code>@pkmn/client</code>, and{' '}
+              <code>@pkmn/img</code> under the MIT licence.
+            </li>
+            <li>
+              Sprites and icons are not included in this app. <code>@pkmn/img</code> resolves their
+              URLs and the desktop shell downloads them on demand from the allowlisted official
+              Showdown image endpoints (<code>play.pokemonshowdown.com</code> and{' '}
+              <code>pokemonshowdown.com</code>), then caches them locally in the app data folder.
+              Pokémon artwork remains the property of its respective rights holders.
+            </li>
+            <li>
+              Battle Lens is an unofficial, fan-made client. It is not affiliated with, endorsed by,
+              or sponsored by Pokémon Showdown, Smogon, Nintendo, Creatures Inc., GAME FREAK inc.,
+              or The Pokémon Company.
+            </li>
+          </ul>
+        </section>
 
-      <section class="settings-panel" aria-labelledby="about-links-heading">
-        <h4 id="about-links-heading">Showdown rules and account</h4>
-        <p class="picker-note">
-          These links open in your default browser through the allowlisted external-link command.
-        </p>
-        {linkError && (
-          <p class="field-error" role="alert">
-            {linkError}
+        <section class="settings-panel" aria-labelledby="about-links-heading">
+          <h4 id="about-links-heading">Showdown rules and account</h4>
+          <p class="picker-note">
+            These links open in your default browser through the allowlisted external-link command.
           </p>
-        )}
-        <div class="inline-actions">
-          <button
-            type="button"
-            class="button"
-            onClick={() => {
-              void openLink(SHOWDOWN_RULES_URL);
-            }}
-          >
-            Open Pokémon Showdown rules
-          </button>
-          <button
-            type="button"
-            class="button"
-            onClick={() => {
-              void openLink(SHOWDOWN_ACCOUNT_URL);
-            }}
-          >
-            Open Showdown account page
-          </button>
-        </div>
-      </section>
+          {linkError && (
+            <p class="field-error" role="alert">
+              {linkError}
+            </p>
+          )}
+          <div class="inline-actions">
+            <button
+              type="button"
+              class="button"
+              onClick={() => {
+                void openLink(SHOWDOWN_RULES_URL);
+              }}
+            >
+              Open Pokémon Showdown rules
+            </button>
+            <button
+              type="button"
+              class="button"
+              onClick={() => {
+                void openLink(SHOWDOWN_ACCOUNT_URL);
+              }}
+            >
+              Open Showdown account page
+            </button>
+          </div>
+        </section>
+      </div>
     </section>
   );
 }

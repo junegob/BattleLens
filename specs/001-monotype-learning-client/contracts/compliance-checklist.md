@@ -255,7 +255,10 @@ applicable) inline. The sheet is fetched on demand and cached through the same a
 cache, with no item icon files bundled. Official Showdown move-category icons
 (`/sprites/categories/{Physical,Special,Status}.png`) are used in selected move boxes and move
 search result cards through the same on-demand allowlisted sprite cache, with no category icon
-files bundled. Theme preference is
+files bundled. Settings & About is split into Application and About tabs: Application holds
+Appearance, Battle animations, and a collapsed-by-default "Show advanced" details box containing
+the server-mode/local-server-URL selection, while About holds version/game data, licence and
+attribution, and Showdown links. Theme preference is
 persisted as System, Light or Dark (top-bar toggle plus Appearance settings); dark mode uses
 neutral black surfaces with amber chrome accents and light mode uses bright surfaces. Multiple
 Gen 9 singles game modes are supported for team building and battling: the Teams screen,

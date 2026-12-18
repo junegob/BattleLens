@@ -306,6 +306,49 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     expect(save.type).toBe('submit');
   });
 
+  it('separates Application and About into tabs and keeps server settings in a collapsed Show advanced box', async () => {
+    await mount(h(SettingsAbout, { settings: OFFICIAL_SETTINGS }));
+    const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Application', 'About']);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('false');
+
+    const applicationPanel = container.querySelector('#settings-panel-application') as HTMLElement;
+    const aboutPanel = container.querySelector('#settings-panel-about') as HTMLElement;
+    expect(applicationPanel.hidden).toBe(false);
+    expect(aboutPanel.hidden).toBe(true);
+    expect(applicationPanel.contains(container.querySelector('#appearance-heading'))).toBe(true);
+    expect(applicationPanel.contains(container.querySelector('#battle-animations-heading'))).toBe(
+      true,
+    );
+    expect(aboutPanel.contains(container.querySelector('#about-version-heading'))).toBe(true);
+    expect(aboutPanel.contains(container.querySelector('#about-licence-heading'))).toBe(true);
+    expect(aboutPanel.contains(container.querySelector('#about-links-heading'))).toBe(true);
+
+    const advanced = container.querySelector('details.settings-advanced') as HTMLDetailsElement;
+    expect(advanced).not.toBeNull();
+    expect(advanced.open).toBe(false);
+    expect(advanced.querySelector('summary')?.textContent?.trim()).toBe('Show advanced');
+    expect(advanced.contains(container.querySelector('form'))).toBe(true);
+    expect(applicationPanel.contains(advanced)).toBe(true);
+
+    await act(async () => {
+      tabs[1]!.click();
+    });
+    await flush();
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('false');
+    expect(applicationPanel.hidden).toBe(true);
+    expect(aboutPanel.hidden).toBe(false);
+
+    await act(async () => {
+      tabs[0]!.click();
+    });
+    await flush();
+    expect(applicationPanel.hidden).toBe(false);
+    expect(aboutPanel.hidden).toBe(true);
+  });
+
   it('offers a persisted Battle animations toggle', async () => {
     const onBattleAnimationsChange = vi.fn(async () => {});
     await mount(
