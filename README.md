@@ -127,41 +127,6 @@ standalone executable on Windows; `.AppImage`, `.deb`, and `.rpm` on Linux. For 
 5. **Review later** in **History**. Saved battles replay offline turn by turn, with animations
    shared with the live Battle screen and export to standard Showdown log text.
 
-## In-app updates
-
-Battle Lens uses the official Tauri updater plugin with signed GitHub Releases artifacts.
-
-- Open **Settings & About → Application → Updates** and select **Check for updates**.
-- Battle Lens reads
-  `https://github.com/junegob/BattleLens/releases/latest/download/latest.json` from the Rust
-  updater plugin (not from the WebView page), compares the signed release version with the
-  installed version, and shows release notes when a newer version exists.
-- Choose **Download and install** to fetch and verify the signed update package (NSIS installer on
-  Windows, AppImage on Linux), then restart the app. No update is downloaded or installed
-  automatically.
-- Update manifests and packages are verified against the updater public key embedded in
-  `desktop/tauri.conf.json`. The private signing key is never committed; it is stored outside the
-  repository and supplied to CI through the `TAURI_SIGNING_PRIVATE_KEY` secret.
-- If an update check fails or is run outside the installed desktop shell, the app reports the
-  problem in plain language without blocking the rest of Settings.
-
-### Publishing a release (maintainers)
-
-The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow runs when a `v*` tag
-is pushed. It builds Windows (NSIS setup `.exe`, `.msi`, portable `.exe`/`.zip`) and Linux
-(`.AppImage`, `.deb`, `.rpm`) bundles in a matrix, merges both platforms into the signed
-`latest.json` updater manifest, attaches combined `SHA256SUMS.txt`, and publishes the GitHub
-Release only after every job succeeds.
-
-Required repository secrets:
-
-- `TAURI_SIGNING_PRIVATE_KEY` — contents of the Tauri updater private key file.
-- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — optional key password (empty when the key has no password).
-
-Before tagging a release, bump the version in `package.json`, `app/package.json`,
-`desktop/Cargo.toml`, and `desktop/tauri.conf.json`, then push a tag such as `v0.2.0`. The
-updater endpoint always points at the latest non-draft GitHub Release.
-
 ## Overview
 
 - **Desktop shell**: Tauri v2 with WebView2 on Windows and WebKitGTK on Linux, plus a thin Rust
