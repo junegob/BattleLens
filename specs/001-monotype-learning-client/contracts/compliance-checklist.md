@@ -201,7 +201,8 @@ battle live indicator while a battle is in progress, returning to the battle scr
 Teams (opens the team list with an expandable mode tier containing only modes that have saved
 teams; clicking a mode expands its saved-team list with the team's own name and opening a team
 opens the editor), and History (opens saved battle history); Settings is anchored to the bottom of
-the sidebar. There are no Lobby, Battle, or Battle Log sidebar items, no Play/Review/Account
+the sidebar, with no server-status or license footer section below it. There are no Lobby, Battle, or
+Battle Log sidebar items, no Play/Review/Account
 section labels, no standalone Team editor or History viewer item, and a classic three-line menu
 icon in the sidebar header collapses the menu to an icon-only rail (with accessible labels/titles)
 and expands it again. All 48 UI state screenshots under

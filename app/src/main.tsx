@@ -1282,23 +1282,6 @@ export function AppShell() {
           onNavigate={navigateWithGuard}
           onOpenTeam={teamActions.open}
         />
-        <div class="sidebar-footer">
-          <span
-            class="sidebar-server"
-            data-server-mode={settings.serverMode}
-            title={
-              settings.serverMode === 'local'
-                ? 'Local server configured'
-                : 'Official Showdown server'
-            }
-          >
-            <span class="sidebar-server-dot" aria-hidden="true" />
-            {settings.serverMode === 'local'
-              ? 'Local server configured'
-              : 'Official Showdown server'}
-          </span>
-          <span class="sidebar-license">AGPL-3.0 · Offline-ready teams</span>
-        </div>
       </aside>
       <div class="app-workspace">
         <header class="app-topbar">

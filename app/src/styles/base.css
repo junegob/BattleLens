@@ -654,39 +654,6 @@ code {
   box-shadow: 0 0 0 3px rgba(243, 193, 75, 0.22);
 }
 
-.sidebar-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.85rem 0.45rem 0.15rem;
-  border-top: 1px solid var(--sidebar-border);
-  color: var(--sidebar-muted);
-  font-size: 0.7rem;
-}
-
-.sidebar-server {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-weight: 600;
-  color: var(--sidebar-text);
-}
-
-.sidebar-server-dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 50%;
-  background: #4ade80;
-}
-
-.sidebar-server[data-server-mode='local'] .sidebar-server-dot {
-  background: #f3c14b;
-}
-
-.sidebar-license {
-  letter-spacing: 0.01em;
-}
-
 .app-workspace {
   min-width: 0;
   display: flex;
@@ -5006,10 +4973,6 @@ input[type='checkbox'] {
   .nav-button {
     width: auto;
     padding: 0.38rem 0.6rem;
-  }
-
-  .sidebar-footer {
-    display: none;
   }
 
   .app-topbar {
@@ -12610,20 +12573,6 @@ button.status-pill {
   padding-top: 0.35rem;
 }
 
-.app-shell.sidebar-collapsed .sidebar-footer {
-  align-items: center;
-  padding: 0.85rem 0 0.15rem;
-}
-
-.app-shell.sidebar-collapsed .sidebar-server {
-  font-size: 0;
-  gap: 0;
-}
-
-.app-shell.sidebar-collapsed .sidebar-license {
-  display: none;
-}
-
 @media (max-width: 960px) {
   .app-shell.sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr);
@@ -12660,10 +12609,6 @@ button.status-pill {
   .app-shell.sidebar-collapsed .nav-button {
     gap: 0.65rem;
     padding: 0.38rem 0.6rem;
-  }
-
-  .app-shell.sidebar-collapsed .sidebar-footer {
-    display: none;
   }
 }
 
