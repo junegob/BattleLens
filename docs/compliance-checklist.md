@@ -42,7 +42,7 @@ Pokémon, moves, items, abilities, types, statuses, field effects and other refe
 inline links with the same hover/focus reference cards instead of a separate References list
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
 Pokémon tooltips show base stats, base stat total, and possible abilities including hidden
-abilities); the
+abilities; tooltips are fixed to the viewport so the Battle Log scroll box cannot clip them); the
 Battle Log defaults to turn pages with icon-only first/previous/next/last arrow controls placed below
 the log content, automatically advances to the last page when new entries arrive (or scrolls to the
 bottom in scrollable mode), has an icon-only view toggle (downward arrow for scrollable view, book

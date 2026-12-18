@@ -217,10 +217,13 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('Leftovers');
     expect(tip.querySelector('.badge-reference-kind')?.textContent).toBe('Item');
-    // Tooltip text inside a bold card title must not inherit the heading's bold weight.
+    // Tooltip text inside a bold card title must not inherit the heading's bold weight,
+    // and the fixed card must escape clipped scroll containers.
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     const referenceCardRule = /\.reference-card\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
     expect(referenceCardRule).toContain('font-weight: 400');
+    expect(referenceCardRule).toContain('position: fixed');
+    expect(referenceCardRule).toContain('z-index: 1000');
   });
 
   it('auto-appends new cards without interaction and shows a visible Inferred badge', async () => {
@@ -318,6 +321,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip.querySelector('.badge-reference-kind')!.textContent).toBe('Move');
     expect(tip.textContent).not.toContain('Data version');
     expect(tip.querySelector('.reference-card-version')).toBeNull();
+    expect(tip.style.left).toMatch(/px$/);
+    expect(tip.style.top).toBe('6px');
 
     // Escape dismisses while focus stays on the trigger.
     await act(async () => {

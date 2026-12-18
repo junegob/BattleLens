@@ -1,3 +1,5 @@
+import type { JSX } from 'preact';
+
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
 import { getSpecies } from '../../../coach/src/dex';
 import { SpeciesSprite } from './SpeciesSprite';
@@ -5,6 +7,7 @@ import { SpeciesSprite } from './SpeciesSprite';
 export interface ReferenceCardProps {
   entry: ReferenceEntry;
   id?: string;
+  style?: JSX.CSSProperties;
 }
 
 const KIND_LABELS: Record<ReferenceEntry['kind'], string> = {
@@ -118,10 +121,10 @@ function displayProperties(entry: ReferenceEntry): Array<[string, string | numbe
 }
 
 /** Encyclopedic reference card shown in hover/focus tooltips (FR-026). Text/symbol labels carry meaning. */
-export function ReferenceCard({ entry, id }: ReferenceCardProps) {
+export function ReferenceCard({ entry, id, style }: ReferenceCardProps) {
   const properties = displayProperties(entry);
   return (
-    <div class="reference-card" role="tooltip" id={id} data-reference-id={entry.id}>
+    <div class="reference-card" role="tooltip" id={id} data-reference-id={entry.id} style={style}>
       <div class="reference-card-header">
         <strong class="reference-card-name">
           {entry.kind === 'species' && (
