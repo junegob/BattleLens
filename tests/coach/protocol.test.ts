@@ -161,6 +161,33 @@ describe('revealed-only battle projection boundary', () => {
     expect(projection.result).toBeNull();
   });
 
+  it('canonicalizes regional form names such as Wooper Paldea to Wooper-Paldea', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|1|',
+        '|teamsize|p2|1|',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Wooper-Paldea, M|',
+        '|poke|p2|Gyarados, M|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Wooper|Wooper Paldea, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+        '|request|{"side":{"id":"p1","name":"Alice","pokemon":[{"ident":"p1: Wooper","details":"Wooper Paldea, M","condition":"100/100","moves":[],"active":true}]},"active":[{"moves":[]}]}',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self?.species).toBe('Wooper-Paldea');
+    expect(projection.party.self.find((member) => member.active)?.species).toBe('Wooper-Paldea');
+    expect(projection.remaining.self).toEqual(['Wooper-Paldea']);
+  });
+
   it('projects the active Pokemon after switching when the request lists actives at party index', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add(

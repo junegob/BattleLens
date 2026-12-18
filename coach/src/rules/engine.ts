@@ -7,7 +7,7 @@ import { toID } from '@pkmn/dex';
 import { BattleTracker } from '../protocol/battle-tracker';
 import { CardDraft, groupCardsByTurn, type CardSide } from '../cards/compose';
 import type { CoachCard, CoachResult, ReferenceEntry, TurnGroup } from '../cards/types';
-import { getDex, getMove, getSpecies } from '../dex';
+import { canonicalSpeciesName, getDex, getMove, getSpecies } from '../dex';
 import { buildReferenceEntries, buildReferenceEntry, referenceRef } from '../reference/entries';
 import {
   WEATHER_ALIASES,
@@ -803,10 +803,12 @@ export class CoachEngine implements RuleContext {
       if (cmd === 'replace') {
         const parsedIdent = parseIdent(firstIdent);
         const existing = parsedIdent ? this.findSlot(parsedIdent) : null;
-        species =
-          details.split(',')[0]!.trim() || existing?.species || parsedIdent?.nickname || firstIdent;
+        species = canonicalSpeciesName(
+          details.split(',')[0]!.trim() || existing?.species || parsedIdent?.nickname || firstIdent,
+        );
       } else {
-        species = details.split(',')[0]!.trim() || this.displayName(firstIdent);
+        species =
+          canonicalSpeciesName(details.split(',')[0]!.trim()) || this.displayName(firstIdent);
       }
       const fromTag = (line.from ?? '').toLowerCase();
       let from: 'self' | 'opponent' | 'recycle' | undefined;
@@ -991,7 +993,7 @@ export class CoachEngine implements RuleContext {
       const key = parsed ? this.slotKey(parsed) : null;
       if (!parsed || !key) return;
       const details = args[1] ?? '';
-      const species = details.split(',')[0]!.trim() || parsed.nickname;
+      const species = canonicalSpeciesName(details.split(',')[0]!.trim()) || parsed.nickname;
       const hpParsed = parseHpCondition(args[2] ?? '');
       const hpMax = hpParsed.hpMax ?? 100;
       this.slots.set(key, {
@@ -1015,7 +1017,7 @@ export class CoachEngine implements RuleContext {
       const key = parsed ? this.slotKey(parsed) : null;
       if (!parsed || !key) return;
       const details = args[1] ?? '';
-      const species = details.split(',')[0]!.trim();
+      const species = canonicalSpeciesName(details.split(',')[0]!.trim());
       const slot = this.slots.get(key);
       if (slot) {
         if (species) {
@@ -1046,7 +1048,7 @@ export class CoachEngine implements RuleContext {
     if (cmd === 'detailschange' || cmd === '-formechange') {
       const parsed = parseIdent(args[0] ?? '');
       const slot = parsed ? this.findSlot(parsed) : null;
-      const species = (args[1] ?? '').split(',')[0]!.trim();
+      const species = canonicalSpeciesName((args[1] ?? '').split(',')[0]!.trim());
       if (slot && species) {
         const key = parsed ? this.slotKey(parsed) : null;
         const fromSpecies = slot.species;

@@ -2,6 +2,7 @@
 // (hazard damage, entry abilities, field triggers, item reveals, Sticky Web), per FR-022.
 
 import type { CardClaim } from '../cards/types';
+import { canonicalSpeciesName } from '../dex';
 import { referenceRef } from '../reference/entries';
 import { HAZARD_INFO, capFirst, stripConditionPrefix, stripMovePrefix } from '../reference/labels';
 import { effectArgName, parseEffectPrefix, parseHpCondition, parseIdent } from './normalize';
@@ -44,7 +45,8 @@ const switchRule: RuleDefinition = {
       const ident = ctx.line.args[0] ?? '';
       const details = ctx.line.args[1] ?? '';
       const condition = ctx.line.args[2] ?? '';
-      const speciesName = details.split(',')[0]!.trim() || ctx.displayName(ident);
+      const speciesName =
+        canonicalSpeciesName(details.split(',')[0]!.trim()) || ctx.displayName(ident);
       const parsedIdent = parseIdent(ident);
       const sideRef = ctx.sideOf(ident);
       if (!sideRef) return;

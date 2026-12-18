@@ -3,6 +3,7 @@
 // FR-039, FR-051). Includes idempotent history writes keyed by battle id.
 
 import { createCoachSession, type CoachSession } from '../../../coach/src/index';
+import { canonicalSpeciesName } from '../../../coach/src/dex';
 import type { CoachCard, ReferenceEntry } from '../../../coach/src/cards/types';
 import { splitServerStream } from '../../../coach/src/protocol/stream';
 import type {
@@ -132,7 +133,7 @@ function emptyProjection(): BattleProjection {
 }
 
 function speciesFromDetails(details: string): string {
-  return details.split(',')[0]?.trim() ?? '';
+  return canonicalSpeciesName(details.split(',')[0]?.trim() ?? '');
 }
 
 function isShinyDetails(details: string): boolean {
@@ -645,9 +646,11 @@ export class BattleStore {
       const pokemon = rawPokemon as Record<string, unknown>;
       const species =
         speciesFromDetails(String(pokemon.details ?? '')) ||
-        String(pokemon.ident ?? '')
-          .split(':')[1]
-          ?.trim() ||
+        canonicalSpeciesName(
+          String(pokemon.ident ?? '')
+            .split(':')[1]
+            ?.trim() ?? '',
+        ) ||
         '';
       const hp = String(pokemon.condition ?? '');
       const active = pokemon.active === true;

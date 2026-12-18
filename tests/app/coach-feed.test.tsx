@@ -468,6 +468,45 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(countRuleFirings(result.firings)['turn.start']).toBe(320);
   });
 
+  it('canonicalizes regional names like Wooper Paldea and links the full form', async () => {
+    const result = explainBattle({
+      log: basicBattle(
+        [
+          '|switch|p1a: Wooper|Wooper Paldea, M|100/100',
+          '|switch|p2a: Gyarados|Gyarados, M|100/100',
+          '|turn|1',
+          '|move|p1a: Wooper|Mud Shot|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|75/100',
+        ].join('\n'),
+      ),
+      format: 'gen9monotype',
+    });
+    const store = createSettingsStore(memoryStorage());
+    await store.load();
+    await mount(
+      h(CoachFeed, {
+        cards: result.cards,
+        referenceEntries: result.referenceEntries,
+        settings: store,
+      }),
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Wooper-Paldea');
+    expect(text).not.toContain('Wooper Paldea');
+    const trigger = [...container.querySelectorAll('.coach-card-summary .reference-trigger')].find(
+      (element) => element.textContent === 'Wooper-Paldea',
+    ) as HTMLButtonElement | undefined;
+    expect(trigger).toBeDefined();
+    await act(async () => {
+      trigger!.click();
+    });
+    await flush();
+    const tip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(tip.textContent).toContain('Wooper-Paldea');
+    expect(tip.textContent).toContain('Poison/Ground');
+  });
+
   it('pages the Battle Log by turn by default, follows new entries, and toggles to scrollable view', async () => {
     const result = sampleResult();
     const store = createSettingsStore(memoryStorage());

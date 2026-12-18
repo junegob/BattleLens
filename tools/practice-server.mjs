@@ -62,11 +62,14 @@ const RANDOM_FORMATS = new Set([
 // Optional dex/sim lookups for nice move display names and packed-team unpacking; safe fallback
 // if the workspace is not installed.
 let dexMoves = null;
+let dexSpecies = null;
 let simTeams = null;
 try {
   const requireFromCoach = createRequire(new URL('../coach/package.json', import.meta.url));
   const { Dex } = requireFromCoach('@pkmn/dex');
-  dexMoves = Dex.mod('gen9').moves;
+  const dex = Dex.mod('gen9');
+  dexMoves = dex.moves;
+  dexSpecies = dex.species;
 } catch {
   dexMoves = null;
 }
@@ -106,9 +109,20 @@ const DEFAULT_TEAM = [
 
 const BOT_SPECIES = ['Gyarados', 'Vaporeon', 'Toxapex', 'Ferrothorn', 'Slowbro', 'Keldeo'];
 
+function canonicalSpeciesName(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw || !dexSpecies) return raw;
+  try {
+    const species = dexSpecies.get(raw);
+    return species.exists ? species.name : raw;
+  } catch {
+    return raw;
+  }
+}
+
 function makeMon(species, moveNames, nickname) {
   const list = (moveNames?.length ? moveNames : ['Tackle']).slice(0, 4);
-  const cleanSpecies = String(species ?? '').trim();
+  const cleanSpecies = canonicalSpeciesName(species);
   const rawNickname = typeof nickname === 'string' ? nickname.trim() : '';
   return {
     species: cleanSpecies,

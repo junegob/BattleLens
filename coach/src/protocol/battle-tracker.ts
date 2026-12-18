@@ -6,7 +6,7 @@ import { Dex as PkmnDex, toID } from '@pkmn/dex';
 import { Protocol } from '@pkmn/protocol';
 import type { PokemonSet } from '@pkmn/sim';
 
-import { getDex } from '../dex';
+import { canonicalSpeciesName, getDex } from '../dex';
 import type {
   ActivePokemon,
   BattleProjection,
@@ -44,7 +44,7 @@ function emptyBoosts(): Record<Stat, number> {
 }
 
 function speciesFromDetails(details: string): string {
-  return details.split(',')[0]!.trim();
+  return canonicalSpeciesName(details.split(',')[0]!.trim());
 }
 
 function statusFromPokemon(pokemon: { status?: string; fainted?: boolean }): string | null {
@@ -160,12 +160,12 @@ export class BattleTracker {
   private speciesForIdent(ident: string): string {
     try {
       const pokemon = this.battle.getPokemon(ident as never);
-      if (pokemon?.speciesForme) return pokemon.speciesForme;
+      if (pokemon?.speciesForme) return canonicalSpeciesName(pokemon.speciesForme);
     } catch {
       // Fall through to the name embedded in the ident.
     }
     const colon = ident.indexOf(':');
-    return colon >= 0 ? ident.slice(colon + 1).trim() : ident.trim();
+    return canonicalSpeciesName(colon >= 0 ? ident.slice(colon + 1).trim() : ident.trim());
   }
 
   private trackLine(line: string): void {
@@ -335,7 +335,7 @@ export class BattleTracker {
     const pokemon = side.active.find((candidate) => Boolean(candidate)) ?? null;
     if (!pokemon) return null;
 
-    const species = pokemon.speciesForme;
+    const species = canonicalSpeciesName(pokemon.speciesForme);
     const key = this.key(sideId, species);
     const hpMax = pokemon.maxhp > 0 ? pokemon.maxhp : 0;
     const hp = Math.max(0, pokemon.hp);
@@ -444,7 +444,7 @@ export class BattleTracker {
       status?: string;
       fainted?: boolean;
     }) => {
-      const species = pokemon.speciesForme;
+      const species = canonicalSpeciesName(pokemon.speciesForme);
       const id = toID(species);
       if (!id || seen.has(id)) return;
       if (!isSelf && !this.revealed.species[sideId].has(this.key(sideId, species))) return;
@@ -474,7 +474,7 @@ export class BattleTracker {
 
     if (isSelf && this.ownTeam) {
       for (const set of this.ownTeam) {
-        const species = set.species || set.name;
+        const species = canonicalSpeciesName(set.species || set.name);
         if (!species) continue;
         const already = out.some((entry) => toID(entry.species) === toID(species));
         if (already) continue;
@@ -509,7 +509,7 @@ export class BattleTracker {
 
     for (const pokemon of side.team) {
       if (pokemon.fainted) continue;
-      const species = pokemon.speciesForme;
+      const species = canonicalSpeciesName(pokemon.speciesForme);
       if (!isSelf) {
         const key = this.key(sideId, species);
         if (!this.revealed.species[sideId].has(key)) continue;
@@ -524,7 +524,7 @@ export class BattleTracker {
         side.team.filter((pokemon) => pokemon.fainted).map((pokemon) => toID(pokemon.speciesForme)),
       );
       for (const set of this.ownTeam) {
-        const species = set.species || set.name;
+        const species = canonicalSpeciesName(set.species || set.name);
         if (species && !faintedIds.has(toID(species))) add(species, Boolean(set.shiny));
       }
     }

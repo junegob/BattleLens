@@ -54,10 +54,14 @@ function getGlobalMentionMatcher(): {
       if (!entry.exists || !entry.name) return;
       const name = entry.name.trim();
       if (name.length < 3 || /[?]/.test(name)) return;
-      const key = name.toLowerCase();
-      if (targets.has(key)) return;
-      targets.set(key, { kind, id: entry.id });
-      names.push(name);
+      const aliases = [name];
+      if (kind === 'species' && name.includes('-')) aliases.push(name.replace(/-/g, ' '));
+      for (const alias of aliases) {
+        const key = alias.toLowerCase();
+        if (targets.has(key)) continue;
+        targets.set(key, { kind, id: entry.id });
+        names.push(alias);
+      }
     };
     for (const entry of dex.species.all()) add('species', entry);
     for (const entry of dex.moves.all()) add('move', entry);

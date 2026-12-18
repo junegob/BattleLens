@@ -151,6 +151,19 @@ export function getSpecies(nameOrId: string) {
   return getDex().species.get(nameOrId);
 }
 
+/** Resolve a species name/id (including hyphen/space variants such as Wooper Paldea) to its canonical name. */
+export function canonicalSpeciesName(nameOrId: string): string {
+  const raw = String(nameOrId ?? '').trim();
+  if (!raw) return raw;
+  try {
+    const species = getDex().species.get(raw);
+    if (species.exists) return species.name;
+  } catch {
+    // Fall back to the raw text when the dex lookup fails.
+  }
+  return raw;
+}
+
 export function getMove(nameOrId: string) {
   return getDex().moves.get(nameOrId);
 }
