@@ -75,8 +75,9 @@ function moveFxInfo(name: string): { type: string; category: 'Physical' | 'Speci
 
 export function formatBoostLabel(boost: PanelBoostFx): string {
   const stat = STAT_LABEL[boost.stat as Stat] ?? boost.stat.toUpperCase();
-  const stages = Number.isFinite(boost.stages) ? boost.stages : 0;
-  return `${stat} ${stages > 0 ? '+' : ''}${stages}`;
+  const stages = Number.isFinite(boost.stages) ? Math.abs(boost.stages) : 0;
+  const sign = boost.direction === 'down' ? '-' : '+';
+  return `${stat} ${sign}${stages}`;
 }
 
 function eventHasFx(event: BattleEvent): boolean {

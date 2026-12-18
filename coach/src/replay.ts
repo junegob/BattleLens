@@ -13,8 +13,12 @@ export interface ReplayResult extends CoachResult {
 }
 
 /** Replay one raw battle log through the deterministic coach pipeline. */
-export function replayFixture(log: string, format: string = 'gen9monotype'): ReplayResult {
-  const engine = new CoachEngine(format);
+export function replayFixture(
+  log: string,
+  format: string = 'gen9monotype',
+  player: 'p1' | 'p2' = 'p1',
+): ReplayResult {
+  const engine = new CoachEngine(format, player);
   engine.pushLog(log);
   return {
     ...engine.toResult(),

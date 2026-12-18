@@ -492,6 +492,56 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Pikachu');
   });
 
+  it('plays the selected turn animations when stepping through history turns', async () => {
+    const entry = makeEntry('battle-gen9monotype-9451', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: SAMPLE_LOG,
+        settings,
+      }),
+    );
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+
+    await click(buttonByText(/next turn/i));
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    const projectile = container.querySelector('.battle-fx-projectile') as HTMLElement;
+    expect(projectile).not.toBeNull();
+    expect(projectile.getAttribute('data-type')).toBe('Water');
+    expect(projectile.getAttribute('data-category')).toBe('Physical');
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).toMatch(
+      /fx-lunge-down/,
+    );
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).toMatch(/fx-hit/);
+    expect(container.querySelector('.battle-fx-boost-label')?.textContent).toBe('Atk -1');
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+
+    await click(buttonByText(/next turn/i));
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(
+      (container.querySelector('.battle-fx-projectile') as HTMLElement).getAttribute('data-type'),
+    ).toBe('Flying');
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+  });
+
   it('scrolls the virtualized feed to the stepped turn in long saved battles', async () => {
     const entry = makeEntry('battle-gen9monotype-9301');
     const settings = createSettingsStore(memoryStorage());

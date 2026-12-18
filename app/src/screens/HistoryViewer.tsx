@@ -1,17 +1,23 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { BattleTeamStrip } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { Icon } from '../components/Icon';
 import { MonPanel } from '../components/MonPanel';
-import { explainBattle } from '../../../coach/src/index';
+import { replayFixture } from '../../../coach/src/replay';
 import { BattleTracker } from '../../../coach/src/protocol/battle-tracker';
 import type { BattleProjection } from '../../../coach/src/protocol/types';
 import { isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
+import {
+  deriveBattleFxSequence,
+  panelFxClass,
+  prefersReducedMotion,
+  type BattleFxState,
+} from '../state/battle-animations';
 import type { BattleHistoryEntry } from '../state/history';
-import type { SettingsStore } from '../state/settings';
+import { settingsStore, type SettingsStore } from '../state/settings';
 import { CoachFeed } from './CoachFeed';
 import { HISTORY_RESULT_META, formatHistoryDate } from './HistoryList';
 
@@ -123,14 +129,39 @@ export function HistoryViewer({
   ownTeamSets,
 }: HistoryViewerProps) {
   const [turnIndex, setTurnIndex] = useState(0);
+  const fxSettings = settings ?? settingsStore;
+  const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(
+    () => fxSettings.get().battleAnimations !== false,
+  );
+  const [fx, setFx] = useState<BattleFxState | null>(null);
+  const fxTokenRef = useRef(0);
+  const activeFxRef = useRef<BattleFxState | null>(null);
+  const pendingFxRef = useRef<BattleFxState[]>([]);
+  const fxKeyRef = useRef<string | null>(null);
 
+  const showNextFx = (): void => {
+    const next = pendingFxRef.current.shift() ?? null;
+    activeFxRef.current = next;
+    setFx(next);
+  };
+
+  const clearFxQueue = (): void => {
+    pendingFxRef.current = [];
+    activeFxRef.current = null;
+    setFx(null);
+  };
+
+  const selfSide = useMemo(
+    () => detectSelfSide(typeof log === 'string' ? log : '', entry?.opponent ?? ''),
+    [log, entry?.opponent],
+  );
   const replay = useMemo(() => {
     if (!entry || typeof log !== 'string' || log.trim() === '') {
       return { result: null, error: null as string | null };
     }
     try {
       return {
-        result: explainBattle({ log, format: entry.format }),
+        result: replayFixture(log, entry.format, selfSide),
         error: null as string | null,
       };
     } catch (err) {
@@ -139,7 +170,7 @@ export function HistoryViewer({
         error: err instanceof Error ? err.message : String(err),
       };
     }
-  }, [entry, log]);
+  }, [entry, log, selfSide]);
 
   const turnNumbers = useMemo(
     () =>
@@ -150,18 +181,38 @@ export function HistoryViewer({
   );
 
   const currentTurn = turnNumbers[turnIndex] ?? 0;
-  const selfSide = useMemo(
-    () => detectSelfSide(typeof log === 'string' ? log : '', entry?.opponent ?? ''),
-    [log, entry?.opponent],
-  );
   const turnProjection = useMemo(() => {
     if (!entry || typeof log !== 'string' || !replay.result) return null;
     return projectionAtTurn(log, currentTurn, selfSide) ?? replay.result.battle;
   }, [entry, log, replay.result, currentTurn, selfSide]);
 
   useEffect(() => {
+    setAnimationsEnabled(fxSettings.get().battleAnimations !== false);
+    return fxSettings.subscribe((next) => setAnimationsEnabled(next.battleAnimations !== false));
+  }, [fxSettings]);
+
+  useEffect(() => {
     setTurnIndex(0);
   }, [entry?.id, log]);
+
+  useEffect(() => {
+    if (!animationsEnabled) {
+      fxKeyRef.current = null;
+      clearFxQueue();
+      return;
+    }
+    const key = `${entry?.id ?? ''}|${currentTurn}|${typeof log === 'string' ? log.length : 0}`;
+    if (fxKeyRef.current === key) return;
+    fxKeyRef.current = key;
+    clearFxQueue();
+    if (prefersReducedMotion() || !replay.result) return;
+    const turnEvents = replay.result.events.filter((event) => event.turn === currentTurn);
+    const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1);
+    if (steps.length === 0) return;
+    fxTokenRef.current += steps.length;
+    pendingFxRef.current.push(...steps);
+    if (!activeFxRef.current) showNextFx();
+  }, [entry?.id, currentTurn, log, replay.result, animationsEnabled]);
 
   if (loading) {
     return <LoadingState label="Loading saved battle log." />;
@@ -358,7 +409,15 @@ export function HistoryViewer({
                   )}
                   <span class="battle-bench-spacer" aria-hidden="true" />
                 </div>
-                <MonPanel side="opponent" pokemon={activeOpponent} teraAllowed={teraAllowed} />
+                <MonPanel
+                  side="opponent"
+                  pokemon={activeOpponent}
+                  teraAllowed={teraAllowed}
+                  fxClass={panelFxClass(fx, 'opponent')}
+                  fxToken={fx?.token ?? 0}
+                  fxStatus={fx?.opponent.status ?? null}
+                  fxBoost={fx?.opponent.boost ?? null}
+                />
               </div>
             </div>
             <div class="battle-arena-row battle-arena-row-self">
@@ -368,6 +427,10 @@ export function HistoryViewer({
                   pokemon={activeSelf}
                   pokemonSet={selfSet}
                   teraAllowed={teraAllowed}
+                  fxClass={panelFxClass(fx, 'self')}
+                  fxToken={fx?.token ?? 0}
+                  fxStatus={fx?.self.status ?? null}
+                  fxBoost={fx?.self.boost ?? null}
                 />
                 <div class="battle-bench-row battle-bench-row-self">
                   <span class="battle-bench-spacer" aria-hidden="true" />
@@ -376,6 +439,41 @@ export function HistoryViewer({
                 </div>
               </div>
             </div>
+            {fx && (
+              <>
+                <span
+                  key={`fx-lifecycle-${fx.token}`}
+                  class="battle-fx-lifecycle"
+                  aria-hidden="true"
+                  onAnimationEnd={() => {
+                    if (activeFxRef.current?.token !== fx.token) return;
+                    showNextFx();
+                  }}
+                />
+                {fx.projectile && (
+                  <div class="battle-fx-layer" aria-hidden="true">
+                    <span
+                      key={`fx-projectile-${fx.token}`}
+                      class={`battle-fx-projectile ${
+                        fx.projectile.sameSide
+                          ? `is-same-side is-target-${fx.projectile.targetSide}`
+                          : fx.projectile.actorSide === 'self'
+                            ? 'is-self-to-opponent'
+                            : 'is-opponent-to-self'
+                      }`}
+                      data-type={fx.projectile.moveType}
+                      data-category={fx.projectile.category}
+                    />
+                    <span
+                      key={`fx-impact-${fx.token}`}
+                      class={`battle-fx-impact is-target-${fx.projectile.targetSide}`}
+                      data-type={fx.projectile.moveType}
+                      data-category={fx.projectile.category}
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
 

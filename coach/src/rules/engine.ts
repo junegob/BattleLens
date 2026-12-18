@@ -256,8 +256,9 @@ export class CoachEngine implements RuleContext {
   private lastFormChange: { key: string; fromSpecies: string; toSpecies: string } | null = null;
   private eventSeq = 0;
 
-  constructor(_format: string = 'gen9monotype') {
-    this.tracker = new BattleTracker({ player: 'p1' });
+  constructor(_format: string = 'gen9monotype', player: SideId = 'p1') {
+    this.selfSideId = player;
+    this.tracker = new BattleTracker({ player });
   }
 
   // ---- RuleContext getters ----
