@@ -777,6 +777,7 @@ export function AppShell({
                     }
                   : { id: '', name: '', pokemon: [] },
                 battleId: roomId,
+                playerName: sessionStore.get().username || undefined,
               });
               store.subscribe(setBattleSnapshot);
               battleRef.current = store;

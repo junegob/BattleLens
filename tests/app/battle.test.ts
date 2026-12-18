@@ -152,6 +152,7 @@ function createBattleStore(
     };
     now?: () => string;
     battleId?: string;
+    playerName?: string;
   } = {},
 ) {
   const sent: string[] = [];
@@ -165,6 +166,7 @@ function createBattleStore(
     teamUsed: overrides.teamUsed ?? { id: 'team-1', name: 'Water Squad' },
     now: overrides.now ?? (() => '2026-12-17T12:00:00.000Z'),
     battleId: overrides.battleId,
+    playerName: overrides.playerName,
   });
   return { store, sent, storage };
 }
@@ -2043,5 +2045,60 @@ describe('doubles format queueing, requests, and choices', () => {
     expect(lastChance.sent[lastChance.sent.length - 1]).toBe(
       `${DOUBLES_BATTLE_ID}|/choose switch 3, pass`,
     );
+  });
+
+  it('identifies the p2 player early from the player name and remaps late side discovery after lead switches', async () => {
+    const battleId = 'battle-gen9randombattle-9100';
+    const leadSwitches = [
+      `>${battleId}`,
+      '|player|p1|Bob|1|',
+      '|player|p2|Alice|2|',
+      '|teamsize|p1|2',
+      '|teamsize|p2|2',
+      '|gametype|singles',
+      '|gen|9',
+      '|tier|[Gen 9] Random Battle',
+      '|clearpoke',
+      '|poke|p1|Gyarados, M|',
+      '|poke|p1|Vaporeon, M|',
+      '|poke|p2|Pikachu, M|',
+      '|poke|p2|Charizard, M|',
+      '|start',
+      '|switch|p1a: Gyarados|Gyarados, M|100/100',
+      '|switch|p2a: Pikachu|Pikachu, M|100/100',
+      '|turn|1',
+    ].join('\n');
+    const request = [
+      `>${battleId}`,
+      '|request|{"rqid":1,"side":{"id":"p2","name":"Alice","pokemon":[' +
+        '{"ident":"p2: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+        '{"ident":"p2: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":false}' +
+        ']},"active":[{"moves":[{"move":"Thunderbolt","id":"thunderbolt","pp":15,"maxpp":15}]}]}',
+    ].join('\n');
+
+    const early = createBattleStore({ playerName: 'Alice' });
+    await early.store.ingestServerStream(leadSwitches);
+    expect(early.store.getSnapshot().battle.state.actives.self?.species).toBe('Pikachu');
+    expect(early.store.getSnapshot().battle.state.actives.opponent?.species).toBe('Gyarados');
+    expect(
+      early.store
+        .getSnapshot()
+        .battle.events.find((event) => event.rawMessage.startsWith('|switch|p2a:'))?.actor?.side,
+    ).toBe('self');
+
+    const late = createBattleStore();
+    await late.store.ingestServerStream(leadSwitches);
+    await late.store.ingestServerStream(request);
+    expect(late.store.getSnapshot().battle.state.actives.self?.species).toBe('Pikachu');
+    expect(late.store.getSnapshot().battle.state.actives.opponent?.species).toBe('Gyarados');
+    const switchEvents = late.store
+      .getSnapshot()
+      .battle.events.filter((event) => event.parsed.type === 'switch');
+    expect(
+      switchEvents.find((event) => event.rawMessage.startsWith('|switch|p2a:'))?.actor?.side,
+    ).toBe('self');
+    expect(
+      switchEvents.find((event) => event.rawMessage.startsWith('|switch|p1a:'))?.actor?.side,
+    ).toBe('opponent');
   });
 });

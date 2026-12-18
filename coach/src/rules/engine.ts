@@ -237,6 +237,7 @@ export class CoachEngine implements RuleContext {
 
   private playerNames: { p1: string | null; p2: string | null } = { p1: null, p2: null };
   private selfSideId: SideId = 'p1';
+  private readonly playerNameId: string | null;
   private currentTurn = 0;
   private residualMode = false;
   private actionInfo: ActionInfo | null = null;
@@ -262,9 +263,10 @@ export class CoachEngine implements RuleContext {
   private lastFormChange: { key: string; fromSpecies: string; toSpecies: string } | null = null;
   private eventSeq = 0;
 
-  constructor(_format: string = 'gen9monotype', player: SideId = 'p1') {
+  constructor(_format: string = 'gen9monotype', player: SideId = 'p1', playerName?: string) {
     this.selfSideId = player;
-    this.tracker = new BattleTracker({ player });
+    this.playerNameId = playerName ? toID(playerName) : null;
+    this.tracker = new BattleTracker({ player, playerName });
   }
 
   // ---- RuleContext getters ----
@@ -381,6 +383,26 @@ export class CoachEngine implements RuleContext {
   }
 
   // ---- RuleContext helpers ----
+
+  private remapExistingEventSides(): void {
+    const swapSide = (side: 'self' | 'opponent'): 'self' | 'opponent' =>
+      side === 'self' ? 'opponent' : 'self';
+    const swapRef = (ref: SideRef | null): SideRef | null =>
+      ref ? { ...ref, side: swapSide(ref.side) } : null;
+    for (const event of this.events) {
+      event.actor = swapRef(event.actor);
+      event.target = swapRef(event.target);
+      if (event.parsed.type === 'move' && event.parsed.target) {
+        event.parsed = { ...event.parsed, target: swapRef(event.parsed.target)! };
+      }
+      event.reportedEffects = event.reportedEffects.map((effect) => {
+        if (effect.type === 'field') {
+          return effect.side ? { ...effect, side: swapSide(effect.side) } : effect;
+        }
+        return { ...effect, target: swapRef(effect.target)! };
+      });
+    }
+  }
 
   sideOf(ident: string): SideRef | null {
     const parsed = parseIdent(ident);
@@ -636,6 +658,9 @@ export class CoachEngine implements RuleContext {
       const name = line.args[1];
       if ((side === 'p1' || side === 'p2') && typeof name === 'string' && name.length > 0) {
         this.playerNames[side] = name;
+        if (this.playerNameId && toID(name) === this.playerNameId) {
+          this.selfSideId = side;
+        }
       }
       return;
     }
@@ -643,7 +668,12 @@ export class CoachEngine implements RuleContext {
       try {
         const json = JSON.parse(line.args[0] ?? '{}') as { side?: { id?: string } };
         const sideId = json.side?.id;
-        if (sideId === 'p1' || sideId === 'p2') this.selfSideId = sideId;
+        if (sideId === 'p1' || sideId === 'p2') {
+          if (this.selfSideId !== sideId) {
+            this.remapExistingEventSides();
+            this.selfSideId = sideId;
+          }
+        }
       } catch {
         // Malformed request JSON is ignored; projection stays revealed-only.
       }

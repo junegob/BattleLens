@@ -4245,4 +4245,43 @@ describe('Tera activation', () => {
     await flush();
     expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +2, move 1 terastallize']);
   });
+
+  it('keeps own and opponent actives aligned when the first request reveals p2 after lead switches', async () => {
+    const battleId = 'battle-gen9randombattle-9200';
+    const active = await createStoreWithStream(
+      [
+        `>${battleId}`,
+        '|player|p1|Bob|1|',
+        '|player|p2|Alice|2|',
+        '|teamsize|p1|2',
+        '|teamsize|p2|2',
+        '|gametype|singles',
+        '|gen|9',
+        '|tier|[Gen 9] Random Battle',
+        '|clearpoke',
+        '|poke|p1|Gyarados, M|',
+        '|poke|p1|Vaporeon, M|',
+        '|poke|p2|Pikachu, M|',
+        '|poke|p2|Charizard, M|',
+        '|start',
+        '|switch|p1a: Gyarados|Gyarados, M|100/100',
+        '|switch|p2a: Pikachu|Pikachu, M|100/100',
+        '|turn|1',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      [
+        `>${battleId}`,
+        '|request|{"rqid":1,"side":{"id":"p2","name":"Alice","pokemon":[' +
+          '{"ident":"p2: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true},' +
+          '{"ident":"p2: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":false}' +
+          ']},"active":[{"moves":[{"move":"Thunderbolt","id":"thunderbolt","pp":15,"maxpp":15}]}]}',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(container.querySelector('.mon-panel-self .mon-name')?.textContent).toBe('Pikachu');
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
+  });
 });

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed singles active panels occasionally showing the player's and opponent's Pokémon swapped when Pokémon are sent out: the player side is now identified from the signed-in username on player lines before the first request, late side discovery remaps prior events, and displayed actives resync to the corrected snapshot.
 - Contained active Item card content so long item names ellipsize inside the card instead of overflowing its border.
 - Kept the Tera type crystal/badge aligned on the same row as the regular type badges by giving the type line its own full-width row beside the sprite.
 - Made the ended-battle Queue again button re-queue the same format/team in place instead of clearing the battle and navigating to the Lobby, with busy/queued/error feedback on the result panel.

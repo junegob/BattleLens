@@ -21,8 +21,10 @@ type SideId = 'p1' | 'p2';
 type ClientActivePokemon = NonNullable<ClientBattle['p1']['active'][number]>;
 
 interface BattleTrackerOptions {
-  /** Which side of the battle stream is the player; defaults to p1, refined from |request|. */
+  /** Which side of the battle stream is the player; defaults to p1, refined from |player| name or |request|. */
   player?: SideId;
+  /** Optional signed-in display name used to identify the player's side before the first request. */
+  playerName?: string;
   /** Optional own team sets, so the player's own side is complete from the start. */
   ownTeam?: PokemonSet[];
 }
@@ -70,6 +72,7 @@ export class BattleTracker {
   private readonly battle: ClientBattle;
   private readonly dex = getDex();
   private playerSideId: SideId;
+  private readonly playerNameId: string | null;
   private readonly ownTeam?: PokemonSet[];
 
   private timer: TimerState | null = null;
@@ -94,6 +97,7 @@ export class BattleTracker {
 
   constructor(options: BattleTrackerOptions = {}) {
     this.playerSideId = options.player ?? 'p1';
+    this.playerNameId = options.playerName ? toID(options.playerName) : null;
     this.ownTeam = options.ownTeam;
     const gens = new Generations(PkmnDex as never);
     // @pkmn/client applies a flat set array to p1. A nested array can target p2 explicitly.
@@ -101,7 +105,7 @@ export class BattleTracker {
       options.ownTeam && this.playerSideId === 'p2'
         ? ([undefined, options.ownTeam] as unknown as PokemonSet[][])
         : options.ownTeam;
-    this.battle = new ClientBattle(gens, toID(this.playerSideId), sets);
+    this.battle = new ClientBattle(gens, (this.playerNameId ?? this.playerSideId) as never, sets);
   }
 
   /** Feed a raw battle message line, a multi-line batch, or a room stream. */
@@ -227,6 +231,19 @@ export class BattleTracker {
     const kwArgs = parsedLine.kwArgs ?? {};
     const cmd = args[0];
     if (!cmd) return;
+
+    if (cmd === 'player') {
+      const sideId = String(args[1] ?? '');
+      const name = String(args[2] ?? '');
+      if (
+        (sideId === 'p1' || sideId === 'p2') &&
+        this.playerNameId &&
+        toID(name) === this.playerNameId
+      ) {
+        this.playerSideId = sideId;
+      }
+      return;
+    }
 
     if (cmd === 'request') {
       try {

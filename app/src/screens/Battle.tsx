@@ -672,6 +672,28 @@ export function Battle({
     if (!activeFxRef.current) showNextFx();
   }, [battle?.battle.events, battle?.battle.status, battle?.battle.id, animationsEnabled]);
 
+  useEffect(() => {
+    if (battle?.battle.status === 'preview') return;
+    if (activeFxRef.current || pendingFxRef.current.length > 0) return;
+    const snapshot = snapshotActivesRef.current;
+    setDisplayedActives((previous) => {
+      const sameSelf =
+        speciesKey(previous.self?.species ?? '') === speciesKey(snapshot.self?.species ?? '');
+      const sameOpponent =
+        speciesKey(previous.opponent?.species ?? '') ===
+        speciesKey(snapshot.opponent?.species ?? '');
+      if (sameSelf && sameOpponent) return previous;
+      return {
+        self: snapshot.self ?? previous.self,
+        opponent: snapshot.opponent ?? previous.opponent,
+      };
+    });
+  }, [
+    battle?.battle.state.actives.self?.species ?? null,
+    battle?.battle.state.actives.opponent?.species ?? null,
+    battle?.battle.status,
+  ]);
+
   if (loading) {
     return <LoadingState label="Loading battle…" />;
   }

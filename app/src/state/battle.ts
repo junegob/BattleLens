@@ -157,6 +157,8 @@ export interface BattleStoreOptions {
   teamUsed?: { id: string; name: string; pokemon?: readonly BattleHistoryTeamMember[] };
   now?: () => string;
   battleId?: string;
+  /** Signed-in display name so the player's side is known before the first request line. */
+  playerName?: string;
 }
 
 type SideId = 'p1' | 'p2';
@@ -319,7 +321,7 @@ export class BattleStore {
   private readonly send: (message: string) => Promise<void>;
   private readonly storage: BattleHistoryStorage;
   private readonly now: () => string;
-  private readonly coach: CoachSession = createCoachSession('gen9monotype');
+  private readonly coach: CoachSession;
   private battleId: string | null;
   private format: string = SUPPORTED_FORMAT;
   private status: BattleStatus = 'preview';
@@ -360,6 +362,7 @@ export class BattleStore {
     this.storage = options.storage ?? defaultHistoryStorage;
     this.historyStorage = this.storage;
     this.now = options.now ?? (() => new Date().toISOString());
+    this.coach = createCoachSession('gen9monotype', 'p1', options.playerName);
     const initialMembers = normalizeHistoryTeamMembers(options.teamUsed?.pokemon ?? []);
     this.teamUsed = {
       id: options.teamUsed?.id ?? '',

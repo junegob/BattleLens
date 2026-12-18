@@ -24,8 +24,12 @@ export interface CoachSession {
 }
 
 /** Incremental API used during a live battle. Only processes new server messages. */
-export function createCoachSession(format: string = 'gen9monotype'): CoachSession {
-  const engine = new CoachEngine(format);
+export function createCoachSession(
+  format: string = 'gen9monotype',
+  player: 'p1' | 'p2' = 'p1',
+  playerName?: string,
+): CoachSession {
+  const engine = new CoachEngine(format, player, playerName);
   return {
     pushServerMessage: (rawMessage: string) => engine.pushServerMessage(rawMessage),
     getProjection: () => engine.getProjection(),
