@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Anchored active Pokémon sprites to the top of their battle HUD panels and moved the stat stages box directly underneath them to save vertical space.
 - Aligned the own team sprites with the Forfeit button on the same Battle row (team sprites left, Forfeit right).
 - Doubles battle controls now select the acting Pokémon by clicking its own active panel (highlighted as the choice target) instead of tabs, keep team sprites left-aligned and Forfeit right-aligned, and remove the targeting hint box below moves; targets are chosen directly on the battlefield panels.
 - Doubles controls now place the own team sprites directly under the active Pokémon tabs for switching (removing the inline swap buttons), and move targets are chosen by clicking the target Pokémon panel/sprite on the main battlefield instead of a button list.

@@ -613,6 +613,102 @@ export function MonPanel({
               </dd>
             </div>
           )}
+        </dl>
+      </div>
+
+      <div class="mon-sprite-column">
+        <div class="mon-sprite-wrap" data-type={primaryType} data-type2={types[1] ?? undefined}>
+          {(() => {
+            const artwork = (
+              <>
+                {spriteSrc ? (
+                  <img
+                    class="mon-sprite"
+                    src={spriteSrc}
+                    width={sprite.w}
+                    height={sprite.h}
+                    alt={`${pokemon.species} sprite`}
+                  />
+                ) : (
+                  <span
+                    class="mon-sprite mon-sprite-placeholder"
+                    style={{ width: `${sprite.w}px`, height: `${sprite.h}px` }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  class="mon-icon"
+                  role="img"
+                  aria-label={`${pokemon.species} icon`}
+                  style={{
+                    backgroundImage: iconSrc ? `url(${iconSrc})` : undefined,
+                    backgroundPosition: `${icon.left}px ${icon.top}px`,
+                    width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
+                    height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
+                  }}
+                />
+              </>
+            );
+            return hasSpriteInfo ? (
+              <button
+                type="button"
+                class="mon-stats-trigger"
+                aria-label={statsLabel}
+                aria-describedby={statsTooltipOpen ? statsTipId : undefined}
+                aria-expanded={statsTooltipOpen}
+                {...statsHandlers}
+                onFocus={() => setOpenStats(true)}
+                onBlur={() => setOpenStats(false)}
+                onClick={() => setOpenStats((current) => !current)}
+              >
+                {artwork}
+              </button>
+            ) : (
+              artwork
+            );
+          })()}
+          {statsTooltipOpen && ownStats && (
+            <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
+              {ownStats.map((row) => (
+                <span class="mon-stats-tooltip-row" key={row.stat}>
+                  <span class="mon-stats-tooltip-label">{row.label}</span>
+                  <span class="mon-stats-tooltip-value">{row.value}</span>
+                </span>
+              ))}
+            </span>
+          )}
+          {statsTooltipOpen && opponentSpeedRange && (
+            <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
+              <span class="mon-stats-tooltip-row">
+                <span class="mon-stats-tooltip-label">Speed range</span>
+                <span class="mon-stats-tooltip-value">
+                  {opponentSpeedRange.min}-{opponentSpeedRange.max}
+                </span>
+              </span>
+            </span>
+          )}
+          {showSubstitute && substituteSrc && (
+            <img
+              class="mon-substitute-sprite"
+              src={substituteSrc}
+              width={96}
+              height={96}
+              alt="Substitute sprite"
+            />
+          )}
+          {fxSwitchOut && outgoingSprite && outgoingSpriteSrc && (
+            <span key={`fx-switch-out-${fxToken}`} class="battle-fx-switch-out" aria-hidden="true">
+              <img
+                class="mon-sprite"
+                src={outgoingSpriteSrc}
+                width={outgoingSprite.w}
+                height={outgoingSprite.h}
+                alt=""
+              />
+            </span>
+          )}
+        </div>
+        <dl class="mon-details mon-details-stats">
           <div class="mon-detail-row mon-detail-row-stages">
             <dt>Stat stages</dt>
             <dd data-field="boosts">
@@ -640,98 +736,6 @@ export function MonPanel({
             </dd>
           </div>
         </dl>
-      </div>
-
-      <div class="mon-sprite-wrap" data-type={primaryType} data-type2={types[1] ?? undefined}>
-        {(() => {
-          const artwork = (
-            <>
-              {spriteSrc ? (
-                <img
-                  class="mon-sprite"
-                  src={spriteSrc}
-                  width={sprite.w}
-                  height={sprite.h}
-                  alt={`${pokemon.species} sprite`}
-                />
-              ) : (
-                <span
-                  class="mon-sprite mon-sprite-placeholder"
-                  style={{ width: `${sprite.w}px`, height: `${sprite.h}px` }}
-                  aria-hidden="true"
-                />
-              )}
-              <span
-                class="mon-icon"
-                role="img"
-                aria-label={`${pokemon.species} icon`}
-                style={{
-                  backgroundImage: iconSrc ? `url(${iconSrc})` : undefined,
-                  backgroundPosition: `${icon.left}px ${icon.top}px`,
-                  width: `${Math.max(0, icon.css.width ? parseInt(icon.css.width, 10) : 40)}px`,
-                  height: `${Math.max(0, icon.css.height ? parseInt(icon.css.height, 10) : 30)}px`,
-                }}
-              />
-            </>
-          );
-          return hasSpriteInfo ? (
-            <button
-              type="button"
-              class="mon-stats-trigger"
-              aria-label={statsLabel}
-              aria-describedby={statsTooltipOpen ? statsTipId : undefined}
-              aria-expanded={statsTooltipOpen}
-              {...statsHandlers}
-              onFocus={() => setOpenStats(true)}
-              onBlur={() => setOpenStats(false)}
-              onClick={() => setOpenStats((current) => !current)}
-            >
-              {artwork}
-            </button>
-          ) : (
-            artwork
-          );
-        })()}
-        {statsTooltipOpen && ownStats && (
-          <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
-            {ownStats.map((row) => (
-              <span class="mon-stats-tooltip-row" key={row.stat}>
-                <span class="mon-stats-tooltip-label">{row.label}</span>
-                <span class="mon-stats-tooltip-value">{row.value}</span>
-              </span>
-            ))}
-          </span>
-        )}
-        {statsTooltipOpen && opponentSpeedRange && (
-          <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
-            <span class="mon-stats-tooltip-row">
-              <span class="mon-stats-tooltip-label">Speed range</span>
-              <span class="mon-stats-tooltip-value">
-                {opponentSpeedRange.min}-{opponentSpeedRange.max}
-              </span>
-            </span>
-          </span>
-        )}
-        {showSubstitute && substituteSrc && (
-          <img
-            class="mon-substitute-sprite"
-            src={substituteSrc}
-            width={96}
-            height={96}
-            alt="Substitute sprite"
-          />
-        )}
-        {fxSwitchOut && outgoingSprite && outgoingSpriteSrc && (
-          <span key={`fx-switch-out-${fxToken}`} class="battle-fx-switch-out" aria-hidden="true">
-            <img
-              class="mon-sprite"
-              src={outgoingSpriteSrc}
-              width={outgoingSprite.w}
-              height={outgoingSprite.h}
-              alt=""
-            />
-          </span>
-        )}
       </div>
       {fxSwitchLabel && (
         <span

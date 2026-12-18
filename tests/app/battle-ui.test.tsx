@@ -1111,6 +1111,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(selfPanel.className).not.toContain('is-terastallized');
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.mon-panel\.is-terastallized\s*\{/);
+    expect(css).toMatch(
+      /\.mon-sprite-column\s*\{[^}]*grid-area:\s*sprite[^}]*justify-content:\s*flex-start/s,
+    );
     expect(css).toMatch(/\.mon-detail-row-tera\.is-terastallized\s*\{/);
   });
 
@@ -1229,6 +1232,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       '[data-side="opponent"] .mon-detail-row-stages',
     ) as HTMLElement;
     expect(boostsRow).not.toBeNull();
+    expect(boostsRow.closest('.mon-sprite-column')).not.toBeNull();
+    expect(boostsRow.closest('.mon-details-stats')).not.toBeNull();
     const boostChips = [...boostsRow.querySelectorAll('.mon-boost-chip')] as HTMLElement[];
     expect(boostChips).toHaveLength(1);
     expect(boostChips[0]?.textContent).toContain('Atk');
