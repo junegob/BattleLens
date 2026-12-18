@@ -1735,15 +1735,19 @@ export function Battle({
                   )}
 
                   {!request && (
-                    <div class="battle-waiting">
-                      <span class="waiting-dots" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
+                    <div
+                      class={`battle-waiting${battle.pendingChoice ? ' has-pending-choice' : ''}`}
+                    >
+                      <span class="battle-waiting-line">
+                        <span class="waiting-dots" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <p>Waiting for the server…</p>
                       </span>
-                      <p>Waiting for the server…</p>
                       {battle.pendingChoice && (
-                        <>
+                        <div class="battle-pending-choice">
                           <span class="battle-pending-choice-label">
                             {battle.pendingChoice.kind === 'move'
                               ? `Selected move: ${battle.pendingChoice.label}`
@@ -1763,7 +1767,7 @@ export function Battle({
                                 ? 'Cancel switch'
                                 : 'Cancel choice'}
                           </button>
-                        </>
+                        </div>
                       )}
                     </div>
                   )}

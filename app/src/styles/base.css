@@ -2514,9 +2514,32 @@ input[type='checkbox'] {
   margin: 0;
 }
 
+.battle-waiting.has-pending-choice {
+  align-items: flex-start;
+}
+
+.battle-waiting-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.battle-pending-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
 .battle-pending-choice-label {
   color: var(--text);
   font-weight: 600;
+}
+
+.battle-pending-choice .battle-cancel-choice-button {
+  margin-left: 0;
 }
 
 .battle-cancel-choice-button {
