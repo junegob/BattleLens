@@ -79,21 +79,69 @@ function detectSelfSide(log: string, opponent: string): 'p1' | 'p2' {
   return 'p1';
 }
 
-/** Replay the saved log through the selected turn so the board is not stuck on the final faint. */
+/**
+ * Replay the saved log through the selected turn's upkeep so the board reflects that turn
+ * without including the post-upkeep replacement switches that belong to the next turn.
+ */
 function projectionAtTurn(log: string, turn: number, player: 'p1' | 'p2'): BattleProjection | null {
   const prefix: string[] = [];
+  let inSelectedTurn = false;
+  let selectedTurnDone = false;
   for (const line of log.split(/\r?\n/)) {
     const match = /^\|turn\|(\d+)/.exec(line);
     if (match) {
       const parsedTurn = Number.parseInt(match[1] ?? '', 10);
-      if (Number.isFinite(parsedTurn) && parsedTurn > turn) break;
+      if (Number.isFinite(parsedTurn)) {
+        if (parsedTurn > turn) break;
+        if (parsedTurn === turn && turn > 0) {
+          inSelectedTurn = true;
+          selectedTurnDone = false;
+          prefix.push(line);
+          continue;
+        }
+      }
+    }
+    if (inSelectedTurn) {
+      if (selectedTurnDone) continue;
+      prefix.push(line);
+      if (/^\|upkeep(?:\||$)/.test(line)) selectedTurnDone = true;
+      continue;
     }
     prefix.push(line);
   }
   try {
     const tracker = new BattleTracker({ player });
     tracker.add(prefix.join('\n'));
-    return tracker.getProjection();
+    const projection = tracker.getProjection();
+    const actives = { ...projection.actives };
+    let patched = false;
+    for (const sideKey of ['self', 'opponent'] as const) {
+      if (actives[sideKey]) continue;
+      const sideId = sideKey === 'self' ? player : player === 'p1' ? 'p2' : 'p1';
+      const faintPrefix = `|faint|${sideId}`;
+      let faintIndex = -1;
+      for (let index = prefix.length - 1; index >= 0; index -= 1) {
+        const line = prefix[index] ?? '';
+        if (
+          line.startsWith(faintPrefix) &&
+          (line[faintPrefix.length] === ':' || /^[a-z]:/.test(line.slice(faintPrefix.length)))
+        ) {
+          faintIndex = index;
+          break;
+        }
+      }
+      if (faintIndex < 0) continue;
+      // @pkmn/client clears the active slot on the faint line; replay just before that line so
+      // the selected turn still shows the Pokemon that was fielded for it as fainted.
+      const beforeFaint = new BattleTracker({ player });
+      beforeFaint.add(prefix.slice(0, faintIndex).join('\n'));
+      const fallback = beforeFaint.getProjection().actives[sideKey];
+      if (fallback) {
+        actives[sideKey] = fallback;
+        patched = true;
+      }
+    }
+    return patched ? { ...projection, actives } : projection;
   } catch {
     return null;
   }

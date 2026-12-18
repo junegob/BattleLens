@@ -482,6 +482,41 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(opponentAbility().textContent).toBe('Immunity');
   });
 
+  it('keeps the selected turn on its own active Pokemon until post-upkeep switches', async () => {
+    const entry = makeEntry('battle-gen9monotype-9400', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|faint|p2a: Gyarados',
+        '|upkeep',
+        '|switch|p2a: Vaporeon|Vaporeon, M|100/100',
+        '|turn|2',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Vaporeon',
+        '|-damage|p2a: Vaporeon|50/100',
+      ].join('\n'),
+      { p2Team: ['Gyarados, M', 'Vaporeon, M'] },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const opponentName = () =>
+      container.querySelector('.mon-panel-opponent .mon-name')?.textContent;
+    const next = buttonByText(/next turn/i);
+    expect(opponentName()).toBe('Gyarados');
+
+    await click(next);
+    expect(container.textContent).toMatch(/Viewing turn 1/);
+    expect(opponentName()).toBe('Gyarados');
+
+    await click(next);
+    expect(container.textContent).toMatch(/Viewing turn 2/);
+    expect(opponentName()).toBe('Vaporeon');
+  });
+
   it('shows the board state for the selected turn instead of the final fainted state', async () => {
     const entry = makeEntry('battle-gen9monotype-9401', {
       opponent: 'Bob',

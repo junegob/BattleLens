@@ -408,7 +408,8 @@ and expands it again. All 48 UI state screenshots under
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
   without the move controls or chat; stepping turns replays the stored log so the board reflects
   that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state
-  (player side is identified from the saved opponent name), and the Battle Log fills the available
+  (player side is identified from the saved opponent name), excluding post-upkeep replacement
+  switches that belong to the next turn, and the Battle Log fills the available
   viewport height beside the board; the History viewer's Battle Log also defaults to turn pages
   synced to the selected turn, with the same pager and view toggle; moving to a turn also queues and plays that turn's battle
   animations sequentially (respecting the animations toggle and reduced-motion preference). Battle
