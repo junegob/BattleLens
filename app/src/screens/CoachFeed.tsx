@@ -6,6 +6,7 @@ import type {
   CoachCard,
   ReferenceEntry,
 } from '../../../coach/src/cards/types';
+import { Icon } from '../components/Icon';
 import { InlineReferenceText } from '../components/InlineReferenceText';
 import { ReferenceCard } from '../components/ReferenceCard';
 import { settingsStore, type SettingsStore } from '../state/settings';
@@ -474,22 +475,28 @@ export function CoachFeed({
           {visible && !loading && !error && rows.length > 0 && (
             <button
               type="button"
-              class="button coach-feed-view-toggle"
+              class="button button-small coach-feed-icon-button coach-feed-view-toggle"
               aria-pressed={viewMode === 'scrollable'}
-              title="Switch between turn pages and a single scrollable log"
+              aria-label={viewMode === 'scrollable' ? 'Turn pages view' : 'Scrollable view'}
+              title={viewMode === 'scrollable' ? 'Turn pages view' : 'Scrollable view'}
               onClick={toggleViewMode}
             >
-              Scrollable view
+              <Icon
+                name={viewMode === 'scrollable' ? 'book' : 'arrow-down'}
+                class="coach-feed-control-icon"
+              />
             </button>
           )}
           <button
             type="button"
-            class="button coach-feed-toggle"
+            class="button button-small coach-feed-icon-button coach-feed-toggle"
+            aria-label={visible ? 'Hide battle log' : 'Show battle log'}
+            title={visible ? 'Hide battle log' : 'Show battle log'}
             aria-expanded={visible}
             aria-controls="coach-feed-body"
             onClick={toggleVisible}
           >
-            {visible ? 'Hide battle log' : 'Show battle log'}
+            <Icon name={visible ? 'eye' : 'eye-off'} class="coach-feed-control-icon" />
           </button>
         </div>
       </header>
@@ -525,29 +532,6 @@ export function CoachFeed({
             </section>
           ) : viewMode === 'paged' ? (
             <div class="coach-feed-paged" data-view="paged">
-              <div class="coach-feed-pager" role="group" aria-label="Battle Log pages">
-                <button
-                  type="button"
-                  class="button button-small coach-feed-page-prev"
-                  disabled={safePageIndex <= 0}
-                  onClick={() => setPageIndex((value) => Math.max(0, value - 1))}
-                >
-                  Previous page
-                </button>
-                <span class="coach-feed-page-status" role="status" aria-live="polite">
-                  {activeGroup
-                    ? `${turnHeading(activeGroup.turn)} - Page ${safePageIndex + 1} of ${groups.length}`
-                    : ''}
-                </span>
-                <button
-                  type="button"
-                  class="button button-small coach-feed-page-next"
-                  disabled={safePageIndex >= groups.length - 1}
-                  onClick={() => setPageIndex((value) => Math.min(groups.length - 1, value + 1))}
-                >
-                  Next page
-                </button>
-              </div>
               {activeGroup && (
                 <div
                   class="coach-feed-scroll coach-feed-page-scroll"
@@ -578,6 +562,55 @@ export function CoachFeed({
                   </section>
                 </div>
               )}
+              <div class="coach-feed-pager" role="group" aria-label="Battle Log pages">
+                <span class="coach-feed-page-status" role="status" aria-live="polite">
+                  {activeGroup
+                    ? `${turnHeading(activeGroup.turn)} - Page ${safePageIndex + 1} of ${groups.length}`
+                    : ''}
+                </span>
+                <div class="coach-feed-pager-buttons">
+                  <button
+                    type="button"
+                    class="button button-small coach-feed-icon-button coach-feed-page-first"
+                    aria-label="First page"
+                    title="First page"
+                    disabled={safePageIndex <= 0}
+                    onClick={() => setPageIndex(0)}
+                  >
+                    <Icon name="first-page" class="coach-feed-control-icon" />
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-small coach-feed-icon-button coach-feed-page-prev"
+                    aria-label="Previous page"
+                    title="Previous page"
+                    disabled={safePageIndex <= 0}
+                    onClick={() => setPageIndex((value) => Math.max(0, value - 1))}
+                  >
+                    <Icon name="arrow-left" class="coach-feed-control-icon" />
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-small coach-feed-icon-button coach-feed-page-next"
+                    aria-label="Next page"
+                    title="Next page"
+                    disabled={safePageIndex >= groups.length - 1}
+                    onClick={() => setPageIndex((value) => Math.min(groups.length - 1, value + 1))}
+                  >
+                    <Icon name="arrow-right" class="coach-feed-control-icon" />
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-small coach-feed-icon-button coach-feed-page-last"
+                    aria-label="Last page"
+                    title="Last page"
+                    disabled={safePageIndex >= groups.length - 1}
+                    onClick={() => setPageIndex(Math.max(0, groups.length - 1))}
+                  >
+                    <Icon name="last-page" class="coach-feed-control-icon" />
+                  </button>
+                </div>
+              </div>
             </div>
           ) : (
             <FeedRowsView

@@ -23,6 +23,13 @@ export type IconName =
   | 'monitor'
   | 'chevron'
   | 'arrow-left'
+  | 'arrow-right'
+  | 'arrow-down'
+  | 'first-page'
+  | 'last-page'
+  | 'book'
+  | 'eye'
+  | 'eye-off'
   | 'plus'
   | 'minus'
   | 'trash'
@@ -152,6 +159,51 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M11 6l-6 6 6 6" />
     </>
   ),
+  'arrow-right': (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </>
+  ),
+  'arrow-down': (
+    <>
+      <path d="M12 4v15" />
+      <path d="M6 13l6 6 6-6" />
+    </>
+  ),
+  'first-page': (
+    <>
+      <path d="M5 5v14" />
+      <path d="M19 12H9" />
+      <path d="M13 8l-4 4 4 4" />
+    </>
+  ),
+  'last-page': (
+    <>
+      <path d="M19 5v14" />
+      <path d="M5 12h10" />
+      <path d="M11 8l4 4-4 4" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z" />
+      <path d="M12 6v14" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  'eye-off': (
+    <>
+      <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 4l16 16" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   trash: (
@@ -269,6 +321,7 @@ export function Icon({ name, class: className }: IconProps) {
   return (
     <svg
       class={className ? `icon ${className}` : 'icon'}
+      data-icon={name}
       viewBox="0 0 24 24"
       width="1em"
       height="1em"

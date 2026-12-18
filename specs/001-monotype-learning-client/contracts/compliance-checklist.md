@@ -43,9 +43,11 @@ inline links with the same hover/focus reference cards instead of a separate Ref
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
 Pokémon tooltips show base stats, base stat total, and possible abilities including hidden
 abilities); the
-Battle Log defaults to turn pages with Previous/Next page controls, automatically advances to the
-last page when new entries arrive (or scrolls to the bottom in scrollable mode), has a
-Scrollable view toggle for the continuous list, and shows turns as group headings without separate
+Battle Log defaults to turn pages with icon-only first/previous/next/last arrow controls placed below
+the log content, automatically advances to the last page when new entries arrive (or scrolls to the
+bottom in scrollable mode), has an icon-only view toggle (downward arrow for scrollable view, book
+icon for turn pages) for the continuous list, an eye/eye-off icon toggle to hide or show the log, and
+shows turns as group headings without separate
 "A new turn begins." turn-marker cards;
 active Pokémon status conditions appear as color-coded abbreviation icons beside the HP bar
 (BRN/PSN/TOX/PAR/SLP/FRZ/CNF, no separate Status label row) with hover/focus explanations including

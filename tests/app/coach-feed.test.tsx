@@ -388,7 +388,10 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       }),
     );
     let toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Hide battle log');
+    expect(toggle.textContent).toBe('');
+    expect(toggle.getAttribute('aria-label')).toBe('Hide battle log');
+    expect(toggle.getAttribute('title')).toBe('Hide battle log');
+    expect(toggle.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('eye');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.coach-card')).not.toBeNull();
 
@@ -397,7 +400,9 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     });
     await flush();
     toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Show battle log');
+    expect(toggle.getAttribute('aria-label')).toBe('Show battle log');
+    expect(toggle.getAttribute('title')).toBe('Show battle log');
+    expect(toggle.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('eye-off');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(container.querySelector('.coach-card')).toBeNull();
     expect(container.textContent).toContain('battle log is hidden');
@@ -414,7 +419,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       }),
     );
     toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Show battle log');
+    expect(toggle.getAttribute('aria-label')).toBe('Show battle log');
+    expect(toggle.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('eye-off');
     expect(container.querySelector('.coach-card')).toBeNull();
 
     await act(async () => {
@@ -422,7 +428,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     });
     await flush();
     toggle = container.querySelector('.coach-feed-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toBe('Hide battle log');
+    expect(toggle.getAttribute('aria-label')).toBe('Hide battle log');
+    expect(toggle.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('eye');
     expect(container.querySelector('.coach-card')).not.toBeNull();
     expect(JSON.parse(storage.files.get('settings.json')!).coachFeedVisible).toBe(true);
     expect(store.get().coachFeedVisible).toBe(true);
@@ -528,16 +535,60 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       settings: store,
     };
     await mount(h(CoachFeed, { cards: result.cards, ...baseProps }));
-    expect(container.querySelector('.coach-feed-paged')).not.toBeNull();
+    const paged = container.querySelector('.coach-feed-paged') as HTMLElement;
+    expect(paged).not.toBeNull();
     expect(container.querySelectorAll('.coach-turn-group')).toHaveLength(1);
     expect(container.querySelector('.coach-turn-heading')?.textContent).toBe('Turn 2');
+    const pagedChildren = [...paged.children];
+    const contentIndex = pagedChildren.findIndex((child) =>
+      child.classList.contains('coach-feed-scroll'),
+    );
+    const pagerIndex = pagedChildren.findIndex((child) =>
+      child.classList.contains('coach-feed-pager'),
+    );
+    expect(contentIndex).toBeGreaterThanOrEqual(0);
+    expect(pagerIndex).toBeGreaterThan(contentIndex);
     const status = () => container.querySelector('.coach-feed-page-status') as HTMLElement;
     expect(status().textContent).toContain('Turn 2');
     expect(status().textContent).toContain('Page 3 of 3');
+    const first = container.querySelector('.coach-feed-page-first') as HTMLButtonElement;
     const prev = container.querySelector('.coach-feed-page-prev') as HTMLButtonElement;
     const next = container.querySelector('.coach-feed-page-next') as HTMLButtonElement;
+    const last = container.querySelector('.coach-feed-page-last') as HTMLButtonElement;
+    expect(first.textContent).toBe('');
+    expect(first.getAttribute('aria-label')).toBe('First page');
+    expect(first.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('first-page');
+    expect(prev.textContent).toBe('');
+    expect(prev.getAttribute('aria-label')).toBe('Previous page');
+    expect(prev.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('arrow-left');
+    expect(next.textContent).toBe('');
+    expect(next.getAttribute('aria-label')).toBe('Next page');
+    expect(next.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('arrow-right');
+    expect(last.textContent).toBe('');
+    expect(last.getAttribute('aria-label')).toBe('Last page');
+    expect(last.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('last-page');
+    expect(first.disabled).toBe(false);
     expect(prev.disabled).toBe(false);
     expect(next.disabled).toBe(true);
+    expect(last.disabled).toBe(true);
+
+    await act(async () => {
+      first.click();
+    });
+    await flush();
+    expect(status().textContent).toContain('Page 1 of 3');
+    expect(first.disabled).toBe(true);
+    expect(prev.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(last.disabled).toBe(false);
+
+    await act(async () => {
+      last.click();
+    });
+    await flush();
+    expect(status().textContent).toContain('Turn 2');
+    expect(status().textContent).toContain('Page 3 of 3');
+    expect(last.disabled).toBe(true);
 
     await act(async () => {
       prev.click();
@@ -564,11 +615,15 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
 
     const viewToggle = container.querySelector('.coach-feed-view-toggle') as HTMLButtonElement;
     expect(viewToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(viewToggle.getAttribute('aria-label')).toBe('Scrollable view');
+    expect(viewToggle.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('arrow-down');
     await act(async () => {
       viewToggle.click();
     });
     await flush();
     expect(viewToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(viewToggle.getAttribute('aria-label')).toBe('Turn pages view');
+    expect(viewToggle.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('book');
     expect(container.querySelector('.coach-feed-paged')).toBeNull();
     const scroller = container.querySelector('.coach-feed-scroll') as HTMLElement;
     expect(scroller).not.toBeNull();
@@ -597,6 +652,8 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     });
     await flush();
     expect(container.querySelector('.coach-feed-paged')).not.toBeNull();
+    expect(toggleBack.getAttribute('aria-label')).toBe('Scrollable view');
+    expect(toggleBack.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('arrow-down');
     expect(status().textContent).toContain('Page 4 of 4');
   });
 

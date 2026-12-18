@@ -12694,6 +12694,17 @@ button.status-pill {
   gap: 0.4rem;
 }
 
+.coach-feed-icon-button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.coach-feed-control-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
 .coach-feed-view-toggle[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -12712,6 +12723,12 @@ button.status-pill {
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
+}
+
+.coach-feed-pager-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 .coach-feed-page-status {
