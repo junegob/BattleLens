@@ -140,6 +140,7 @@ export type ReportedEffect =
       hpAfter: number;
       hpMax: number;
       percent: number;
+      cause?: string;
     }
   | {
       type: 'heal';
@@ -148,10 +149,11 @@ export type ReportedEffect =
       hpAfter: number;
       hpMax: number;
       percent: number;
+      cause?: string;
     }
-  | { type: 'status'; target: SideRef; status: string }
-  | { type: 'curestatus'; target: SideRef; status: string }
-  | { type: 'boost' | 'unboost'; target: SideRef; stat: Stat; stages: number }
+  | { type: 'status'; target: SideRef; status: string; cause?: string }
+  | { type: 'curestatus'; target: SideRef; status: string; cause?: string }
+  | { type: 'boost' | 'unboost'; target: SideRef; stat: Stat; stages: number; cause?: string }
   | { type: 'protect'; target: SideRef; name: string }
   | { type: 'faint'; target: SideRef }
   | {
@@ -164,7 +166,7 @@ export type ReportedEffect =
       effect: 'weather' | 'terrain' | 'hazard' | 'screen' | 'tailwind';
       name: string;
       side?: 'self' | 'opponent';
-      state: 'start' | 'end';
+      state: 'start' | 'end' | 'upkeep';
     }
   | { type: 'volatile' | 'enditem' | 'endability'; target: SideRef; name: string };
 
@@ -178,4 +180,6 @@ export interface BattleEvent {
   parsed: ParsedEventPayload;
   reportedEffects: ReportedEffect[];
   seq: number;
+  /** True once the battle log has entered the end-of-turn residual phase. */
+  residual?: boolean;
 }

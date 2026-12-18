@@ -836,6 +836,60 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(specialStep?.projectile?.category).toBe('Special');
   });
 
+  it('defers item triggers, weather upkeep, and residual HP changes until after both moves', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|50/100',
+          '|-enditem|p2a: Gyarados|Sitrus Berry|[eat]',
+          '|-heal|p2a: Gyarados|75/100|[from] item: Sitrus Berry',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-damage|p1a: Pikachu|50/100',
+          '|',
+          '|-weather|Sandstorm|[upkeep]',
+          '|-damage|p1a: Pikachu|44/100|[from] Sandstorm',
+          '|-heal|p2a: Gyarados|81/100|[from] item: Leftovers',
+          '|upkeep',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 30);
+
+    expect(steps.length).toBe(5);
+    // Both moves resolve first with only their own damage.
+    expect(steps[0]!.projectile?.moveType).toBe('Electric');
+    expect(steps[0]!.opponent.hp?.hp).toBe(50);
+    expect(steps[1]!.projectile?.moveType).toBe('Water');
+    expect(steps[1]!.self.hp?.hp).toBe(50);
+    expect(steps.every((step, index) => index > 1 || step.opponent.item === null)).toBe(true);
+
+    // Berry trigger/heal and later residual item/weather effects happen after both moves.
+    const berryStep = steps.find((step) => step.opponent.item?.name === 'Sitrus Berry');
+    expect(berryStep).toBeDefined();
+    expect(steps.indexOf(berryStep!)).toBeGreaterThan(1);
+    expect(berryStep!.projectile).toBeNull();
+    expect(berryStep!.opponent.item?.tone).toBe('heal');
+    expect(berryStep!.opponent.hp?.hp).toBe(75);
+
+    const weatherStep = steps.find((step) => step.weather !== null);
+    expect(weatherStep).toBeDefined();
+    expect(steps.indexOf(weatherStep!)).toBeGreaterThan(1);
+    expect(weatherStep!.weather).toEqual({ name: 'Sandstorm', state: 'upkeep' });
+    expect(weatherStep!.self.hp?.hp).toBe(44);
+    expect(weatherStep!.self.animation).toBe('hit');
+
+    const leftoversStep = steps.find((step) => step.opponent.item?.name === 'Leftovers');
+    expect(leftoversStep).toBeDefined();
+    expect(steps.indexOf(leftoversStep!)).toBeGreaterThan(steps.indexOf(weatherStep!));
+    expect(leftoversStep!.opponent.item?.tone).toBe('heal');
+    expect(leftoversStep!.opponent.hp?.hp).toBe(81);
+  });
+
   it('splits multiple moves in one turn into sequential animation steps', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(

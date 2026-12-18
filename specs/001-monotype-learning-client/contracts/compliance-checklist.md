@@ -90,7 +90,9 @@ orb/burst versus status ring/wave, target flash/shake, HP bar drain, faint fade/
 with pulse ring, stat-change sparkle, Protect shield overlay, weather overlays for rain/sun/sand/
 snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued
 so each move in a turn plays in order one step at a time rather than simultaneously, with
-active HP held until the step's hit animation completes (for both live and history playback), with
+item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
+after both moves resolve (with their HP changes applied when those steps complete), and active HP
+held until the step's hit animation completes (for both live and history playback), with
 animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
 Battle animations toggle in Settings & About disables them and prefers-reduced-motion always
 disables them; the battle

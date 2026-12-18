@@ -2260,6 +2260,78 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentHp()).toBe('HP 40% (40/100)');
   });
 
+  it('plays item triggers and weather after both moves and applies their HP changes then', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8888'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-8888',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|50/100',
+        '|-enditem|p2a: Gyarados|Sitrus Berry|[eat]',
+        '|-heal|p2a: Gyarados|75/100|[from] item: Sitrus Berry',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-damage|p1a: Pikachu|50/100',
+        '|',
+        '|-weather|Sandstorm|[upkeep]',
+        '|-damage|p1a: Pikachu|44/100|[from] Sandstorm',
+        '|upkeep',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const selfHp = () => container.querySelector('.mon-panel-self .hp-text')?.textContent;
+    const opponentHp = () => container.querySelector('.mon-panel-opponent .hp-text')?.textContent;
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    // Move 1: Thunderbolt. Nothing from items or residual weather appears yet.
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+    expect(container.querySelector('.battle-fx-item-overlay')).toBeNull();
+    expect(container.querySelector('.battle-fx-weather')).toBeNull();
+    expect(opponentHp()).toBe('HP 100% (100/100)');
+    await advance();
+
+    // Move 2: Waterfall. Sitrus Berry and Sandstorm are still deferred.
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Water',
+    );
+    expect(container.querySelector('.battle-fx-item-overlay')).toBeNull();
+    expect(container.querySelector('.battle-fx-weather')).toBeNull();
+    expect(opponentHp()).toBe('HP 50% (50/100)');
+    expect(selfHp()).toBe('HP 100% (100/100)');
+    await advance();
+
+    // Trailing item trigger: Sitrus Berry heals after both moves.
+    const itemOverlay = container.querySelector('.battle-fx-item-overlay') as HTMLElement;
+    expect(itemOverlay).not.toBeNull();
+    expect(itemOverlay.textContent).toContain('Sitrus Berry');
+    expect(itemOverlay.className).toContain('is-heal');
+    expect(opponentHp()).toBe('HP 50% (50/100)');
+    expect(selfHp()).toBe('HP 50% (50/100)');
+    await advance();
+    expect(opponentHp()).toBe('HP 75% (75/100)');
+
+    // Trailing weather: Sandstorm damage applies after the animation step.
+    const weather = container.querySelector('.battle-fx-weather') as HTMLElement;
+    expect(weather).not.toBeNull();
+    expect(weather.getAttribute('data-weather')).toBe('Sandstorm');
+    expect(selfHp()).toBe('HP 50% (50/100)');
+    await advance();
+    expect(selfHp()).toBe('HP 44% (44/100)');
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+  });
+
   it('renders distinct status, protect, weather, and field animation layers', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-6666'),
@@ -2294,10 +2366,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       });
       await flush();
     };
+    // Both moves play before the deferred weather effect.
     await advance();
-    const weather = container.querySelector('.battle-fx-weather') as HTMLElement;
-    expect(weather).not.toBeNull();
-    expect(weather.getAttribute('data-weather')).toBe('RainDance');
+    expect(container.querySelector('.battle-fx-weather')).toBeNull();
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Water',
+    );
 
     await advance();
     const field = container.querySelector('.battle-fx-field') as HTMLElement;
@@ -2305,6 +2379,11 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(field.getAttribute('data-kind')).toBe('hazard');
     expect(field.getAttribute('data-side')).toBe('opponent');
     expect(field.querySelector('.battle-fx-field-label')?.textContent).toBe('Stealth Rock');
+
+    await advance();
+    const weather = container.querySelector('.battle-fx-weather') as HTMLElement;
+    expect(weather).not.toBeNull();
+    expect(weather.getAttribute('data-weather')).toBe('RainDance');
     await advance();
     expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
   });

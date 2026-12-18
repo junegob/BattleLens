@@ -472,6 +472,7 @@ export function HistoryViewer({
                   fxStatus={fx?.opponent.status ?? null}
                   fxBoost={fx?.opponent.boost ?? null}
                   fxProtect={fx?.opponent.protect ?? null}
+                  fxItem={fx?.opponent.item ?? null}
                 />
               </div>
             </div>
@@ -487,6 +488,7 @@ export function HistoryViewer({
                   fxStatus={fx?.self.status ?? null}
                   fxBoost={fx?.self.boost ?? null}
                   fxProtect={fx?.self.protect ?? null}
+                  fxItem={fx?.self.item ?? null}
                 />
                 <div class="battle-bench-row battle-bench-row-self">
                   <span class="battle-bench-spacer" aria-hidden="true" />

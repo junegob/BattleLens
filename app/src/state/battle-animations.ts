@@ -19,11 +19,17 @@ export interface PanelHpFx {
   fainted: boolean;
 }
 
+export interface PanelItemFx {
+  name: string;
+  tone: 'heal' | 'damage' | 'trigger';
+}
+
 export interface PanelFx {
   animation: PanelFxAnimation | null;
   status: string | null;
   boost: PanelBoostFx | null;
   protect: string | null;
+  item: PanelItemFx | null;
   hp: PanelHpFx | null;
 }
 
@@ -51,14 +57,14 @@ export type FieldFxKind = 'terrain' | 'hazard' | 'screen' | 'tailwind';
 
 export interface WeatherFx {
   name: string;
-  state: 'start' | 'end';
+  state: 'start' | 'end' | 'upkeep';
 }
 
 export interface FieldFx {
   kind: FieldFxKind;
   name: string;
   side: BattleFxSide | null;
-  state: 'start' | 'end';
+  state: 'start' | 'end' | 'upkeep';
 }
 
 export interface BattleFxState {
@@ -80,7 +86,109 @@ const STAT_LABEL: Record<Stat, string> = {
 };
 
 function emptyPanelFx(): PanelFx {
-  return { animation: null, status: null, boost: null, protect: null, hp: null };
+  return {
+    animation: null,
+    status: null,
+    boost: null,
+    protect: null,
+    item: null,
+    hp: null,
+  };
+}
+
+function weatherNameFromCause(cause: string | undefined): string | null {
+  if (!cause) return null;
+  const normalized = cause.trim().toLowerCase();
+  if (normalized.includes('sandstorm')) return 'Sandstorm';
+  if (normalized.includes('hail')) return 'Hail';
+  if (normalized.includes('snow')) return 'Snow';
+  if (normalized.includes('raindance') || /\brain\b/.test(normalized)) return 'RainDance';
+  if (normalized.includes('sunnyday') || normalized.includes('sunny')) return 'SunnyDay';
+  const ability = normalized.replace(/^ability:\s*/i, '').replace(/[^a-z0-9]/g, '');
+  if (ability === 'raindish' || ability === 'dryskin') return 'RainDance';
+  if (ability === 'icebody') return 'Snow';
+  if (ability === 'solarpower') return 'SunnyDay';
+  return null;
+}
+
+function weatherFromEvent(event: BattleEvent): WeatherFx | null {
+  for (const effect of event.reportedEffects) {
+    if (effect.type === 'field' && effect.effect === 'weather') {
+      return { name: effect.name, state: effect.state };
+    }
+  }
+  const rawCause = /\[from\]\s*([^|\]]+)/i.exec(event.rawMessage)?.[1];
+  if (rawCause) {
+    const name = weatherNameFromCause(rawCause);
+    if (name) return { name, state: 'upkeep' };
+  }
+  for (const effect of event.reportedEffects) {
+    if ('cause' in effect && effect.cause) {
+      const name = weatherNameFromCause(effect.cause);
+      if (name) return { name, state: 'upkeep' };
+    }
+  }
+  return null;
+}
+
+function itemFromEvent(
+  event: BattleEvent,
+): { side: BattleFxSide; name: string; tone: PanelItemFx['tone'] } | null {
+  let name: string | null = null;
+  let side: BattleFxSide | null = null;
+  for (const effect of event.reportedEffects) {
+    if (effect.type === 'enditem' && effect.name) {
+      name = effect.name;
+      side = effect.target.side;
+      break;
+    }
+  }
+  const rawItem = /\[from\]\s*item:\s*([^|\]]+)/i.exec(event.rawMessage)?.[1];
+  if (!name && rawItem) name = rawItem.trim();
+  if (!name) {
+    const activateItem = /\|-(?:activate|block)\|[^|]*\|item:\s*([^|]+)/i.exec(
+      event.rawMessage,
+    )?.[1];
+    if (activateItem) name = activateItem.trim();
+  }
+  if (!name) return null;
+  if (!side) {
+    for (const effect of event.reportedEffects) {
+      if (
+        effect.type === 'damage' ||
+        effect.type === 'heal' ||
+        effect.type === 'status' ||
+        effect.type === 'boost' ||
+        effect.type === 'unboost' ||
+        effect.type === 'volatile'
+      ) {
+        side = effect.target.side;
+        break;
+      }
+    }
+  }
+  side = side ?? event.actor?.side ?? null;
+  if (!side) return null;
+  const tone: PanelItemFx['tone'] = event.reportedEffects.some((effect) => effect.type === 'heal')
+    ? 'heal'
+    : event.reportedEffects.some((effect) => effect.type === 'damage')
+      ? 'damage'
+      : 'trigger';
+  return { side, name, tone };
+}
+
+function isDeferredEvent(event: BattleEvent): boolean {
+  return (
+    Boolean(event.residual) || itemFromEvent(event) !== null || weatherFromEvent(event) !== null
+  );
+}
+
+function deferredGroupKey(event: BattleEvent): string {
+  const item = itemFromEvent(event);
+  if (item) return `item:${item.side}:${item.name.toLowerCase()}`;
+  const weather = weatherFromEvent(event);
+  if (weather) return `weather:${weather.name.toLowerCase()}`;
+  return `residual:${event.id}`;
 }
 
 function hpSpeciesKey(species: string): string {
@@ -226,9 +334,11 @@ function eventHasFx(event: BattleEvent): boolean {
   if (event.parsed.type === 'move' || event.parsed.type === 'faint') {
     return Boolean(event.actor?.side);
   }
+  if (itemFromEvent(event) || weatherFromEvent(event)) return true;
   return event.reportedEffects.some(
     (effect) =>
       effect.type === 'damage' ||
+      effect.type === 'heal' ||
       effect.type === 'status' ||
       effect.type === 'boost' ||
       effect.type === 'unboost' ||
@@ -267,6 +377,17 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
     }
   }
 
+  const itemInfo = itemFromEvent(event);
+  if (itemInfo) {
+    fx[itemInfo.side].item = { name: itemInfo.name, tone: itemInfo.tone };
+    touched = true;
+  }
+  const weatherInfo = weatherFromEvent(event);
+  if (weatherInfo) {
+    fx.weather = weatherInfo;
+    touched = true;
+  }
+
   for (const effect of event.reportedEffects) {
     if (effect.type === 'damage') {
       const panel = fx[effect.target.side];
@@ -275,6 +396,14 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
         hp: effect.hpAfter,
         hpMax: effect.hpMax > 0 ? effect.hpMax : null,
         fainted: effect.hpAfter <= 0,
+      };
+      touched = true;
+    } else if (effect.type === 'heal') {
+      const panel = fx[effect.target.side];
+      panel.hp = {
+        hp: effect.hpAfter,
+        hpMax: effect.hpMax > 0 ? effect.hpMax : null,
+        fainted: false,
       };
       touched = true;
     } else if (effect.type === 'status') {
@@ -337,36 +466,55 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
   return touched;
 }
 
+function createFxStep(): BattleFxState {
+  return {
+    token: 0,
+    self: emptyPanelFx(),
+    opponent: emptyPanelFx(),
+    projectile: null,
+    weather: null,
+    field: null,
+  };
+}
+
 /**
- * Derive one ordered animation step per move (plus any standalone visual-effect step),
- * so multiple moves in the same turn play one after another instead of simultaneously.
+ * Derive one ordered animation step per move plus trailing end-of-turn steps for item triggers,
+ * weather effects, and residual damage/healing so those happen after both moves resolve.
  */
 export function deriveBattleFxSequence(
   events: readonly BattleEvent[],
   tokenStart: number,
 ): BattleFxState[] {
-  const steps: BattleFxState[] = [];
-  let current: BattleFxState | null = null;
-  let nextToken = tokenStart;
+  const primary: BattleFxState[] = [];
+  const trailing: BattleFxState[] = [];
+  let currentPrimary: BattleFxState | null = null;
+  let currentTrailing: BattleFxState | null = null;
+  let trailingKey: string | null = null;
 
   for (const event of events) {
     if (!eventHasFx(event)) continue;
-    const isMove = event.parsed.type === 'move';
-    if (!current || isMove) {
-      current = {
-        token: nextToken,
-        self: emptyPanelFx(),
-        opponent: emptyPanelFx(),
-        projectile: null,
-        weather: null,
-        field: null,
-      };
-      nextToken += 1;
-      steps.push(current);
+    if (isDeferredEvent(event)) {
+      const key = deferredGroupKey(event);
+      if (!currentTrailing || key !== trailingKey) {
+        currentTrailing = createFxStep();
+        trailing.push(currentTrailing);
+        trailingKey = key;
+      }
+      applyEventFx(currentTrailing, event);
+      continue;
     }
-    applyEventFx(current, event);
+    const isMove = event.parsed.type === 'move';
+    if (!currentPrimary || isMove) {
+      currentPrimary = createFxStep();
+      primary.push(currentPrimary);
+    }
+    applyEventFx(currentPrimary, event);
   }
 
+  const steps = [...primary, ...trailing];
+  steps.forEach((step, index) => {
+    step.token = tokenStart + index;
+  });
   return steps;
 }
 

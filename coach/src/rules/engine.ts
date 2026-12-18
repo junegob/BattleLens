@@ -717,7 +717,9 @@ export class CoachEngine implements RuleContext {
       this.closeAction();
       this.closeTrigger();
       if (cmd === '-weather' && line.kw.upkeep) {
-        // Weather-upkeep marker: weather continues this turn; not a field change.
+        // Weather-upkeep marker: no field-change card, but keep the event for animation cues.
+        const event = this.buildEvent(line, 'other');
+        this.currentEventInternal = event;
         return;
       }
     }
@@ -877,6 +879,7 @@ export class CoachEngine implements RuleContext {
       parsed,
       reportedEffects,
       seq,
+      residual: this.residualMode,
     };
     this.events.push(event);
     return event;
@@ -901,6 +904,7 @@ export class CoachEngine implements RuleContext {
           hpAfter: change.after,
           hpMax: change.max,
           percent: change.percentAfter,
+          ...(line.from ? { cause: line.from } : {}),
         });
       }
     } else if (cmd === '-status' || cmd === '-curestatus') {
@@ -910,6 +914,7 @@ export class CoachEngine implements RuleContext {
           type: cmd === '-status' ? 'status' : 'curestatus',
           target: ref,
           status: line.args[1] ?? '',
+          ...(line.from ? { cause: line.from } : {}),
         });
       }
     } else if (cmd === '-boost' || cmd === '-unboost') {
@@ -917,7 +922,13 @@ export class CoachEngine implements RuleContext {
       const stat = statOf(line.args[1] ?? '');
       const stages = Number.parseInt(line.args[2] ?? '0', 10);
       if (ref && stat) {
-        effects.push({ type: cmd === '-boost' ? 'boost' : 'unboost', target: ref, stat, stages });
+        effects.push({
+          type: cmd === '-boost' ? 'boost' : 'unboost',
+          target: ref,
+          stat,
+          stages,
+          ...(line.from ? { cause: line.from } : {}),
+        });
       }
     } else if (cmd === '-singleturn' || cmd === '-activate') {
       const rawName = stripMovePrefix(line.args[1] ?? '');
@@ -948,12 +959,12 @@ export class CoachEngine implements RuleContext {
       if (ref) effects.push({ type: 'cant', target: ref, cause: line.args[1] ?? '' });
     } else if (cmd === '-weather') {
       const name = line.args[0] ?? '';
-      if (name && !line.kw.upkeep) {
+      if (name) {
         effects.push({
           type: 'field',
           effect: 'weather',
           name,
-          state: name === 'none' ? 'end' : 'start',
+          state: line.kw.upkeep ? 'upkeep' : name === 'none' ? 'end' : 'start',
         });
       }
     } else if (cmd === '-fieldstart' || cmd === '-fieldend') {

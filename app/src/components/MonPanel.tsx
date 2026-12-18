@@ -3,7 +3,7 @@ import { Icons, Sprites } from '@pkmn/img';
 
 import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
-import { formatBoostLabel, type PanelBoostFx } from '../state/battle-animations';
+import { formatBoostLabel, type PanelBoostFx, type PanelItemFx } from '../state/battle-animations';
 import { getStatusInfo, type StatusInfo } from '../state/status-info';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import {
@@ -29,6 +29,7 @@ export interface MonPanelProps {
   fxStatus?: string | null;
   fxBoost?: PanelBoostFx | null;
   fxProtect?: string | null;
+  fxItem?: PanelItemFx | null;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -143,6 +144,7 @@ export function MonPanel({
   fxStatus,
   fxBoost,
   fxProtect,
+  fxItem,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -548,6 +550,16 @@ export function MonPanel({
       {fxProtect && (
         <span key={`fx-protect-${fxToken}`} class="battle-fx-protect-overlay" aria-hidden="true">
           <span class="battle-fx-protect-label">{fxProtect}</span>
+        </span>
+      )}
+      {fxItem && (
+        <span
+          key={`fx-item-${fxToken}`}
+          class={`battle-fx-item-overlay is-${fxItem.tone}`}
+          aria-hidden="true"
+        >
+          <ItemIcon item={fxItem.name} class="battle-fx-item-icon" />
+          <span class="battle-fx-item-label">{fxItem.name}</span>
         </span>
       )}
     </section>

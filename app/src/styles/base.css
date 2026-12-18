@@ -13290,6 +13290,68 @@ button.battle-team-icon.is-clickable:focus-visible {
   }
 }
 
+.battle-fx-item-overlay {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.75rem;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, var(--accent));
+  color: var(--text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
+  pointer-events: none;
+  animation: fx-item-pop 650ms ease-out both;
+}
+
+.battle-fx-item-overlay.is-heal {
+  border-color: color-mix(in srgb, var(--success) 58%, var(--border));
+  color: var(--success-text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--success) 34%, transparent);
+}
+
+.battle-fx-item-overlay.is-damage {
+  border-color: color-mix(in srgb, var(--danger) 58%, var(--border));
+  color: var(--danger-text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--danger) 32%, transparent);
+}
+
+.battle-fx-item-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border-radius: 0.2rem;
+}
+
+.battle-fx-item-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes fx-item-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.88);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .battle-fx-layer,
   .battle-fx-weather,
@@ -13297,6 +13359,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   .battle-fx-status-overlay,
   .battle-fx-boost-overlay,
   .battle-fx-protect-overlay,
+  .battle-fx-item-overlay,
   .battle-fx-lifecycle {
     display: none !important;
   }
