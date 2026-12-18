@@ -5493,7 +5493,7 @@ input[type='checkbox'] {
 
 .mon-panel.game-combatant .mon-battle-details {
   grid-area: details;
-  grid-template-columns: var(--mon-sprite-box) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas: 'stats ability item';
   align-items: stretch;
   gap: 0.32rem;
@@ -5514,7 +5514,7 @@ input[type='checkbox'] {
 }
 
 .mon-panel-opponent .mon-battle-details {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) var(--mon-sprite-box);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
   grid-template-areas: 'item ability stats';
 }
 

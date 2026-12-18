@@ -1311,7 +1311,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       'utf8',
     );
     expect(battleCssForItem).toMatch(
-      /\.mon-panel\.game-combatant \.mon-battle-details\s*\{[^}]*grid-template-columns:\s*var\(--mon-sprite-box\) minmax\(0, 2fr\) minmax\(0, 1fr\)/s,
+      /\.mon-panel\.game-combatant \.mon-battle-details\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1\.5fr\) minmax\(0, 1fr\) minmax\(0, 1fr\)/s,
+    );
+    expect(battleCssForItem).toMatch(
+      /\.mon-panel-opponent \.mon-battle-details\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1\.5fr\)/s,
     );
     expect(battleCssForItem).toMatch(
       /\.mon-panel\.game-combatant \.mon-battle-details\s*\{[^}]*align-items:\s*stretch/s,

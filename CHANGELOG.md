@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Rebalanced the singles detail row to give Stat Stages the widest flexible column and shrink the Ability card.
 - Fixed the Stat Stages card overlapping the Ability and Item cards by removing its leftover full-row grid span.
 - Aligned status condition icons with the HP bar for both sides in singles battles (doubles keeps own status icons under the level badge).
 - Arranged the Stat Stages, Ability, and Item boxes into one aligned bottom details row in singles battle panels (mirrored to keep Stat Stages under the opponent sprite, and stacked appropriately in doubles).
