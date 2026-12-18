@@ -44,15 +44,9 @@ play client built around one question: **what just happened in this battle, and 
 
 ## Screenshots
 
-| Battle and coach                                                                                                                           | Build and study teams                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/battle-populated.png" alt="Battle screen with active Pokémon, moves, and retrospective Battle Log" width="420"> | <img src="docs/screenshots/team-editor-populated.png" alt="Team builder editing a Pokémon set with type badges and move cards" width="420"> |
-| <img src="docs/screenshots/coach-feed-populated.png" alt="Battle Log retrospective explanation cards" width="420">                         | <img src="docs/screenshots/team-study-populated.png" alt="Team Study type-chart analysis view" width="420">                                 |
+![Battle screen with active Pokémon, moves, and retrospective Battle Log](docs/screenshots/battle-populated.png)
 
-| History and review                                                                                                               | Settings, About, and updates                                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/history-list-populated.png" alt="History list with search, filters, and saved battles" width="420">   | <img src="docs/screenshots/settings-about-populated.png" alt="Settings and About Application tab with appearance, animations, and updates" width="420"> |
-| <img src="docs/screenshots/history-viewer-populated.png" alt="History viewer replaying a saved battle turn by turn" width="420"> | <img src="docs/screenshots/settings-about-about.png" alt="Settings and About About tab with version, licence, and attribution" width="420">             |
+![Team builder editing a Pokémon set with type badges and move cards](docs/screenshots/team-editor-populated.png)
 
 More loading, empty, error, and populated state screenshots for every screen are in
 [`docs/screenshots/`](docs/screenshots).
