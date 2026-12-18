@@ -385,8 +385,12 @@ export class BattleTracker {
       boosts[stat] = typeof value === 'number' ? value : 0;
     }
 
+    const rawName = typeof pokemon.name === 'string' ? pokemon.name.trim() : '';
+    const nickname = rawName || species;
+
     return {
       species,
+      nickname,
       level,
       hp,
       hpMax,

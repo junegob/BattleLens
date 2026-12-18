@@ -4512,6 +4512,14 @@ input[type='checkbox'] {
   line-height: 1.12;
 }
 
+.mon-species-sub {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
 .mon-type-row {
   display: inline-flex;
   flex-wrap: wrap;

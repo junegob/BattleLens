@@ -66,6 +66,8 @@ export type BattleResult = 'win' | 'loss' | 'tie' | null;
 
 export interface ActivePokemon {
   species: string;
+  /** Displayed nickname (or species name when the Pokemon is not nicknamed). */
+  nickname?: string;
   level: number | null;
   hp: number;
   hpMax: number;

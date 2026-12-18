@@ -124,6 +124,10 @@ export function MonPanel({
     );
   }
 
+  const displayName = pokemon.nickname?.trim() || pokemon.species;
+  const showSpeciesSub =
+    displayName.toLowerCase().replace(/[^a-z0-9]/g, '') !==
+    pokemon.species.toLowerCase().replace(/[^a-z0-9]/g, '');
   const statusEntries: StatusInfo[] = [];
   if (pokemon.status) statusEntries.push(getStatusInfo(pokemon.status));
   if (pokemon.confusion && !pokemon.fainted) statusEntries.push(getStatusInfo('confusion'));
@@ -178,7 +182,8 @@ export function MonPanel({
       <div class="mon-info">
         <header class="mon-panel-header">
           <div class="mon-title">
-            <h4 class="mon-name">{pokemon.species}</h4>
+            <h4 class="mon-name">{displayName}</h4>
+            {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
             {types.length > 0 && (
               <span class="mon-type-row">
                 {types.map((type) => (

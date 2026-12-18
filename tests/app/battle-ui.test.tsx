@@ -1092,6 +1092,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       cnfIcon.blur();
     });
     await flush();
+    expect(container.querySelector('[data-side="self"] .mon-name')?.textContent).toBe('Pikachu');
+    expect(container.querySelector('[data-side="self"] .mon-species-sub')).toBeNull();
     expect(text).toMatch(/Tera|Electric/i);
     expect(text).toMatch(/turn 1/i);
     expect(text).toMatch(/RainDance|rain/i);
@@ -1307,6 +1309,30 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(forfeit.sent).toContain('battle-gen9monotype-1234|/forfeit');
+  });
+
+  it('shows active Pokemon nicknames with the species in smaller text for both sides', async () => {
+    const nickRequest = ACTIVE_REQUEST.replace(
+      '"ident":"p1: Pikachu","details":"Pikachu, M"',
+      '"ident":"p1: Sparky","details":"Pikachu, M"',
+    );
+    const stream = battleStream(nickRequest)
+      .replace('|switch|p1a: Pikachu|Pikachu, M|', '|switch|p1a: Sparky|Pikachu, M|')
+      .replace('|switch|p2a: Gyarados|Gyarados, M|', '|switch|p2a: Gary|Gyarados, M|');
+    const active = await createStoreWithStream(stream);
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const selfPanel = container.querySelector('[data-side="self"]') as HTMLElement;
+    const opponentPanel = container.querySelector('[data-side="opponent"]') as HTMLElement;
+    expect(selfPanel.querySelector('.mon-name')?.textContent).toBe('Sparky');
+    expect(selfPanel.querySelector('.mon-species-sub')?.textContent).toBe('Pikachu');
+    expect(opponentPanel.querySelector('.mon-name')?.textContent).toBe('Gary');
+    expect(opponentPanel.querySelector('.mon-species-sub')?.textContent).toBe('Gyarados');
+    const selfTitle = selfPanel.querySelector('.mon-title')?.textContent ?? '';
+    expect(selfTitle.indexOf('Sparky')).toBeGreaterThanOrEqual(0);
+    expect(selfTitle.indexOf('Pikachu')).toBeGreaterThan(selfTitle.indexOf('Sparky'));
+    const opponentTitle = opponentPanel.querySelector('.mon-title')?.textContent ?? '';
+    expect(opponentTitle.indexOf('Gary')).toBeGreaterThanOrEqual(0);
+    expect(opponentTitle.indexOf('Gyarados')).toBeGreaterThan(opponentTitle.indexOf('Gary'));
   });
 
   it('shows team icon strips with hover info and click-to-switch for own bench Pokemon', async () => {
