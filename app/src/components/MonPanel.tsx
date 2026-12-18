@@ -32,6 +32,9 @@ export interface MonPanelProps {
   fxBoost?: PanelBoostFx | null;
   fxProtect?: string | null;
   fxItem?: PanelItemFx | null;
+  fxSwitchLabel?: string | null;
+  fxSwitchOut?: string | null;
+  fxSwitchOutLabel?: string | null;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -173,6 +176,9 @@ export function MonPanel({
   fxBoost,
   fxProtect,
   fxItem,
+  fxSwitchLabel,
+  fxSwitchOut = null,
+  fxSwitchOutLabel = null,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -191,6 +197,10 @@ export function MonPanel({
     : null;
   const spriteSrc = useSpriteSrc(sprite?.url ?? null);
   const iconSrc = useSpriteSrc(icon?.url ?? null);
+  const outgoingSprite = fxSwitchOut
+    ? Sprites.getPokemon(fxSwitchOut, { gen: 9, side: side === 'self' ? 'p1' : 'p2' })
+    : null;
+  const outgoingSpriteSrc = useSpriteSrc(outgoingSprite?.url ?? null);
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
   const [openStatus, setOpenStatus] = useState<string | null>(null);
   const [openStats, setOpenStats] = useState(false);
@@ -586,7 +596,28 @@ export function MonPanel({
             </span>
           </span>
         )}
+        {fxSwitchOut && outgoingSprite && outgoingSpriteSrc && (
+          <span key={`fx-switch-out-${fxToken}`} class="battle-fx-switch-out" aria-hidden="true">
+            <img
+              class="mon-sprite"
+              src={outgoingSpriteSrc}
+              width={outgoingSprite.w}
+              height={outgoingSprite.h}
+              alt=""
+            />
+          </span>
+        )}
       </div>
+      {fxSwitchLabel && (
+        <span
+          key={`fx-switch-${fxToken}`}
+          class={`battle-fx-switch-overlay${fxSwitchOutLabel ? ' has-out' : ''}`}
+          aria-hidden="true"
+        >
+          {fxSwitchOutLabel && <span class="battle-fx-switch-chip is-out">{fxSwitchOutLabel}</span>}
+          <span class="battle-fx-switch-chip is-in">{fxSwitchLabel}</span>
+        </span>
+      )}
       {fxStatus && (
         <span
           key={`fx-status-${fxToken}`}

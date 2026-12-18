@@ -2265,6 +2265,43 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     }
   });
 
+  it('animates a Pokemon switching out and its replacement switching in', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7778'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await active.store.ingestServerStream(
+      ['>battle-gen9monotype-7778', '|switch|p1a: Charizard|Charizard, M|100/100'].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    expect(selfPanel.querySelector('.mon-name')?.textContent).toBe('Charizard');
+    expect(selfPanel.className).toMatch(/fx-switch-in/);
+    expect(selfPanel.querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
+      'Pikachu switched out',
+    );
+    expect(selfPanel.querySelector('.battle-fx-switch-chip.is-in')?.textContent).toBe(
+      'Charizard switched in',
+    );
+    const outgoing = selfPanel.querySelector('.battle-fx-switch-out img.mon-sprite') as HTMLElement;
+    expect(outgoing).not.toBeNull();
+    expect(outgoing.getAttribute('src')).toContain('pikachu');
+    expect(container.querySelector('.battle-fx-projectile')).toBeNull();
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect((container.querySelector('.mon-panel-self') as HTMLElement).className).not.toMatch(
+      /fx-switch-in/,
+    );
+    expect(container.querySelector('.battle-fx-switch-overlay')).toBeNull();
+  });
+
   it('repeats the move animation for each hit of a multihit move', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7776'),

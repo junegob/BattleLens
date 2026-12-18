@@ -482,6 +482,74 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(opponentAbility().textContent).toBe('Immunity');
   });
 
+  it('plays a post-upkeep replacement switch at the start of the next viewed turn', async () => {
+    const entry = makeEntry('battle-gen9monotype-9403', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      [
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|faint|p2a: Gyarados',
+        '|upkeep',
+        '|switch|p2a: Vaporeon|Vaporeon, M|100/100',
+        '|turn|2',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Vaporeon',
+        '|-damage|p2a: Vaporeon|60/100',
+      ].join('\n'),
+      { p2Team: ['Gyarados, M', 'Vaporeon, M'] },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    const advance = async () => {
+      await click(next);
+    };
+    const advanceFx = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await advance();
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
+    expect(container.querySelector('.battle-fx-switch-overlay')).toBeNull();
+    while (container.querySelector('.battle-fx-lifecycle')) await advanceFx();
+
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 2\b/.test(container.textContent ?? '')) break;
+      await advance();
+    }
+    expect(container.textContent).toMatch(/Viewing turn 2\b/);
+    const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
+    expect(opponentPanel.querySelector('.mon-name')?.textContent).toBe('Vaporeon');
+    expect(opponentPanel.className).toMatch(/fx-switch-in/);
+    expect(opponentPanel.querySelector('.battle-fx-switch-chip.is-out')?.textContent).toBe(
+      'Gyarados switched out',
+    );
+    expect(opponentPanel.querySelector('.battle-fx-switch-chip.is-in')?.textContent).toBe(
+      'Vaporeon switched in',
+    );
+    expect(opponentPanel.querySelector('.battle-fx-switch-out img.mon-sprite')).not.toBeNull();
+
+    await advanceFx();
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+    expect((container.querySelector('.mon-panel-opponent') as HTMLElement).className).not.toMatch(
+      /fx-switch-in/,
+    );
+  });
+
   it('keeps the selected turn on its own active Pokemon until post-upkeep switches', async () => {
     const entry = makeEntry('battle-gen9monotype-9400', {
       opponent: 'Bob',

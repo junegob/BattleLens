@@ -8,10 +8,15 @@ import { Icon } from '../components/Icon';
 import { MonPanel } from '../components/MonPanel';
 import { replayFixture } from '../../../coach/src/replay';
 import { BattleTracker } from '../../../coach/src/protocol/battle-tracker';
-import type { ActivePokemon, BattleProjection } from '../../../coach/src/protocol/types';
+import type {
+  ActivePokemon,
+  BattleEvent,
+  BattleProjection,
+} from '../../../coach/src/protocol/types';
 import { isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import {
+  activeSpeciesBefore,
   activeWithDisplayedHp,
   alignDisplayedHpWithActives,
   deriveBattleFxSequence,
@@ -62,6 +67,40 @@ function battleDisplayName(
 
 function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Events to animate when viewing `turn`: post-upkeep replacement switches and their entry
+ * effects belong to the next turn's board state rather than the turn that just ended.
+ */
+function eventsForDisplayedTurn(
+  log: string,
+  events: readonly BattleEvent[],
+  turn: number,
+): BattleEvent[] {
+  const out: BattleEvent[] = [];
+  const lines = log.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  let eventIndex = 0;
+  let currentTurn = 0;
+  let afterUpkeep = false;
+  for (const line of lines) {
+    const turnMatch = /^\|turn\|(\d+)/.exec(line);
+    if (turnMatch) {
+      const parsedTurn = Number.parseInt(turnMatch[1] ?? '', 10);
+      if (Number.isFinite(parsedTurn)) {
+        currentTurn = parsedTurn;
+        afterUpkeep = false;
+      }
+    }
+    if (/^\|upkeep(?:\||$)/.test(line)) afterUpkeep = true;
+    const event = events[eventIndex];
+    if (!event || event.rawMessage !== line) continue;
+    eventIndex += 1;
+    if (event.parsed.type === 'turn' || event.parsed.type === 'end') continue;
+    const displayTurn = afterUpkeep ? currentTurn + 1 : currentTurn;
+    if (displayTurn === turn) out.push(event);
+  }
+  return out;
 }
 
 /** Determine which side the player was on by matching the saved opponent name. */
@@ -303,8 +342,11 @@ export function HistoryViewer({
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
-    const turnEvents = replay.result.events.filter((event) => event.turn === currentTurn);
-    const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1);
+    const turnEvents = eventsForDisplayedTurn(log, replay.result.events, currentTurn);
+    const initialActives = turnEvents[0]
+      ? activeSpeciesBefore(replay.result.events, turnEvents[0].seq)
+      : { self: null, opponent: null };
+    const steps = deriveBattleFxSequence(turnEvents, fxTokenRef.current + 1, { initialActives });
     if (steps.length === 0) {
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
@@ -521,6 +563,9 @@ export function HistoryViewer({
                   fxBoost={fx?.opponent.boost ?? null}
                   fxProtect={fx?.opponent.protect ?? null}
                   fxItem={fx?.opponent.item ?? null}
+                  fxSwitchLabel={fx?.opponent.switchLabel ?? null}
+                  fxSwitchOut={fx?.opponent.switchOut ?? null}
+                  fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
                 />
               </div>
             </div>
@@ -537,6 +582,9 @@ export function HistoryViewer({
                   fxBoost={fx?.self.boost ?? null}
                   fxProtect={fx?.self.protect ?? null}
                   fxItem={fx?.self.item ?? null}
+                  fxSwitchLabel={fx?.self.switchLabel ?? null}
+                  fxSwitchOut={fx?.self.switchOut ?? null}
+                  fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
                 />
                 <div class="battle-bench-row battle-bench-row-self">
                   <span class="battle-bench-spacer" aria-hidden="true" />

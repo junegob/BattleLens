@@ -4,6 +4,7 @@ import { BattleStore, type BattleHistoryStorage } from '../../app/src/state/batt
 import { LobbyController, isFormatAvailable, isTeamQueueable } from '../../app/src/state/lobby';
 import { loadLobbyTeams } from '../../app/src/state/teams';
 import {
+  activeSpeciesBefore,
   deriveBattleFx,
   deriveBattleFxSequence,
   formatBoostLabel,
@@ -1057,6 +1058,41 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(steps[1]!.opponent.hp?.hp).toBe(50);
     expect(steps[1]!.self.animation).toBe('lunge-up');
     expect(steps[1]!.opponent.animation).toBe('hit');
+  });
+
+  it('derives switch-out and switch-in cues for switches and forced drags', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|switch|p1a: Charizard|Charizard, M|100/100',
+          '|turn|2',
+          '|drag|p1a: Blastoise|Blastoise, M|100/100',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const switchIndex = events.findIndex((event) =>
+      event.rawMessage.startsWith('|switch|p1a: Charizard'),
+    );
+    const switchEvent = events[switchIndex]!;
+    const initialActives = activeSpeciesBefore(events, switchEvent.seq);
+    expect(initialActives).toEqual({ self: 'Pikachu', opponent: 'Gyarados' });
+
+    const steps = deriveBattleFxSequence(events.slice(switchIndex), 70, { initialActives });
+    expect(steps).toHaveLength(2);
+    expect(steps[0]!.self.animation).toBe('switch-in');
+    expect(steps[0]!.self.switchLabel).toBe('Charizard switched in');
+    expect(steps[0]!.self.switchOut).toBe('Pikachu');
+    expect(steps[0]!.self.switchOutLabel).toBe('Pikachu switched out');
+    expect(panelFxClass(steps[0], 'self')).toContain('fx-switch-in');
+    expect(steps[0]!.projectile).toBeNull();
+
+    expect(steps[1]!.self.animation).toBe('switch-in');
+    expect(steps[1]!.self.switchLabel).toBe('Blastoise was dragged in');
+    expect(steps[1]!.self.switchOut).toBe('Charizard');
+    expect(steps[1]!.self.switchOutLabel).toBe('Charizard was dragged out');
   });
 
   it('splits multiple moves in one turn into sequential animation steps', async () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { settingsStore, type SettingsStore } from '../state/settings';
 import {
+  activeSpeciesBefore,
   activeWithDisplayedHp,
   alignDisplayedHpWithActives,
   deriveBattleFxSequence,
@@ -430,7 +431,8 @@ export function Battle({
       setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
     }
-    const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1);
+    const initialActives = activeSpeciesBefore(events, fresh[0]!.seq);
+    const steps = deriveBattleFxSequence(fresh, fxTokenRef.current + 1, { initialActives });
     if (steps.length === 0) {
       if (!activeFxRef.current) setDisplayedHp(syncDisplayedHp(snapshotActivesRef.current));
       return;
@@ -752,6 +754,9 @@ export function Battle({
                     fxBoost={fx?.opponent.boost ?? null}
                     fxProtect={fx?.opponent.protect ?? null}
                     fxItem={fx?.opponent.item ?? null}
+                    fxSwitchLabel={fx?.opponent.switchLabel ?? null}
+                    fxSwitchOut={fx?.opponent.switchOut ?? null}
+                    fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
                   />
                 </div>
               </div>
@@ -768,6 +773,9 @@ export function Battle({
                     fxBoost={fx?.self.boost ?? null}
                     fxProtect={fx?.self.protect ?? null}
                     fxItem={fx?.self.item ?? null}
+                    fxSwitchLabel={fx?.self.switchLabel ?? null}
+                    fxSwitchOut={fx?.self.switchOut ?? null}
+                    fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
                   />
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />

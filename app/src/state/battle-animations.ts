@@ -5,7 +5,7 @@ import { getMove } from '../../../coach/src/dex';
 import type { ActivePokemon, BattleEvent, SideRef, Stat } from '../../../coach/src/protocol/types';
 
 export type BattleFxSide = 'self' | 'opponent';
-export type PanelFxAnimation = 'lunge-up' | 'lunge-down' | 'hit' | 'dodge' | 'faint';
+export type PanelFxAnimation = 'lunge-up' | 'lunge-down' | 'hit' | 'dodge' | 'faint' | 'switch-in';
 
 export interface PanelBoostFx {
   direction: 'up' | 'down';
@@ -34,6 +34,11 @@ export interface PanelFx {
   boost: PanelBoostFx | null;
   protect: string | null;
   item: PanelItemFx | null;
+  /** Incoming switch banner, e.g. "Garchomp switched in". */
+  switchLabel: string | null;
+  /** Outgoing species shown briefly before the incoming Pokémon enters. */
+  switchOut: string | null;
+  switchOutLabel: string | null;
   hp: PanelHpFx | null;
 }
 
@@ -103,6 +108,9 @@ function emptyPanelFx(): PanelFx {
     boost: null,
     protect: null,
     item: null,
+    switchLabel: null,
+    switchOut: null,
+    switchOutLabel: null,
     hp: null,
   };
 }
@@ -189,9 +197,29 @@ function itemFromEvent(
 }
 
 function isDeferredEvent(event: BattleEvent): boolean {
+  // Post-upkeep replacement switches carry the residual flag but start the next visible action.
+  if (event.parsed.type === 'switch') return false;
   return (
     Boolean(event.residual) || itemFromEvent(event) !== null || weatherFromEvent(event) !== null
   );
+}
+
+/** Species active on each side just before the event with sequence number `beforeSeq`. */
+export function activeSpeciesBefore(
+  events: readonly BattleEvent[],
+  beforeSeq: number,
+): { self: string | null; opponent: string | null } {
+  const species: { self: string | null; opponent: string | null } = {
+    self: null,
+    opponent: null,
+  };
+  for (const event of events) {
+    if (event.seq >= beforeSeq) break;
+    if (event.parsed.type === 'switch' && event.actor?.side && event.parsed.species) {
+      species[event.actor.side] = event.parsed.species;
+    }
+  }
+  return species;
 }
 
 function deferredGroupKey(event: BattleEvent): string {
@@ -404,7 +432,11 @@ export function formatBoostLabel(boost: PanelBoostFx): string {
 }
 
 function eventHasFx(event: BattleEvent): boolean {
-  if (event.parsed.type === 'move' || event.parsed.type === 'faint') {
+  if (
+    event.parsed.type === 'move' ||
+    event.parsed.type === 'faint' ||
+    event.parsed.type === 'switch'
+  ) {
     return Boolean(event.actor?.side);
   }
   if (/^\|-crit(\||$)/i.test(event.rawMessage)) return true;
@@ -425,7 +457,11 @@ function eventHasFx(event: BattleEvent): boolean {
   );
 }
 
-function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
+function applyEventFx(
+  fx: BattleFxState,
+  event: BattleEvent,
+  previousSpecies: string | null = null,
+): boolean {
   let touched = false;
 
   if (event.parsed.type === 'move') {
@@ -464,6 +500,36 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
     }
   }
 
+  if (event.parsed.type === 'switch') {
+    const side = event.actor?.side;
+    if (side) {
+      const species = event.parsed.species || 'A Pok\u00e9mon';
+      const command = /^\|(switch|drag|replace)\|/i.exec(event.rawMessage)?.[1]?.toLowerCase();
+      const switchLabel =
+        command === 'drag'
+          ? `${species} was dragged in`
+          : command === 'replace'
+            ? `${species} was revealed`
+            : `${species} switched in`;
+      const panel = fx[side];
+      panel.animation = 'switch-in';
+      panel.switchLabel = switchLabel;
+      const outgoing =
+        command === 'replace'
+          ? null
+          : previousSpecies && hpSpeciesKey(previousSpecies) !== hpSpeciesKey(species)
+            ? previousSpecies
+            : null;
+      panel.switchOut = outgoing;
+      panel.switchOutLabel = outgoing
+        ? command === 'drag'
+          ? `${outgoing} was dragged out`
+          : `${outgoing} switched out`
+        : null;
+      touched = true;
+    }
+  }
+
   const itemInfo = itemFromEvent(event);
   if (itemInfo) {
     fx[itemInfo.side].item = { name: itemInfo.name, tone: itemInfo.tone };
@@ -482,7 +548,9 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
   for (const effect of event.reportedEffects) {
     if (effect.type === 'damage') {
       const panel = fx[effect.target.side];
-      if (panel.animation !== 'faint') panel.animation = 'hit';
+      if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
+        panel.animation = 'hit';
+      }
       panel.hp = {
         hp: effect.hpAfter,
         hpMax: effect.hpMax > 0 ? effect.hpMax : null,
@@ -608,12 +676,13 @@ function isHitModifierEvent(event: BattleEvent): boolean {
 }
 
 /**
- * Derive one ordered animation step per move plus trailing end-of-turn steps for item triggers,
- * weather effects, and residual damage/healing so those happen after both moves resolve.
+ * Derive one ordered animation step per move or switch plus trailing end-of-turn steps for item
+ * triggers, weather effects, and residual damage/healing so those happen after both moves resolve.
  */
 export function deriveBattleFxSequence(
   events: readonly BattleEvent[],
   tokenStart: number,
+  options: { initialActives?: Partial<Record<BattleFxSide, string | null>> } = {},
 ): BattleFxState[] {
   const primary: BattleFxState[] = [];
   const trailing: BattleFxState[] = [];
@@ -622,9 +691,27 @@ export function deriveBattleFxSequence(
   let trailingKey: string | null = null;
   let currentMoveEvent: BattleEvent | null = null;
   let currentHitResolved = false;
+  const lastSpecies: Record<BattleFxSide, string | null> = {
+    self: options.initialActives?.self ?? null,
+    opponent: options.initialActives?.opponent ?? null,
+  };
+  const previousSwitchSpecies = (event: BattleEvent): string | null => {
+    if (event.parsed.type !== 'switch' || !event.actor?.side) return null;
+    return lastSpecies[event.actor.side];
+  };
+  const recordSwitch = (event: BattleEvent): void => {
+    if (event.parsed.type === 'switch' && event.actor?.side && event.parsed.species) {
+      lastSpecies[event.actor.side] = event.parsed.species;
+    }
+  };
 
   for (const event of events) {
     if (!eventHasFx(event)) continue;
+    // Initial lead switches have no outgoing Pokémon, so there is no switch transition to show.
+    if (event.parsed.type === 'switch' && previousSwitchSpecies(event) === null) {
+      recordSwitch(event);
+      continue;
+    }
     if (isDeferredEvent(event)) {
       const key = deferredGroupKey(event);
       if (!currentTrailing || key !== trailingKey) {
@@ -632,14 +719,16 @@ export function deriveBattleFxSequence(
         trailing.push(currentTrailing);
         trailingKey = key;
       }
-      applyEventFx(currentTrailing, event);
+      applyEventFx(currentTrailing, event, previousSwitchSpecies(event));
+      recordSwitch(event);
       continue;
     }
     const isMove = event.parsed.type === 'move';
-    if (isMove) {
+    const isSwitch = event.parsed.type === 'switch';
+    if (isMove || isSwitch) {
       currentPrimary = createFxStep();
       primary.push(currentPrimary);
-      currentMoveEvent = event;
+      currentMoveEvent = isMove ? event : null;
       currentHitResolved = false;
     } else if (currentPrimary && currentMoveEvent && currentHitResolved) {
       const nextHit = isPrimaryHitDamage(event, currentPrimary) || isHitModifierEvent(event);
@@ -656,7 +745,8 @@ export function deriveBattleFxSequence(
       currentHitResolved = false;
     }
     if (currentPrimary) {
-      applyEventFx(currentPrimary, event);
+      applyEventFx(currentPrimary, event, previousSwitchSpecies(event));
+      recordSwitch(event);
       if (!isMove && isPrimaryHitDamage(event, currentPrimary)) {
         currentHitResolved = true;
       }

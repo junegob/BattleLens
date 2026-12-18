@@ -104,7 +104,10 @@ step/500ms impact flare so it can be read, status tint with pulse ring, stat-cha
 with its name label, weather overlays for rain/sun/sand/snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queued
 so each move in a turn plays in order one step at a time rather than simultaneously (multihit
 moves repeat the move animation once per hit with each hit's HP change applied after its own
-step), with
+step), switches show the outgoing Pokémon sliding out with a "switched out" label and the
+incoming Pokémon entering with a "switched in" label (including drag/replace wording and
+post-upkeep replacement switches at the start of the next viewed History turn; initial lead
+switches do not animate), with
 item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
 after both moves resolve (with their HP changes applied when those steps complete), and active HP
 held until the step's hit animation completes (for both live and history playback), active status
