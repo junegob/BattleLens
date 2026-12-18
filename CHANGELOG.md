@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Kept History format badges on one horizontal line and aligned them with the other metadata values in each history card and viewer header.
 - Colour-coded saved battle formats in History list cards and the History viewer header as labelled badges by format family (Monotype, Random, Doubles, Singles, and Other Metagames).
 - Ability names in battle HUD panels, tooltips, reference lists, and editor controls no longer wrap or split across lines.
 - Fixed doubles battles stalling or breaking: both active slots are now parsed and shown per side, moves and switches are collected per active slot and sent as one comma-separated Showdown choice with required target locations (`+1`/`+2` for foes, `-1`/`-2` for allies), doubles forced-replacement arrays are supported for one or both slots, and doubles team preview selects two ordered leads.

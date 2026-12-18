@@ -4226,6 +4226,9 @@ input[type='checkbox'] {
 }
 
 .history-meta-item dd {
+  display: flex;
+  align-items: center;
+  min-height: 1.45rem;
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.35;
@@ -4245,6 +4248,8 @@ input[type='checkbox'] {
   color: var(--text);
   font-weight: 750;
   line-height: 1.35;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 .history-format-badge::before {

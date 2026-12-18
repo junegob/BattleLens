@@ -468,6 +468,12 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.history-format-badge\s*\{[^}]*--format-color:/s);
     expect(css).toMatch(
+      /\.history-meta-item dd\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center[^}]*min-height:/s,
+    );
+    expect(css).toMatch(
+      /\.history-format-badge\s*\{[^}]*white-space:\s*nowrap[^}]*vertical-align:\s*middle/s,
+    );
+    expect(css).toMatch(
       /\.history-format-badge\[data-format-category='monotype'\]\s*\{[^}]*--format-color:/s,
     );
     expect(css).toMatch(
