@@ -12283,3 +12283,13 @@ button.battle-team-icon.is-clickable:focus-visible {
 .mon-boost-chip-value {
   font-weight: 850;
 }
+
+/* Fielded active Pokemon boxes use the same type gradient treatment as the team selector */
+.mon-panel.game-combatant {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--type-color, var(--accent)) 22%, var(--surface)) 0%,
+    color-mix(in srgb, var(--type-color-2, var(--type-color, var(--accent))) 12%, var(--surface))
+      100%
+  );
+}
