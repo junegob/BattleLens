@@ -132,7 +132,7 @@ describe('Account Session sign-in and error mapping (FR-001, FR-002, FR-044)', (
     expect(transport.connect).toHaveBeenCalledWith({
       url: OFFICIAL_WS_URL,
       clientName: 'Battle Lens',
-      clientVersion: '0.1.2',
+      clientVersion: '0.1.3',
     });
     expect(login).toHaveBeenCalledWith({
       serverMode: 'official',
