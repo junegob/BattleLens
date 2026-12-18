@@ -202,10 +202,12 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
       result: 'win',
     });
     const onOpen = vi.fn();
+    const onExport = vi.fn();
     await mount(
       h(HistoryList, {
         entries: [older, newer],
         onOpen,
+        onExport,
         onDelete: vi.fn(),
         onClearAll: vi.fn(),
       }),
@@ -226,6 +228,8 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
 
     await click(buttonByLabel(/^open$/i, oldest));
     expect(onOpen).toHaveBeenCalledWith(older.id);
+    await click(buttonByLabel(/^export log$/i, oldest));
+    expect(onExport).toHaveBeenCalledWith(older);
   });
 
   it('confirms per-entry delete and clear-all before calling actions', async () => {
@@ -373,27 +377,37 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(text).toContain('gen9monotype');
     expect(text).toContain('Water Squad');
     expect(text).toMatch(/✓\s*Win/);
-    expect(container.querySelector('.history-raw-log')?.textContent).toBe(SAMPLE_LOG);
+    expect(container.querySelector('.history-raw-log')).toBeNull();
+    expect(container.querySelector('.history-raw-details')).toBeNull();
     expect(container.querySelector('.coach-feed')).not.toBeNull();
+    expect(container.querySelector('.battle-layout')).not.toBeNull();
+    expect(container.querySelector('.battle-main-column .battle-actives')).not.toBeNull();
+    expect(container.querySelector('.mon-panel-self')).not.toBeNull();
+    expect(container.querySelector('.mon-panel-opponent')).not.toBeNull();
+    expect(container.querySelector('.battle-team-strip-self')).not.toBeNull();
+    expect(container.querySelector('.battle-team-strip-opponent')).not.toBeNull();
+    expect(container.querySelector('.battle-side-column .field-bar')).not.toBeNull();
+    expect(container.querySelector('.battle-side-column .coach-feed')).not.toBeNull();
+    expect(container.querySelector('.battle-controls')).toBeNull();
+    expect(container.querySelector('.battle-chat')).toBeNull();
+    expect(container.querySelector('.history-turn-controls')).not.toBeNull();
     await click(buttonByLabel(/^back to history$/i));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('offline replay shows the same coach cards grouped by turn as explainBattle and exports the raw log', async () => {
+  it('offline replay shows the same coach cards grouped by turn as explainBattle in the battle layout without moves, chat, or raw-log UI', async () => {
     const entry = makeEntry('battle-gen9monotype-9101', {
       opponent: 'Bob',
       format: 'gen9monotype',
     });
     const settings = createSettingsStore(memoryStorage());
     await settings.load();
-    const onExport = vi.fn();
     const expected = explainBattle({ log: SAMPLE_LOG, format: 'gen9monotype' });
 
     await mount(
       h(HistoryViewer, {
         entry,
         log: SAMPLE_LOG,
-        onExport,
         settings,
       }),
     );
@@ -419,9 +433,14 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       expect(el.querySelector('.coach-card-title')?.textContent).toBe(card.title);
     }
 
-    await click(buttonByLabel(/^export log$/i));
-    expect(onExport).toHaveBeenCalledTimes(1);
-    expect(onExport).toHaveBeenCalledWith(entry, SAMPLE_LOG);
+    // The saved battle board renders both active Pokémon and the field beside Battle Log.
+    expect(container.querySelector('.mon-panel-self .mon-name')?.textContent).toBe('Pikachu');
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
+    expect(container.querySelector('.field-bar')?.textContent).toContain('Weather');
+    expect(container.querySelector('.battle-controls')).toBeNull();
+    expect(container.querySelector('.battle-chat')).toBeNull();
+    expect(container.querySelector('.history-raw-log')).toBeNull();
+    expect(container.querySelector('button[aria-label="Export log"]')).toBeNull();
   });
 
   it('scrolls the virtualized feed to the stepped turn in long saved battles', async () => {

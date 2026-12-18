@@ -378,9 +378,12 @@ and expands it again. All 48 UI state screenshots under
   `<b>`/`&`/quotes/chat/`|raw|`/`|c:|`/`|message|`/`|popup|`/`|error|`/plain text and `<pre>` log
   equality); `app/src/state/session.ts` and `app/src/state/battle.ts` store raw lines
   verbatim; the Battle screen intentionally omits the raw log panel, displays battle-room chat
-  in the collapsible floating Battle chat widget (with explicit user-submitted chat lines), still surfaces
-  notices and rejections, and `app/src/screens/HistoryViewer.tsx` renders the saved battle log
-  verbatim in its Raw battle log disclosure. Battle Log cards omit raw server protocol lines and
+  in the collapsible floating Battle chat widget (with explicit user-submitted chat lines), and
+  still surfaces notices and rejections. The Battle history list exports each saved battle's full
+  stored server log as standard Showdown text; neither the History viewer nor the Battle screen
+  displays the raw log in-app. `app/src/screens/HistoryViewer.tsx` reuses the Battle view provider
+  layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
+  without the move controls or chat. Battle Log cards omit raw server protocol lines and
   raw "Server message" detail rows from the UI (card data and the saved raw log stay intact).
 
 - [x] Disconnect/session-conflict/server-restart states surfaced plainly with recovery action;
@@ -648,8 +651,9 @@ Fixes applied:
 - `app/src/screens/TeamEditor.tsx`: replaced misused `role="listbox"` picker containers with
   `role="group"` (buttons remain keyboard focusable), replaced the tab pattern lacking tabpanels
   with `role="group"` + `aria-pressed` on set buttons, and added `role="group"` for derived stats.
-- `app/src/screens/HistoryViewer.tsx`: made the scrollable saved raw battle log focusable
-  (`tabIndex={0}`) alongside its accessible label.
+- `app/src/screens/HistoryList.tsx`: added the labelled per-entry Export log button for the full
+  saved server log; `app/src/screens/HistoryViewer.tsx` keeps accessible turn-stepping controls and
+  reuses the accessible Battle board/field/Battle Log components.
 - `app/src/components/VendoredTeamEditor.tsx`: added `role="group"` and
   `aria-label="Official Showdown team editor"` plus the existing `aria-disabled` for lock state.
 - `app/src/main.tsx`: added a keyboard "Skip to main content" link targeting `#main-content`.

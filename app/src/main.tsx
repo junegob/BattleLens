@@ -175,7 +175,7 @@ interface HistoryActions {
   clearAll: () => Promise<void>;
   refresh: () => Promise<void>;
   retryViewer: () => void;
-  exportLog: (entry: BattleHistoryEntry, logText: string) => Promise<void>;
+  exportEntry: (entry: BattleHistoryEntry) => Promise<void>;
 }
 
 interface BattleActions {
@@ -357,12 +357,16 @@ function renderScreen(props: ScreenContentProps) {
         error={historyError}
         onOpen={historyActions.open}
         onDelete={historyActions.remove}
+        onExport={historyActions.exportEntry}
         onClearAll={historyActions.clearAll}
         onRefresh={historyActions.refresh}
       />
     );
   }
   if (screen === 'history-viewer') {
+    const viewerTeam = viewerEntry?.teamUsed.id
+      ? (teamRecords.find((team) => team.id === viewerEntry.teamUsed.id) ?? null)
+      : null;
     return (
       <HistoryViewer
         entry={viewerEntry}
@@ -371,7 +375,7 @@ function renderScreen(props: ScreenContentProps) {
         error={viewerError}
         onBack={() => navigation.navigate('history-list')}
         onRetry={historyActions.retryViewer}
-        onExport={historyActions.exportLog}
+        ownTeamSets={viewerTeam?.sets}
       />
     );
   }
@@ -1166,17 +1170,22 @@ export function AppShell() {
       }
     },
     retryViewer: () => setViewerReload((value) => value + 1),
-    exportLog: async (entry, logText) => {
-      if (typeof document === 'undefined') return;
-      const blob = new Blob([logText], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${entry.id}.log`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+    exportEntry: async (entry) => {
+      try {
+        const logText = await appHistoryStore.exportLog(entry.id);
+        if (typeof document === 'undefined') return;
+        const blob = new Blob([logText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `${entry.id}.log`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        setHistoryError('Could not export the saved battle log.');
+      }
     },
   };
 

@@ -199,8 +199,12 @@ describe('compliance: accessibility audit evidence and screenshots (T083, FR-045
     expect(battle).toContain('aria-label="Battle controls"');
 
     const historyViewer = readText(resolve('app/src/screens/HistoryViewer.tsx'));
-    expect(historyViewer).toContain('tabIndex={0}');
-    expect(historyViewer).toContain('aria-label="Saved battle log"');
+    expect(historyViewer).toContain('aria-label="Turn stepping"');
+    expect(historyViewer).toContain('class="battle-layout"');
+    expect(historyViewer).toContain('aria-label="Battle field and battle log"');
+    expect(historyViewer).not.toContain('Saved battle log');
+    const historyList = readText(resolve('app/src/screens/HistoryList.tsx'));
+    expect(historyList).toContain('aria-label="Export log"');
 
     const monPanel = readText(resolve('app/src/components/MonPanel.tsx'));
     expect(monPanel).toContain('role="progressbar"');

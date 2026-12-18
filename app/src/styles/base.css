@@ -2346,72 +2346,6 @@ input[type='checkbox'] {
   font-size: 0.82rem;
 }
 
-.battle-log {
-  max-height: 22rem;
-  margin: 0;
-  padding: 0.7rem 0.8rem;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface-inset);
-  color: var(--text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.76rem;
-  line-height: 1.55;
-}
-
-.history-raw-details {
-  padding: 0;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.history-raw-details > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  padding: 0.8rem 1.05rem;
-  cursor: pointer;
-  font-size: 0.84rem;
-  font-weight: 650;
-  list-style: none;
-}
-
-.history-raw-details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.history-raw-details > summary:hover {
-  background: var(--surface-muted);
-}
-
-.raw-details-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.raw-details-title::before {
-  content: '▸';
-  color: var(--accent-text);
-  font-size: 0.85em;
-}
-
-.history-raw-details[open] .raw-details-title::before {
-  content: '▾';
-}
-
-.raw-details-hint {
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: 500;
-}
-
 .team-preview {
   display: flex;
   flex-direction: column;
@@ -4198,6 +4132,7 @@ input[type='checkbox'] {
 
 .history-turn-controls {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -4240,31 +4175,8 @@ input[type='checkbox'] {
   transition: width 0.2s ease;
 }
 
-.history-viewer-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-
-.history-viewer-feed {
-  min-width: 0;
-  padding: 1.15rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.history-raw-details {
-  min-width: 0;
-}
-
-.history-raw-log {
-  max-height: 26rem;
-  border: none;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
+.app-shell:has(.battle-layout) .history-viewer-screen .battle-side-column {
+  padding-bottom: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -5403,7 +5315,6 @@ body {
 .team-picker,
 .team-study-section,
 .coach-card,
-.history-viewer-feed,
 .history-turn-controls,
 .battle-header,
 .team-preview,

@@ -10,6 +10,7 @@ export interface HistoryListProps {
   error?: string | null;
   onOpen: (entryId: string) => void;
   onDelete: (entryId: string) => void | Promise<void>;
+  onExport?: (entry: BattleHistoryEntry) => void | Promise<void>;
   onClearAll: () => void | Promise<void>;
   onRefresh?: () => void | Promise<void>;
   formatDate?: (isoDate: string) => string;
@@ -68,6 +69,7 @@ export function HistoryList({
   error = null,
   onOpen,
   onDelete,
+  onExport,
   onClearAll,
   onRefresh,
   formatDate = formatHistoryDate,
@@ -254,6 +256,15 @@ export function HistoryList({
                         onClick={() => onOpen(entry.id)}
                       >
                         <Icon name="viewer" class="button-icon" />
+                      </button>
+                      <button
+                        type="button"
+                        class="button button-small button-icon-only"
+                        aria-label="Export log"
+                        title="Export log"
+                        onClick={() => run(() => onExport?.(entry))}
+                      >
+                        <Icon name="import" class="button-icon" />
                       </button>
                       {!isDeleting && (
                         <button

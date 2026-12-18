@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { BattleTeamStrip } from '../components/BattleTeamStrip';
+import { FieldBar } from '../components/FieldBar';
+import { Icon } from '../components/Icon';
+import { MonPanel } from '../components/MonPanel';
 import { explainBattle } from '../../../coach/src/index';
+import { isTeraAllowedInFormat } from '../../../coach/src/dex';
+import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import type { BattleHistoryEntry } from '../state/history';
 import type { SettingsStore } from '../state/settings';
-import { Icon } from '../components/Icon';
 import { CoachFeed } from './CoachFeed';
 import { HISTORY_RESULT_META, formatHistoryDate } from './HistoryList';
 
@@ -15,26 +20,56 @@ export interface HistoryViewerProps {
   error?: string | null;
   onBack?: () => void;
   onRetry?: () => void;
-  onExport?: (entry: BattleHistoryEntry, logText: string) => void | Promise<void>;
   settings?: SettingsStore;
+  /** Saved sets for the team used in the battle, when still available locally. */
+  ownTeamSets?: readonly PokemonSet[];
 }
 
-function runAction(action: (() => void | Promise<void>) | undefined): void {
-  if (!action) return;
-  try {
-    const result = action();
-    if (result && typeof (result as Promise<void>).catch === 'function') {
-      void (result as Promise<void>).catch(() => {});
-    }
-  } catch {
-    // Export errors stay local; the viewer remains usable.
+function speciesKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function distinctNickname(nickname: string | null | undefined, species: string): string | null {
+  const value = (nickname ?? '').trim();
+  if (!value) return null;
+  return speciesKey(value) === speciesKey(species) ? null : value;
+}
+
+function battleDisplayName(
+  species: string,
+  ...nicknames: Array<string | null | undefined>
+): string {
+  for (const nickname of nicknames) {
+    const value = distinctNickname(nickname, species);
+    if (value) return value;
   }
+  return species;
+}
+
+function findOwnTeamSet(
+  sets: readonly PokemonSet[] | undefined,
+  active: { species: string; nickname?: string } | null,
+): PokemonSet | null {
+  if (!sets || sets.length === 0 || !active) return null;
+  const activeSpecies = speciesKey(active.species);
+  const activeNickname = speciesKey(active.nickname ?? '');
+  const hasDistinctNickname = activeNickname.length > 0 && activeNickname !== activeSpecies;
+  if (hasDistinctNickname) {
+    const byNickname = sets.find((set) => speciesKey(set.nickname) === activeNickname);
+    if (byNickname) return byNickname;
+  }
+  const speciesMatches = sets.filter((set) => speciesKey(set.species) === activeSpecies);
+  if (speciesMatches.length === 0) return null;
+  return (
+    speciesMatches.find((set) => !set.nickname || speciesKey(set.nickname) === activeSpecies) ??
+    speciesMatches[0]!
+  );
 }
 
 /**
- * Offline battle history viewer (T078, FR-040, FR-041): replays the stored raw log through the
- * deterministic coach pipeline into the same turn-grouped CoachFeed, steps/scolls by turn,
- * exports standard Showdown log text, and shows the faithful raw log.
+ * Offline battle history viewer (T078, FR-040, FR-045): replays the stored raw log through the
+ * deterministic coach pipeline into the same battle-screen board and two-column layout, minus the
+ * move controls and chat, with turn stepping/scrolling and faithful CoachFeed cards.
  */
 export function HistoryViewer({
   entry,
@@ -43,8 +78,8 @@ export function HistoryViewer({
   error = null,
   onBack,
   onRetry,
-  onExport,
   settings,
+  ownTeamSets,
 }: HistoryViewerProps) {
   const [turnIndex, setTurnIndex] = useState(0);
 
@@ -93,7 +128,7 @@ export function HistoryViewer({
     return (
       <EmptyState
         title="No battle selected"
-        description="Open a saved battle from History to revisit its battle log entries and raw log offline."
+        description="Open a saved battle from History to revisit its battle log entries offline."
       />
     );
   }
@@ -116,23 +151,64 @@ export function HistoryViewer({
   }
 
   const result = replay.result;
+  const projection = result.battle;
   const resultMeta = HISTORY_RESULT_META[entry.result];
   const currentTurn = turnNumbers[turnIndex] ?? 0;
   const progress = turnNumbers.length > 0 ? ((turnIndex + 1) / turnNumbers.length) * 100 : 0;
+  const teraAllowed = isTeraAllowedInFormat(entry.format);
+  const selfSet = findOwnTeamSet(ownTeamSets, projection.actives.self);
+  const activeSelf = projection.actives.self
+    ? {
+        ...projection.actives.self,
+        nickname: battleDisplayName(
+          projection.actives.self.species,
+          projection.actives.self.nickname,
+          selfSet?.nickname,
+        ),
+      }
+    : null;
+  const activeOpponent = projection.actives.opponent;
+
+  const partyHpLabel = (member: (typeof projection.party.self)[number]): string | null =>
+    member.healthKnown && member.hpPercent !== null && member.hp !== null && member.hpMax !== null
+      ? `HP ${member.hpPercent}% (${member.hp}/${member.hpMax})`
+      : null;
+  const ownMembers = projection.party.self.map((member) => ({
+    species: member.species,
+    nickname: member.nickname,
+    shiny: member.shiny,
+    active: member.active,
+    fainted: member.fainted,
+    hpLabel: partyHpLabel(member),
+    hpPercent: member.healthKnown ? member.hpPercent : null,
+    status: member.healthKnown ? member.status : null,
+    healthKnown: member.healthKnown,
+    switchSlot: null,
+  }));
+  const opponentMembers = projection.party.opponent.map((member) => ({
+    species: member.species,
+    nickname: member.nickname,
+    shiny: member.shiny,
+    active: member.active,
+    fainted: member.fainted,
+    hpLabel: partyHpLabel(member) ?? (member.healthKnown ? null : 'HP not revealed'),
+    hpPercent: member.healthKnown ? member.hpPercent : null,
+    status: member.healthKnown ? member.status : null,
+    healthKnown: member.healthKnown,
+    switchSlot: null,
+  }));
 
   const goToTurn = (nextIndex: number): void => {
     if (nextIndex < 0 || nextIndex >= turnNumbers.length) return;
     setTurnIndex(nextIndex);
   };
 
-  const handleExport = (): void => {
-    if (!onExport) return;
-    runAction(() => onExport(entry, log));
-  };
-
   return (
-    <section class="screen-section history-viewer-screen" aria-labelledby="history-viewer-heading">
-      <header class="history-viewer-header state-panel">
+    <section
+      class="screen-section battle-screen history-viewer-screen"
+      aria-labelledby="history-viewer-heading"
+    >
+      <header class="battle-header history-viewer-header state-panel">
         <div class="history-entry-main">
           <span
             class={`history-result-emblem history-result-${entry.result}`}
@@ -149,29 +225,29 @@ export function HistoryViewer({
               <span>
                 Date: <time dateTime={entry.date}>{formatHistoryDate(entry.date)}</time>
               </span>{' '}
-              ·{' '}
+              -{' '}
               <span>
                 Format: <strong>{entry.format}</strong>
               </span>{' '}
-              ·{' '}
+              -{' '}
               <span>
                 Opponent: <strong>{entry.opponent || 'Unknown'}</strong>
               </span>{' '}
-              ·{' '}
+              -{' '}
               <span>
                 Result:{' '}
                 <strong>
                   <span aria-hidden="true">{resultMeta.symbol}</span> {resultMeta.label}
                 </strong>
               </span>{' '}
-              ·{' '}
+              -{' '}
               <span>
                 Team used: <strong>{entry.teamUsed.name || entry.teamUsed.id || 'Unknown'}</strong>
               </span>
             </p>
             {entry.reason && <p class="history-entry-reason">Reason: {entry.reason}</p>}
-            <div class="history-viewer-actions">
-              {onBack && (
+            {onBack && (
+              <div class="history-viewer-actions">
                 <button
                   type="button"
                   class="button button-small button-icon-only"
@@ -181,17 +257,8 @@ export function HistoryViewer({
                 >
                   <Icon name="arrow-left" class="button-icon" />
                 </button>
-              )}
-              <button
-                type="button"
-                class="button button-primary button-small button-icon-only"
-                aria-label="Export log"
-                title="Export log"
-                onClick={handleExport}
-              >
-                <Icon name="import" class="button-icon" />
-              </button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -208,7 +275,7 @@ export function HistoryViewer({
         <div class="history-turn-progress">
           <p class="history-turn-status" role="status" aria-live="polite">
             {turnNumbers.length > 0
-              ? `Viewing turn ${currentTurn} — ${turnIndex + 1} of ${turnNumbers.length}`
+              ? `Viewing turn ${currentTurn} - ${turnIndex + 1} of ${turnNumbers.length}`
               : 'No battle log turns to step through'}
           </p>
           <div class="history-progress-track" aria-hidden="true">
@@ -225,8 +292,45 @@ export function HistoryViewer({
         </button>
       </section>
 
-      <div class="history-viewer-grid">
-        <div id="history-viewer-feed" class="history-viewer-feed">
+      <div class="battle-layout">
+        <div class="battle-main-column">
+          <div
+            class="battle-actives"
+            data-weather={projection.field.weather ?? 'None'}
+            data-terrain={projection.field.terrain ?? 'None'}
+          >
+            <div class="battle-arena-row battle-arena-row-opponent">
+              <div class="battle-arena-combatant battle-arena-combatant-opponent">
+                <div class="battle-bench-row battle-bench-row-opponent">
+                  <span class="battle-arena-aside battle-arena-aside-timer" aria-hidden="true" />
+                  {opponentMembers.length > 0 && (
+                    <BattleTeamStrip side="opponent" members={opponentMembers} />
+                  )}
+                  <span class="battle-bench-spacer" aria-hidden="true" />
+                </div>
+                <MonPanel side="opponent" pokemon={activeOpponent} teraAllowed={teraAllowed} />
+              </div>
+            </div>
+            <div class="battle-arena-row battle-arena-row-self">
+              <div class="battle-arena-combatant battle-arena-combatant-self">
+                <MonPanel
+                  side="self"
+                  pokemon={activeSelf}
+                  pokemonSet={selfSet}
+                  teraAllowed={teraAllowed}
+                />
+                <div class="battle-bench-row battle-bench-row-self">
+                  <span class="battle-bench-spacer" aria-hidden="true" />
+                  {ownMembers.length > 0 && <BattleTeamStrip side="self" members={ownMembers} />}
+                  <span class="battle-arena-aside battle-arena-aside-forfeit" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="battle-side-column" aria-label="Battle field and battle log">
+          <FieldBar field={projection.field} />
           <CoachFeed
             cards={result.cards}
             referenceEntries={result.referenceEntries}
@@ -235,17 +339,7 @@ export function HistoryViewer({
             defaultViewMode="scrollable"
             autoFollow={false}
           />
-        </div>
-
-        <details class="history-raw-details state-panel">
-          <summary>
-            <span class="raw-details-title">Raw battle log</span>
-            <span class="raw-details-hint">Showdown protocol text</span>
-          </summary>
-          <pre class="history-raw-log battle-log" tabIndex={0} aria-label="Saved battle log">
-            {log}
-          </pre>
-        </details>
+        </aside>
       </div>
     </section>
   );
