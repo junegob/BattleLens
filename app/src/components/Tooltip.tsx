@@ -21,6 +21,14 @@ export interface FloatingTooltipOptions {
   maxWidthRem?: number;
   gap?: number;
   viewportMargin?: number;
+  /** Preferred vertical placement; defaults to automatic viewport fitting. */
+  placement?: 'auto' | 'above' | 'below';
+  /** Horizontal alignment relative to the trigger; defaults to start-aligned. */
+  align?: 'start' | 'center';
+  /** Initial height estimate before the card is measured. */
+  estimatedHeight?: number;
+  /** Optional container bounds to keep the card inside. */
+  boundary?: () => DOMRect | null;
 }
 
 function computeTooltipStyle(
@@ -38,16 +46,49 @@ function computeTooltipStyle(
       ? Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
       : 16;
   const rect = trigger.getBoundingClientRect();
-  const width = Math.min(maxWidthRem * rootFontSize, viewportWidth * 0.8);
-  const left = Math.max(
-    viewportMargin,
-    Math.min(rect.left, viewportWidth - viewportMargin - width),
+  const boundary = options.boundary?.() ?? null;
+  const minLeft = boundary ? Math.max(viewportMargin, boundary.left + 4) : viewportMargin;
+  const maxRight = boundary
+    ? Math.min(viewportWidth - viewportMargin, boundary.right - 4)
+    : viewportWidth - viewportMargin;
+  const availableWidth = Math.max(60, maxRight - minLeft);
+  const width = Math.max(
+    60,
+    Math.min(maxWidthRem * rootFontSize, viewportWidth * 0.8, availableWidth),
   );
-  const estimatedHeight = cardHeight ?? 240;
+  const left =
+    options.align === 'center'
+      ? Math.max(minLeft, Math.min(rect.left + rect.width / 2 - width / 2, maxRight - width))
+      : Math.max(viewportMargin, Math.min(rect.left, viewportWidth - viewportMargin - width));
+  const estimatedHeight = cardHeight ?? options.estimatedHeight ?? 240;
   const topBelow = rect.bottom + gap;
   const topAbove = rect.top - gap - estimatedHeight;
   let top: number;
-  if (cardHeight !== null) {
+  if (options.placement === 'above' || options.placement === 'below') {
+    if (cardHeight !== null) {
+      if (options.placement === 'below') {
+        top = topBelow + cardHeight <= viewportHeight - viewportMargin ? topBelow : topAbove;
+      } else {
+        top = topAbove >= viewportMargin ? topAbove : topBelow;
+      }
+      if (cardHeight <= viewportHeight - viewportMargin * 2) {
+        top = Math.max(viewportMargin, Math.min(top, viewportHeight - viewportMargin - cardHeight));
+      } else {
+        top = viewportMargin;
+      }
+    } else {
+      top = options.placement === 'below' ? topBelow : topAbove;
+      top = Math.max(
+        viewportMargin,
+        Math.min(
+          top,
+          viewportHeight -
+            viewportMargin -
+            Math.min(estimatedHeight, viewportHeight - viewportMargin * 2),
+        ),
+      );
+    }
+  } else if (cardHeight !== null) {
     const fitsBelow = topBelow + cardHeight <= viewportHeight - viewportMargin;
     const fitsAbove = topAbove >= viewportMargin;
     if (fitsBelow) {

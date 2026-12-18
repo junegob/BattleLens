@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fixed doubles battle animations targeting both active slots: lunge, hit, dodge, faint, status, boost, item, and switch effects are now tracked per active slot so only the acting or targeted Pokémon animate (spread moves target each valid slot).
+- Kept team-strip Pokémon info tooltips inside the battle arena box with fixed floating positioning clamped to the arena bounds.
+- Removed the repeated Pokémon name heading from the doubles move-selection box.
 - Unrevealed opponent team slots now show dashed `?` placeholder sprites in the opponent party strip instead of being omitted.
 - On the player's own active Pokémon panel, the level badge now sits next to the Pokémon name anchored right with the status condition icons directly below it.
 - The Lobby now restores the last game mode selected (`lastFormatId` in `settings.json`) on launch instead of always defaulting to Gen 9 Monotype, including server-advertised modes once the server format list arrives.

@@ -12104,6 +12104,14 @@ button.battle-team-icon.is-clickable:focus-visible {
   transform: none;
 }
 
+.battle-team-strip .battle-team-tooltip.is-floating {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  z-index: 2000;
+}
+
 .battle-team-tooltip-head {
   display: flex;
   align-items: center;

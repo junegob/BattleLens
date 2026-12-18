@@ -11,6 +11,8 @@ import {
   displayedHpAfterFx,
   displayedHpFromActive,
   panelFxClass,
+  panelFxClassForSlot,
+  panelFxForSlot,
   prefersReducedMotion,
   syncDisplayedHp,
   type BattleFxSide,
@@ -1317,40 +1319,35 @@ export function Battle({
                   </div>
                   {opponentPanels.length > 1 ? (
                     <div class="battle-active-panels is-doubles">
-                      {opponentPanels.map((panel, panelIndex) => (
-                        <MonPanel
-                          key={`opponent-${panel?.species ?? 'empty'}-${panelIndex}`}
-                          side="opponent"
-                          pokemon={panel}
-                          teraAllowed={teraAllowed}
-                          fxClass={panelFxClass(fx, 'opponent')}
-                          fxToken={fx?.token ?? 0}
-                          fxStatus={panelIndex === 0 ? (fx?.opponent.status ?? null) : null}
-                          fxBoost={panelIndex === 0 ? (fx?.opponent.boost ?? null) : null}
-                          fxProtect={panelIndex === 0 ? (fx?.opponent.protect ?? null) : null}
-                          fxItem={panelIndex === 0 ? (fx?.opponent.item ?? null) : null}
-                          fxSwitchLabel={
-                            panelIndex === 0 ? (fx?.opponent.switchLabel ?? null) : null
-                          }
-                          fxSwitchOut={panelIndex === 0 ? (fx?.opponent.switchOut ?? null) : null}
-                          fxSwitchOutLabel={
-                            panelIndex === 0 ? (fx?.opponent.switchOutLabel ?? null) : null
-                          }
-                          fxSwitchOutShiny={
-                            panelIndex === 0 ? (fx?.opponent.switchOutShiny ?? false) : false
-                          }
-                          fxIncap={panelIndex === 0 ? (fx?.opponent.incap ?? null) : null}
-                          fxSubstituteNotice={
-                            panelIndex === 0 ? (fx?.opponent.substituteNotice ?? null) : null
-                          }
-                          toxicStage={opponentToxicStage}
-                          targetPreview={previewTargetKeys.has(`opponent:${panelIndex}`)}
-                          targetable={
-                            !blockedByModeration && Boolean(targetPickFor('opponent', panelIndex))
-                          }
-                          onTargetSelect={targetPickFor('opponent', panelIndex) ?? undefined}
-                        />
-                      ))}
+                      {opponentPanels.map((panel, panelIndex) => {
+                        const panelFx = panelFxForSlot(fx, 'opponent', panelIndex);
+                        return (
+                          <MonPanel
+                            key={`opponent-${panel?.species ?? 'empty'}-${panelIndex}`}
+                            side="opponent"
+                            pokemon={panel}
+                            teraAllowed={teraAllowed}
+                            fxClass={panelFxClassForSlot(fx, 'opponent', panelIndex)}
+                            fxToken={fx?.token ?? 0}
+                            fxStatus={panelFx?.status ?? null}
+                            fxBoost={panelFx?.boost ?? null}
+                            fxProtect={panelFx?.protect ?? null}
+                            fxItem={panelFx?.item ?? null}
+                            fxSwitchLabel={panelFx?.switchLabel ?? null}
+                            fxSwitchOut={panelFx?.switchOut ?? null}
+                            fxSwitchOutLabel={panelFx?.switchOutLabel ?? null}
+                            fxSwitchOutShiny={panelFx?.switchOutShiny ?? false}
+                            fxIncap={panelFx?.incap ?? null}
+                            fxSubstituteNotice={panelFx?.substituteNotice ?? null}
+                            toxicStage={opponentToxicStage}
+                            targetPreview={previewTargetKeys.has(`opponent:${panelIndex}`)}
+                            targetable={
+                              !blockedByModeration && Boolean(targetPickFor('opponent', panelIndex))
+                            }
+                            onTargetSelect={targetPickFor('opponent', panelIndex) ?? undefined}
+                          />
+                        );
+                      })}
                     </div>
                   ) : (
                     <MonPanel
@@ -1385,6 +1382,7 @@ export function Battle({
                       {selfPanels.map((panel, panelIndex) => {
                         const actor = actorPickFor(panelIndex);
                         const tera = teraInfoFor(panelIndex);
+                        const panelFx = panelFxForSlot(fx, 'self', panelIndex);
                         return (
                           <MonPanel
                             key={`self-${panel?.species ?? 'empty'}-${panelIndex}`}
@@ -1392,24 +1390,18 @@ export function Battle({
                             pokemon={panel}
                             pokemonSet={findOwnTeamSet(ownTeamSets, panel)}
                             teraAllowed={teraAllowed}
-                            fxClass={panelFxClass(fx, 'self')}
+                            fxClass={panelFxClassForSlot(fx, 'self', panelIndex)}
                             fxToken={fx?.token ?? 0}
-                            fxStatus={panelIndex === 0 ? (fx?.self.status ?? null) : null}
-                            fxBoost={panelIndex === 0 ? (fx?.self.boost ?? null) : null}
-                            fxProtect={panelIndex === 0 ? (fx?.self.protect ?? null) : null}
-                            fxItem={panelIndex === 0 ? (fx?.self.item ?? null) : null}
-                            fxSwitchLabel={panelIndex === 0 ? (fx?.self.switchLabel ?? null) : null}
-                            fxSwitchOut={panelIndex === 0 ? (fx?.self.switchOut ?? null) : null}
-                            fxSwitchOutLabel={
-                              panelIndex === 0 ? (fx?.self.switchOutLabel ?? null) : null
-                            }
-                            fxSwitchOutShiny={
-                              panelIndex === 0 ? (fx?.self.switchOutShiny ?? false) : false
-                            }
-                            fxIncap={panelIndex === 0 ? (fx?.self.incap ?? null) : null}
-                            fxSubstituteNotice={
-                              panelIndex === 0 ? (fx?.self.substituteNotice ?? null) : null
-                            }
+                            fxStatus={panelFx?.status ?? null}
+                            fxBoost={panelFx?.boost ?? null}
+                            fxProtect={panelFx?.protect ?? null}
+                            fxItem={panelFx?.item ?? null}
+                            fxSwitchLabel={panelFx?.switchLabel ?? null}
+                            fxSwitchOut={panelFx?.switchOut ?? null}
+                            fxSwitchOutLabel={panelFx?.switchOutLabel ?? null}
+                            fxSwitchOutShiny={panelFx?.switchOutShiny ?? false}
+                            fxIncap={panelFx?.incap ?? null}
+                            fxSubstituteNotice={panelFx?.substituteNotice ?? null}
                             toxicStage={selfToxicStage}
                             targetPreview={previewTargetKeys.has(`self:${panelIndex}`)}
                             targetable={
@@ -1561,7 +1553,6 @@ export function Battle({
                           ? (() => {
                               const slotIndex = activeMoveSlot.index;
                               const chosen = slotChoiceBySlot.get(slotIndex);
-                              const chosenText = choiceLabel(chosen);
                               return (
                                 <section
                                   class="battle-double-slot"
@@ -1570,14 +1561,6 @@ export function Battle({
                                   role="tabpanel"
                                   aria-labelledby={`battle-control-tab-${slotIndex}`}
                                 >
-                                  <header class="battle-double-slot-head">
-                                    <h5>{activeSlotLabel(slotIndex)}</h5>
-                                    {chosenText && (
-                                      <span class="battle-double-slot-choice">
-                                        Chosen: {chosenText}
-                                      </span>
-                                    )}
-                                  </header>
                                   <div class="button-row move-grid">
                                     {activeMoveSlot.moves.map((move, index) => (
                                       <BattleMoveSelectionCard

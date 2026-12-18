@@ -3809,6 +3809,28 @@ describe('doubles battle UI and team preview', () => {
     expect(sent).toEqual(['battle-gen9doublesou-4321|/choose switch 3, move 1']);
   });
 
+  it('applies doubles hit and lunge animations only to the targeted active slots', async () => {
+    const active = await createStoreWithStream(doublesUiStream(DOUBLES_UI_REQUEST));
+    const { store, sent } = active;
+    const { renderBattle } = await mountBattle(store, sent);
+    await flush();
+    await store.ingestServerStream(
+      [
+        '>battle-gen9doublesou-4321',
+        '|move|p1a: Pikachu|Thunderbolt|p2b: Vaporeon',
+        '|-damage|p2b: Vaporeon|40/100',
+      ].join('\n'),
+    );
+    await renderBattle();
+    await flush();
+    const selfPanels = [...container.querySelectorAll('.mon-panel-self')] as HTMLElement[];
+    const opponentPanels = [...container.querySelectorAll('.mon-panel-opponent')] as HTMLElement[];
+    expect(selfPanels[0]?.className).toMatch(/fx-lunge-up/);
+    expect(selfPanels[1]?.className).not.toMatch(/fx-lunge|fx-hit/);
+    expect(opponentPanels[1]?.className).toMatch(/fx-hit/);
+    expect(opponentPanels[0]?.className).not.toMatch(/fx-hit|fx-lunge/);
+  });
+
   it('hides fainted active Pokémon moves when only one living Pokémon remains', async () => {
     const deadCharizardSide =
       '"side":{"id":"p1","name":"Alice","pokemon":[' +

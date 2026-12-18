@@ -11,6 +11,8 @@ import {
   deriveBattleFxSequence,
   formatBoostLabel,
   panelFxClass,
+  panelFxClassForSlot,
+  panelFxForSlot,
 } from '../../app/src/state/battle-animations';
 
 const SHOWDOWN_TEAM_TEXT = [
@@ -995,6 +997,57 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(steps[2]!.opponent.switchSpecies).toBe('Vaporeon');
     expect(steps[2]!.opponent.switchHp).toEqual({ hp: 100, hpMax: 100 });
     expect(steps[0]!.opponent.hp?.fainted).toBe(true);
+  });
+
+  it('targets double battle animations to the acting and hit slots only', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      doublesStream(
+        [
+          DOUBLES_ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2b: Vaporeon',
+          '|-damage|p2b: Vaporeon|40/100',
+        ].join('\n'),
+      ),
+    );
+    let events = store.getSnapshot().battle.events;
+    let moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    let steps = deriveBattleFxSequence(events.slice(moveIndex), 200);
+    expect(steps).toHaveLength(1);
+    expect(panelFxClassForSlot(steps[0]!, 'self', 0)).toContain('fx-lunge-up');
+    expect(panelFxClassForSlot(steps[0]!, 'self', 1)).toBe('');
+    expect(panelFxClassForSlot(steps[0]!, 'opponent', 0)).toBe('');
+    expect(panelFxClassForSlot(steps[0]!, 'opponent', 1)).toContain('fx-hit');
+    expect(panelFxForSlot(steps[0]!, 'opponent', 1)?.hp?.hp).toBe(40);
+    expect(panelFxForSlot(steps[0]!, 'opponent', 0)?.hp).toBeNull();
+
+    const spreadStore = createBattleStore();
+    await spreadStore.store.ingestServerStream(
+      doublesStream(
+        [
+          DOUBLES_ACTIVE_REQUEST,
+          '|move|p1b: Charizard|Heat Wave|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|55/100',
+          '|-damage|p2b: Vaporeon|45/100',
+          '|faint|p2b: Vaporeon',
+        ].join('\n'),
+      ),
+    );
+    events = spreadStore.store.getSnapshot().battle.events;
+    moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    steps = deriveBattleFxSequence(events.slice(moveIndex), 210);
+    expect(panelFxClassForSlot(steps[0]!, 'self', 0)).toBe('');
+    expect(panelFxClassForSlot(steps[0]!, 'self', 1)).toContain('fx-lunge-up');
+    expect(panelFxClassForSlot(steps[0]!, 'opponent', 0)).toContain('fx-hit');
+    expect(panelFxClassForSlot(steps[0]!, 'opponent', 1)).toContain('fx-hit');
+    expect(steps.some((step) => panelFxForSlot(step, 'opponent', 0)?.hp?.hp === 55)).toBe(true);
+    expect(steps.some((step) => panelFxForSlot(step, 'opponent', 1)?.hp?.hp === 45)).toBe(true);
+    const faintStep = steps.find(
+      (step) => panelFxForSlot(step, 'opponent', 1)?.animation === 'faint',
+    );
+    expect(faintStep).toBeDefined();
+    expect(panelFxClassForSlot(faintStep!, 'opponent', 1)).toContain('fx-faint');
+    expect(panelFxClassForSlot(faintStep!, 'opponent', 0)).toBe('');
   });
 
   it('marks missed attacks with a miss cue and target dodge instead of a hit', async () => {

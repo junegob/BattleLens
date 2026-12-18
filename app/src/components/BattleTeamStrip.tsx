@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icons } from '@pkmn/img';
 
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { useSpriteSrc } from './SpeciesSprite';
+import { useFloatingTooltipPosition } from './Tooltip';
 import { TypeBadge } from './TypeIcon';
 
 export interface TeamStripMember {
@@ -135,6 +136,17 @@ export function BattleTeamStrip({
   onChooseSwitch,
 }: BattleTeamStripProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const slotRefs = useRef<Array<HTMLElement | null>>([]);
+  const tooltipRef = useRef<HTMLSpanElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  triggerRef.current = openIndex !== null ? (slotRefs.current[openIndex] ?? null) : null;
+  const tooltipPosition = useFloatingTooltipPosition(openIndex !== null, triggerRef, tooltipRef, {
+    maxWidthRem: 13,
+    placement: side === 'self' ? 'above' : 'below',
+    align: 'center',
+    estimatedHeight: 90,
+    boundary: () => triggerRef.current?.closest('.battle-actives')?.getBoundingClientRect() ?? null,
+  });
 
   useEffect(() => {
     if (openIndex === null) return undefined;
@@ -219,49 +231,64 @@ export function BattleTeamStrip({
           onFocus: () => setOpenIndex(index),
           onBlur: () => setOpenIndex((current) => (current === index ? null : current)),
         };
-        const tooltip = open ? (
-          <span class="battle-team-tooltip" role="tooltip" id={tipId}>
-            <span class="battle-team-tooltip-head">
-              <span class="battle-team-tooltip-name">
-                <strong>{member.unknown ? 'Unknown Pokémon' : displayName}</strong>
-                {hasNickname && <span class="battle-team-tooltip-species">{member.species}</span>}
+        const tooltip =
+          open && tooltipPosition ? (
+            <span
+              ref={(node) => {
+                tooltipRef.current = node;
+              }}
+              class="battle-team-tooltip is-floating"
+              role="tooltip"
+              id={tipId}
+              style={tooltipPosition}
+            >
+              <span class="battle-team-tooltip-head">
+                <span class="battle-team-tooltip-name">
+                  <strong>{member.unknown ? 'Unknown Pokémon' : displayName}</strong>
+                  {hasNickname && <span class="battle-team-tooltip-species">{member.species}</span>}
+                </span>
+                <span
+                  class="battle-team-tooltip-state"
+                  data-state={
+                    member.unknown
+                      ? 'unknown'
+                      : member.fainted
+                        ? 'fainted'
+                        : member.active
+                          ? 'active'
+                          : clickable
+                            ? 'ready'
+                            : 'bench'
+                  }
+                >
+                  {stateLabel}
+                </span>
               </span>
-              <span
-                class="battle-team-tooltip-state"
-                data-state={
-                  member.unknown
-                    ? 'unknown'
-                    : member.fainted
-                      ? 'fainted'
-                      : member.active
-                        ? 'active'
-                        : clickable
-                          ? 'ready'
-                          : 'bench'
-                }
-              >
-                {stateLabel}
-              </span>
+              {types.length > 0 && (
+                <span class="battle-team-tooltip-types">
+                  {types.map((type) => (
+                    <TypeBadge type={type} class="mon-type-chip" key={type} />
+                  ))}
+                </span>
+              )}
+              {showMeta && (
+                <span class="battle-team-tooltip-meta">
+                  {member.hpLabel && <span>{member.hpLabel}</span>}
+                  {member.healthKnown && <span>Status: {statusText ?? 'None'}</span>}
+                </span>
+              )}
+              {clickable && <span class="battle-team-tooltip-hint">Click to switch in</span>}
             </span>
-            {types.length > 0 && (
-              <span class="battle-team-tooltip-types">
-                {types.map((type) => (
-                  <TypeBadge type={type} class="mon-type-chip" key={type} />
-                ))}
-              </span>
-            )}
-            {showMeta && (
-              <span class="battle-team-tooltip-meta">
-                {member.hpLabel && <span>{member.hpLabel}</span>}
-                {member.healthKnown && <span>Status: {statusText ?? 'None'}</span>}
-              </span>
-            )}
-            {clickable && <span class="battle-team-tooltip-hint">Click to switch in</span>}
-          </span>
-        ) : null;
+          ) : null;
 
         return (
-          <span class="battle-team-slot" key={`${member.species}-${index}`}>
+          <span
+            class="battle-team-slot"
+            key={`${member.species}-${index}`}
+            ref={(node) => {
+              slotRefs.current[index] = (node as HTMLElement | null) ?? null;
+            }}
+          >
             {clickable ? (
               <button
                 type="button"

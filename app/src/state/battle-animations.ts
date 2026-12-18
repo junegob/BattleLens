@@ -146,9 +146,21 @@ export interface BattleFxState {
   token: number;
   self: PanelFx;
   opponent: PanelFx;
+  /** Per-active-slot panel effects (doubles slots 0/1; singles uses slot 0). */
+  slots: {
+    self: [PanelFx, PanelFx];
+    opponent: [PanelFx, PanelFx];
+  };
   projectile: ProjectileFx | null;
+  /** Per-slot target refs of the current move, used for miss/immune dodge cues. */
+  projectileTargets: Array<{ side: BattleFxSide; slot: number }>;
   weather: WeatherFx | null;
   field: FieldFx | null;
+}
+
+function slotIndexFromRef(ref: SideRef | null | undefined, fallback = 0): number {
+  if (!ref?.slot) return fallback;
+  return ref.slot === 'b' ? 1 : 0;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -220,13 +232,15 @@ function weatherFromEvent(event: BattleEvent): WeatherFx | null {
 
 function itemFromEvent(
   event: BattleEvent,
-): { side: BattleFxSide; name: string; tone: PanelItemFx['tone'] } | null {
+): { side: BattleFxSide; slot: number; name: string; tone: PanelItemFx['tone'] } | null {
   let name: string | null = null;
   let side: BattleFxSide | null = null;
+  let slot = 0;
   for (const effect of event.reportedEffects) {
     if (effect.type === 'enditem' && effect.name) {
       name = effect.name;
       side = effect.target.side;
+      slot = slotIndexFromRef(effect.target);
       break;
     }
   }
@@ -250,18 +264,22 @@ function itemFromEvent(
         effect.type === 'volatile'
       ) {
         side = effect.target.side;
+        slot = slotIndexFromRef(effect.target);
         break;
       }
     }
   }
-  side = side ?? event.actor?.side ?? null;
+  if (!side && event.actor?.side) {
+    side = event.actor.side;
+    slot = slotIndexFromRef(event.actor);
+  }
   if (!side) return null;
   const tone: PanelItemFx['tone'] = event.reportedEffects.some((effect) => effect.type === 'heal')
     ? 'heal'
     : event.reportedEffects.some((effect) => effect.type === 'damage')
       ? 'damage'
       : 'trigger';
-  return { side, name, tone };
+  return { side, slot, name, tone };
 }
 
 function isDeferredEvent(event: BattleEvent): boolean {
@@ -583,30 +601,70 @@ function applyEventFx(
   previousShiny = false,
 ): boolean {
   let touched = false;
+  const slotPanel = (side: BattleFxSide, slotIndex: number): PanelFx =>
+    fx.slots[side][slotIndex === 1 ? 1 : 0]!;
+  const updateRefPanels = (ref: SideRef, update: (panel: PanelFx) => void): void => {
+    update(fx[ref.side]);
+    update(slotPanel(ref.side, slotIndexFromRef(ref)));
+  };
 
   if (event.parsed.type === 'move') {
     const actorSide = event.actor?.side;
     if (actorSide) {
+      const actorSlot = slotIndexFromRef(event.actor);
       const info = moveFxInfo(event.parsed.name);
       const explicitTarget = event.parsed.target as SideRef | undefined;
       const targetSide = explicitTarget?.side ?? moveTargetSide(actorSide, info);
-      const actorPanel = fx[actorSide];
-      actorPanel.moveName = event.parsed.name;
-      actorPanel.moveType = info.type;
-      if (actorPanel.animation !== 'faint') {
-        actorPanel.animation = actorSide === 'self' ? 'lunge-up' : 'lunge-down';
+      const targetType = info.target.trim().toLowerCase();
+      for (const panel of [fx[actorSide], slotPanel(actorSide, actorSlot)]) {
+        panel.moveName = event.parsed.name;
+        panel.moveType = info.type;
+        if (panel.animation !== 'faint') {
+          panel.animation = actorSide === 'self' ? 'lunge-up' : 'lunge-down';
+        }
       }
       const announcedMiss = /\[miss\]/i.test(event.rawMessage);
-      if (targetSide !== actorSide) {
-        const targetPanel = fx[targetSide];
-        if (targetPanel.animation !== 'faint') {
-          targetPanel.animation = announcedMiss
+      const targetRefs: Array<{ side: BattleFxSide; slot: number }> = [];
+      if (targetType === 'alladjacentfoes') {
+        targetRefs.push({ side: otherSide(actorSide), slot: 0 });
+        targetRefs.push({ side: otherSide(actorSide), slot: 1 });
+      } else if (targetType === 'alladjacent') {
+        targetRefs.push({ side: otherSide(actorSide), slot: 0 });
+        targetRefs.push({ side: otherSide(actorSide), slot: 1 });
+        targetRefs.push({ side: actorSide, slot: actorSlot === 0 ? 1 : 0 });
+      } else if (targetType === 'all') {
+        targetRefs.push({ side: 'self', slot: 0 });
+        targetRefs.push({ side: 'self', slot: 1 });
+        targetRefs.push({ side: 'opponent', slot: 0 });
+        targetRefs.push({ side: 'opponent', slot: 1 });
+      } else {
+        const resolvedSide = explicitTarget?.side ?? targetSide;
+        const resolvedSlot = explicitTarget
+          ? slotIndexFromRef(explicitTarget, resolvedSide === actorSide ? actorSlot : 0)
+          : resolvedSide === actorSide
+            ? actorSlot
+            : 0;
+        targetRefs.push({ side: resolvedSide, slot: resolvedSlot });
+      }
+      for (const target of targetRefs) {
+        if (target.side === actorSide && target.slot === actorSlot) continue;
+        const panel = slotPanel(target.side, target.slot);
+        if (panel.animation !== 'faint') {
+          panel.animation = announcedMiss
             ? 'dodge'
             : info.category === 'Status'
-              ? targetPanel.animation
+              ? panel.animation
+              : 'hit';
+        }
+        if (target.side !== actorSide && fx[target.side].animation !== 'faint') {
+          fx[target.side].animation = announcedMiss
+            ? 'dodge'
+            : info.category === 'Status'
+              ? fx[target.side].animation
               : 'hit';
         }
       }
+      fx.projectileTargets = targetRefs;
       fx.projectile = {
         actorSide,
         targetSide,
@@ -631,31 +689,36 @@ function applyEventFx(
           : command === 'replace'
             ? `${species} was revealed`
             : `${species} switched in`;
-      const panel = fx[side];
-      panel.animation = 'switch-in';
-      panel.switchLabel = switchLabel;
-      panel.switchSpecies = species;
-      panel.switchHp = switchHpFromEvent(event);
+      const switchHp = switchHpFromEvent(event);
       const outgoing =
         command === 'replace'
           ? null
           : previousSpecies && hpSpeciesKey(previousSpecies) !== hpSpeciesKey(species)
             ? previousSpecies
             : null;
-      panel.switchOut = outgoing;
-      panel.switchOutShiny = outgoing ? previousShiny : false;
-      panel.switchOutLabel = outgoing
-        ? command === 'drag'
-          ? `${outgoing} was dragged out`
-          : `${outgoing} switched out`
-        : null;
+      const updateSwitch = (panel: PanelFx): void => {
+        panel.animation = 'switch-in';
+        panel.switchLabel = switchLabel;
+        panel.switchSpecies = species;
+        panel.switchHp = switchHp;
+        panel.switchOut = outgoing;
+        panel.switchOutShiny = outgoing ? previousShiny : false;
+        panel.switchOutLabel = outgoing
+          ? command === 'drag'
+            ? `${outgoing} was dragged out`
+            : `${outgoing} switched out`
+          : null;
+      };
+      updateRefPanels(event.actor!, updateSwitch);
       touched = true;
     }
   }
 
   const itemInfo = itemFromEvent(event);
   if (itemInfo) {
-    fx[itemInfo.side].item = { name: itemInfo.name, tone: itemInfo.tone };
+    const item = { name: itemInfo.name, tone: itemInfo.tone };
+    fx[itemInfo.side].item = item;
+    slotPanel(itemInfo.side, itemInfo.slot).item = item;
     touched = true;
   }
   const weatherInfo = weatherFromEvent(event);
@@ -670,88 +733,105 @@ function applyEventFx(
 
   for (const effect of event.reportedEffects) {
     if (effect.type === 'damage') {
-      const panel = fx[effect.target.side];
       const confusionSelfHit =
         String(effect.cause ?? '')
           .trim()
           .toLowerCase() === 'confusion';
-      if (confusionSelfHit) {
-        if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
-          panel.animation = 'confused';
+      updateRefPanels(effect.target, (panel) => {
+        if (confusionSelfHit) {
+          if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
+            panel.animation = 'confused';
+          }
+          panel.incap = {
+            kind: 'confusion',
+            label: 'Confused',
+            detail: 'Hurt itself in confusion',
+          };
+        } else if (
+          panel.animation !== 'faint' &&
+          panel.animation !== 'switch-in' &&
+          panel.animation !== 'substitute' &&
+          panel.animation !== 'substitute-block' &&
+          panel.animation !== 'substitute-break'
+        ) {
+          panel.animation = 'hit';
         }
-        panel.incap = {
-          kind: 'confusion',
-          label: 'Confused',
-          detail: 'Hurt itself in confusion',
+        panel.hp = {
+          hp: effect.hpAfter,
+          hpMax: effect.hpMax > 0 ? effect.hpMax : null,
+          fainted: effect.hpAfter <= 0,
         };
-      } else if (
-        panel.animation !== 'faint' &&
-        panel.animation !== 'switch-in' &&
-        panel.animation !== 'substitute' &&
-        panel.animation !== 'substitute-block' &&
-        panel.animation !== 'substitute-break'
-      ) {
-        panel.animation = 'hit';
-      }
-      panel.hp = {
-        hp: effect.hpAfter,
-        hpMax: effect.hpMax > 0 ? effect.hpMax : null,
-        fainted: effect.hpAfter <= 0,
-      };
+      });
       touched = true;
     } else if (effect.type === 'cant') {
       const info = incapFxForCause(effect.cause);
       if (info) {
-        const panel = fx[effect.target.side];
-        if (panel.animation !== 'faint') panel.animation = info.animation;
-        panel.incap = {
-          kind: info.kind,
-          label: info.label,
-          detail: "Can't move",
-        };
+        updateRefPanels(effect.target, (panel) => {
+          if (panel.animation !== 'faint') panel.animation = info.animation;
+          panel.incap = {
+            kind: info.kind,
+            label: info.label,
+            detail: "Can't move",
+          };
+        });
         touched = true;
       }
     } else if (effect.type === 'heal') {
-      const panel = fx[effect.target.side];
-      panel.hp = {
-        hp: effect.hpAfter,
-        hpMax: effect.hpMax > 0 ? effect.hpMax : null,
-        fainted: false,
-      };
+      updateRefPanels(effect.target, (panel) => {
+        panel.hp = {
+          hp: effect.hpAfter,
+          hpMax: effect.hpMax > 0 ? effect.hpMax : null,
+          fainted: false,
+        };
+      });
       touched = true;
     } else if (effect.type === 'status') {
-      const panel = fx[effect.target.side];
-      panel.status = effect.status;
-      panel.statusCleared = false;
+      updateRefPanels(effect.target, (panel) => {
+        panel.status = effect.status;
+        panel.statusCleared = false;
+      });
       touched = true;
     } else if (effect.type === 'curestatus') {
-      const panel = fx[effect.target.side];
-      panel.status = null;
-      panel.statusCleared = true;
+      updateRefPanels(effect.target, (panel) => {
+        panel.status = null;
+        panel.statusCleared = true;
+      });
       touched = true;
     } else if (effect.type === 'miss' || effect.type === 'immune') {
       if (fx.projectile) {
         fx.projectile.missed = true;
         fx.projectile.outcome = effect.type === 'immune' ? 'no-effect' : 'miss';
-        if (fx.projectile.targetSide !== fx.projectile.actorSide) {
-          const panel = fx[fx.projectile.targetSide];
+        for (const target of fx.projectileTargets) {
+          if (target.side === fx.projectile.actorSide && target.side === fx.projectile.targetSide) {
+            continue;
+          }
+          const panel = slotPanel(target.side, target.slot);
           if (panel.animation !== 'faint') panel.animation = 'dodge';
+        }
+        if (fx.projectile.targetSide !== fx.projectile.actorSide) {
+          const aggregate = fx[fx.projectile.targetSide];
+          if (aggregate.animation !== 'faint') aggregate.animation = 'dodge';
         }
         touched = true;
       } else if (effect.type === 'immune') {
-        const panel = fx[effect.target.side];
-        if (panel.animation !== 'faint') panel.animation = 'dodge';
+        updateRefPanels(effect.target, (panel) => {
+          if (panel.animation !== 'faint') panel.animation = 'dodge';
+        });
         touched = true;
       }
     } else if (effect.type === 'boost' || effect.type === 'unboost') {
-      fx[effect.target.side].boost = {
-        direction: effect.type === 'boost' ? 'up' : 'down',
-        stat: effect.stat,
-        stages: effect.stages,
-      };
+      updateRefPanels(effect.target, (panel) => {
+        panel.boost = {
+          direction: effect.type === 'boost' ? 'up' : 'down',
+          stat: effect.stat,
+          stages: effect.stages,
+        };
+      });
       touched = true;
     } else if (effect.type === 'protect') {
-      fx[effect.target.side].protect = effect.name || 'Protect';
+      updateRefPanels(effect.target, (panel) => {
+        panel.protect = effect.name || 'Protect';
+      });
       touched = true;
     } else if (effect.type === 'field') {
       if (effect.effect === 'weather') {
@@ -766,42 +846,42 @@ function applyEventFx(
       }
       touched = true;
     } else if (effect.type === 'faint') {
-      const panel = fx[effect.target.side];
-      panel.animation = 'faint';
-      panel.status = null;
-      panel.statusCleared = true;
-      panel.boost = null;
-      panel.protect = null;
-      panel.substitute = false;
-      panel.hp = {
-        hp: 0,
-        hpMax: panel.hp?.hpMax ?? null,
-        fainted: true,
-      };
+      updateRefPanels(effect.target, (panel) => {
+        panel.animation = 'faint';
+        panel.status = null;
+        panel.statusCleared = true;
+        panel.boost = null;
+        panel.protect = null;
+        panel.substitute = false;
+        panel.hp = {
+          hp: 0,
+          hpMax: panel.hp?.hpMax ?? null,
+          fainted: true,
+        };
+      });
       touched = true;
     } else if (effect.type === 'substitute') {
-      const panel = fx[effect.target.side];
-      if (effect.state === 'start') {
-        if (panel.animation !== 'faint') panel.animation = 'substitute';
-        panel.substitute = true;
-        panel.substituteNotice = 'Substitute in place';
-      } else if (effect.state === 'hold') {
-        if (panel.animation !== 'faint') panel.animation = 'substitute-block';
-        panel.substitute = true;
-        panel.substituteNotice = 'Substitute took the hit';
-      } else {
-        if (panel.animation !== 'faint') panel.animation = 'substitute-break';
-        panel.substitute = false;
-        panel.substituteNotice = 'Substitute broke';
-      }
+      updateRefPanels(effect.target, (panel) => {
+        if (effect.state === 'start') {
+          if (panel.animation !== 'faint') panel.animation = 'substitute';
+          panel.substitute = true;
+          panel.substituteNotice = 'Substitute in place';
+        } else if (effect.state === 'hold') {
+          if (panel.animation !== 'faint') panel.animation = 'substitute-block';
+          panel.substitute = true;
+          panel.substituteNotice = 'Substitute took the hit';
+        } else {
+          if (panel.animation !== 'faint') panel.animation = 'substitute-break';
+          panel.substitute = false;
+          panel.substituteNotice = 'Substitute broke';
+        }
+      });
       touched = true;
     }
   }
 
-  if (event.parsed.type === 'faint') {
-    const side = event.actor?.side;
-    if (side) {
-      const panel = fx[side];
+  if (event.parsed.type === 'faint' && event.actor?.side) {
+    updateRefPanels(event.actor, (panel) => {
       panel.animation = 'faint';
       panel.status = null;
       panel.statusCleared = true;
@@ -813,8 +893,8 @@ function applyEventFx(
         hpMax: panel.hp?.hpMax ?? null,
         fainted: true,
       };
-      touched = true;
-    }
+    });
+    touched = true;
   }
 
   return touched;
@@ -825,7 +905,12 @@ function createFxStep(): BattleFxState {
     token: 0,
     self: emptyPanelFx(),
     opponent: emptyPanelFx(),
+    slots: {
+      self: [emptyPanelFx(), emptyPanelFx()],
+      opponent: [emptyPanelFx(), emptyPanelFx()],
+    },
     projectile: null,
+    projectileTargets: [],
     weather: null,
     field: null,
   };
@@ -987,6 +1072,36 @@ export function deriveBattleFx(
 export function panelFxClass(fx: BattleFxState | null, side: BattleFxSide): string {
   if (!fx) return '';
   const animation = fx[side].animation;
+  if (!animation) return '';
+  const delayedHit =
+    animation === 'hit' &&
+    fx.projectile !== null &&
+    !fx.projectile.missed &&
+    fx.projectile.targetSide === side &&
+    fx.projectile.actorSide !== side
+      ? ' fx-hit-delayed'
+      : '';
+  return `fx-${animation}${delayedHit} fx-parity-${fx.token % 2 === 0 ? 'a' : 'b'}`;
+}
+
+export function panelFxForSlot(
+  fx: BattleFxState | null,
+  side: BattleFxSide,
+  slotIndex: number,
+): PanelFx | null {
+  if (!fx) return null;
+  return fx.slots[side][slotIndex === 1 ? 1 : 0] ?? null;
+}
+
+/** Per-slot panel animation class for doubles (slot 0/1); singles uses slot 0. */
+export function panelFxClassForSlot(
+  fx: BattleFxState | null,
+  side: BattleFxSide,
+  slotIndex: number,
+): string {
+  if (!fx) return '';
+  const index = slotIndex === 1 ? 1 : 0;
+  const animation = fx.slots[side][index]?.animation ?? null;
   if (!animation) return '';
   const delayedHit =
     animation === 'hit' &&
