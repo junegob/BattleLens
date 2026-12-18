@@ -164,12 +164,14 @@ describe('sidebar navigation', () => {
     expect(onNavigate).toHaveBeenCalledWith('history-list');
   });
 
-  it('places Spectate under Play and marks it active while spectating', async () => {
+  it('places Spectate at the same level as Play and marks it active while spectating', async () => {
     const onNavigate = vi.fn();
     await mount({ onNavigate });
     const spectate = buttonByText('Spectate');
-    expect(spectate.closest('.nav-play-group')).not.toBeNull();
-    expect(spectate.closest('.nav-sub-list')).not.toBeNull();
+    expect(spectate.closest('.nav-primary')).not.toBeNull();
+    expect(spectate.closest('.nav-sub-list')).toBeNull();
+    expect(spectate.closest('.nav-play-group')).toBeNull();
+    expect(spectate.parentElement).toBe(buttonByText('Play').parentElement);
     await click(spectate);
     expect(onNavigate).toHaveBeenCalledWith('spectate');
 

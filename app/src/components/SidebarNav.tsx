@@ -105,36 +105,30 @@ export function SidebarNav({
       </div>
       <nav class="app-nav" aria-label="Screens">
         <div class="nav-primary">
-          <div class="nav-group nav-play-group">
-            <button
-              type="button"
-              class={`nav-button nav-play-link${playActive ? ' is-active' : ''}`}
-              aria-current={playActive ? 'page' : undefined}
-              aria-label={collapsed ? playLabel : undefined}
-              title={playLabel}
-              onClick={() => onNavigate(inBattle ? 'battle' : 'lobby')}
-            >
-              <Icon name={inBattle ? 'battle' : 'lobby'} class="nav-icon" />
-              {!collapsed && <span class="nav-label">{playLabel}</span>}
-              {playLive && <span class="nav-live-dot" data-live={playLive} aria-hidden="true" />}
-            </button>
-            <div class="nav-sub-list nav-play-sub-list">
-              <button
-                type="button"
-                class={`nav-button nav-spectate-link${spectateActive ? ' is-active' : ''}`}
-                aria-current={spectateActive ? 'page' : undefined}
-                aria-label={collapsed ? 'Spectate' : undefined}
-                title="Spectate"
-                onClick={() => onNavigate('spectate')}
-              >
-                <Icon name="eye" class="nav-icon" />
-                {!collapsed && <span class="nav-label">Spectate</span>}
-                {spectating && (
-                  <span class="nav-live-dot" data-live="spectate" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            class={`nav-button nav-play-link${playActive ? ' is-active' : ''}`}
+            aria-current={playActive ? 'page' : undefined}
+            aria-label={collapsed ? playLabel : undefined}
+            title={playLabel}
+            onClick={() => onNavigate(inBattle ? 'battle' : 'lobby')}
+          >
+            <Icon name={inBattle ? 'battle' : 'lobby'} class="nav-icon" />
+            {!collapsed && <span class="nav-label">{playLabel}</span>}
+            {playLive && <span class="nav-live-dot" data-live={playLive} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            class={`nav-button nav-spectate-link${spectateActive ? ' is-active' : ''}`}
+            aria-current={spectateActive ? 'page' : undefined}
+            aria-label={collapsed ? 'Spectate' : undefined}
+            title="Spectate"
+            onClick={() => onNavigate('spectate')}
+          >
+            <Icon name="eye" class="nav-icon" />
+            {!collapsed && <span class="nav-label">Spectate</span>}
+            {spectating && <span class="nav-live-dot" data-live="spectate" aria-hidden="true" />}
+          </button>
           <div class="nav-group nav-tree" role="group" aria-label="Teams">
             <div class="nav-tree-row nav-tree-root-row">
               <button

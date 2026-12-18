@@ -16735,12 +16735,6 @@ body:has(.battle-layout) {
    Spectate
 --------------------------------------------------------------------------- */
 
-.app-shell.sidebar-collapsed .nav-play-sub-list {
-  margin-left: 0;
-  padding-left: 0;
-  border-left: 0;
-}
-
 .spectate-screen {
   display: flex;
   flex-direction: column;
