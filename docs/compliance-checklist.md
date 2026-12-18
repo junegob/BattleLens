@@ -122,7 +122,7 @@ the outgoing and incoming sprites, including drag/replace wording, and playing p
 replacement switches at the end of their own History turn after that turn's residual effects,
 with the fainted Pokémon kept on stage until the switch step and the replacement entering at its
 switch-in HP before entry effects; initial lead switches do not animate), with
-item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
+item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps (with multi-line server frames applied atomically so paired enditem/heal berry lines produce one item animation instead of a duplicate),
 after both moves resolve (with their HP changes applied when those steps complete), damaging
 knockouts play the hit/damage animation first so the Pok�mon drops to 0 HP and faints before its
 separate faint fade/fall step, and the fainted Pok�mon stays on stage until a replacement's own

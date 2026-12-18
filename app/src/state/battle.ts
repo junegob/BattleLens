@@ -1038,7 +1038,6 @@ export class BattleStore {
       // Faithful verbatim room message storage; never filtered or rewritten.
       this.serverMessages.push(raw);
     }
-    this.notify();
   }
 
   private handleRequest(payload: string): void {

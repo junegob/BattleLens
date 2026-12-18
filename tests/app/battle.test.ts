@@ -430,6 +430,30 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(snapshot.battle.status).toBe('active');
   });
 
+  it('notifies once per multiline server message so paired berry lines animate as one item step', async () => {
+    const { store } = createBattleStore();
+    const seen: ReturnType<typeof store.getSnapshot>[] = [];
+    store.subscribe((snapshot) => seen.push(snapshot));
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|50/100',
+          '|-enditem|p2a: Gyarados|Sitrus Berry|[eat]',
+          '|-heal|p2a: Gyarados|75/100|[from] item: Sitrus Berry',
+        ].join('\n'),
+      ),
+    );
+    expect(seen).toHaveLength(1);
+    const events = seen[0]!.battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 1);
+    const berrySteps = steps.filter((step) => step.opponent.item?.name === 'Sitrus Berry');
+    expect(berrySteps).toHaveLength(1);
+    expect(berrySteps[0]!.opponent.item?.tone).toBe('heal');
+  });
+
   it('parses team preview for both players, orders it, and confirms only on explicit action', async () => {
     const { store, sent } = createBattleStore();
     await store.ingestServerStream(previewStream());
