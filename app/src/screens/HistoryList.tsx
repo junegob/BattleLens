@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
@@ -74,8 +74,24 @@ export function HistoryList({
   onRefresh,
   formatDate = formatHistoryDate,
 }: HistoryListProps) {
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<
+    { kind: 'clear' } | { kind: 'delete'; entry: BattleHistoryEntry } | null
+  >(null);
+  const [query, setQuery] = useState('');
+  const [resultFilter, setResultFilter] = useState<'all' | BattleHistoryEntry['result']>('all');
+  const [formatFilter, setFormatFilter] = useState('all');
+
+  useEffect(() => {
+    if (!confirmAction) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setConfirmAction(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [confirmAction]);
 
   if (loading) {
     return <LoadingState label="Loading battle history." />;
@@ -94,6 +110,38 @@ export function HistoryList({
   const wins = sorted.filter((entry) => entry.result === 'win').length;
   const losses = sorted.filter((entry) => entry.result === 'loss').length;
   const ties = sorted.filter((entry) => entry.result === 'tie').length;
+  const formatOptions = [...new Set(sorted.map((entry) => entry.format))].sort((left, right) =>
+    left.localeCompare(right),
+  );
+  const normalizedQuery = query.trim().toLowerCase();
+  const hasActiveFilters =
+    normalizedQuery.length > 0 || resultFilter !== 'all' || formatFilter !== 'all';
+  const visibleEntries = sorted.filter((entry) => {
+    if (resultFilter !== 'all' && entry.result !== resultFilter) return false;
+    if (formatFilter !== 'all' && entry.format !== formatFilter) return false;
+    if (!normalizedQuery) return true;
+    const resultMeta = HISTORY_RESULT_META[entry.result];
+    const searchable = [
+      entry.opponent,
+      entry.format,
+      entry.teamUsed.name,
+      entry.teamUsed.id,
+      entry.reason ?? '',
+      formatDate(entry.date),
+      resultMeta.label,
+      resultMeta.symbol,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return searchable.includes(normalizedQuery);
+  });
+  const clearFilters = (): void => {
+    setQuery('');
+    setResultFilter('all');
+    setFormatFilter('all');
+  };
+  const clearConfirmAction = confirmAction?.kind === 'clear' ? confirmAction : null;
+  const deleteConfirmAction = confirmAction?.kind === 'delete' ? confirmAction : null;
 
   return (
     <section class="screen-section history-list-screen" aria-labelledby="history-list-heading">
@@ -103,79 +151,88 @@ export function HistoryList({
             Battle history
           </h3>
         </div>
-        <div class="page-actions">
-          {sorted.length > 0 && !confirmClear && (
-            <button
-              type="button"
-              class="button button-danger-ghost button-small button-icon-only"
-              aria-label="Clear all history"
-              title="Clear all history"
-              onClick={() => {
-                setPendingDeleteId(null);
-                setConfirmClear(true);
-              }}
-            >
-              <Icon name="trash" class="button-icon" />
-            </button>
-          )}
-        </div>
       </header>
 
       {sorted.length > 0 && (
-        <ul class="history-summary-strip" aria-label="Saved battle totals">
-          <li class="history-summary-chip">
-            <span class="history-summary-value">{sorted.length}</span>
-            <span class="history-summary-label">Saved battles</span>
-          </li>
-          <li class="history-summary-chip history-summary-win">
-            <span class="history-summary-value">{wins}</span>
-            <span class="history-summary-label">Wins</span>
-          </li>
-          <li class="history-summary-chip history-summary-loss">
-            <span class="history-summary-value">{losses}</span>
-            <span class="history-summary-label">Losses</span>
-          </li>
-          <li class="history-summary-chip history-summary-tie">
-            <span class="history-summary-value">{ties}</span>
-            <span class="history-summary-label">Ties</span>
-          </li>
-        </ul>
-      )}
+        <>
+          <div class="history-toolbar" role="search" aria-label="Search and filter battle history">
+            <label class="history-toolbar-search">
+              <span class="sr-only">Search battle history</span>
+              <input
+                type="search"
+                value={query}
+                placeholder="Search opponents, teams, formats..."
+                aria-label="Search battle history"
+                onInput={(event) => setQuery(event.currentTarget.value)}
+              />
+            </label>
+            <select
+              aria-label="Filter by result"
+              value={resultFilter}
+              onChange={(event) =>
+                setResultFilter(event.currentTarget.value as 'all' | BattleHistoryEntry['result'])
+              }
+            >
+              <option value="all">All results</option>
+              <option value="win">Wins</option>
+              <option value="loss">Losses</option>
+              <option value="tie">Ties</option>
+            </select>
+            <select
+              aria-label="Filter by format"
+              value={formatFilter}
+              onChange={(event) => setFormatFilter(event.currentTarget.value)}
+            >
+              <option value="all">All formats</option>
+              {formatOptions.map((format) => (
+                <option key={format} value={format}>
+                  {format}
+                </option>
+              ))}
+            </select>
+            {hasActiveFilters && (
+              <button type="button" class="button button-small" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
+          </div>
 
-      {confirmClear && (
-        <section
-          class="state-panel history-confirm"
-          role="alertdialog"
-          aria-label="Confirm clear all history"
-        >
-          <p>
-            Clear all history? Every saved battle and its log will be removed. Your teams and
-            settings are not changed.
-          </p>
-          <div class="inline-actions">
+          {hasActiveFilters && (
+            <p class="history-filter-count" role="status">
+              Showing {visibleEntries.length} of {sorted.length} saved battles
+            </p>
+          )}
+
+          <div class="history-summary-row">
+            <ul class="history-summary-strip" aria-label="Saved battle totals">
+              <li class="history-summary-chip">
+                <span class="history-summary-value">{sorted.length}</span>
+                <span class="history-summary-label">Saved battles</span>
+              </li>
+              <li class="history-summary-chip history-summary-win">
+                <span class="history-summary-value">{wins}</span>
+                <span class="history-summary-label">Wins</span>
+              </li>
+              <li class="history-summary-chip history-summary-loss">
+                <span class="history-summary-value">{losses}</span>
+                <span class="history-summary-label">Losses</span>
+              </li>
+              <li class="history-summary-chip history-summary-tie">
+                <span class="history-summary-value">{ties}</span>
+                <span class="history-summary-label">Ties</span>
+              </li>
+            </ul>
             <button
               type="button"
-              class="button button-danger button-icon-only"
-              aria-label="Confirm clear all"
-              title="Confirm clear all"
-              onClick={() => {
-                setConfirmClear(false);
-                run(onClearAll);
-              }}
+              class="button button-danger-ghost button-small button-icon-only history-clear-all-button"
+              aria-label="Clear all history"
+              title="Clear all history"
+              onClick={() => setConfirmAction({ kind: 'clear' })}
             >
               <Icon name="trash" class="button-icon" />
             </button>
-            <button
-              type="button"
-              class="button button-icon-only"
-              aria-label="Cancel clear all"
-              title="Cancel clear all"
-              onClick={() => setConfirmClear(false)}
-            >
-              <Icon name="close" class="button-icon" />
-            </button>
           </div>
-        </section>
+        </>
       )}
 
       {sorted.length === 0 ? (
@@ -183,11 +240,19 @@ export function HistoryList({
           title="No saved battles"
           description="Completed battles are saved locally with their raw log so you can review them offline."
         />
+      ) : visibleEntries.length === 0 ? (
+        <EmptyState
+          title="No battles match these filters"
+          description="Try a different search or clear the active filters."
+        >
+          <button type="button" class="button button-small" onClick={clearFilters}>
+            Clear filters
+          </button>
+        </EmptyState>
       ) : (
         <ul class="history-list">
-          {sorted.map((entry) => {
+          {visibleEntries.map((entry) => {
             const resultMeta = HISTORY_RESULT_META[entry.result];
-            const isDeleting = pendingDeleteId === entry.id;
             return (
               <li
                 key={entry.id}
@@ -266,63 +331,87 @@ export function HistoryList({
                       >
                         <Icon name="import" class="button-icon" />
                       </button>
-                      {!isDeleting && (
-                        <button
-                          type="button"
-                          class="button button-danger-ghost button-small button-icon-only"
-                          aria-label="Delete"
-                          title="Delete"
-                          onClick={() => {
-                            setConfirmClear(false);
-                            setPendingDeleteId(entry.id);
-                          }}
-                        >
-                          <Icon name="trash" class="button-icon" />
-                        </button>
-                      )}
-                    </div>
-
-                    {isDeleting && (
-                      <section
-                        class="state-panel history-confirm"
-                        role="alertdialog"
-                        aria-label={`Confirm delete battle against ${entry.opponent || 'Unknown'}`}
+                      <button
+                        type="button"
+                        class="button button-danger-ghost button-small button-icon-only history-delete-button"
+                        aria-label="Delete"
+                        title="Delete"
+                        onClick={() => setConfirmAction({ kind: 'delete', entry })}
                       >
-                        <p>
-                          Delete this saved battle against {entry.opponent || 'Unknown opponent'}{' '}
-                          and its log? Teams and settings are not changed.
-                        </p>
-                        <div class="inline-actions">
-                          <button
-                            type="button"
-                            class="button button-danger button-icon-only"
-                            aria-label="Confirm delete"
-                            title="Confirm delete"
-                            onClick={() => {
-                              setPendingDeleteId(null);
-                              run(() => onDelete(entry.id));
-                            }}
-                          >
-                            <Icon name="trash" class="button-icon" />
-                          </button>
-                          <button
-                            type="button"
-                            class="button button-icon-only"
-                            aria-label="Cancel delete"
-                            title="Cancel delete"
-                            onClick={() => setPendingDeleteId(null)}
-                          >
-                            <Icon name="close" class="button-icon" />
-                          </button>
-                        </div>
-                      </section>
-                    )}
+                        <Icon name="trash" class="button-icon" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {confirmAction && (
+        <div class="history-modal-backdrop">
+          <button
+            type="button"
+            class="history-modal-dismiss"
+            aria-label="Close confirmation"
+            onClick={() => setConfirmAction(null)}
+          />
+          <section
+            class="state-panel history-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={
+              clearConfirmAction
+                ? 'Confirm clear all history'
+                : `Confirm delete battle against ${deleteConfirmAction?.entry.opponent || 'Unknown'}`
+            }
+          >
+            <div class="history-modal-head">
+              <span class="history-modal-icon" aria-hidden="true">
+                <Icon name="trash" />
+              </span>
+              <div class="history-modal-copy">
+                <h4 class="history-modal-title">
+                  {clearConfirmAction
+                    ? 'Clear all history?'
+                    : `Delete battle against ${deleteConfirmAction?.entry.opponent || 'Unknown opponent'}?`}
+                </h4>
+                <p>
+                  {clearConfirmAction
+                    ? 'Every saved battle and its log will be removed. Your teams and settings are not changed.'
+                    : `Delete this saved battle against ${deleteConfirmAction?.entry.opponent || 'Unknown opponent'} and its log? Teams and settings are not changed.`}
+                </p>
+              </div>
+            </div>
+            <div class="history-modal-actions">
+              <button
+                type="button"
+                class="button"
+                aria-label={clearConfirmAction ? 'Cancel clear all' : 'Cancel delete'}
+                onClick={() => setConfirmAction(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="button button-danger"
+                aria-label={clearConfirmAction ? 'Confirm clear all' : 'Confirm delete'}
+                onClick={() => {
+                  const action = confirmAction;
+                  setConfirmAction(null);
+                  if (action.kind === 'clear') {
+                    run(onClearAll);
+                  } else {
+                    run(() => onDelete(action.entry.id));
+                  }
+                }}
+              >
+                {clearConfirmAction ? 'Clear all' : 'Delete battle'}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </section>
   );

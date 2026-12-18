@@ -156,7 +156,11 @@ and type rows with icon + text (typo-tolerant matching included). Duplicate form
 badges/labels and duplicate type badges were removed from the header and roster panel. The header
 also offers a confirmed Delete team action; deleting the open team returns to the Teams list. Action buttons on team and history cards (open, analyze, duplicate, delete,
 confirm/cancel, clear, discard, save, add/remove, paste/import/copy) use compact glyph-only
-icons with aria-label and title tooltips. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
+icons with aria-label and title tooltips, and History delete/clear-all confirmations open a
+centered modal popup with Cancel and confirm buttons (Escape or clicking the backdrop closes it)
+rather than an inline red confirmation box; History also provides a search box plus result and
+format filters with a result count and clear-filters control, and its delete/card trash actions
+are anchored to the right edge of the history boxes. Species and item searches live in modal popups (the add-Pokémon popup and an item chooser opened
 from the clickable current-item box), with no inline species or item search box on the main editor
 page. Clicking a selected move opens a Replace move popup to swap that slot (already-selected moves
 are omitted), and clicking the current-item box opens a Replace item popup when an item is set or

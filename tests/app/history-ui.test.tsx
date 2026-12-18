@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
@@ -251,10 +253,20 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     const confirmDialog = container.querySelector('[role="alertdialog"]');
     expect(confirmDialog?.textContent).toMatch(/delete/i);
     expect(confirmDialog?.textContent).toContain('Bob');
+    expect(confirmDialog?.getAttribute('aria-modal')).toBe('true');
+    expect(container.querySelector('.history-modal-backdrop')).not.toBeNull();
+    expect(container.querySelector('.history-confirm')).toBeNull();
     expect(container.querySelector('.history-entry')).not.toBeNull();
 
     await click(buttonByLabel(/^cancel delete$/i));
     expect(onDelete).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alertdialog"]')).toBeNull();
+
+    await click(buttonByLabel(/^delete$/i, entryEl));
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
     expect(container.querySelector('[role="alertdialog"]')).toBeNull();
 
     await click(buttonByLabel(/^delete$/i, entryEl));
@@ -267,12 +279,110 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     const clearDialog = container.querySelector('[role="alertdialog"]');
     expect(clearDialog?.textContent).toMatch(/clear all/i);
     expect(clearDialog?.textContent).toMatch(/teams and settings/i);
+    expect(container.querySelector('.history-modal-backdrop')).not.toBeNull();
     await click(buttonByLabel(/^cancel clear all$/i));
     expect(onClearAll).not.toHaveBeenCalled();
 
     await click(buttonByLabel(/^clear all history$/i));
     await click(buttonByLabel(/^confirm clear all$/i));
     expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('searches and filters saved battles by opponent, team, result, and format', async () => {
+    const alice = makeEntry('battle-alice', {
+      date: '2026-12-15T10:00:00.000Z',
+      opponent: 'Alice',
+      result: 'loss',
+      format: 'gen9monotype',
+      teamUsed: { id: 'team-1', name: 'Water Squad' },
+    });
+    const bob = makeEntry('battle-bob', {
+      date: '2026-12-16T10:00:00.000Z',
+      opponent: 'Bob',
+      result: 'win',
+      format: 'gen9monotype',
+      teamUsed: { id: 'team-2', name: 'Fire Crew' },
+    });
+    const carol = makeEntry('battle-carol', {
+      date: '2026-12-17T10:00:00.000Z',
+      opponent: 'Carol',
+      result: 'tie',
+      format: 'gen9ou',
+      teamUsed: { id: 'team-1', name: 'Water Squad' },
+    });
+    await mount(
+      h(HistoryList, {
+        entries: [alice, bob, carol],
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onClearAll: vi.fn(),
+      }),
+    );
+    const search = container.querySelector(
+      'input[aria-label="Search battle history"]',
+    ) as HTMLInputElement;
+    const resultSelect = container.querySelector(
+      'select[aria-label="Filter by result"]',
+    ) as HTMLSelectElement;
+    const formatSelect = container.querySelector(
+      'select[aria-label="Filter by format"]',
+    ) as HTMLSelectElement;
+    const visibleIds = () =>
+      [...container.querySelectorAll('[data-entry-id]')].map((item) =>
+        item.getAttribute('data-entry-id'),
+      );
+
+    expect(search).not.toBeNull();
+    expect(visibleIds()).toEqual([carol.id, bob.id, alice.id]);
+
+    await act(async () => {
+      search.value = 'fire';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await flush();
+    expect(visibleIds()).toEqual([bob.id]);
+    expect(container.textContent).toContain('Showing 1 of 3 saved battles');
+
+    await act(async () => {
+      search.value = '';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      resultSelect.value = 'loss';
+      resultSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+    expect(visibleIds()).toEqual([alice.id]);
+
+    await act(async () => {
+      resultSelect.value = 'all';
+      resultSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      formatSelect.value = 'gen9ou';
+      formatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+    expect(visibleIds()).toEqual([carol.id]);
+
+    await act(async () => {
+      search.value = 'nobody';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await flush();
+    expect(visibleIds()).toEqual([]);
+    expect(container.querySelector('.state-empty')?.textContent).toMatch(
+      /no battles match these filters/i,
+    );
+    await click(buttonByText(/clear filters/i));
+    expect(visibleIds()).toEqual([carol.id, bob.id, alice.id]);
+  });
+
+  it('styles the delete popup and anchors the delete actions to the right', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(/\.history-modal-backdrop\s*\{[^}]*position:\s*fixed/s);
+    expect(css).toMatch(/\.history-modal-backdrop\s*\{[^}]*place-items:\s*center/s);
+    expect(css).toMatch(
+      /\.history-entry-actions \.history-delete-button\s*\{[^}]*margin-left:\s*auto/s,
+    );
+    expect(css).toMatch(/\.history-summary-row\s*\{[^}]*align-items:\s*center/s);
+    expect(css).not.toMatch(/\.history-confirm\s*\{/);
   });
 
   it('is keyboard operable with focusable controls, visible focus CSS, and text/symbol meaning', async () => {
