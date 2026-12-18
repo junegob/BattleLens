@@ -95,7 +95,9 @@ snow/hail, and field overlays for terrain, hazards, screens, and Tailwind), queu
 so each move in a turn plays in order one step at a time rather than simultaneously, with
 item triggers, weather effects, and end-of-turn residual damage/healing deferred to trailing steps
 after both moves resolve (with their HP changes applied when those steps complete), and active HP
-held until the step's hit animation completes (for both live and history playback), with
+held until the step's hit animation completes (for both live and history playback), active status
+icons are applied or cleared only when the move/effect step that changed them completes, and the
+status tint is timed to the effect's impact rather than the start of the step, with
 animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
 Battle animations toggle in Settings & About disables them and prefers-reduced-motion always
 disables them; the battle

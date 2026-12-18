@@ -27,6 +27,8 @@ export interface PanelItemFx {
 export interface PanelFx {
   animation: PanelFxAnimation | null;
   status: string | null;
+  /** True when this step cures, clears, or faints away the displayed status. */
+  statusCleared: boolean;
   boost: PanelBoostFx | null;
   protect: string | null;
   item: PanelItemFx | null;
@@ -38,6 +40,8 @@ export interface DisplayedHp {
   hp: number;
   hpMax: number;
   fainted: boolean;
+  /** Active major status shown in the status icon, staged with the animation step. */
+  status: string | null;
 }
 
 export interface DisplayedHpState {
@@ -89,6 +93,7 @@ function emptyPanelFx(): PanelFx {
   return {
     animation: null,
     status: null,
+    statusCleared: false,
     boost: null,
     protect: null,
     item: null,
@@ -207,6 +212,7 @@ export function displayedHpFromActive(
     hp,
     hpMax,
     fainted: pokemon.fainted || hp <= 0,
+    status: pokemon.status,
   };
 }
 
@@ -242,7 +248,7 @@ export function alignDisplayedHpWithActives(
   return { self, opponent };
 }
 
-/** Apply the delayed HP change carried by a completed animation step. */
+/** Apply the delayed HP and status changes carried by a completed animation step. */
 export function displayedHpAfterFx(
   current: DisplayedHpState,
   fx: BattleFxState,
@@ -256,20 +262,45 @@ export function displayedHpAfterFx(
     existing: DisplayedHp | null,
     active: ActivePokemon | null | undefined,
   ): DisplayedHp | null => {
-    const hpFx = fx[side].hp;
-    if (!hpFx || !active) return existing;
+    if (!active) return existing;
+    const panelFx = fx[side];
     const key = hpSpeciesKey(active.species);
     if (existing && existing.speciesKey !== key) return existing;
-    const fallbackMax = existing ? existing.hpMax : active.hpMax;
-    const hpMax = hpFx.hpMax && hpFx.hpMax > 0 ? hpFx.hpMax : fallbackMax;
-    const safeMax = hpMax > 0 ? hpMax : active.hp;
-    const hp = Math.max(0, Math.min(safeMax, hpFx.hp));
-    return {
+    const base = existing ?? {
       speciesKey: key,
-      hp,
-      hpMax: safeMax,
-      fainted: hpFx.fainted || hp <= 0,
+      hp: active.hp,
+      hpMax: active.hpMax,
+      fainted: active.fainted,
+      status: active.status,
     };
+    const hpFx = panelFx.hp;
+    let hp = base.hp;
+    let hpMax = base.hpMax;
+    let fainted = base.fainted;
+    if (hpFx) {
+      const fallbackMax = base.hpMax > 0 ? base.hpMax : active.hpMax;
+      hpMax = hpFx.hpMax && hpFx.hpMax > 0 ? hpFx.hpMax : fallbackMax;
+      const safeMax = hpMax > 0 ? hpMax : active.hp;
+      hp = Math.max(0, Math.min(safeMax, hpFx.hp));
+      hpMax = safeMax;
+      fainted = hpFx.fainted || hp <= 0;
+    }
+    let status = base.status;
+    if (panelFx.status !== null) {
+      status = panelFx.status;
+    } else if (panelFx.statusCleared || panelFx.animation === 'faint') {
+      status = null;
+    }
+    if (
+      existing &&
+      hp === base.hp &&
+      hpMax === base.hpMax &&
+      fainted === base.fainted &&
+      status === base.status
+    ) {
+      return existing;
+    }
+    return { speciesKey: key, hp, hpMax, fainted, status };
   };
   const self = nextSide('self', current.self, actives.self);
   const opponent = nextSide('opponent', current.opponent, actives.opponent);
@@ -277,7 +308,7 @@ export function displayedHpAfterFx(
   return { self, opponent };
 }
 
-/** Return a copy of the active Pokemon using the delayed displayed HP values. */
+/** Return a copy of the active Pokemon using the delayed displayed HP and status values. */
 export function activeWithDisplayedHp(
   pokemon: ActivePokemon | null,
   displayed: DisplayedHp | null,
@@ -293,6 +324,7 @@ export function activeWithDisplayedHp(
     hp,
     hpMax,
     hpPercent,
+    status: displayed.status,
     fainted: displayed.fainted || hp <= 0,
   };
 }
@@ -340,6 +372,7 @@ function eventHasFx(event: BattleEvent): boolean {
       effect.type === 'damage' ||
       effect.type === 'heal' ||
       effect.type === 'status' ||
+      effect.type === 'curestatus' ||
       effect.type === 'boost' ||
       effect.type === 'unboost' ||
       effect.type === 'protect' ||
@@ -407,7 +440,14 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       };
       touched = true;
     } else if (effect.type === 'status') {
-      fx[effect.target.side].status = effect.status;
+      const panel = fx[effect.target.side];
+      panel.status = effect.status;
+      panel.statusCleared = false;
+      touched = true;
+    } else if (effect.type === 'curestatus') {
+      const panel = fx[effect.target.side];
+      panel.status = null;
+      panel.statusCleared = true;
       touched = true;
     } else if (effect.type === 'boost' || effect.type === 'unboost') {
       fx[effect.target.side].boost = {
@@ -435,6 +475,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       const panel = fx[effect.target.side];
       panel.animation = 'faint';
       panel.status = null;
+      panel.statusCleared = true;
       panel.boost = null;
       panel.protect = null;
       panel.hp = {
@@ -452,6 +493,7 @@ function applyEventFx(fx: BattleFxState, event: BattleEvent): boolean {
       const panel = fx[side];
       panel.animation = 'faint';
       panel.status = null;
+      panel.statusCleared = true;
       panel.boost = null;
       panel.protect = null;
       panel.hp = {

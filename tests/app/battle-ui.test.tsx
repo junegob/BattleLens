@@ -2260,6 +2260,59 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentHp()).toBe('HP 40% (40/100)');
   });
 
+  it('applies status icons contextually with the move/effect animation that changed them', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7790'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentStatuses = () =>
+      [...container.querySelectorAll('.mon-panel-opponent .mon-status-icon')].map(
+        (icon) => icon.textContent,
+      );
+    expect(opponentStatuses()).toEqual([]);
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7790',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|40/100',
+        '|move|p1a: Pikachu|Thunder Wave|p2a: Gyarados',
+        '|-status|p2a: Gyarados|par',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    // The status belongs to the second move, so it is not shown during the first move.
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-type')).toBe(
+      'Electric',
+    );
+    expect(container.querySelector('.battle-fx-status-overlay')).toBeNull();
+    expect(opponentStatuses()).toEqual([]);
+    await advance();
+
+    // During the status move, the cue animates but the badge waits for the step to finish.
+    expect(container.querySelector('.battle-fx-projectile')?.getAttribute('data-category')).toBe(
+      'Status',
+    );
+    expect(container.querySelector('.battle-fx-status-overlay')?.getAttribute('data-status')).toBe(
+      'par',
+    );
+    expect(opponentStatuses()).toEqual([]);
+    await advance();
+
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(opponentStatuses()).toEqual(['PAR']);
+  });
+
   it('updates the active item box when an item is used and clears it when consumed', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8800'),

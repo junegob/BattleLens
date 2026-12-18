@@ -13033,7 +13033,7 @@ button.battle-team-icon.is-clickable:focus-visible {
     transparent 74%
   );
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fx-status-color, #eab308) 58%, transparent);
-  animation: fx-status-tint 650ms ease-out both;
+  animation: fx-status-tint 360ms 300ms ease-out both;
 }
 
 .battle-fx-status-overlay[data-status='brn'] {
@@ -13064,7 +13064,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   border: 2px solid var(--fx-status-color, #eab308);
   border-radius: 50%;
   opacity: 0;
-  animation: fx-status-ring 650ms ease-out both;
+  animation: fx-status-ring 360ms 300ms ease-out both;
 }
 
 @keyframes fx-status-tint {

@@ -507,6 +507,35 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Pikachu');
   });
 
+  it('applies status icons only when the turn animation step that changed them finishes', async () => {
+    const entry = makeEntry('battle-gen9monotype-9461', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const log = basicBattle(
+      ['|move|p2a: Gyarados|Thunder Wave|p1a: Pikachu', '|-status|p1a: Pikachu|par'].join('\n'),
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    expect(selfPanel().querySelector('.mon-status-icon')).toBeNull();
+
+    await click(buttonByText(/next turn/i));
+    expect(container.querySelector('.battle-fx-status-overlay')?.getAttribute('data-status')).toBe(
+      'par',
+    );
+    expect(selfPanel().querySelector('.mon-status-icon')).toBeNull();
+
+    await act(async () => {
+      container
+        .querySelector('.battle-fx-lifecycle')!
+        .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+    });
+    await flush();
+    expect(selfPanel().querySelector('.mon-status-icon')?.textContent).toBe('PAR');
+  });
+
   it('plays the selected turn animations when stepping through history turns', async () => {
     const entry = makeEntry('battle-gen9monotype-9451', {
       opponent: 'Bob',

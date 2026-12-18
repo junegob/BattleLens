@@ -747,6 +747,30 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(panelFxClass(faintFx, 'opponent')).toContain('fx-faint');
   });
 
+  it('stages status cues on the same step as the move and clears them on cure steps', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+          '|-damage|p2a: Gyarados|40/100',
+          '|-status|p2a: Gyarados|par',
+          '|move|p1a: Pikachu|Refresh|p2a: Gyarados',
+          '|-curestatus|p2a: Gyarados|par',
+        ].join('\n'),
+      ),
+    );
+    const events = store.getSnapshot().battle.events;
+    const moveIndex = events.findIndex((event) => event.rawMessage.startsWith('|move|'));
+    const steps = deriveBattleFxSequence(events.slice(moveIndex), 40);
+    expect(steps).toHaveLength(2);
+    expect(steps[0]!.opponent.status).toBe('par');
+    expect(steps[0]!.opponent.statusCleared).toBe(false);
+    expect(steps[1]!.opponent.status).toBeNull();
+    expect(steps[1]!.opponent.statusCleared).toBe(true);
+  });
+
   it('treats self-target status moves as same-side pulses and ignores non-visual events', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(
