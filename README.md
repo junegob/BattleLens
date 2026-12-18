@@ -1,9 +1,9 @@
 # Battle Lens
 
-A standalone desktop client for Pokémon Showdown on **Windows and Linux**, focused on **learning
-Monotype**. Battle Lens lets you build a legal Monotype team offline, play real Gen 9 Monotype
-ladder battles on the official Pokémon Showdown server (or an explicitly configured loopback
-practice server), and read a plain-language, retrospective explanation of every logged action.
+A standalone desktop client for **Pokémon Showdown** on **Windows and Linux**, built to help you
+understand your battles. Battle Lens lets you build legal teams offline, play Gen 9 ladder
+battles in the formats advertised by the server (or on an explicitly configured loopback practice
+server), and read a plain-language, retrospective explanation of every logged action.
 
 The coach is strictly retrospective: it explains completed events and current state only. It gives
 no advice, no predictions, no damage/speed calculators for decisions, and performs no automated
@@ -21,14 +21,14 @@ play client built around one question: **what just happened in this battle, and 
 
 ## Why should you use it
 
-- **Learn Monotype by playing.** Queue Gen 9 Monotype on the official server, then read plain
+- **Learn by playing.** Queue a supported Gen 9 format on the official server, then read plain
   explanations of completed turns, moves, abilities, items, statuses, field effects, and stat
   changes as the battle unfolds.
 - **No hidden-information coaching.** The Battle Log and History viewer explain only what is
   visible in the battle log and your own team. The coach never predicts, recommends a move, or
   computes damage or speed for your decision.
 - **Build legal teams offline.** The team builder checks species, moves, abilities, items, EVs,
-  IVs, natures, and Monotype shared-type rules locally, imports/exports standard Showdown teams,
+  IVs, natures, and format-specific team rules locally, imports/exports standard Showdown teams,
   and only enables queueing after server-sourced validation accepts the team.
 - **Study your team before you queue.** The Team Study screen shows a static type-chart analysis
   of your own team, plus species and move reference information with keyboard-accessible
@@ -49,10 +49,10 @@ play client built around one question: **what just happened in this battle, and 
 | <img src="docs/screenshots/battle-populated.png" alt="Battle screen with active Pokémon, moves, and retrospective Battle Log" width="420"> | <img src="docs/screenshots/team-editor-populated.png" alt="Team builder editing a Pokémon set with type badges and move cards" width="420"> |
 | <img src="docs/screenshots/coach-feed-populated.png" alt="Battle Log retrospective explanation cards" width="420">                         | <img src="docs/screenshots/team-study-populated.png" alt="Team Study type-chart analysis view" width="420">                                 |
 
-| History and review                                                                                                                      | Settings, About, and updates                                                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/history-list-populated.png" alt="History list with search, filters, and saved Monotype battles" width="420"> | <img src="docs/screenshots/settings-about-populated.png" alt="Settings and About Application tab with appearance, animations, and updates" width="420"> |
-| <img src="docs/screenshots/history-viewer-populated.png" alt="History viewer replaying a saved battle turn by turn" width="420">        | <img src="docs/screenshots/settings-about-about.png" alt="Settings and About About tab with version, licence, and attribution" width="420">             |
+| History and review                                                                                                               | Settings, About, and updates                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/history-list-populated.png" alt="History list with search, filters, and saved battles" width="420">   | <img src="docs/screenshots/settings-about-populated.png" alt="Settings and About Application tab with appearance, animations, and updates" width="420"> |
+| <img src="docs/screenshots/history-viewer-populated.png" alt="History viewer replaying a saved battle turn by turn" width="420"> | <img src="docs/screenshots/settings-about-about.png" alt="Settings and About About tab with version, licence, and attribution" width="420">             |
 
 More loading, empty, error, and populated state screenshots for every screen are in
 [`docs/screenshots/`](docs/screenshots).
@@ -201,15 +201,16 @@ updater endpoint always points at the latest non-draft GitHub Release.
   request to PokeAPI; the flavor text remains the property of its respective rights holders.
 - **Team builder**: unmodified upstream Showdown team-editor modules vendored from
   [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
-  (AGPL-3.0) with additive shared-dex shims and Monotype support.
+  (AGPL-3.0) with additive shared-dex shims and format-aware validation.
 - **Pinned data version**: surfaced in the Settings & About screen from the canonical
   `DataVersion` object (`getDataVersion()`).
 - **Game formats**: team building and battling support the Gen 9 singles formats from the pinned
-  `@pkmn/sim` format set - Monotype, OU, UU, RU, NU, PU, ZU, Ubers/Ubers UU, LC/LC UU, Anything
-  Goes, National Dex variants, CAP, Balanced/Pure Hackmons, BSS Reg I, and Random Battle singles.
-  Teams carry their own format, local/server validation uses that format (`/vtm <format>`), and the
-  Lobby queues any format the server advertises (random formats queue without a team). The coach is
-  format-generic retrospective explanation; no format-specific coach rules are written yet.
+  `@pkmn/sim` format set advertised by the server - including OU, UU, RU, NU, PU, ZU, Ubers/Ubers
+  UU, LC/LC UU, Anything Goes, National Dex variants, CAP, Balanced/Pure Hackmons, BSS Reg I, and
+  Random Battle singles. Teams carry their own format, local/server validation uses that format
+  (`/vtm <format>`), and the Lobby queues any format the server advertises (random formats queue
+  without a team). The coach is format-generic retrospective explanation; no format-specific coach
+  rules are written yet.
 
 ## Privacy and local data
 
@@ -254,7 +255,7 @@ Rust advisory audit (`cargo audit --file desktop/Cargo.lock`); `pnpm run audit:j
 `pnpm run audit:rust` run each half separately. If `cargo-audit` is not on `PATH`, the script also
 looks in `%USERPROFILE%\.cargo\bin`.
 
-Headless validation against recorded Gen 9 Monotype logs uses the local, git-ignored fixture corpus
+Headless validation against recorded Gen 9 battle logs uses the local, git-ignored fixture corpus
 under `tests/fixtures/battles/logs/` when present; synthetic fixtures exercise the same rules in a
 clean checkout.
 
@@ -277,8 +278,8 @@ back to Struggle if all move PP is spent) so a battle can be played through to i
    `ws://127.0.0.1:8000/showdown/websocket`, then save. The login endpoint is derived as
    `http://127.0.0.1:8000/api/login`.
 3. Sign in with any non-empty username and password (for example `Tester` / `practice`).
-4. Create or import a Gen 9 Monotype team (for example from `tests/fixtures/teams/fire-01.txt`) and
-   save it; the practice server returns a server-accepted validation for the team.
+4. Create or import a Gen 9 team (a sample fixture such as `tests/fixtures/teams/fire-01.txt` works)
+   and save it; the practice server returns a server-accepted validation for the team.
 5. In **Lobby**, select the team and choose **Start queue**. After a short delay the battle opens
    with team preview; confirm your order, then use moves, switches, or confirmed forfeit. The
    battle ends normally and is saved to local history. Random formats also work without a team.
@@ -297,8 +298,7 @@ and screenshots, performance validation, documentation, and validation gates). V
 signed in-app updates from GitHub Releases.
 
 - Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (v1.2.2)
-- Specification: [`specs/001-monotype-learning-client/spec.md`](specs/001-monotype-learning-client/spec.md)
-- Plan, research, data model, contracts: [`specs/001-monotype-learning-client/`](specs/001-monotype-learning-client/)
+- Specification, plan, research, data model, and contracts: [`specs/`](specs/)
 - Compliance checklist and evidence: [`docs/compliance-checklist.md`](docs/compliance-checklist.md)
 - Usability validation protocol and rubric: [`docs/usability-validation.md`](docs/usability-validation.md)
 - SDD commands live in `.opencode/commands/speckit.*.md` (GitHub Spec Kit 1.4.5)
