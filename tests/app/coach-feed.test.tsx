@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
@@ -214,6 +217,10 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('Leftovers');
     expect(tip.querySelector('.badge-reference-kind')?.textContent).toBe('Item');
+    // Tooltip text inside a bold card title must not inherit the heading's bold weight.
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    const referenceCardRule = /\.reference-card\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    expect(referenceCardRule).toContain('font-weight: 400');
   });
 
   it('auto-appends new cards without interaction and shows a visible Inferred badge', async () => {
