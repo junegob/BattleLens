@@ -907,6 +907,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         [
           ACTIVE_REQUEST,
           '|-status|p1a: Pikachu|par',
+          '|-start|p1a: Pikachu|confusion',
           '|-boost|p2a: Gyarados|atk|1',
           '|-ability|p2a: Gyarados|Intimidate|boost',
           '|-item|p2a: Gyarados|Leftovers',
@@ -921,7 +922,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
           '|raw|Server broadcast: Please follow the rules.',
           '|c|Staff|Welcome to the battle room!',
           '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
-          '|-damage|p1a: Pikachu|50/100',
+          '|-damage|p1a: Pikachu|50/100 par',
         ].join('\n'),
       ),
     );
@@ -1055,6 +1056,42 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(abilityTooltip).not.toBeNull();
     expect(abilityTooltip.textContent).toContain('Intimidate');
     expect(abilityTooltip.textContent).toContain(intimidateDesc);
+    const selfHpRow = container.querySelector('[data-side="self"] .hp-bar-row') as HTMLElement;
+    expect(selfHpRow).not.toBeNull();
+    const statusIcons = [...selfHpRow.querySelectorAll('.mon-status-icon')] as HTMLButtonElement[];
+    expect(statusIcons.map((icon) => icon.textContent)).toEqual(['PAR', 'CNF']);
+    expect(container.querySelector('[data-side="self"] [data-field="status"]')).toBeNull();
+    expect(container.querySelector('[data-side="self"] .mon-badges .badge-status')).toBeNull();
+    const parIcon = statusIcons[0]!;
+    expect(parIcon.getAttribute('aria-label')).toMatch(/Paralysis/i);
+    await act(async () => {
+      parIcon.focus();
+    });
+    await flush();
+    const parTip = selfHpRow.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(parTip).not.toBeNull();
+    expect(parTip.textContent).toContain('Paralysis');
+    expect(parTip.textContent).toContain('50%');
+    expect(parTip.textContent).toContain('25%');
+    await act(async () => {
+      parIcon.blur();
+    });
+    await flush();
+    expect(selfHpRow.querySelector('[role="tooltip"]')).toBeNull();
+    const cnfIcon = statusIcons[1]!;
+    await act(async () => {
+      cnfIcon.focus();
+    });
+    await flush();
+    const cnfTip = selfHpRow.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(cnfTip).not.toBeNull();
+    expect(cnfTip.textContent).toContain('Confusion');
+    expect(cnfTip.textContent).toContain('33%');
+    expect(cnfTip.textContent).toContain('40-power');
+    await act(async () => {
+      cnfIcon.blur();
+    });
+    await flush();
     expect(text).toMatch(/Tera|Electric/i);
     expect(text).toMatch(/turn 1/i);
     expect(text).toMatch(/RainDance|rain/i);

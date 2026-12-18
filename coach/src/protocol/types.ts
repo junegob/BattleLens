@@ -78,6 +78,8 @@ export interface ActivePokemon {
   terastallized: boolean;
   shiny: boolean;
   fainted: boolean;
+  /** Volatile confusion condition on the active Pokemon, when revealed. */
+  confusion?: boolean;
 }
 
 /** One party member's publicly known (or own-side) condition for the battle HUD strips. */

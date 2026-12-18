@@ -4,6 +4,7 @@ import { Icons, Sprites } from '@pkmn/img';
 import { getAbility, getItem } from '../../../coach/src/dex';
 import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
 import { formatBoostLabel, type PanelBoostFx } from '../state/battle-animations';
+import { getStatusInfo, type StatusInfo } from '../state/status-info';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
@@ -37,19 +38,6 @@ const STAT_SHORT: Record<Stat, string> = {
   spd: 'Sp. Def',
   spe: 'Spe',
 };
-
-const STATUS_TEXT: Record<string, string> = {
-  brn: 'brn (Burn)',
-  par: 'par (Paralysis)',
-  psn: 'psn (Poison)',
-  tox: 'tox (Badly poisoned)',
-  slp: 'slp (Sleep)',
-  frz: 'frz (Frozen)',
-};
-
-function statusLabel(status: string): string {
-  return STATUS_TEXT[status] ?? status;
-}
 
 function hpTone(percent: number): 'high' | 'mid' | 'low' {
   if (percent > 50) return 'high';
@@ -112,18 +100,20 @@ export function MonPanel({
   const spriteSrc = useSpriteSrc(sprite?.url ?? null);
   const iconSrc = useSpriteSrc(icon?.url ?? null);
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
+  const [openStatus, setOpenStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!openTip) return undefined;
+    if (!openTip && !openStatus) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpenTip(null);
+        setOpenStatus(null);
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [openTip]);
+  }, [openTip, openStatus]);
 
   if (!pokemon || !sprite || !icon) {
     return (
@@ -134,6 +124,23 @@ export function MonPanel({
     );
   }
 
+  const statusEntries: StatusInfo[] = [];
+  if (pokemon.status) statusEntries.push(getStatusInfo(pokemon.status));
+  if (pokemon.confusion && !pokemon.fainted) statusEntries.push(getStatusInfo('confusion'));
+  const statusHandlers = (key: string) => ({
+    onMouseEnter: () => setOpenStatus(key),
+    onMouseOver: () => setOpenStatus(key),
+    onMouseLeave: () => setOpenStatus((current) => (current === key ? null : current)),
+    onMouseOut: (event: MouseEvent) => {
+      const next = event.relatedTarget as Node | null;
+      const current = event.currentTarget as HTMLElement | null;
+      if (!next || !current || !current.contains(next)) {
+        setOpenStatus((value) => (value === key ? null : value));
+      }
+    },
+    onFocus: () => setOpenStatus(key),
+    onBlur: () => setOpenStatus((current) => (current === key ? null : current)),
+  });
   const boosts = (Object.keys(STAT_LABEL) as Stat[])
     .filter((stat) => stat !== 'hp')
     .map((stat) => ({ stat, value: pokemon.boosts[stat] ?? 0 }))
@@ -182,25 +189,58 @@ export function MonPanel({
           </div>
           <span class="mon-badges">
             {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
-            {pokemon.status && (
-              <span class="badge badge-status" data-status={pokemon.status}>
-                {pokemon.status.toUpperCase()}
-              </span>
-            )}
             {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
           </span>
         </header>
 
         <div class="hp-block">
-          <div
-            class="hp-bar"
-            role="progressbar"
-            aria-label={`${pokemon.species} HP`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={pokemon.hpPercent}
-          >
-            <div class="hp-bar-fill" data-tone={tone} style={{ width: `${pokemon.hpPercent}%` }} />
+          <div class="hp-bar-row">
+            <div
+              class="hp-bar"
+              role="progressbar"
+              aria-label={`${pokemon.species} HP`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pokemon.hpPercent}
+            >
+              <div
+                class="hp-bar-fill"
+                data-tone={tone}
+                style={{ width: `${pokemon.hpPercent}%` }}
+              />
+            </div>
+            {statusEntries.length > 0 && (
+              <span class="mon-status-list" aria-label="Status conditions">
+                {statusEntries.map((entry) => {
+                  const isOpen = openStatus === entry.key;
+                  const tipId = `battle-status-tip-${side}-${entry.key}`;
+                  return (
+                    <span class="mon-status-anchor" key={entry.key}>
+                      <button
+                        type="button"
+                        class="mon-status-icon"
+                        data-status={entry.key}
+                        aria-label={`${entry.name}: ${entry.description}`}
+                        aria-describedby={isOpen ? tipId : undefined}
+                        aria-expanded={isOpen}
+                        {...statusHandlers(entry.key)}
+                        onClick={() =>
+                          setOpenStatus((current) => (current === entry.key ? null : entry.key))
+                        }
+                      >
+                        {entry.short}
+                      </button>
+                      {isOpen && (
+                        <span class="mon-status-tooltip" role="tooltip" id={tipId}>
+                          <strong>{entry.name}</strong>
+                          <span>{entry.description}</span>
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+            )}
           </div>
           <p class="hp-text">
             HP {pokemon.hpPercent}% ({pokemon.hp}/{pokemon.hpMax})
@@ -208,10 +248,6 @@ export function MonPanel({
         </div>
 
         <dl class="mon-details">
-          <div class="mon-detail-row">
-            <dt>Status</dt>
-            <dd data-field="status">{pokemon.status ? statusLabel(pokemon.status) : 'None'}</dd>
-          </div>
           <div class="mon-detail-row">
             <dt>Ability</dt>
             <dd data-field="ability" class="mon-hover-field">

@@ -399,6 +399,12 @@ export class BattleTracker {
       terastallized,
       shiny: Boolean(pokemon.shiny),
       fainted: Boolean(pokemon.fainted) || hp <= 0,
+      confusion:
+        !pokemon.fainted &&
+        hp > 0 &&
+        Boolean(
+          (pokemon as unknown as { volatiles?: Record<string, unknown> }).volatiles?.confusion,
+        ),
     };
   }
 
