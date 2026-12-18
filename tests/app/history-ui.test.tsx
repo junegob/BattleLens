@@ -610,6 +610,87 @@ describe('HistoryList screen (T075, T077, FR-039-FR-041, FR-045)', () => {
     expect(container.textContent).not.toContain('Team used');
     expect(container.textContent).not.toContain('Unknown');
   });
+
+  it('opens the Import replay modal, reads a replay file, submits pasted text, and reports status/errors', async () => {
+    const onImportReplay = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, duplicate: false })
+      .mockResolvedValueOnce({
+        ok: false,
+        error: 'Replay log is incomplete: missing |win| or |tie| result.',
+      })
+      .mockResolvedValueOnce({ ok: true, duplicate: true });
+    await mount(
+      h(HistoryList, {
+        entries: [],
+        onOpen: vi.fn(),
+        onDelete: vi.fn(),
+        onImportReplay,
+        onClearAll: vi.fn(),
+      }),
+    );
+
+    await click(buttonByText(/import replay/i));
+    let modal = container.querySelector('.history-import-modal') as HTMLElement;
+    expect(modal).not.toBeNull();
+    expect(modal.getAttribute('role')).toBe('dialog');
+    expect(modal.getAttribute('aria-label')).toBe('Import replay');
+    const textarea = modal.querySelector('#history-import-text') as HTMLTextAreaElement;
+    const submit = [...modal.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Import replay',
+    ) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+
+    const replayLog = basicBattle('|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados\n|win|PlayerA');
+    await act(async () => {
+      textarea.value = replayLog;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await flush();
+    expect(submit.disabled).toBe(false);
+    await click(submit);
+    expect(onImportReplay).toHaveBeenCalledWith(replayLog);
+    expect(container.querySelector('.history-import-modal')).toBeNull();
+    expect(container.querySelector('.history-import-notice')?.textContent).toBe(
+      'Replay imported into history.',
+    );
+
+    // Errors keep the modal open with the server/parser message.
+    await click(buttonByText(/import replay/i));
+    modal = container.querySelector('.history-import-modal') as HTMLElement;
+    const errorTextarea = modal.querySelector('#history-import-text') as HTMLTextAreaElement;
+    const errorSubmit = [...modal.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Import replay',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      errorTextarea.value = 'not a replay';
+      errorTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await flush();
+    await click(errorSubmit);
+    expect(container.querySelector('.history-import-modal')).not.toBeNull();
+    expect(container.querySelector('.history-import-modal [role="alert"]')?.textContent).toContain(
+      'missing |win| or |tie| result',
+    );
+
+    // Choosing a file loads its text into the textarea and displays the file name.
+    const file = new File([replayLog], 'my-replay.log', { type: 'text/plain' });
+    Object.defineProperty(file, 'text', { value: async () => replayLog });
+    const fileInput = container.querySelector('#history-import-file') as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+    expect(errorTextarea.value).toBe(replayLog);
+    expect(container.querySelector('.history-import-file-name')?.textContent).toBe('my-replay.log');
+
+    await click(errorSubmit);
+    expect(onImportReplay).toHaveBeenLastCalledWith(replayLog);
+    expect(container.querySelector('.history-import-notice')?.textContent).toBe(
+      'This replay is already saved in history.',
+    );
+  });
 });
 
 describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {

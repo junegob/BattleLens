@@ -13,6 +13,7 @@ export interface HistoryListProps {
   onOpen: (entryId: string) => void;
   onDelete: (entryId: string) => void | Promise<void>;
   onExport?: (entry: BattleHistoryEntry) => void | Promise<void>;
+  onImportReplay?: (text: string) => Promise<{ ok: boolean; error?: string; duplicate?: boolean }>;
   onClearAll: () => void | Promise<void>;
   onRefresh?: () => void | Promise<void>;
   formatDate?: (isoDate: string) => string;
@@ -72,6 +73,20 @@ function sortNewestFirst(entries: readonly BattleHistoryEntry[]): BattleHistoryE
   });
 }
 
+function readReplayFileText(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    if (typeof FileReader === 'undefined') {
+      reject(new Error('file_reader_unavailable'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error ?? new Error('file_read_failed'));
+    reader.readAsText(file);
+  });
+}
+
 function run(action: (() => void | Promise<void>) | undefined): void {
   if (!action) return;
   try {
@@ -95,6 +110,7 @@ export function HistoryList({
   onOpen,
   onDelete,
   onExport,
+  onImportReplay,
   onClearAll,
   onRefresh,
   formatDate = formatHistoryDate,
@@ -102,21 +118,83 @@ export function HistoryList({
   const [confirmAction, setConfirmAction] = useState<
     { kind: 'clear' } | { kind: 'delete'; entry: BattleHistoryEntry } | null
   >(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [importFileName, setImportFileName] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [resultFilter, setResultFilter] = useState<'all' | BattleHistoryEntry['result']>('all');
   const [formatFilter, setFormatFilter] = useState('all');
 
   useEffect(() => {
-    if (!confirmAction) return undefined;
+    if (!confirmAction && !importOpen) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setConfirmAction(null);
+        if (confirmAction) {
+          setConfirmAction(null);
+        } else if (!importBusy) {
+          setImportOpen(false);
+          setImportError(null);
+        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [confirmAction]);
+  }, [confirmAction, importOpen, importBusy]);
+
+  const closeImport = (): void => {
+    if (importBusy) return;
+    setImportOpen(false);
+    setImportError(null);
+  };
+
+  const handleImportFile = async (event: Event): Promise<void> => {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImportError(null);
+    try {
+      const text = await readReplayFileText(file);
+      setImportText(text);
+      setImportFileName(file.name);
+    } catch {
+      setImportError('Could not read the selected replay file.');
+    } finally {
+      input.value = '';
+    }
+  };
+
+  const submitImport = async (): Promise<void> => {
+    if (!onImportReplay || importBusy) return;
+    if (!importText.trim()) {
+      setImportError('Paste a Showdown replay log or choose a replay file.');
+      return;
+    }
+    setImportBusy(true);
+    setImportError(null);
+    try {
+      const result = await onImportReplay(importText);
+      if (!result.ok) {
+        setImportError(result.error ?? 'Could not import the replay.');
+        return;
+      }
+      setImportNotice(
+        result.duplicate
+          ? 'This replay is already saved in history.'
+          : 'Replay imported into history.',
+      );
+      setImportOpen(false);
+      setImportText('');
+      setImportFileName(null);
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'Could not import the replay.');
+    } finally {
+      setImportBusy(false);
+    }
+  };
 
   if (loading) {
     return <LoadingState label="Loading battle history." />;
@@ -177,7 +255,25 @@ export function HistoryList({
             Battle history
           </h3>
         </div>
+        {onImportReplay && (
+          <button
+            type="button"
+            class="button"
+            onClick={() => {
+              setImportError(null);
+              setImportOpen(true);
+            }}
+          >
+            <Icon name="import" class="button-icon" /> Import replay
+          </button>
+        )}
       </header>
+
+      {importNotice && (
+        <p class="history-import-notice" role="status" aria-live="polite">
+          {importNotice}
+        </p>
+      )}
 
       {sorted.length > 0 && (
         <>
@@ -370,6 +466,88 @@ export function HistoryList({
             );
           })}
         </ul>
+      )}
+
+      {importOpen && onImportReplay && (
+        <div class="history-modal-backdrop">
+          <button
+            type="button"
+            class="history-modal-dismiss"
+            aria-label="Close import replay"
+            disabled={importBusy}
+            onClick={closeImport}
+          />
+          <section
+            class="state-panel history-modal history-import-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Import replay"
+          >
+            <div class="history-modal-head">
+              <span class="history-modal-icon history-import-icon" aria-hidden="true">
+                <Icon name="import" />
+              </span>
+              <div class="history-modal-copy">
+                <h4 class="history-modal-title">Import replay</h4>
+                <p>
+                  Paste a Showdown replay log or choose a .log or .txt file. Replays stay local.
+                  Your signed-in username is detected when present in the log; otherwise Player 1 is
+                  treated as you.
+                </p>
+              </div>
+            </div>
+            <div class="history-import-file-row">
+              <label class="button button-small" for="history-import-file">
+                Choose replay file
+              </label>
+              <input
+                id="history-import-file"
+                class="sr-only"
+                type="file"
+                accept=".log,.txt,text/plain"
+                disabled={importBusy}
+                onChange={(event) => {
+                  void handleImportFile(event);
+                }}
+              />
+              <span class="history-import-file-name">{importFileName ?? 'No file selected'}</span>
+            </div>
+            <label class="sr-only" for="history-import-text">
+              Showdown replay log text
+            </label>
+            <textarea
+              id="history-import-text"
+              class="history-import-textarea"
+              value={importText}
+              placeholder="|player|p1|Alice|1|&#10;|player|p2|Bob|2|&#10;|tier|[Gen 9] Monotype"
+              spellcheck={false}
+              disabled={importBusy}
+              onInput={(event) => {
+                setImportText(event.currentTarget.value);
+                setImportFileName(null);
+                if (importError) setImportError(null);
+              }}
+            />
+            {importError && (
+              <p class="field-error" role="alert">
+                {importError}
+              </p>
+            )}
+            <div class="history-modal-actions">
+              <button type="button" class="button" disabled={importBusy} onClick={closeImport}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="button button-primary"
+                disabled={importBusy || !importText.trim()}
+                onClick={() => void submitImport()}
+              >
+                {importBusy ? 'Importing...' : 'Import replay'}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {confirmAction && (

@@ -223,6 +223,7 @@ interface HistoryActions {
   refresh: () => Promise<void>;
   retryViewer: () => void;
   exportEntry: (entry: BattleHistoryEntry) => Promise<void>;
+  importReplay: (text: string) => Promise<{ ok: boolean; error?: string; duplicate?: boolean }>;
 }
 
 interface BattleActions {
@@ -521,6 +522,7 @@ function renderScreen(props: ScreenContentProps) {
         onOpen={historyActions.open}
         onDelete={historyActions.remove}
         onExport={historyActions.exportEntry}
+        onImportReplay={historyActions.importReplay}
         onClearAll={historyActions.clearAll}
         onRefresh={historyActions.refresh}
       />
@@ -1880,6 +1882,22 @@ export function AppShell({
       }
     },
     retryViewer: () => setViewerReload((value) => value + 1),
+    importReplay: async (text) => {
+      try {
+        const result = await appHistoryStore.importReplayLog(text, {
+          selfName: sessionStore.get().username || undefined,
+        });
+        const entries = await appHistoryStore.list();
+        setHistoryEntries(entries);
+        setHistoryError(null);
+        return { ok: true, duplicate: result.duplicate };
+      } catch (error) {
+        return {
+          ok: false,
+          error: error instanceof Error ? error.message : 'Could not import the replay.',
+        };
+      }
+    },
     exportEntry: async (entry) => {
       try {
         const logText = await appHistoryStore.exportLog(entry.id);

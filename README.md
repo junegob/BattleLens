@@ -30,9 +30,9 @@ play client built around one question: **what just happened in this battle, and 
 - **Study your team before you queue.** The Team Study screen shows a static type-chart analysis
   of your own team, plus species and move reference information with keyboard-accessible
   tooltips.
-- **Review and learn from past battles.** Local History stores your logs; the viewer steps through
-  turns, replays lightweight CSS battle animations, and lets you search, filter, export, or delete
-  entries. Nothing is uploaded.
+- **Review and learn from past battles.** Local History stores your logs and can import pasted
+  or file-based Showdown replay logs; the viewer steps through turns, replays lightweight CSS
+  battle animations, and lets you search, filter, export, or delete entries. Nothing is uploaded.
 - **Share rooms and play friends.** Join or invite players to rooms from the Lobby, copy room
   IDs for Discord, share `battlelens://room/<roomid>` links that open Battle Lens and join
   directly, and send direct friend battle challenges in server-advertised formats with a local

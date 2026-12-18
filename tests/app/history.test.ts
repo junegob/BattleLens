@@ -14,8 +14,10 @@ import { BattleStore } from '../../app/src/state/battle';
 import {
   HISTORY_INDEX_PATH,
   HISTORY_LOGS_DIR,
+  MAX_IMPORT_REPLAY_LENGTH,
   createHistoryStore,
   historyLogPath,
+  parseImportedReplayLog,
   type BattleHistoryEntry,
   type HistoryStorage,
 } from '../../app/src/state/history';
@@ -405,5 +407,161 @@ describe('history store (T074, T076, FR-039-FR-041, FR-050)', () => {
       relPath: HISTORY_INDEX_PATH,
       contents: JSON.stringify([entry], null, 2),
     });
+  });
+
+  it('parses imported Showdown replay logs, detects the signed-in side, and rejects invalid replays', () => {
+    const replay = basicBattle(
+      [
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|win|Alice',
+      ].join('\n'),
+      {
+        p1: 'Alice',
+        p2: 'Bob',
+        p1Team: ['Pikachu, M', 'Charizard, M'],
+        p2Team: ['Gyarados, M', 'Vaporeon, M'],
+      },
+    );
+    const options = { now: '2026-12-19T12:00:00.000Z' };
+    const parsed = parseImportedReplayLog(replay, { ...options, selfName: 'Alice' });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.log).toBe(replay.trimEnd());
+    expect(parsed.entry).toMatchObject({
+      date: '2026-12-19T12:00:00.000Z',
+      format: 'gen9monotype',
+      opponent: 'Bob',
+      result: 'win',
+      reason: null,
+      teamUsed: {
+        id: '',
+        name: '',
+        pokemon: [
+          { species: 'Pikachu', shiny: false },
+          { species: 'Charizard', shiny: false },
+        ],
+      },
+    });
+    expect(parsed.entry.id).toMatch(/^imported-[a-z0-9]+-[0-9a-f]{8}$/);
+    expect(parsed.entry.logPath).toBe(historyLogPath(parsed.entry.id));
+
+    // Signed-in username on p2 flips self/opponent and the win/loss result.
+    const asBob = parseImportedReplayLog(replay, { ...options, selfName: 'Bob' });
+    expect(asBob.ok).toBe(true);
+    if (asBob.ok) {
+      expect(asBob.entry.opponent).toBe('Alice');
+      expect(asBob.entry.result).toBe('loss');
+      expect(asBob.entry.teamUsed.pokemon.map((member) => member.species)).toEqual([
+        'Gyarados',
+        'Vaporeon',
+      ]);
+    }
+    // Explicit player selection overrides selfName detection.
+    const explicitP2 = parseImportedReplayLog(replay, {
+      ...options,
+      selfName: 'Alice',
+      player: 'p2',
+    });
+    expect(explicitP2.ok && explicitP2.entry.result).toBe('loss');
+
+    // Tie result and battle-room header fallback for id/format.
+    const tieReplay = [
+      '>battle-gen9ou-12345',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|start',
+      '|turn|1',
+      '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+      '|tie',
+    ].join('\n');
+    const tied = parseImportedReplayLog(tieReplay, options);
+    expect(tied.ok).toBe(true);
+    if (tied.ok) {
+      expect(tied.entry).toMatchObject({
+        id: 'battle-gen9ou-12345',
+        format: 'gen9ou',
+        opponent: 'Bob',
+        result: 'tie',
+      });
+    }
+
+    // Deterministic id makes repeated imports of the same log idempotent.
+    expect(
+      parseImportedReplayLog(replay, options).ok &&
+        parseImportedReplayLog(replay, options).ok &&
+        parseImportedReplayLog(replay, options),
+    ).toMatchObject({ ok: true });
+
+    expect(parseImportedReplayLog('')).toMatchObject({ ok: false });
+    expect(
+      parseImportedReplayLog('https://replay.pokemonshowdown.com/gen9monotype-1'),
+    ).toMatchObject({
+      ok: false,
+    });
+    expect(parseImportedReplayLog('not a replay')).toMatchObject({ ok: false });
+    expect(
+      parseImportedReplayLog(
+        ['|player|p1|Alice|1|', '|player|p2|Bob|2|', '|start', '|win|Alice'].join('\n'),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      parseImportedReplayLog(
+        [
+          '|player|p1|Alice|1|',
+          '|player|p2|Bob|2|',
+          '|tier|[Gen 9] Monotype',
+          '|start',
+          '|turn|1',
+          '|win|Carol',
+        ].join('\n'),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      parseImportedReplayLog(
+        ['|player|p1|Alice|1|', '|player|p2|Bob|2|', '|start', '|turn|1', '|win|Alice'].join('\n'),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(parseImportedReplayLog('x'.repeat(MAX_IMPORT_REPLAY_LENGTH + 1))).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it('imports a replay into local history, saves its raw log, and reports duplicates', async () => {
+    const storage = memoryStorage();
+    const store = createHistoryStore({ storage });
+    const replay = basicBattle(
+      [
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|win|Alice',
+      ].join('\n'),
+      { p1: 'Alice', p2: 'Bob' },
+    );
+    const first = await store.importReplayLog(replay, {
+      now: '2026-12-19T12:00:00.000Z',
+      selfName: 'Alice',
+    });
+    expect(first.duplicate).toBe(false);
+    expect(first.entry).toMatchObject({
+      format: 'gen9monotype',
+      opponent: 'Bob',
+      result: 'win',
+      date: '2026-12-19T12:00:00.000Z',
+    });
+    expect(storage.files.get(first.entry.logPath)).toBe(replay.trimEnd());
+    expect(await store.list()).toHaveLength(1);
+    expect(await store.loadLog(first.entry.id)).toBe(replay.trimEnd());
+
+    const second = await store.importReplayLog(replay, {
+      now: '2026-12-20T12:00:00.000Z',
+      selfName: 'Alice',
+    });
+    expect(second.duplicate).toBe(true);
+    expect(second.entry).toEqual(first.entry);
+    expect(await store.list()).toHaveLength(1);
+
+    await expect(store.importReplayLog('not a replay')).rejects.toThrow(/replay/i);
+    expect(storage.writes.every((path) => path.startsWith('history/'))).toBe(true);
   });
 });

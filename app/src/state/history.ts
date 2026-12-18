@@ -59,12 +59,188 @@ export interface ConfirmHistoryActionOptions {
   confirmed?: boolean;
 }
 
+export interface ImportReplayOptions {
+  /** Timestamp for the imported entry (defaults to the current time). */
+  now?: string;
+  /** Signed-in username used to pick which side of the replay belongs to the player. */
+  selfName?: string;
+  /** Explicitly choose which side is treated as the player; overrides selfName detection. */
+  player?: 'p1' | 'p2';
+}
+
+export interface ImportReplayResult {
+  entry: BattleHistoryEntry;
+  duplicate: boolean;
+}
+
+export type ImportedReplayParseResult =
+  { ok: true; entry: BattleHistoryEntry; log: string } | { ok: false; error: string };
+
+export const MAX_IMPORT_REPLAY_LENGTH = 2_000_000;
+
 const defaultHistoryStorage: HistoryStorage = {
   read: (path) => storageRead(path),
   write: (path, contents) => storageWrite(path, contents),
   delete: (path) => storageDelete(path),
   list: (dir) => storageList(dir),
 };
+
+function historyNameId(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function historyHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/** Parse pasted or file-loaded Showdown replay log text into a history entry + raw log. */
+export function parseImportedReplayLog(
+  rawText: string,
+  options: ImportReplayOptions = {},
+): ImportedReplayParseResult {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    return { ok: false, error: 'Paste a Showdown replay log or choose a replay file.' };
+  }
+  if (rawText.length > MAX_IMPORT_REPLAY_LENGTH) {
+    return { ok: false, error: 'This replay log is too large to import.' };
+  }
+  const trimmedInput = rawText.trim();
+  if (/^https?:\/\//i.test(trimmedInput)) {
+    return {
+      ok: false,
+      error:
+        'Replay URLs cannot be fetched while offline. Download the replay log or paste its raw log text instead.',
+    };
+  }
+  const normalized = rawText
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
+  const rawLines = normalized.split('\n').map((line) => line.replace(/[ \t]+$/, ''));
+  let start = 0;
+  let end = rawLines.length;
+  while (start < end && rawLines[start]!.trim() === '') start += 1;
+  while (end > start && rawLines[end - 1]!.trim() === '') end -= 1;
+  const lines = rawLines.slice(start, end);
+  const log = lines.join('\n');
+  if (!log) return { ok: false, error: 'Paste a Showdown replay log or choose a replay file.' };
+
+  const players: { p1: string; p2: string } = { p1: '', p2: '' };
+  const teamSpecies: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
+  let tier = '';
+  let winner: string | null = null;
+  let tie = false;
+  let headerRoomId: string | null = null;
+  let headerFormat = '';
+  let hasBattleContent = false;
+
+  for (const line of lines) {
+    if (line.startsWith('>')) {
+      const marker = line.slice(1).trim().toLowerCase();
+      if (!headerRoomId && /^battle-[a-z0-9-]+$/.test(marker)) {
+        headerRoomId = marker;
+        headerFormat = marker.split('-')[1] ?? '';
+      }
+      continue;
+    }
+    if (!line.startsWith('|')) continue;
+    const parts = line.split('|');
+    const cmd = parts[1] ?? '';
+    if (cmd === 'player') {
+      const side = parts[2];
+      const name = (parts[3] ?? '').trim();
+      if (side === 'p1' || side === 'p2') players[side] = name;
+    } else if (cmd === 'tier') {
+      tier = (parts[2] ?? '').trim();
+    } else if (cmd === 'win') {
+      winner = (parts[2] ?? '').trim();
+    } else if (cmd === 'tie') {
+      tie = true;
+    } else if (cmd === 'poke') {
+      const side = parts[2];
+      const species = (parts[3] ?? '').split(',')[0]?.trim() ?? '';
+      if ((side === 'p1' || side === 'p2') && species) teamSpecies[side].push(species);
+    }
+    if (
+      cmd === 'start' ||
+      cmd === 'turn' ||
+      cmd === 'move' ||
+      cmd === 'switch' ||
+      cmd === 'faint' ||
+      cmd === 'damage'
+    ) {
+      hasBattleContent = true;
+    }
+  }
+
+  if (!players.p1 || !players.p2) {
+    return {
+      ok: false,
+      error:
+        'This does not look like a Showdown replay log: missing |player|p1 and |player|p2 lines.',
+    };
+  }
+  if (!hasBattleContent) {
+    return { ok: false, error: 'This replay log contains no battle turns or actions.' };
+  }
+  if (!winner && !tie) {
+    return { ok: false, error: 'Replay log is incomplete: missing |win| or |tie| result.' };
+  }
+  const formatId = (tier || headerFormat).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!formatId) {
+    return { ok: false, error: 'Could not find a format tier in the replay log.' };
+  }
+
+  let selfSide: 'p1' | 'p2' = options.player ?? 'p1';
+  if (!options.player && options.selfName) {
+    const selfId = historyNameId(options.selfName);
+    if (selfId && selfId === historyNameId(players.p1)) selfSide = 'p1';
+    else if (selfId && selfId === historyNameId(players.p2)) selfSide = 'p2';
+  }
+  const opponent = selfSide === 'p1' ? players.p2 : players.p1;
+  let result: BattleHistoryEntry['result'];
+  if (tie) {
+    result = 'tie';
+  } else {
+    const winnerId = historyNameId(winner ?? '');
+    const selfId = historyNameId(selfSide === 'p1' ? players.p1 : players.p2);
+    const opponentId = historyNameId(opponent);
+    if (!winnerId || (winnerId !== selfId && winnerId !== opponentId)) {
+      return {
+        ok: false,
+        error: `Replay winner "${winner ?? ''}" does not match either player name.`,
+      };
+    }
+    result = winnerId === selfId ? 'win' : 'loss';
+  }
+
+  const id =
+    headerRoomId && isSafeHistoryId(headerRoomId)
+      ? headerRoomId
+      : `imported-${log.length.toString(36)}-${historyHash(log)}`;
+  const entry: BattleHistoryEntry = {
+    id,
+    date: options.now ?? new Date().toISOString(),
+    format: formatId,
+    opponent,
+    result,
+    reason: null,
+    teamUsed: {
+      id: '',
+      name: '',
+      pokemon: normalizeHistoryTeamMembers(
+        teamSpecies[selfSide].map((species) => ({ species, shiny: false })),
+      ),
+    },
+    logPath: historyLogPath(id),
+  };
+  return { ok: true, entry, log };
+}
 
 function isSafeHistoryId(id: unknown): id is string {
   return (
@@ -196,6 +372,20 @@ export class HistoryStore {
     const log = await this.loadLog(id);
     if (log === null) throw new Error(`history log not found: ${id}`);
     return log;
+  }
+
+  /** Validate and save a pasted or file-loaded Showdown replay log into local history. */
+  async importReplayLog(
+    rawText: string,
+    options: ImportReplayOptions = {},
+  ): Promise<ImportReplayResult> {
+    const parsed = parseImportedReplayLog(rawText, options);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const entries = await this.readIndex();
+    const existing = entries.find((entry) => entry.id === parsed.entry.id);
+    if (existing) return { entry: cloneEntry(existing), duplicate: true };
+    await this.saveEntry(parsed.entry, parsed.log);
+    return { entry: cloneEntry(parsed.entry), duplicate: false };
   }
 
   /**

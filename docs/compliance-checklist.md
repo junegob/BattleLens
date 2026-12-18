@@ -624,7 +624,9 @@ http://ipc.localhost` only; the vendored parser/serializer and its shared-dex sh
   **Evidence:** `tests/app/settings.test.ts` JSON settings persistence;
   `tests/teambuilder/store.test.ts` teams index JSON + Showdown text + drafts;
   `tests/app/history.test.ts` history index JSON + raw log files, clear/delete not touching
-  teams/settings; `tests/app/recent-players.test.ts` recent-players.json persistence and confined
+  teams/settings, and offline replay import parsing/persistence/idempotency;
+  `tests/app/history-ui.test.tsx` covers the Import replay modal (paste/file input, errors, status);
+  `tests/app/recent-players.test.ts` recent-players.json persistence and confined
   path; `tests/compliance/secrets.test.ts` verifies no credentials in those files;
   `teambuilder/vendor/VENDOR.md` and `data-model.md` document storage paths.
 
