@@ -136,6 +136,39 @@ describe('revealed-only battle projection boundary', () => {
     expect(teraProjection.terastallized).toBe(true);
   });
 
+  it('updates active items on reveal/use and clears them when consumed or removed', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(PRE_REVEAL_STREAM);
+    const opponentItem = () => tracker.getProjection().actives.opponent!.item;
+    const selfItem = () => tracker.getProjection().actives.self!.item;
+
+    expect(opponentItem()).toBeNull();
+    expect(selfItem()).toBeNull();
+
+    // Using an item reveals it in the status panel (Leftovers heal, Rocky Helmet recoil owner).
+    tracker.add('|-heal|p2a: Gyarados|70/100|[from] item: Leftovers');
+    expect(opponentItem()).toBe('Leftovers');
+    tracker.add('|-damage|p1a: Pikachu|90/100|[from] item: Rocky Helmet|[of] p2a: Gyarados');
+    expect(opponentItem()).toBe('Rocky Helmet');
+
+    // Consumed/removed items clear the item box and are not resurrected by their follow-up heal.
+    tracker.add('|-enditem|p2a: Gyarados|Sitrus Berry|[eat]');
+    expect(opponentItem()).toBeNull();
+    tracker.add('|-heal|p2a: Gyarados|75/100|[from] item: Sitrus Berry');
+    expect(opponentItem()).toBeNull();
+
+    // Acquiring another item updates it again, and using it up clears it.
+    tracker.add('|-item|p2a: Gyarados|Leftovers');
+    expect(opponentItem()).toBe('Leftovers');
+    tracker.add('|-enditem|p2a: Gyarados|Leftovers');
+    expect(opponentItem()).toBeNull();
+
+    tracker.add('|-item|p1a: Pikachu|Light Ball|[from] move: Trick');
+    expect(selfItem()).toBe('Light Ball');
+    tracker.add('|-enditem|p1a: Pikachu|Light Ball');
+    expect(selfItem()).toBeNull();
+  });
+
   it('does not leak unrevealed opponent fields for team-preview-only members', () => {
     const tracker = new BattleTracker({ player: 'p1' });
     tracker.add(

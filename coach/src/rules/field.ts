@@ -4,6 +4,7 @@
 import { toID } from '@pkmn/dex';
 
 import type { CardClaim } from '../cards/types';
+import type { DetailItem, ReferenceEntryRef } from '../protocol/types';
 import { referenceRef } from '../reference/entries';
 import {
   HAZARD_INFO,
@@ -14,12 +15,11 @@ import {
   TRICK_ROOM_INFO,
   WEATHER_ALIASES,
   WEATHER_INFO,
-  capFirst,
   stripConditionPrefix,
   stripMovePrefix,
   type ConditionInfo,
 } from '../reference/labels';
-import type { RuleContext, RuleDefinition } from './types';
+import type { RuleContext, RuleDefinition, RuleId } from './types';
 
 function claim(
   text: string,
@@ -37,6 +37,50 @@ function sideWordForIdent(ctx: RuleContext, ident: string): { word: string; labe
   return { word: 'the', label: 'Field' };
 }
 
+interface FieldChangeSpec {
+  ruleId: RuleId;
+  title: string;
+  summaryBase: string;
+  clause: string;
+  detail: DetailItem[];
+  claims: CardClaim[];
+  refs: Array<ReferenceEntryRef | null>;
+  extraClauses?: string[];
+}
+
+/**
+ * Attach field-change details to the open move/switch card when one exists, so the Battle Log
+ * shows one line for that action (for example Stealth Rock) instead of a duplicate field card.
+ * Standalone or residual field changes still become their own field card.
+ */
+function applyFieldChange(ctx: RuleContext, spec: FieldChangeSpec): void {
+  if (ctx.action && ctx.action.kind !== 'cant') {
+    ctx.contributeAction({
+      clause: spec.clause,
+      detail: spec.detail,
+      claims: spec.claims,
+      refs: spec.refs,
+      eventId: ctx.event.id,
+    });
+    for (const clause of spec.extraClauses ?? []) {
+      ctx.contributeAction({ clause, eventId: ctx.event.id });
+    }
+    return;
+  }
+
+  const draft = ctx.createCard({
+    ruleId: spec.ruleId,
+    category: 'field',
+    side: 'field',
+    title: spec.title,
+    summaryBase: spec.summaryBase,
+  });
+  draft.addDetail(...spec.detail);
+  for (const item of spec.claims) draft.addClaim(item);
+  for (const ref of spec.refs) draft.addRef(ref);
+  for (const clause of spec.extraClauses ?? []) draft.addClause(clause);
+}
+
 const weatherRule: RuleDefinition = {
   id: 'field.weather',
   description: 'weather start/end (-weather)',
@@ -50,52 +94,43 @@ const weatherRule: RuleDefinition = {
     const raw = ctx.line.args[0] ?? '';
     const eventId = ctx.event.id;
     if (raw === 'none') {
-      const draft = ctx.createCard({
+      applyFieldChange(ctx, {
         ruleId: 'field.weather',
-        category: 'field',
-        side: 'field',
         title: 'Weather cleared',
         summaryBase: 'The weather cleared',
+        clause: 'the weather cleared',
+        detail: [{ label: 'Weather', value: 'None', kind: 'text' }],
+        claims: [claim('The weather cleared', 'server', eventId, ctx.line.raw)],
+        refs: [],
       });
-      draft.addDetail({ label: 'Weather', value: 'None', kind: 'text' });
-      draft.addClaim(claim('The weather cleared', 'server', eventId, ctx.line.raw));
-      ctx.contributeAction({ clause: 'the weather cleared', eventId });
       return;
     }
     const key = WEATHER_ALIASES[toID(raw)] ?? toID(raw);
     const info = WEATHER_INFO[key];
     const name = info?.name ?? stripConditionPrefix(raw);
-    const draft = ctx.createCard({
+    const detail: DetailItem[] = [{ label: 'Weather', value: name, kind: 'text' }];
+    if (info) {
+      detail.push({ label: 'Effect', value: info.description, kind: 'text' });
+      if (typeof info.duration === 'number') {
+        detail.push({ label: 'Duration', value: `${info.duration} turns`, kind: 'number' });
+      }
+    }
+    if (ctx.line.from) {
+      detail.push({ label: 'Source', value: ctx.line.from, kind: 'text' });
+    }
+    const claims = [claim(`The weather became ${name}`, 'server', eventId, ctx.line.raw)];
+    if (info) {
+      claims.push(claim(`${name} is a weather condition`, 'dex', eventId, info.description));
+    }
+    const ref = referenceRef('weather', key);
+    applyFieldChange(ctx, {
       ruleId: 'field.weather',
-      category: 'field',
-      side: 'field',
       title: name,
       summaryBase: `The weather became ${name.toLowerCase()}`,
-    });
-    const ref = referenceRef('weather', key);
-    draft.addDetail(
-      { label: 'Weather', value: name, kind: 'text' },
-      ...(info
-        ? [
-            { label: 'Effect', value: info.description, kind: 'text' as const },
-            ...(typeof info.duration === 'number'
-              ? [{ label: 'Duration', value: `${info.duration} turns`, kind: 'number' as const }]
-              : []),
-          ]
-        : []),
-    );
-    if (ctx.line.from) {
-      draft.addDetail({ label: 'Source', value: ctx.line.from, kind: 'text' });
-    }
-    draft.addClaim(claim(`The weather became ${name}`, 'server', eventId, ctx.line.raw));
-    if (info) {
-      draft.addClaim(claim(`${name} is a weather condition`, 'dex', eventId, info.description));
-    }
-    draft.addRef(ref);
-    ctx.contributeAction({
       clause: `the weather became ${name.toLowerCase()}`,
-      refs: ref ? [ref] : [],
-      eventId,
+      detail,
+      claims,
+      refs: [ref],
     });
   },
 };
@@ -147,36 +182,30 @@ const terrainRule: RuleDefinition = {
         : start
           ? `${spec.name} started`
           : `${spec.name} ended`;
-    const draft = ctx.createCard({
-      ruleId: 'field.terrain',
-      category: 'field',
-      side: 'field',
-      title: spec.name,
-      summaryBase,
-    });
-    draft.addDetail(
+    const detail: DetailItem[] = [
       { label: 'Field condition', value: spec.name, kind: 'text' },
       { label: 'Effect', value: spec.info.description, kind: 'text' },
-      ...(typeof spec.info.duration === 'number'
-        ? [{ label: 'Duration', value: `${spec.info.duration} turns`, kind: 'number' as const }]
-        : []),
-    );
-    if (ctx.line.from) draft.addDetail({ label: 'Source', value: ctx.line.from, kind: 'text' });
-    draft.addClaim(
+    ];
+    if (typeof spec.info.duration === 'number') {
+      detail.push({ label: 'Duration', value: `${spec.info.duration} turns`, kind: 'number' });
+    }
+    if (ctx.line.from) detail.push({ label: 'Source', value: ctx.line.from, kind: 'text' });
+    const claims = [
       claim(`${spec.name} ${start ? 'started' : 'ended'}`, 'server', eventId, ctx.line.raw),
-    );
-    draft.addClaim(
       claim(`${spec.name} is a field condition`, 'dex', eventId, spec.info.description),
-    );
+    ];
     const ref =
       spec.kind === 'terrain'
         ? referenceRef('terrain', spec.name)
         : referenceRef('term', spec.info.id === 'trickroom' ? 'trickroom' : spec.info.id);
-    draft.addRef(ref);
-    ctx.contributeAction({
+    applyFieldChange(ctx, {
+      ruleId: 'field.terrain',
+      title: spec.name,
+      summaryBase,
       clause: `${spec.name} ${start ? 'started' : 'ended'}`,
-      refs: ref ? [ref] : [],
-      eventId,
+      detail,
+      claims,
+      refs: [ref],
     });
   },
 };
@@ -209,36 +238,32 @@ const screenRule: RuleDefinition = {
     const summaryBase = start
       ? `${info.name} ${be} set on ${word} side of the field`
       : `${info.name} ended on ${word} side of the field`;
-    const draft = ctx.createCard({
-      ruleId: 'field.screen',
-      category: 'field',
-      side: 'field',
-      title: info.name,
-      summaryBase,
-    });
-    draft.addDetail(
+    const detail: DetailItem[] = [
       { label: 'Screen', value: info.name, kind: 'text' },
       { label: 'Affected side', value: label, kind: 'text' },
       { label: 'Effect', value: info.description, kind: 'text' },
-      ...(typeof info.duration === 'number'
-        ? [{ label: 'Duration', value: `${info.duration} turns`, kind: 'number' as const }]
-        : []),
-    );
-    draft.addClaim(
+    ];
+    if (typeof info.duration === 'number') {
+      detail.push({ label: 'Duration', value: `${info.duration} turns`, kind: 'number' });
+    }
+    const claims = [
       claim(
         `${info.name} ${start ? `${be} set` : 'ended'} on ${word} side`,
         'server',
         eventId,
         ctx.line.raw,
       ),
-    );
-    draft.addClaim(claim(`${info.name} is a screen`, 'dex', eventId, info.description));
+      claim(`${info.name} is a screen`, 'dex', eventId, info.description),
+    ];
     const ref = referenceRef('screen', info.name);
-    draft.addRef(ref);
-    ctx.contributeAction({
+    applyFieldChange(ctx, {
+      ruleId: 'field.screen',
+      title: info.name,
+      summaryBase,
       clause: `${info.name} ${start ? `${be} set` : 'ended'} on ${word} side`,
-      refs: ref ? [ref] : [],
-      eventId,
+      detail,
+      claims,
+      refs: [ref],
     });
   },
 };
@@ -259,34 +284,30 @@ const tailwindRule: RuleDefinition = {
     const summaryBase = start
       ? `${info.name} started on ${word} side of the field`
       : `${info.name} ended on ${word} side of the field`;
-    const draft = ctx.createCard({
-      ruleId: 'field.tailwind',
-      category: 'field',
-      side: 'field',
-      title: info.name,
-      summaryBase,
-    });
-    draft.addDetail(
+    const detail: DetailItem[] = [
       { label: 'Effect', value: info.name, kind: 'text' },
       { label: 'Affected side', value: label, kind: 'text' },
       { label: 'Description', value: info.description, kind: 'text' },
       { label: 'Duration', value: `${info.duration ?? 4} turns`, kind: 'number' },
-    );
-    draft.addClaim(
+    ];
+    const claims = [
       claim(
         `${info.name} ${start ? 'started' : 'ended'} on ${word} side`,
         'server',
         eventId,
         ctx.line.raw,
       ),
-    );
-    draft.addClaim(claim(`${info.name} doubles Speed`, 'dex', eventId, info.description));
+      claim(`${info.name} doubles Speed`, 'dex', eventId, info.description),
+    ];
     const ref = referenceRef('term', 'tailwind');
-    draft.addRef(ref);
-    ctx.contributeAction({
+    applyFieldChange(ctx, {
+      ruleId: 'field.tailwind',
+      title: info.name,
+      summaryBase,
       clause: `${info.name} ${start ? 'started' : 'ended'} on ${word} side`,
-      refs: ref ? [ref] : [],
-      eventId,
+      detail,
+      claims,
+      refs: [ref],
     });
   },
 };
@@ -317,44 +338,40 @@ const hazardRule: RuleDefinition = {
     const summaryBase = start
       ? `${info.name} ${be} set on ${word} side of the field`
       : `${info.name} ${be} removed from ${word} side of the field`;
-    const draft = ctx.createCard({
-      ruleId: 'field.hazard',
-      category: 'field',
-      side: 'field',
-      title: info.name,
-      summaryBase,
-    });
-    draft.addDetail(
+    const detail: DetailItem[] = [
       { label: 'Hazard', value: info.name, kind: 'text' },
       { label: 'Affected side', value: label, kind: 'text' },
       { label: 'Effect', value: info.description, kind: 'text' },
-    );
+    ];
     if (!start && ctx.line.from) {
-      draft.addDetail({ label: 'Removed by', value: stripMovePrefix(ctx.line.from), kind: 'text' });
+      detail.push({ label: 'Removed by', value: stripMovePrefix(ctx.line.from), kind: 'text' });
     }
-    draft.addClaim(
+    const claims = [
       claim(
         `${info.name} ${start ? `${be} set` : `${be} removed`} on ${word} side`,
         'server',
         eventId,
         ctx.line.raw,
       ),
-    );
-    draft.addClaim(claim(`${info.name} is an entry hazard`, 'dex', eventId, info.description));
+      claim(`${info.name} is an entry hazard`, 'dex', eventId, info.description),
+    ];
     const ref = referenceRef('hazard', info.name);
-    draft.addRef(ref);
-    ctx.contributeAction({
-      clause: `${info.name} ${start ? `${be} set` : `${be} removed`} on ${word} side`,
-      refs: ref ? [ref] : [],
-      eventId,
-    });
+    const extraClauses: string[] = [];
     if (!start && ctx.line.of && !ctx.line.from) {
       // Toxic Spikes absorbed by a Poison-type switching in (no move removal source).
       const absorber = ctx.subject(ctx.line.of);
-      draft.addClause(`${absorber} absorbed it`);
-      ctx.contributeAction({ clause: `${absorber} absorbed it`, eventId });
+      extraClauses.push(`${absorber} absorbed it`);
     }
-    void capFirst;
+    applyFieldChange(ctx, {
+      ruleId: 'field.hazard',
+      title: info.name,
+      summaryBase,
+      clause: `${info.name} ${start ? `${be} set` : `${be} removed`} on ${word} side`,
+      detail,
+      claims,
+      refs: [ref],
+      extraClauses,
+    });
   },
 };
 

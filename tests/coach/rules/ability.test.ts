@@ -86,12 +86,7 @@ describe('ability rule family', () => {
     expect(abilityCard.summary).toBe(
       "The opposing Gyarados's Drizzle activated; the weather became rain.",
     );
-    const weatherCard = result.cards.find((c) => c.category === 'field' && c.title === 'Rain')!;
-    expect(weatherCard).toBeDefined();
-    expect(weatherCard.summary).toBe('The weather became rain.');
-    expect(
-      weatherCard.detail.some((d) => d.label === 'Source' && d.value === 'ability: Drizzle'),
-    ).toBe(true);
+    expect(result.cards.some((c) => c.category === 'field' && c.title === 'Rain')).toBe(false);
     const switchCard = result.cards
       .filter(
         (c) => c.category === 'switch' && c.title.includes('switched in') && c.side === 'opponent',
@@ -100,6 +95,10 @@ describe('ability rule family', () => {
     expect(switchCard.summary).toMatch(
       /switched in; the opposing Gyarados's Drizzle activated; the weather became rain/,
     );
+    expect(
+      switchCard.detail.some((d) => d.label === 'Source' && d.value === 'ability: Drizzle'),
+    ).toBe(true);
+    expect(switchCard.references.map((r) => r.entryId)).toContain('weather:raindance');
   });
 
   it('explains ability-based immunity and blocks (Good as Gold, Disguise)', () => {

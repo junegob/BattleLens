@@ -50,10 +50,34 @@ describe('generic fallback rule family (FR-028)', () => {
       '|raw line without protocol prefix',
     ]);
     // The rest of the feed still works and the projection reflects later server state.
-    expect(result.cards.some((c) => c.category === 'field' && c.title === 'Rain')).toBe(true);
+    expect(
+      result.cards.some(
+        (c) =>
+          c.category === 'move' && c.title === 'Waterfall' && /weather became rain/.test(c.summary),
+      ),
+    ).toBe(true);
     expect(result.cards.some((c) => c.category === 'turn' && c.title === 'Turn 2')).toBe(true);
     expect(result.battle.actives.self!.hp).toBe(40);
     expect(result.battle.turn).toBe(2);
+  });
+
+  it('ignores battle-start metadata lines instead of creating unrecognised cards', () => {
+    const log = [
+      '|init|battle',
+      '|title|SUSSY_YEET vs. junegob',
+      '|j|?SUSSY_YEET',
+      '|j|?junegob',
+      basicBattle(
+        ['|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados', '|-damage|p2a: Gyarados|55/100'].join(
+          '\n',
+        ),
+      ),
+    ].join('\n');
+    const result = replayFixture(log);
+    expect(result.cards.filter((c) => c.category === 'generic')).toHaveLength(0);
+    expect(result.firings.some((firing) => firing.ruleId === 'generic.fallback')).toBe(false);
+    expect(result.events.some((event) => event.rawMessage.startsWith('|init|'))).toBe(false);
+    expect(result.events.some((event) => event.rawMessage.startsWith('|title|'))).toBe(false);
   });
 
   it('keeps known informational hints faithful via the generic card', () => {

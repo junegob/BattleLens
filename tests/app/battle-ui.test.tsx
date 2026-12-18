@@ -2260,6 +2260,30 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentHp()).toBe('HP 40% (40/100)');
   });
 
+  it('updates the active item box when an item is used and clears it when consumed', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8800'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponentItem = () =>
+      container.querySelector('.mon-panel-opponent [data-field="item"]') as HTMLElement;
+    expect(opponentItem().textContent).toBe('Not revealed');
+
+    await active.store.ingestServerStream(
+      '>battle-gen9monotype-8800\n|-heal|p2a: Gyarados|60/100|[from] item: Leftovers',
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    expect(opponentItem().textContent).toContain('Leftovers');
+    expect(opponentItem().querySelector('.mon-item-icon')).not.toBeNull();
+
+    await active.store.ingestServerStream(
+      '>battle-gen9monotype-8800\n|-enditem|p2a: Gyarados|Leftovers|[from] move: Knock Off|[of] p1a: Pikachu',
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    expect(opponentItem().textContent).toBe('Not revealed');
+    expect(opponentItem().querySelector('.mon-item-icon')).toBeNull();
+  });
+
   it('plays item triggers and weather after both moves and applies their HP changes then', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-8888'),

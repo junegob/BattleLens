@@ -18,20 +18,24 @@ describe('field rule family', () => {
     const weatherCards = start.cards.filter(
       (c) => c.category === 'field' && c.title === 'Harsh Sunlight',
     );
-    expect(weatherCards).toHaveLength(1);
-    expect(weatherCards[0]!.summary).toBe('The weather became harsh sunlight.');
-    expect(
-      weatherCards[0]!.detail.some((d) => d.label === 'Duration' && d.value === '5 turns'),
-    ).toBe(true);
-    expect(
-      weatherCards[0]!.detail.some((d) => d.label === 'Effect' && /Fire-type/.test(d.value)),
-    ).toBe(true);
-    expect(weatherCards[0]!.references).toEqual([
-      { kind: 'weather', entryId: 'weather:sunnyday', label: 'Harsh Sunlight' },
-    ]);
+    expect(weatherCards).toHaveLength(0);
     expect(countRuleFirings(start.firings)['field.weather']).toBe(1);
     const moveCard = start.cards.find((c) => c.category === 'move' && c.title === 'Sunny Day')!;
     expect(moveCard.summary).toContain('the weather became harsh sunlight');
+    expect(moveCard.detail).toEqual(
+      expect.arrayContaining([
+        { label: 'Weather', value: 'Harsh Sunlight', kind: 'text' },
+        { label: 'Duration', value: '5 turns', kind: 'number' },
+      ]),
+    );
+    expect(moveCard.detail.some((d) => d.label === 'Effect' && /Fire-type/.test(d.value))).toBe(
+      true,
+    );
+    expect(moveCard.references).toContainEqual({
+      kind: 'weather',
+      entryId: 'weather:sunnyday',
+      label: 'Harsh Sunlight',
+    });
 
     const cleared = replayFixture(basicBattle('|-weather|none'));
     const clearedCard = cleared.cards.find((c) => c.category === 'field')!;
@@ -67,10 +71,18 @@ describe('field rule family', () => {
         '|move|p2a: Gyarados|Trick Room|p2a: Gyarados\n|-fieldstart|move: Trick Room|[of] p2a: Gyarados',
       ),
     );
-    const trCard = trickRoom.cards.find((c) => c.category === 'field' && c.title === 'Trick Room')!;
-    expect(trCard).toBeDefined();
-    expect(trCard.summary).toBe('Trick Room started.');
-    expect(trCard.references.some((r) => r.entryId === 'term:trickroom')).toBe(true);
+    const trFieldCards = trickRoom.cards.filter(
+      (c) => c.category === 'field' && c.title === 'Trick Room',
+    );
+    expect(trFieldCards).toHaveLength(0);
+    const trMoveCard = trickRoom.cards.find(
+      (c) => c.category === 'move' && c.title === 'Trick Room',
+    )!;
+    expect(trMoveCard.summary).toContain('Trick Room started');
+    expect(
+      trMoveCard.detail.some((d) => d.label === 'Field condition' && d.value === 'Trick Room'),
+    ).toBe(true);
+    expect(trMoveCard.references.some((r) => r.entryId === 'term:trickroom')).toBe(true);
   });
 
   it('explains hazards set and removed, screens, and Tailwind with side wording', () => {
@@ -84,18 +96,31 @@ describe('field rule family', () => {
         ].join('\n'),
       ),
     );
-    const hazardCards = hazards.cards.filter(
-      (c) => c.category === 'field' && c.title === 'Stealth Rock',
-    );
-    expect(hazardCards).toHaveLength(2);
-    expect(hazardCards[0]!.summary).toBe('Stealth Rock was set on your side of the field.');
-    expect(hazardCards[1]!.summary).toBe('Stealth Rock was removed from your side of the field.');
     expect(
-      hazardCards[1]!.detail.some((d) => d.label === 'Removed by' && d.value === 'Rapid Spin'),
+      hazards.cards.filter((c) => c.category === 'field' && c.title === 'Stealth Rock'),
+    ).toHaveLength(0);
+    const setCard = hazards.cards.find((c) => c.category === 'move' && c.title === 'Stealth Rock')!;
+    expect(setCard.summary).toContain('Stealth Rock was set on your side');
+    expect(setCard.detail.some((d) => d.label === 'Hazard' && d.value === 'Stealth Rock')).toBe(
+      true,
+    );
+    expect(setCard.references).toContainEqual({
+      kind: 'hazard',
+      entryId: 'hazard:stealthrock',
+      label: 'Stealth Rock',
+    });
+    const removeCard = hazards.cards.find(
+      (c) => c.category === 'move' && c.title === 'Rapid Spin',
+    )!;
+    expect(removeCard.summary).toContain('Stealth Rock was removed on your side');
+    expect(
+      removeCard.detail.some((d) => d.label === 'Removed by' && d.value === 'Rapid Spin'),
     ).toBe(true);
-    expect(hazardCards[0]!.references).toEqual([
-      { kind: 'hazard', entryId: 'hazard:stealthrock', label: 'Stealth Rock' },
-    ]);
+    expect(removeCard.references).toContainEqual({
+      kind: 'hazard',
+      entryId: 'hazard:stealthrock',
+      label: 'Stealth Rock',
+    });
 
     const screens = replayFixture(
       basicBattle(

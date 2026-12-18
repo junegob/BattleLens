@@ -81,6 +81,8 @@ export class BattleTracker {
     level: { p1: new Set<string>(), p2: new Set<string>() },
     tera: { p1: new Map<string, string>(), p2: new Map<string, string>() },
   };
+  /** Items consumed, knocked off, or otherwise removed from a known holder. */
+  private readonly removedItems = new Set<string>();
 
   constructor(options: BattleTrackerOptions = {}) {
     this.playerSideId = options.player ?? 'p1';
@@ -182,7 +184,12 @@ export class BattleTracker {
   }
 
   private trackLine(line: string): void {
-    const { args, kwArgs } = Protocol.parseBattleLine(line);
+    const parsedLine = Protocol.parseBattleLine(line) as unknown as {
+      args: unknown[];
+      kwArgs?: Record<string, unknown>;
+    };
+    const args = parsedLine.args.map((arg) => String(arg ?? ''));
+    const kwArgs = parsedLine.kwArgs ?? {};
     const cmd = args[0];
     if (!cmd) return;
 
@@ -244,29 +251,44 @@ export class BattleTracker {
       return;
     }
 
-    if (cmd === '-item' || cmd === '-enditem') {
+    if (cmd === '-enditem') {
+      const ident = String(args[1] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      if (!sideId) return;
+      this.forgetRevealedItem(sideId, ident);
+      return;
+    }
+
+    if (cmd === '-item') {
       const ident = String(args[1] ?? '');
       const sideId = this.sideIdFromIdent(ident);
       const item = String(args[2] ?? '');
       if (!sideId || !item) return;
-      const species = this.speciesForIdent(ident);
-      if (!species) return;
-      const key = this.key(sideId, species);
-      this.revealed.item[sideId].set(key, item);
+      this.setRevealedItem(sideId, ident, item, true);
       return;
     }
 
-    if (cmd === '-activate') {
+    if (cmd === '-activate' || cmd === '-block') {
       const effect = String(args[2] ?? '');
       if (effect.startsWith('item: ')) {
         const ident = String(args[1] ?? '');
         const sideId = this.sideIdFromIdent(ident);
-        const species = this.speciesForIdent(ident);
-        if (sideId && species) {
-          this.revealed.item[sideId].set(this.key(sideId, species), effect.slice(6).trim());
-        }
+        const item = effect.slice(6).trim();
+        if (sideId && item) this.setRevealedItem(sideId, ident, item);
       }
       return;
+    }
+
+    const fromRaw = typeof kwArgs.from === 'string' ? kwArgs.from.trim() : '';
+    const itemFrom = /^item:\s*(.+)$/i.exec(fromRaw);
+    if (itemFrom) {
+      const item = (itemFrom[1] ?? '').trim();
+      const ident =
+        typeof kwArgs.of === 'string' && kwArgs.of.trim()
+          ? kwArgs.of.trim()
+          : String(args[1] ?? '');
+      const sideId = this.sideIdFromIdent(ident);
+      if (sideId && item) this.setRevealedItem(sideId, ident, item);
     }
 
     if (cmd === '-terastallize') {
@@ -301,8 +323,23 @@ export class BattleTracker {
       this.timer = null;
       return;
     }
+  }
 
-    void kwArgs;
+  private setRevealedItem(sideId: SideId, ident: string, item: string, heldNow = false): void {
+    const species = this.speciesForIdent(ident);
+    if (!species) return;
+    const key = this.key(sideId, species);
+    if (!heldNow && this.removedItems.has(key)) return;
+    this.removedItems.delete(key);
+    this.revealed.item[sideId].set(key, item);
+  }
+
+  private forgetRevealedItem(sideId: SideId, ident: string): void {
+    const species = this.speciesForIdent(ident);
+    if (!species) return;
+    const key = this.key(sideId, species);
+    this.revealed.item[sideId].delete(key);
+    this.removedItems.add(key);
   }
 
   private trackTimer(message: string): void {
@@ -369,7 +406,7 @@ export class BattleTracker {
     let item: string | null = null;
     if (revealedItem) {
       item = revealedItem;
-    } else if (isSelf && itemId) {
+    } else if (isSelf && itemId && !this.removedItems.has(key)) {
       item = this.dex.items.get(itemId).name || itemId;
     }
 

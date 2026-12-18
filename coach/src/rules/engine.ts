@@ -100,6 +100,8 @@ const FIXED_DAMAGE_MOVES = new Set([
 ]);
 
 const SKIP_COMMANDS = new Set([
+  'init',
+  'title',
   'gametype',
   'teamsize',
   'gen',
