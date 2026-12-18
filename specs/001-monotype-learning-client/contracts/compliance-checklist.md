@@ -383,7 +383,10 @@ and expands it again. All 48 UI state screenshots under
   stored server log as standard Showdown text; neither the History viewer nor the Battle screen
   displays the raw log in-app. `app/src/screens/HistoryViewer.tsx` reuses the Battle view provider
   layout (active Pokémon boxes, bench strips, field panel, Battle Log, and turn stepping controls)
-  without the move controls or chat. Battle Log cards omit raw server protocol lines and
+  without the move controls or chat; stepping turns replays the stored log so the board reflects
+  that turn's active Pokémon, HP, boosts, benches, and field instead of the final fainted state
+  (player side is identified from the saved opponent name), and the Battle Log fills the available
+  viewport height beside the board. Battle Log cards omit raw server protocol lines and
   raw "Server message" detail rows from the UI (card data and the saved raw log stay intact).
 
 - [x] Disconnect/session-conflict/server-restart states surfaced plainly with recovery action;

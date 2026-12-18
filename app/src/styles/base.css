@@ -4175,6 +4175,10 @@ input[type='checkbox'] {
   transition: width 0.2s ease;
 }
 
+.app-shell:has(.battle-layout) .history-viewer-screen .battle-layout {
+  flex: 1 1 auto;
+}
+
 .app-shell:has(.battle-layout) .history-viewer-screen .battle-side-column {
   padding-bottom: 0;
 }

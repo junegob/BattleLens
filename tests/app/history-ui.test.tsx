@@ -443,6 +443,55 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('button[aria-label="Export log"]')).toBeNull();
   });
 
+  it('shows the board state for the selected turn instead of the final fainted state', async () => {
+    const entry = makeEntry('battle-gen9monotype-9401', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(
+      h(HistoryViewer, {
+        entry,
+        log: SAMPLE_LOG,
+        settings,
+      }),
+    );
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const next = buttonByText(/next turn/i);
+    expect(selfPanel().querySelector('.mon-name')?.textContent).toBe('Pikachu');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 100% (100/100)');
+    expect(container.textContent).toMatch(/Viewing turn 0/);
+
+    await click(next);
+    expect(container.textContent).toMatch(/Viewing turn 1/);
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 50% (50/100)');
+    expect(selfPanel().querySelector('[data-field="boosts"]')?.textContent).toMatch(/Atk\s*-1/);
+
+    await click(next);
+    expect(container.textContent).toMatch(/Viewing turn 2/);
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 20% (20/100)');
+
+    // Opponent names identify the player's side even when the saved player was p2.
+    const p2Entry = makeEntry('battle-gen9monotype-9402', {
+      opponent: 'Bob',
+      format: 'gen9monotype',
+    });
+    const p2Log = basicBattle(
+      ['|move|p2a: Gyarados|Waterfall|p1a: Pikachu', '|-damage|p1a: Pikachu|50/100'].join('\n'),
+      { p1: 'Bob', p2: 'Alice' },
+    );
+    await mount(
+      h(HistoryViewer, {
+        entry: p2Entry,
+        log: p2Log,
+        settings,
+      }),
+    );
+    expect(container.querySelector('.mon-panel-self .mon-name')?.textContent).toBe('Gyarados');
+    expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Pikachu');
+  });
+
   it('scrolls the virtualized feed to the stepped turn in long saved battles', async () => {
     const entry = makeEntry('battle-gen9monotype-9301');
     const settings = createSettingsStore(memoryStorage());

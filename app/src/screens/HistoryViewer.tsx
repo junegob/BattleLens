@@ -6,6 +6,8 @@ import { FieldBar } from '../components/FieldBar';
 import { Icon } from '../components/Icon';
 import { MonPanel } from '../components/MonPanel';
 import { explainBattle } from '../../../coach/src/index';
+import { BattleTracker } from '../../../coach/src/protocol/battle-tracker';
+import type { BattleProjection } from '../../../coach/src/protocol/types';
 import { isTeraAllowedInFormat } from '../../../coach/src/dex';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import type { BattleHistoryEntry } from '../state/history';
@@ -44,6 +46,45 @@ function battleDisplayName(
     if (value) return value;
   }
   return species;
+}
+
+function normalizeName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** Determine which side the player was on by matching the saved opponent name. */
+function detectSelfSide(log: string, opponent: string): 'p1' | 'p2' {
+  const names: Record<'p1' | 'p2', string> = { p1: '', p2: '' };
+  for (const line of log.split(/\r?\n/)) {
+    const match = /^\|player\|(p1|p2)\|([^|]*)/.exec(line);
+    if (match) names[match[1] as 'p1' | 'p2'] = match[2] ?? '';
+  }
+  const wanted = normalizeName(opponent);
+  const p1 = normalizeName(names.p1);
+  const p2 = normalizeName(names.p2);
+  if (wanted && p1 === wanted && p2 !== wanted) return 'p2';
+  if (wanted && p2 === wanted && p1 !== wanted) return 'p1';
+  return 'p1';
+}
+
+/** Replay the saved log through the selected turn so the board is not stuck on the final faint. */
+function projectionAtTurn(log: string, turn: number, player: 'p1' | 'p2'): BattleProjection | null {
+  const prefix: string[] = [];
+  for (const line of log.split(/\r?\n/)) {
+    const match = /^\|turn\|(\d+)/.exec(line);
+    if (match) {
+      const parsedTurn = Number.parseInt(match[1] ?? '', 10);
+      if (Number.isFinite(parsedTurn) && parsedTurn > turn) break;
+    }
+    prefix.push(line);
+  }
+  try {
+    const tracker = new BattleTracker({ player });
+    tracker.add(prefix.join('\n'));
+    return tracker.getProjection();
+  } catch {
+    return null;
+  }
 }
 
 function findOwnTeamSet(
@@ -108,6 +149,16 @@ export function HistoryViewer({
     [replay],
   );
 
+  const currentTurn = turnNumbers[turnIndex] ?? 0;
+  const selfSide = useMemo(
+    () => detectSelfSide(typeof log === 'string' ? log : '', entry?.opponent ?? ''),
+    [log, entry?.opponent],
+  );
+  const turnProjection = useMemo(() => {
+    if (!entry || typeof log !== 'string' || !replay.result) return null;
+    return projectionAtTurn(log, currentTurn, selfSide) ?? replay.result.battle;
+  }, [entry, log, replay.result, currentTurn, selfSide]);
+
   useEffect(() => {
     setTurnIndex(0);
   }, [entry?.id, log]);
@@ -151,9 +202,8 @@ export function HistoryViewer({
   }
 
   const result = replay.result;
-  const projection = result.battle;
+  const projection = turnProjection ?? result.battle;
   const resultMeta = HISTORY_RESULT_META[entry.result];
-  const currentTurn = turnNumbers[turnIndex] ?? 0;
   const progress = turnNumbers.length > 0 ? ((turnIndex + 1) / turnNumbers.length) * 100 : 0;
   const teraAllowed = isTeraAllowedInFormat(entry.format);
   const selfSet = findOwnTeamSet(ownTeamSets, projection.actives.self);
