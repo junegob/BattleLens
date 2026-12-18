@@ -25,7 +25,8 @@ describe('reference entries from the shared dex (FR-026, FR-042)', () => {
     expect(entry.id).toBe('move:thunderbolt');
     expect(entry.kind).toBe('move');
     expect(entry.name).toBe('Thunderbolt');
-    expect(entry.description).toBe(dexMove.shortDesc || dexMove.desc);
+    expect(entry.description).toBe(dexMove.desc || dexMove.shortDesc);
+    expect(entry.description.length).toBeGreaterThan((dexMove.shortDesc || '').length);
     expect(entry.properties).toMatchObject({
       type: 'Electric',
       category: 'Special',
@@ -35,6 +36,13 @@ describe('reference entries from the shared dex (FR-026, FR-042)', () => {
       target: 'One target',
     });
     expect(typeof entry.properties.pp).toBe('number');
+
+    const morningSunDex = getMove('Morning Sun');
+    const morningSun = buildReferenceEntry('move', 'Morning Sun')!;
+    expect(morningSun.description).toBe(morningSunDex.desc || morningSunDex.shortDesc);
+    expect(morningSun.description.length).toBeGreaterThan(200);
+    expect(morningSun.description).toMatch(/2\/3/);
+    expect(morningSun.description).toMatch(/1\/4/);
 
     const statusMove = buildReferenceEntry('move', 'Stealth Rock')!;
     expect(statusMove.properties).toMatchObject({

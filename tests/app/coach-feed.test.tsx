@@ -10,7 +10,7 @@ import { CoachFeed } from '../../app/src/screens/CoachFeed';
 import { ReferenceCard } from '../../app/src/components/ReferenceCard';
 import { Tooltip } from '../../app/src/components/Tooltip';
 import { createSettingsStore } from '../../app/src/state/settings';
-import { getAbility } from '../../coach/src/dex';
+import { getAbility, getMove } from '../../coach/src/dex';
 import { buildReferenceEntry, explainBattle } from '../../coach/src/index';
 import { replayFixture, countRuleFirings } from '../../coach/src/replay';
 import { basicBattle } from '../coach/fixtures/logs';
@@ -406,6 +406,17 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip.querySelector('.reference-type-badge')?.getAttribute('data-type')).toBe('Water');
     expect(tip.querySelector('.reference-category')?.textContent).toContain('Physical');
     expect(tip.querySelector('.reference-card-category-icon')).not.toBeNull();
+
+    render(null, container);
+    const morningSunDex = getMove('Morning Sun');
+    const morningSun = buildReferenceEntry('move', 'Morning Sun')!;
+    await mount(h(ReferenceCard, { entry: morningSun, id: 'morning-sun-tip' }));
+    const morningSunTip = container.querySelector('[role="tooltip"]')!;
+    const description = morningSunTip.querySelector('.reference-card-description')!.textContent;
+    expect(description).toBe(morningSunDex.desc || morningSunDex.shortDesc);
+    expect(description!.length).toBeGreaterThan(200);
+    expect(description).toContain('2/3');
+    expect(description).toContain('1/4');
   });
 
   it('shows a random-generation Pokedex flavor entry on Pokemon reference cards', async () => {

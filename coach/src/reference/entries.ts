@@ -285,8 +285,8 @@ export function buildReferenceEntry(
         kind,
         name: move.name,
         description:
-          move.shortDesc ||
           move.desc ||
+          move.shortDesc ||
           `${move.name} is a ${move.type}-type ${move.category.toLowerCase()} move.`,
         properties,
         dataVersion,
