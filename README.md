@@ -20,6 +20,13 @@ actions.
   sprite/icon URLs. No Pokémon sprite images are stored in this repository or bundled in the app:
   they are loaded on demand from the allowlisted official Showdown image hosts and cached locally
   on each user's machine under the app-data `sprite-cache` folder.
+- **Pokédex flavor text**: species hover cards show a randomly selected generation's English
+  Pokédex entry from the static shared-dex table `coach/src/dex/species-flavor.json`, generated at
+  development time from PokeAPI's pinned CSV export (`PokeAPI/pokeapi` commit
+  `b5b860c21d16c158c53cf5a26bc576fac17ea1e9`, BSD-3-Clause) by
+  `tools/generate-species-flavor.mjs` (PokeAPI's BSD-3-Clause notice is retained in
+  `coach/src/dex/SPECIES_FLAVOR_LICENSE`). The app reads the table locally and makes no runtime
+  request to PokeAPI; the flavor text remains the property of its respective rights holders.
 - **Team builder**: unmodified upstream Showdown team-editor modules vendored from
   [`smogon/pokemon-showdown-client`](https://github.com/smogon/pokemon-showdown-client)
   (AGPL-3.0) with additive shared-dex shims and Monotype support.

@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-17)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 54 files / 420 tests, `pnpm build`, `pnpm test:coach` 21 files /
-131 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 177 tests,
+`pnpm format:check`, `pnpm test` 54 files / 422 tests, `pnpm build`, `pnpm test:coach` 21 files /
+132 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 17 files / 178 tests,
 `pnpm test:compliance` 8 files / 41 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests). No unresolved code findings.
 Manual validation items that cannot be executed in this environment are listed explicitly in the
@@ -45,7 +45,9 @@ inline links with the same hover/focus reference cards instead of a separate Ref
 (reference tooltips omit the data-version footer; data versions remain in Settings & About;
 Pokémon tooltips show base stats as label/bar/value rows and possible abilities including hidden
 abilities with their descriptions inline (no nested hover menu), and cards use official
-type/category/item icons where available with tightly spaced type chips; tooltips are fixed to the
+type/category/item icons where available with tightly spaced type chips; each Pokémon card
+description shows a randomly selected generation's English Pokédex flavor entry from the static
+shared-dex table instead of a generated type sentence; tooltips are fixed to the
 viewport above the chat widget and positioned before first paint so they neither flash at the
 top-left nor get clipped by the Battle Log scroll box, and hover cards expand to fit their full
 content without ever showing an internal scrollbar); the
@@ -462,7 +464,17 @@ http://ipc.localhost` only; `teambuilder/src/vendor-shims/client-connection.js` 
   `docs/screenshots/settings-about-populated.png`; `coach/src/dex/` is the single shared dex;
   `teambuilder/vendor/VENDOR.md` was updated with the explicit `vendor-editor-bridge.d.ts` row and
   lists every vendored file; `tests/coach/reference.test.ts` reference entries come from the shared
-  dex with identical dataVersion.
+  dex with identical dataVersion. Species Pokédex flavor text is a generated static table
+  (`coach/src/dex/species-flavor.json`, 12,652 English entries for 1,025 species numbers grouped by
+  generation) produced from PokeAPI's pinned CSV export (`PokeAPI/pokeapi` commit
+  `b5b860c21d16c158c53cf5a26bc576fac17ea1e9`, BSD-3-Clause) by `tools/generate-species-flavor.mjs`,
+  attributed in `README.md` with the BSD-3-Clause notice retained in
+  `coach/src/dex/SPECIES_FLAVOR_LICENSE`; it is read locally through
+  `getSpeciesFlavorGenerations()` with no
+  runtime host or request, and `ReferenceCard` picks a random-generation entry as UI-derived text
+  so coach cards and `ReferenceEntry.properties` stay free of unrevealed ability names
+  (`tests/coach/dex.test.ts` generation/form filtering; `tests/app/coach-feed.test.tsx` hover card
+  behavior).
 
 - [x] Root `LICENSE` is AGPL-3.0; `VENDOR.md` records the AGPL-3.0 upstream licence and copyright
       for every vendored `smogon/pokemon-showdown-client` file; `@pkmn/*` MIT notices are intact.

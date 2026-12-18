@@ -10,6 +10,7 @@ import {
   getItem,
   getMove,
   getSpecies,
+  getSpeciesFlavorGenerations,
   getTypeChart,
   listGameFormats,
   previewValidateTeam,
@@ -43,6 +44,32 @@ describe('shared dex wrapper', () => {
     expect(getAbility('Levitate').name).toBe('Levitate');
     expect(getAbility('Levitate').shortDesc.toLowerCase()).toContain('ground');
     expect(getItem('Leftovers').name).toBe('Leftovers');
+  });
+
+  it('returns shared-dex Pokédex flavor entries grouped by generation with form filtering', () => {
+    const wooperPaldea = getSpeciesFlavorGenerations('Wooper-Paldea');
+    expect(wooperPaldea.map((group) => group.generation)).toEqual([9]);
+    expect(wooperPaldea[0]!.entries).toEqual([
+      'A transparent mucous membrane covers its body. Touching it bare-handed will cause a tingling numbness.',
+      'When it walks around on land, it coats its body with a slimy, poisonous film.',
+    ]);
+    expect(wooperPaldea.flatMap((group) => group.entries).join(' ')).not.toMatch(/cold water|mud/i);
+
+    const wooper = getSpeciesFlavorGenerations('Wooper');
+    expect(wooper.map((group) => group.generation)).toEqual(
+      expect.arrayContaining([2, 3, 4, 5, 6, 8, 9]),
+    );
+    expect(new Set(wooper.flatMap((group) => group.entries)).size).toBeGreaterThan(8);
+
+    const gyarados = getSpeciesFlavorGenerations('Gyarados');
+    expect(gyarados.length).toBeGreaterThan(5);
+    for (const group of gyarados) {
+      for (const text of group.entries) {
+        expect(text.length).toBeGreaterThan(0);
+        expect(text).not.toMatch(/[\f\r\n\u00ad\uFFFD]/);
+      }
+    }
+    expect(getSpeciesFlavorGenerations('Notamon')).toEqual([]);
   });
 
   it('returns the pinned gen9monotype format definition', () => {

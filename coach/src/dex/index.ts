@@ -6,6 +6,7 @@ import type { Format } from '@pkmn/sim';
 import { toID } from '@pkmn/dex';
 
 import type { DataVersion } from '../protocol/types';
+import { getSpeciesFlavorGenerationsFor, type SpeciesFlavorGeneration } from './flavor';
 
 export type TypeChart = Record<string, Record<string, number>>;
 
@@ -149,6 +150,19 @@ export function getSimDex(): typeof SimDex {
 
 export function getSpecies(nameOrId: string) {
   return getDex().species.get(nameOrId);
+}
+
+export type { SpeciesFlavorGeneration };
+
+/** Return static Pokédex flavor entries for a species, grouped by generation. */
+export function getSpeciesFlavorGenerations(nameOrId: string): SpeciesFlavorGeneration[] {
+  try {
+    const species = getSpecies(nameOrId);
+    if (!species.exists) return [];
+    return getSpeciesFlavorGenerationsFor(species);
+  } catch {
+    return [];
+  }
 }
 
 /** Resolve a species name/id (including hyphen/space variants such as Wooper Paldea) to its canonical name. */

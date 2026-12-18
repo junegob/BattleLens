@@ -11,7 +11,7 @@ import { ReferenceCard } from '../../app/src/components/ReferenceCard';
 import { Tooltip } from '../../app/src/components/Tooltip';
 import { createSettingsStore } from '../../app/src/state/settings';
 import { getAbility } from '../../coach/src/dex';
-import { explainBattle } from '../../coach/src/index';
+import { buildReferenceEntry, explainBattle } from '../../coach/src/index';
 import { replayFixture, countRuleFirings } from '../../coach/src/replay';
 import { basicBattle } from '../coach/fixtures/logs';
 import { buildStressLog } from '../coach/fixtures/stress';
@@ -165,7 +165,6 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const gyaradosTip = cardEl.querySelector('[role="tooltip"]') as HTMLElement;
     expect(gyaradosTip).not.toBeNull();
     expect(gyaradosTip.textContent).toContain('Gyarados');
-    expect(gyaradosTip.textContent).toContain('Water/Flying');
     expect(gyaradosTip.textContent).not.toContain('Base stat total');
     expect(gyaradosTip.textContent).not.toContain('540');
     expect(gyaradosTip.textContent).toContain('Possible abilities');
@@ -405,6 +404,44 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     expect(tip.querySelector('.reference-card-category-icon')).not.toBeNull();
   });
 
+  it('shows a random-generation Pokedex flavor entry on Pokemon reference cards', async () => {
+    const entry = buildReferenceEntry('species', 'Wooper-Paldea')!;
+    expect(entry).not.toBeNull();
+    const randomSpy = vi.spyOn(Math, 'random');
+    try {
+      randomSpy.mockReturnValue(0);
+      await mount(h(ReferenceCard, { entry, id: 'wooper-tip' }));
+      let tip = container.querySelector('[role="tooltip"]')!;
+      expect(tip.querySelector('.reference-card-description')!.textContent).toBe(
+        'A transparent mucous membrane covers its body. Touching it bare-handed will cause a tingling numbness.',
+      );
+      expect(tip.textContent).not.toContain('is a Poison/Ground-type');
+
+      render(null, container);
+      randomSpy.mockReturnValue(0.999);
+      await mount(h(ReferenceCard, { entry, id: 'wooper-tip' }));
+      tip = container.querySelector('[role="tooltip"]')!;
+      expect(tip.querySelector('.reference-card-description')!.textContent).toBe(
+        'When it walks around on land, it coats its body with a slimy, poisonous film.',
+      );
+
+      // Species without a flavor entry keep the generated fallback description.
+      render(null, container);
+      const fallback = {
+        ...entry,
+        id: 'species:unlistedmon',
+        name: 'Unlistedmon',
+        description: 'Unlistedmon is a Normal-type Pokemon.',
+      };
+      await mount(h(ReferenceCard, { entry: fallback, id: 'unlisted-tip' }));
+      expect(container.querySelector('.reference-card-description')!.textContent).toBe(
+        fallback.description,
+      );
+    } finally {
+      randomSpy.mockRestore();
+    }
+  });
+
   it('hides and reopens the feed with the choice persisted through Settings (FR-027)', async () => {
     const result = sampleResult();
     const storage = memoryStorage();
@@ -554,7 +591,14 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const tip = container.querySelector('[role="tooltip"]') as HTMLElement;
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('Wooper-Paldea');
-    expect(tip.textContent).toContain('Poison/Ground');
+    expect(
+      [...tip.querySelectorAll('.reference-type-badge')].map((badge) =>
+        badge.getAttribute('data-type'),
+      ),
+    ).toEqual(['Poison', 'Ground']);
+    expect(tip.querySelector('.reference-card-description')?.textContent).not.toContain(
+      'is a Poison/Ground-type',
+    );
   });
 
   it('pages the Battle Log by turn by default, follows new entries, and toggles to scrollable view', async () => {

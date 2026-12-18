@@ -12,4 +12,5 @@ teambuilder/vendor
 .opencode
 specs
 tests/fixtures
+coach/src/dex/species-flavor.json
 *.log

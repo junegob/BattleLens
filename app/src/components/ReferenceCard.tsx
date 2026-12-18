@@ -1,7 +1,8 @@
 import type { JSX } from 'preact';
+import { useMemo } from 'preact/hooks';
 
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
-import { getAbility, getSpecies } from '../../../coach/src/dex';
+import { getAbility, getSpecies, getSpeciesFlavorGenerations } from '../../../coach/src/dex';
 import { ItemIcon } from './ItemIcon';
 import { MoveCategoryIcon } from './MoveCategoryIcon';
 import { SpeciesSprite } from './SpeciesSprite';
@@ -194,9 +195,30 @@ function referenceValue(entry: ReferenceEntry, key: string, value: string | numb
   return String(value);
 }
 
+function referenceDescription(entry: ReferenceEntry): string {
+  if (entry.kind !== 'species') return entry.description;
+  try {
+    const generations = getSpeciesFlavorGenerations(entry.name);
+    if (generations.length === 0) return entry.description;
+    const generationIndex = Math.min(
+      generations.length - 1,
+      Math.floor(Math.random() * generations.length),
+    );
+    const entries = generations[generationIndex]!.entries;
+    const entryIndex = Math.min(entries.length - 1, Math.floor(Math.random() * entries.length));
+    return entries[entryIndex] ?? entry.description;
+  } catch {
+    return entry.description;
+  }
+}
+
 /** Encyclopedic reference card shown in hover/focus tooltips (FR-026). Text/symbol labels carry meaning. */
 export function ReferenceCard({ entry, id, style, elementRef }: ReferenceCardProps) {
   const properties = displayProperties(entry);
+  const description = useMemo(
+    () => referenceDescription(entry),
+    [entry.kind, entry.id, entry.name, entry.description],
+  );
   return (
     <div
       class="reference-card"
@@ -217,7 +239,7 @@ export function ReferenceCard({ entry, id, style, elementRef }: ReferenceCardPro
         </strong>
         <span class="badge badge-reference-kind">{KIND_LABELS[entry.kind] ?? entry.kind}</span>
       </div>
-      <p class="reference-card-description">{entry.description}</p>
+      <p class="reference-card-description">{description}</p>
       {properties.length > 0 && (
         <dl class="reference-card-properties">
           {properties.map(([key, value]) => {
