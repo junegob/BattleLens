@@ -956,6 +956,21 @@ export class CoachEngine implements RuleContext {
       ) {
         const ref = sideRef(line.args[0] ?? '');
         if (ref) effects.push({ type: 'protect', target: ref, name: rawName });
+      } else if (effectKey === 'substitute' && cmd === '-activate') {
+        const ref = sideRef(line.args[0] ?? '');
+        if (ref) effects.push({ type: 'substitute', target: ref, state: 'hold' });
+      }
+    } else if (cmd === '-start') {
+      const rawName = stripMovePrefix(line.args[1] ?? '');
+      if (toID(rawName) === 'substitute') {
+        const ref = sideRef(line.args[0] ?? '');
+        if (ref) effects.push({ type: 'substitute', target: ref, state: 'start' });
+      }
+    } else if (cmd === '-end') {
+      const rawName = stripMovePrefix(line.args[1] ?? '');
+      if (toID(rawName) === 'substitute') {
+        const ref = sideRef(line.args[0] ?? '');
+        if (ref) effects.push({ type: 'substitute', target: ref, state: 'end' });
       }
     } else if (cmd === 'faint') {
       const ref = sideRef(line.args[0] ?? '');
@@ -1652,6 +1667,42 @@ export class CoachEngine implements RuleContext {
     if (cmd === '-end') {
       const ident = args[0] ?? '';
       const effect = args[1] ?? '';
+      if (toID(stripMovePrefix(effect)) === 'substitute') {
+        if (this.actionInfo?.kind === 'move') {
+          this.contributeAction({
+            clause: `${this.subject(ident)}'s substitute broke`,
+            detail: [{ label: 'Substitute', value: 'Broke', kind: 'text' }],
+            claims: [
+              {
+                text: `${capFirst(this.subject(ident))}'s substitute broke`,
+                groundedIn: 'server',
+                sourceEventIds: [eventId],
+                detail: line.raw,
+              },
+            ],
+            eventId,
+          });
+        } else {
+          const draft = this.createCard({
+            ruleId: null,
+            key: 'substitute',
+            category: 'status',
+            side: this.sideOf(ident)?.side ?? 'field',
+            title: 'Substitute',
+            summaryBase: `${capFirst(this.subject(ident))}'s substitute broke`,
+            eventIds: [eventId],
+          });
+          draft.addDetail({ label: 'Substitute', value: 'Broke', kind: 'text' });
+          draft.addClaim({
+            text: `${capFirst(this.subject(ident))}'s substitute broke`,
+            groundedIn: 'server',
+            sourceEventIds: [eventId],
+            detail: line.raw,
+          });
+        }
+        this.consume();
+        return true;
+      }
       const delayed = /^move:\s*(.*)$/i.exec(effect);
       if (delayed && /^(Future Sight|Doom Desire)$/i.test((delayed[1] ?? '').trim())) {
         this.openDelayedMove(ident, (delayed[1] ?? '').trim(), eventId);
@@ -1724,6 +1775,25 @@ export class CoachEngine implements RuleContext {
         return false;
       }
       if (parsed.kind === 'move') {
+        if (/^substitute$/i.test(parsed.name)) {
+          if (this.actionInfo?.kind === 'move') {
+            this.contributeAction({
+              clause: `${this.subject(ident)}'s substitute took the hit`,
+              detail: [{ label: 'Substitute', value: 'Took the hit', kind: 'text' }],
+              claims: [
+                {
+                  text: `${capFirst(this.subject(ident))}'s substitute took the hit`,
+                  groundedIn: 'server',
+                  sourceEventIds: [eventId],
+                  detail: line.raw,
+                },
+              ],
+              eventId,
+            });
+          }
+          this.consume();
+          return true;
+        }
         if (this.actionInfo?.kind === 'switch') return false; // handled by switch.in
         if (this.actionInfo?.kind === 'move') {
           this.contributeAction({

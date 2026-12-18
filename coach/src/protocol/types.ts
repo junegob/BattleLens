@@ -82,6 +82,8 @@ export interface ActivePokemon {
   fainted: boolean;
   /** Volatile confusion condition on the active Pokemon, when revealed. */
   confusion?: boolean;
+  /** Whether the active Pokemon currently has a Substitute in place. */
+  substitute?: boolean;
 }
 
 /** One party member's publicly known (or own-side) condition for the battle HUD strips. */
@@ -156,6 +158,7 @@ export type ReportedEffect =
   | { type: 'boost' | 'unboost'; target: SideRef; stat: Stat; stages: number; cause?: string }
   | { type: 'protect'; target: SideRef; name: string }
   | { type: 'faint'; target: SideRef }
+  | { type: 'substitute'; target: SideRef; state: 'start' | 'hold' | 'end' }
   | {
       type: 'fail' | 'immune' | 'miss' | 'activate' | 'prepare' | 'cant';
       target: SideRef;

@@ -487,6 +487,12 @@ export class BattleTracker {
         Boolean(
           (pokemon as unknown as { volatiles?: Record<string, unknown> }).volatiles?.confusion,
         ),
+      substitute:
+        !pokemon.fainted &&
+        hp > 0 &&
+        Boolean(
+          (pokemon as unknown as { volatiles?: Record<string, unknown> }).volatiles?.substitute,
+        ),
     };
   }
 

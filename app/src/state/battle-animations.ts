@@ -14,7 +14,10 @@ export type PanelFxAnimation =
   | 'switch-in'
   | 'asleep'
   | 'paralyzed'
-  | 'confused';
+  | 'confused'
+  | 'substitute'
+  | 'substitute-block'
+  | 'substitute-break';
 
 export interface PanelIncapFx {
   kind: 'slp' | 'par' | 'confusion';
@@ -88,6 +91,9 @@ export interface PanelFx {
   switchOutShiny: boolean;
   /** Missed-turn condition animation (sleep, paralysis, or confusion self-hit). */
   incap: PanelIncapFx | null;
+  /** Staged Substitute presence after this step, or null when unchanged. */
+  substitute: boolean | null;
+  substituteNotice: string | null;
   hp: PanelHpFx | null;
 }
 
@@ -98,6 +104,8 @@ export interface DisplayedHp {
   fainted: boolean;
   /** Active major status shown in the status icon, staged with the animation step. */
   status: string | null;
+  /** Whether the Substitute volatile is shown on the active panel. */
+  substitute: boolean;
 }
 
 export interface DisplayedHpState {
@@ -162,6 +170,8 @@ function emptyPanelFx(): PanelFx {
     switchOutLabel: null,
     switchOutShiny: false,
     incap: null,
+    substitute: null,
+    substituteNotice: null,
     hp: null,
   };
 }
@@ -321,6 +331,7 @@ export function displayedHpFromActive(
     hpMax,
     fainted: pokemon.fainted || hp <= 0,
     status: pokemon.status,
+    substitute: !pokemon.fainted && hp > 0 && pokemon.substitute === true,
   };
 }
 
@@ -380,6 +391,7 @@ export function displayedHpAfterFx(
       hpMax: active.hpMax,
       fainted: active.fainted,
       status: active.status,
+      substitute: active.substitute === true,
     };
     const hpFx = panelFx.hp;
     let hp = base.hp;
@@ -399,16 +411,20 @@ export function displayedHpAfterFx(
     } else if (panelFx.statusCleared || panelFx.animation === 'faint') {
       status = null;
     }
+    let substitute = base.substitute;
+    if (panelFx.substitute !== null) substitute = panelFx.substitute;
+    if (panelFx.animation === 'faint' || fainted) substitute = false;
     if (
       existing &&
       hp === base.hp &&
       hpMax === base.hpMax &&
       fainted === base.fainted &&
-      status === base.status
+      status === base.status &&
+      substitute === base.substitute
     ) {
       return existing;
     }
-    return { speciesKey: key, hp, hpMax, fainted, status };
+    return { speciesKey: key, hp, hpMax, fainted, status, substitute };
   };
   const self = nextSide('self', current.self, actives.self);
   const opponent = nextSide('opponent', current.opponent, actives.opponent);
@@ -434,6 +450,7 @@ export function activeWithDisplayedHp(
     hpPercent,
     status: displayed.status,
     fainted: displayed.fainted || hp <= 0,
+    substitute: displayed.substitute && hp > 0,
   };
 }
 
@@ -528,6 +545,7 @@ function eventHasFx(event: BattleEvent): boolean {
       effect.type === 'protect' ||
       effect.type === 'field' ||
       effect.type === 'faint' ||
+      effect.type === 'substitute' ||
       (effect.type === 'cant' && incapFxForCause(effect.cause) !== null),
   );
 }
@@ -638,7 +656,13 @@ function applyEventFx(
           label: 'Confused',
           detail: 'Hurt itself in confusion',
         };
-      } else if (panel.animation !== 'faint' && panel.animation !== 'switch-in') {
+      } else if (
+        panel.animation !== 'faint' &&
+        panel.animation !== 'switch-in' &&
+        panel.animation !== 'substitute' &&
+        panel.animation !== 'substitute-block' &&
+        panel.animation !== 'substitute-break'
+      ) {
         panel.animation = 'hit';
       }
       panel.hp = {
@@ -720,11 +744,28 @@ function applyEventFx(
       panel.statusCleared = true;
       panel.boost = null;
       panel.protect = null;
+      panel.substitute = false;
       panel.hp = {
         hp: 0,
         hpMax: panel.hp?.hpMax ?? null,
         fainted: true,
       };
+      touched = true;
+    } else if (effect.type === 'substitute') {
+      const panel = fx[effect.target.side];
+      if (effect.state === 'start') {
+        if (panel.animation !== 'faint') panel.animation = 'substitute';
+        panel.substitute = true;
+        panel.substituteNotice = 'Substitute in place';
+      } else if (effect.state === 'hold') {
+        if (panel.animation !== 'faint') panel.animation = 'substitute-block';
+        panel.substitute = true;
+        panel.substituteNotice = 'Substitute took the hit';
+      } else {
+        if (panel.animation !== 'faint') panel.animation = 'substitute-break';
+        panel.substitute = false;
+        panel.substituteNotice = 'Substitute broke';
+      }
       touched = true;
     }
   }
@@ -738,6 +779,7 @@ function applyEventFx(
       panel.statusCleared = true;
       panel.boost = null;
       panel.protect = null;
+      panel.substitute = false;
       panel.hp = {
         hp: 0,
         hpMax: panel.hp?.hpMax ?? null,

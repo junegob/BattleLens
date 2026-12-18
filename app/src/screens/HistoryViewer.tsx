@@ -845,6 +845,7 @@ export function HistoryViewer({
                   fxSwitchOutLabel={fx?.opponent.switchOutLabel ?? null}
                   fxSwitchOutShiny={fx?.opponent.switchOutShiny ?? false}
                   fxIncap={fx?.opponent.incap ?? null}
+                  fxSubstituteNotice={fx?.opponent.substituteNotice ?? null}
                   toxicStage={opponentToxicStage}
                 />
               </div>
@@ -867,6 +868,7 @@ export function HistoryViewer({
                   fxSwitchOutLabel={fx?.self.switchOutLabel ?? null}
                   fxSwitchOutShiny={fx?.self.switchOutShiny ?? false}
                   fxIncap={fx?.self.incap ?? null}
+                  fxSubstituteNotice={fx?.self.substituteNotice ?? null}
                   toxicStage={selfToxicStage}
                 />
                 <div class="battle-bench-row battle-bench-row-self">

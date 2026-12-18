@@ -752,6 +752,81 @@ describe('lightweight retrospective battle animation cues', () => {
     expect(panelFxClass(faintFx, 'opponent')).toContain('fx-faint');
   });
 
+  it('derives Substitute create, block, and break cues and tracks Substitute on the active', async () => {
+    const { store } = createBattleStore();
+    await store.ingestServerStream(
+      activeBattleStream(
+        [
+          ACTIVE_REQUEST,
+          '|move|p1a: Pikachu|Substitute|p1a: Pikachu',
+          '|-start|p1a: Pikachu|Substitute',
+          '|-damage|p1a: Pikachu|75/100',
+          '|turn|2',
+          '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+          '|-activate|p1a: Pikachu|move: Substitute|[damage]',
+          '|turn|3',
+        ].join('\n'),
+      ),
+    );
+    let snapshot = store.getSnapshot();
+    expect(snapshot.battle.state.actives.self?.substitute).toBe(true);
+    expect(
+      snapshot.cards.some(
+        (card) =>
+          card.category === 'move' &&
+          /substitute/i.test(card.title) &&
+          /created a substitute/i.test(card.summary),
+      ),
+    ).toBe(true);
+    expect(
+      snapshot.cards.some(
+        (card) => card.category === 'move' && /substitute took the hit/i.test(card.summary),
+      ),
+    ).toBe(true);
+    let events = snapshot.battle.events;
+    const startIndex = events.findIndex((event) =>
+      event.rawMessage.startsWith('|move|p1a: Pikachu|Substitute'),
+    );
+    let steps = deriveBattleFxSequence(events.slice(startIndex), 120);
+    expect(steps[0]!.self.animation).toBe('substitute');
+    expect(steps[0]!.self.substitute).toBe(true);
+    expect(steps[0]!.self.substituteNotice).toBe('Substitute in place');
+    let blockIndex = events.findIndex((event) =>
+      event.rawMessage.startsWith('|-activate|p1a: Pikachu|move: Substitute'),
+    );
+    // The preceding move belongs to the same step as the block.
+    blockIndex = events.findLastIndex(
+      (event, index) => index <= blockIndex && event.rawMessage.startsWith('|move|'),
+    );
+    steps = deriveBattleFxSequence(events.slice(blockIndex), 130);
+    expect(steps[0]!.self.animation).toBe('substitute-block');
+    expect(steps[0]!.self.substitute).toBe(true);
+    expect(steps[0]!.self.substituteNotice).toBe('Substitute took the hit');
+
+    await store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-end|p1a: Pikachu|Substitute',
+      ].join('\n'),
+    );
+    snapshot = store.getSnapshot();
+    expect(snapshot.battle.state.actives.self?.substitute).toBe(false);
+    expect(
+      snapshot.cards.some(
+        (card) => card.category === 'move' && /substitute broke/i.test(card.summary),
+      ),
+    ).toBe(true);
+    events = snapshot.battle.events;
+    const breakIndex = events.findLastIndex((event) =>
+      event.rawMessage.startsWith('|move|p2a: Gyarados|Waterfall'),
+    );
+    steps = deriveBattleFxSequence(events.slice(breakIndex), 140);
+    expect(steps[0]!.self.animation).toBe('substitute-break');
+    expect(steps[0]!.self.substitute).toBe(false);
+    expect(steps[0]!.self.substituteNotice).toBe('Substitute broke');
+  });
+
   it('splits a damaging knockout into a hit/damage step followed by a separate faint step', async () => {
     const { store } = createBattleStore();
     await store.ingestServerStream(

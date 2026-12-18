@@ -8,8 +8,8 @@ features are not built until resolved conservatively.
 Mapped to https://pokemonshowdown.com/rules and the Showdown protocol documentation.
 
 **Validation record (2026-12-18)**: automated gates pass (`pnpm typecheck`, `pnpm lint`,
-`pnpm format:check`, `pnpm test` 59 files / 495 tests, `pnpm build`, `pnpm test:coach` 23 files /
-141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 19 files / 239 tests,
+`pnpm format:check`, `pnpm test` 59 files / 497 tests, `pnpm build`, `pnpm test:coach` 23 files /
+141 tests, `pnpm test:teambuilder` 8 files / 71 tests, `pnpm test:app` 19 files / 241 tests,
 `pnpm test:compliance` 9 files / 44 tests; Rust `cargo check`, `cargo clippy --all-targets -- -D
 warnings`, `cargo fmt --check`, `cargo test` 14/14 tests; `pnpm run audit` JS production audit
 clean and Rust `cargo audit --file desktop/Cargo.lock` 0 vulnerabilities across 529 crates).
@@ -123,7 +123,8 @@ item triggers, weather effects, and end-of-turn residual damage/healing deferred
 after both moves resolve (with their HP changes applied when those steps complete), damaging
 knockouts play the hit/damage animation first so the Pok�mon drops to 0 HP and faints before its
 separate faint fade/fall step, and the fainted Pok�mon stays on stage until a same-batch
-replacement's own switch-in step (including live battles), and active HP
+replacement's own switch-in step (including live battles), Substitute shows the cached official
+substitute sprite with an in-place badge and create/block/break animations plus callouts, and active HP
 held until the step's hit animation completes (for both live and history playback), active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the
 status tint is timed to the effect's impact rather than the start of the step, with
@@ -668,7 +669,7 @@ http://ipc.localhost`; `img-src` allows local `'self'` and `blob:` (object URLs 
 
 - [x] Unit + component tests pass (loading/empty/error/populated states covered).
 
-  **Evidence:** `pnpm test` (2026-12-18): 59 test files passed, 495 tests passed; screen state
+  **Evidence:** `pnpm test` (2026-12-18): 59 test files passed, 497 tests passed; screen state
   tests in `tests/app/battle-ui.test.tsx`, `coach-feed.test.tsx`, `team-builder.test.tsx`,
   `team-study.test.tsx`, `history-ui.test.tsx`, `settings-about.test.tsx`,
   `update-manager.test.tsx`, `sidebar-nav.test.tsx`, `ui-shell.test.tsx`;

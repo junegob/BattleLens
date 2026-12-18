@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added Substitute visuals: a Substitute sprite and in-place badge on the active panel, create/block/break animations with status callouts, and Battle Log lines for creating, blocking with, and breaking a Substitute.
 - Battle Log end-of-turn healing now names Leech Seed instead of saying "an end-of-turn effect".
 - Moved battle server notices into the Battle Log as notice cards and removed the separate Server notices box.
 - Fixed battle animations for damaging knockouts: the hit/damage animation resolves first so the Pok�mon drops to 0 HP and faints, then the faint animation plays, and any replacement switches in afterward.

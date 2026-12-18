@@ -2497,6 +2497,85 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(opponentHp()).toBe('HP 40% (40/100)');
   });
 
+  it('shows the Substitute sprite, badge, and create/block/break animations', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7820'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7820',
+        '|move|p1a: Pikachu|Substitute|p1a: Pikachu',
+        '|-start|p1a: Pikachu|Substitute',
+        '|-damage|p1a: Pikachu|75/100',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+
+    expect(selfPanel().className).toMatch(/fx-substitute/);
+    expect(selfPanel().querySelector('.mon-substitute-sprite')?.getAttribute('src')).toContain(
+      'sprites/ani-back/substitute.gif',
+    );
+    expect(selfPanel().querySelector('.battle-fx-substitute-label')?.textContent).toBe(
+      'Substitute in place',
+    );
+    expect(selfPanel().querySelector('.badge-substitute')).toBeNull();
+
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(selfPanel().querySelector('.mon-substitute-sprite')).not.toBeNull();
+    expect(selfPanel().querySelector('.badge-substitute')?.textContent).toBe('Substitute');
+    expect(selfPanel().querySelector('.badge-substitute')?.getAttribute('title')).toBe(
+      'Substitute is in place',
+    );
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7820',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-activate|p1a: Pikachu|move: Substitute|[damage]',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(selfPanel().className).toMatch(/fx-substitute-block/);
+    expect(selfPanel().querySelector('.battle-fx-substitute-label')?.textContent).toBe(
+      'Substitute took the hit',
+    );
+    expect(selfPanel().querySelector('.mon-substitute-sprite')).not.toBeNull();
+    await advance();
+    expect(selfPanel().querySelector('.mon-substitute-sprite')).not.toBeNull();
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7820',
+        '|move|p2a: Gyarados|Waterfall|p1a: Pikachu',
+        '|-end|p1a: Pikachu|Substitute',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(selfPanel().className).toMatch(/fx-substitute-break/);
+    expect(selfPanel().querySelector('.battle-fx-substitute-label')?.textContent).toBe(
+      'Substitute broke',
+    );
+    expect(selfPanel().querySelector('.mon-substitute-sprite')).not.toBeNull();
+    await advance();
+    expect(selfPanel().querySelector('.mon-substitute-sprite')).toBeNull();
+    expect(selfPanel().querySelector('.badge-substitute')).toBeNull();
+  });
+
   it('plays damaging knockouts as hit/damage then faint, keeping the old active until the switch-in step', async () => {
     const active = await createStoreWithStream(
       battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7801'),

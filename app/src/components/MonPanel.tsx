@@ -42,6 +42,7 @@ export interface MonPanelProps {
   fxSwitchOutLabel?: string | null;
   fxSwitchOutShiny?: boolean;
   fxIncap?: PanelIncapFx | null;
+  fxSubstituteNotice?: string | null;
   /** Stage the next badly-poisoned tick will deal, derived from logged poison ticks. */
   toxicStage?: number;
 }
@@ -190,6 +191,7 @@ export function MonPanel({
   fxSwitchOutLabel = null,
   fxSwitchOutShiny = false,
   fxIncap = null,
+  fxSubstituteNotice = null,
   toxicStage = 1,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
@@ -207,8 +209,19 @@ export function MonPanel({
         fainted: pokemon.fainted,
       })
     : null;
+  const substituteAnimating = Boolean(fxClass?.includes('fx-substitute'));
+  const substituteWanted = Boolean(
+    pokemon && !pokemon.fainted && (pokemon.substitute === true || substituteAnimating),
+  );
+  const substituteUrl = substituteWanted
+    ? side === 'self'
+      ? 'https://play.pokemonshowdown.com/sprites/ani-back/substitute.gif'
+      : 'https://play.pokemonshowdown.com/sprites/ani/substitute.gif'
+    : null;
   const spriteSrc = useSpriteSrc(sprite?.url ?? null);
   const iconSrc = useSpriteSrc(icon?.url ?? null);
+  const substituteSrc = useSpriteSrc(substituteUrl);
+  const showSubstitute = substituteWanted && Boolean(substituteSrc);
   const outgoingSprite = fxSwitchOut
     ? Sprites.getPokemon(fxSwitchOut, {
         gen: 9,
@@ -331,7 +344,7 @@ export function MonPanel({
 
   return (
     <section
-      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${fxClass ? ` ${fxClass}` : ''}`}
+      class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${showSubstitute ? ' has-substitute' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}
       data-species={pokemon.species}
@@ -354,6 +367,11 @@ export function MonPanel({
           </div>
           <span class="mon-badges">
             {pokemon.level !== null && <span class="badge badge-level">Level {pokemon.level}</span>}
+            {pokemon.substitute && !pokemon.fainted && (
+              <span class="badge badge-substitute" title="Substitute is in place">
+                Substitute
+              </span>
+            )}
             {pokemon.fainted && <span class="badge status-fainted">✕ Fainted</span>}
           </span>
         </header>
@@ -617,6 +635,15 @@ export function MonPanel({
             </span>
           </span>
         )}
+        {showSubstitute && substituteSrc && (
+          <img
+            class="mon-substitute-sprite"
+            src={substituteSrc}
+            width={96}
+            height={96}
+            alt="Substitute sprite"
+          />
+        )}
         {fxSwitchOut && outgoingSprite && outgoingSpriteSrc && (
           <span key={`fx-switch-out-${fxToken}`} class="battle-fx-switch-out" aria-hidden="true">
             <img
@@ -675,6 +702,15 @@ export function MonPanel({
       {fxProtect && (
         <span key={`fx-protect-${fxToken}`} class="battle-fx-protect-overlay" aria-hidden="true">
           <span class="battle-fx-protect-label">{fxProtect}</span>
+        </span>
+      )}
+      {fxSubstituteNotice && (
+        <span
+          key={`fx-substitute-notice-${fxToken}`}
+          class="battle-fx-substitute-overlay"
+          aria-hidden="true"
+        >
+          <span class="battle-fx-substitute-label">{fxSubstituteNotice}</span>
         </span>
       )}
       {fxItem && (
