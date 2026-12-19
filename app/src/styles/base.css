@@ -5864,6 +5864,7 @@ input[type='checkbox'] {
   background: var(--surface-muted);
 }
 
+/* Own Pokemon details dialog */
 .own-pokemon-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -5876,13 +5877,13 @@ input[type='checkbox'] {
 }
 
 .own-pokemon-dialog {
-  width: min(100%, 38rem);
+  width: min(100%, 44rem);
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
-  padding: 1rem 1.1rem;
+  padding: 1rem 1.1rem 1.1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 0.85rem;
   text-align: left;
 }
 
@@ -5891,18 +5892,65 @@ input[type='checkbox'] {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 38%, var(--border));
+  border-radius: 0.85rem;
+  background:
+    radial-gradient(
+      circle at 12% 20%,
+      color-mix(in srgb, var(--type-color, var(--accent)) 22%, transparent),
+      transparent 58%
+    ),
+    var(--surface-muted);
+}
+
+.own-pokemon-dialog-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.own-pokemon-dialog-sprite {
+  width: 4.25rem;
+  height: 4.25rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--accent)) 32%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--type-color, var(--accent)) 12%, var(--surface));
+}
+
+.own-pokemon-dialog-sprite-img {
+  max-width: 94%;
+  max-height: 94%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.3));
 }
 
 .own-pokemon-dialog-title {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.own-pokemon-dialog-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
   min-width: 0;
 }
 
 .own-pokemon-dialog-title h4 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -5912,42 +5960,66 @@ input[type='checkbox'] {
   font-weight: 650;
 }
 
-.own-pokemon-dialog-badges {
+.own-pokemon-dialog-badges,
+.own-pokemon-dialog-types {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem;
 }
 
-.own-pokemon-dialog-types {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+.own-pokemon-dialog-close {
+  flex: none;
 }
 
 .own-pokemon-dialog-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.45fr);
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.own-pokemon-dialog-vitals,
+.own-pokemon-dialog-traits {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.45rem 0.75rem;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.own-pokemon-dialog-vitals {
+  grid-template-columns: 1fr;
+  align-content: start;
+}
+
+.own-pokemon-dialog-traits {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .own-pokemon-dialog-field {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.2rem;
   min-width: 0;
-  padding: 0.45rem 0.55rem;
+  padding: 0.55rem 0.65rem;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
   background: var(--surface-muted);
+}
+
+.own-pokemon-dialog-field-vital {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.48rem 0.65rem;
 }
 
 .own-pokemon-dialog-field dt {
   color: var(--text-muted);
-  font-size: 0.68rem;
-  font-weight: 750;
-  letter-spacing: 0.05em;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
@@ -5955,42 +6027,57 @@ input[type='checkbox'] {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.22rem;
+  min-width: 0;
   font-size: 0.8rem;
   overflow-wrap: anywhere;
+}
+
+.own-pokemon-dialog-field-vital dd {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.own-pokemon-dialog-field-trait dd strong {
+  font-size: 0.84rem;
 }
 
 .own-pokemon-dialog-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .own-pokemon-dialog-desc {
   color: var(--text-muted);
-  font-size: 0.72rem;
-  line-height: 1.35;
+  font-size: 0.73rem;
+  line-height: 1.4;
 }
 
 .own-pokemon-dialog-section {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .own-pokemon-dialog-section h5 {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .own-pokemon-dialog-stats {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: 0.3rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
 .own-pokemon-dialog-stat {
@@ -5998,11 +6085,11 @@ input[type='checkbox'] {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.3rem 0.45rem;
+  padding: 0.4rem 0.55rem;
   border: 1px solid var(--border);
-  border-radius: 0.4rem;
+  border-radius: 0.5rem;
   background: var(--surface);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .own-pokemon-dialog-stat dt {
@@ -6012,6 +6099,7 @@ input[type='checkbox'] {
 
 .own-pokemon-dialog-stat dd {
   margin: 0;
+  font-size: 0.86rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -6026,47 +6114,66 @@ input[type='checkbox'] {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem;
 }
 
 .own-pokemon-move {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.5rem 0.6rem;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
   border: 1px solid var(--border);
   border-left: 3px solid var(--type-color, var(--accent));
-  border-radius: 0.5rem;
-  background: var(--surface);
+  border-radius: 0.55rem;
+  background: var(--surface-muted);
 }
 
 .own-pokemon-move-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
 }
 
 .own-pokemon-move-name {
-  font-size: 0.84rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
 }
 
 .own-pokemon-move-meta {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.65rem;
+  gap: 0.2rem 0.55rem;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .own-pokemon-move-desc {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.75rem;
-  line-height: 1.35;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .own-pokemon-dialog-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .own-pokemon-dialog-traits {
+    grid-template-columns: 1fr;
+  }
+
+  .own-pokemon-dialog-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .mon-panel.game-combatant .hp-bar {

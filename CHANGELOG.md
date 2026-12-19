@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- Reformatted the own Pokémon details dialog with a type-tinted header and balanced grids.
 - Stat boost effects now animate after the move name in battle and replay.
 - Removed the pencil icon from team entries in the sidebar.
 

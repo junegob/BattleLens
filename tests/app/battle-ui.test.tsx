@@ -2481,6 +2481,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(dialog.textContent).toContain('Quick Attack');
     expect(dialog.textContent).toContain('Protect');
     expect(dialog.textContent).toContain('306');
+    expect(dialog.querySelector('.own-pokemon-dialog-sprite .species-sprite')).not.toBeNull();
+    expect(dialog.querySelector('.own-pokemon-dialog-vitals')?.textContent).toContain('HP');
+    expect(dialog.querySelector('.own-pokemon-dialog-traits')?.textContent).toContain('Static');
+    expect(dialog.querySelector('.own-pokemon-dialog-traits')?.textContent).toContain('Light Ball');
+    expect(
+      dialog.querySelectorAll('.own-pokemon-dialog-stats .own-pokemon-dialog-stat'),
+    ).toHaveLength(6);
+    expect(dialog.querySelectorAll('.own-pokemon-move-list .own-pokemon-move')).toHaveLength(4);
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });

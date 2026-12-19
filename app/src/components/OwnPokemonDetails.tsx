@@ -5,6 +5,7 @@ import { getStatusInfo } from '../state/status-info';
 import { Icon } from './Icon';
 import { ItemIcon } from './ItemIcon';
 import { MoveCategoryIcon } from './MoveCategoryIcon';
+import { SpeciesSprite } from './SpeciesSprite';
 import { TypeBadge } from './TypeIcon';
 
 export interface OwnPokemonContextMenuProps {
@@ -123,22 +124,37 @@ export function OwnPokemonDetailsDialog({ view, onClose }: OwnPokemonDetailsDial
     >
       <section
         class="state-panel own-pokemon-dialog"
+        data-type={view.types[0] ?? undefined}
         role="dialog"
         aria-modal="true"
         aria-label={`${view.displayName} details`}
       >
         <header class="own-pokemon-dialog-head">
-          <div class="own-pokemon-dialog-title">
-            <h4>{view.displayName}</h4>
-            {view.nickname && <span class="own-pokemon-dialog-species">{view.species}</span>}
-            <span class="own-pokemon-dialog-badges">
-              {view.level !== null && (
-                <span class="badge badge-level mon-level-badge">Level {view.level}</span>
-              )}
-              {view.nature && <span class="badge">{view.nature} nature</span>}
-              {view.active && <span class="badge">Active</span>}
-              {view.fainted && <span class="badge status-fainted">✕ Fainted</span>}
+          <div class="own-pokemon-dialog-identity">
+            <span class="own-pokemon-dialog-sprite" aria-hidden="true">
+              <SpeciesSprite species={view.species} class="own-pokemon-dialog-sprite-img" />
             </span>
+            <div class="own-pokemon-dialog-title">
+              <div class="own-pokemon-dialog-name-row">
+                <h4>{view.displayName}</h4>
+                {view.nickname && <span class="own-pokemon-dialog-species">{view.species}</span>}
+              </div>
+              <span class="own-pokemon-dialog-badges">
+                {view.level !== null && (
+                  <span class="badge badge-level mon-level-badge">Level {view.level}</span>
+                )}
+                {view.nature && <span class="badge">{view.nature} nature</span>}
+                {view.active && <span class="badge">Active</span>}
+                {view.fainted && <span class="badge status-fainted">? Fainted</span>}
+              </span>
+              {view.types.length > 0 && (
+                <span class="own-pokemon-dialog-types" aria-label="Types">
+                  {view.types.map((type) => (
+                    <TypeBadge type={type} class="mon-type-chip" key={type} />
+                  ))}
+                </span>
+              )}
+            </div>
           </div>
           <button
             ref={closeRef}
@@ -152,57 +168,54 @@ export function OwnPokemonDetailsDialog({ view, onClose }: OwnPokemonDetailsDial
           </button>
         </header>
 
-        {view.types.length > 0 && (
-          <div class="own-pokemon-dialog-types" aria-label="Types">
-            {view.types.map((type) => (
-              <TypeBadge type={type} class="mon-type-chip" key={type} />
-            ))}
-          </div>
-        )}
+        <div class="own-pokemon-dialog-summary">
+          <dl class="own-pokemon-dialog-vitals">
+            <div class="own-pokemon-dialog-field own-pokemon-dialog-field-vital">
+              <dt>HP</dt>
+              <dd>{view.hpLabel ?? 'Unknown'}</dd>
+            </div>
+            <div class="own-pokemon-dialog-field own-pokemon-dialog-field-vital">
+              <dt>Status</dt>
+              <dd>{statusName}</dd>
+            </div>
+            {view.teraType && (
+              <div class="own-pokemon-dialog-field own-pokemon-dialog-field-vital">
+                <dt>Tera type</dt>
+                <dd>
+                  <TypeBadge type={view.teraType} class="mon-type-chip" />
+                </dd>
+              </div>
+            )}
+          </dl>
 
-        <dl class="own-pokemon-dialog-summary">
-          <div class="own-pokemon-dialog-field">
-            <dt>HP</dt>
-            <dd>{view.hpLabel ?? 'Unknown'}</dd>
-          </div>
-          <div class="own-pokemon-dialog-field">
-            <dt>Status</dt>
-            <dd>{statusName}</dd>
-          </div>
-          <div class="own-pokemon-dialog-field">
-            <dt>Ability</dt>
-            <dd>
-              <strong>{view.ability ?? 'Unknown'}</strong>
-              {view.abilityDescription && (
-                <span class="own-pokemon-dialog-desc">{view.abilityDescription}</span>
-              )}
-            </dd>
-          </div>
-          <div class="own-pokemon-dialog-field">
-            <dt>Item</dt>
-            <dd>
-              {view.item ? (
-                <span class="own-pokemon-dialog-item">
-                  <ItemIcon item={view.item} class="mon-item-icon" />
-                  <strong>{view.item}</strong>
-                </span>
-              ) : (
-                <strong>None</strong>
-              )}
-              {view.itemDescription && (
-                <span class="own-pokemon-dialog-desc">{view.itemDescription}</span>
-              )}
-            </dd>
-          </div>
-          {view.teraType && (
-            <div class="own-pokemon-dialog-field">
-              <dt>Tera type</dt>
+          <dl class="own-pokemon-dialog-traits">
+            <div class="own-pokemon-dialog-field own-pokemon-dialog-field-trait">
+              <dt>Ability</dt>
               <dd>
-                <TypeBadge type={view.teraType} class="mon-type-chip" />
+                <strong>{view.ability ?? 'Unknown'}</strong>
+                {view.abilityDescription && (
+                  <span class="own-pokemon-dialog-desc">{view.abilityDescription}</span>
+                )}
               </dd>
             </div>
-          )}
-        </dl>
+            <div class="own-pokemon-dialog-field own-pokemon-dialog-field-trait">
+              <dt>Item</dt>
+              <dd>
+                {view.item ? (
+                  <span class="own-pokemon-dialog-item">
+                    <ItemIcon item={view.item} class="mon-item-icon" />
+                    <strong>{view.item}</strong>
+                  </span>
+                ) : (
+                  <strong>None</strong>
+                )}
+                {view.itemDescription && (
+                  <span class="own-pokemon-dialog-desc">{view.itemDescription}</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
 
         <section class="own-pokemon-dialog-section" aria-label="Stats">
           <h5>Stats</h5>
