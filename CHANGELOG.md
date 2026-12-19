@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added a Leave room button to each joined room on the Lobby home screen, and ensured leaving an opened room returns to the Lobby home screen.
 - Moved every hover/focus tooltip into a top-most body-level overlay layer so tooltips can no longer appear underneath panels, sticky bars, modals, chat, or other components.
 - Fixed stuck battle hover tooltips: move-card tooltips dismiss on click or when controls lock for animations, and battle tooltips across Pokemon panels, type badges, field effects, team strips, timer, spectators, and Battle Log dismiss when the pointer leaves their trigger even after battle updates replace or disable it.
 - Greyed out the original type badges when Terastallization replaces them: planned Tera dims the overridden type, and Terastallized Pokémon show their new Tera type with the original base type(s) greyed beside it.

@@ -24,6 +24,7 @@ export interface LobbyRoomsProps {
   onInvite: (roomId: string, username: string) => Promise<RoomActionResult>;
   onDismissInvite: (id: string) => void;
   onOpenRoom: (roomId: string) => void;
+  onLeaveRoom: (roomId: string) => Promise<void>;
 }
 
 type Feedback = { kind: 'ok' | 'error'; text: string };
@@ -38,11 +39,13 @@ export function LobbyRooms({
   onInvite,
   onDismissInvite,
   onOpenRoom,
+  onLeaveRoom,
 }: LobbyRoomsProps) {
   const [roomInput, setRoomInput] = useState('');
   const [inviteUsername, setInviteUsername] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState<'join' | 'invite' | null>(null);
+  const [leavingRoomId, setLeavingRoomId] = useState<string | null>(null);
   const parsedInput = parseRoomInput(roomInput);
   const activeRoomId = parsedInput.ok ? parsedInput.roomId : null;
   const canSend = connected && !blocked;
@@ -126,6 +129,23 @@ export function LobbyRooms({
       });
     } finally {
       setBusy(null);
+    }
+  };
+
+  const leaveJoinedRoom = async (roomId: string) => {
+    if (leavingRoomId) return;
+    setLeavingRoomId(roomId);
+    setFeedback(null);
+    try {
+      await onLeaveRoom(roomId);
+      setFeedback({ kind: 'ok', text: `Left room ${roomId}.` });
+    } catch (error) {
+      setFeedback({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not leave the room.',
+      });
+    } finally {
+      setLeavingRoomId(null);
     }
   };
 
@@ -389,13 +409,22 @@ export function LobbyRooms({
                         : room.error || 'Join failed'}
                   </span>
                 </div>
-                <div class="inline-actions">
+                <div class="inline-actions joined-room-actions">
                   <button
                     type="button"
                     class="button button-small"
                     onClick={() => onOpenRoom(room.roomId)}
                   >
                     Open room
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-small"
+                    disabled={!canSend || leavingRoomId !== null}
+                    aria-label={`Leave room ${room.title || room.roomId}`}
+                    onClick={() => void leaveJoinedRoom(room.roomId)}
+                  >
+                    {leavingRoomId === room.roomId ? 'Leaving...' : 'Leave room'}
                   </button>
                 </div>
               </li>

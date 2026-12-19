@@ -118,6 +118,7 @@ function lobbyRoomsProps(overrides: Partial<LobbyRoomsProps> = {}): LobbyRoomsPr
     onInvite: vi.fn(async () => ({ ok: true })),
     onDismissInvite: vi.fn(),
     onOpenRoom: vi.fn(),
+    onLeaveRoom: vi.fn(async () => {}),
     ...overrides,
   };
 }
@@ -262,10 +263,28 @@ describe('LobbyRooms room sharing and invites', () => {
     expect(buttonByText('Copy room link')).toBeDefined();
     expect(buttonByText('Join room').disabled).toBe(true);
     expect(buttonByText('Send invite').disabled).toBe(true);
+    expect(buttonByText('Leave room').disabled).toBe(true);
 
     const open = buttonByText('Open room');
     await click(open);
     expect(props.onOpenRoom).toHaveBeenCalledWith('monotype');
+  });
+
+  it('offers a Leave room button for each joined room on the Lobby home screen', async () => {
+    const onLeaveRoom = vi.fn(async () => {});
+    const props = lobbyRoomsProps({
+      rooms: [makeRoom({ roomId: 'monotype', title: 'Monotype' })],
+      onLeaveRoom,
+    });
+    await mount(h(LobbyRooms, props));
+    const leave = buttonByText('Leave room');
+    expect(leave).toBeDefined();
+    expect(leave.getAttribute('aria-label')).toBe('Leave room Monotype');
+    await click(leave);
+    expect(onLeaveRoom).toHaveBeenCalledWith('monotype');
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
+      'Left room monotype.',
+    );
   });
 
   it('is rendered inside the Lobby when room props are provided', async () => {

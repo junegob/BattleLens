@@ -417,6 +417,7 @@ function renderScreen(props: ScreenContentProps) {
           onInvite: onInviteToRoom,
           onDismissInvite: onDismissRoomInvite,
           onOpenRoom,
+          onLeaveRoom,
         }}
       />
     );
@@ -1462,8 +1463,8 @@ export function AppShell({
       // Closing the local room view still succeeds if the connection already dropped.
     }
     roomsStore.removeRoom(roomId);
-    const current = navigation.get();
-    if (current.screen === 'room' && current.params.roomId === roomId) {
+    // Leaving from a Room screen returns to the Lobby home screen; leaving from Lobby stays there.
+    if (navigation.get().screen === 'room') {
       navigation.navigate('lobby');
     }
   };
