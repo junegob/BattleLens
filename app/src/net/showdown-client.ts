@@ -6,7 +6,7 @@
 // No timers or background loops trigger any message.
 
 export const CLIENT_NAME = 'Battle Lens';
-export const CLIENT_VERSION = '0.1.6';
+export const CLIENT_VERSION = '0.1.7';
 export const SUPPORTED_FORMAT = 'gen9monotype' as const;
 
 /** Human-readable mirror of the audited outgoing inventory (tested by compliance/test suites). */

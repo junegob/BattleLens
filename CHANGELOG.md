@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-19
+
 ### Features
 
 - Added Mega Evolution: an own Pokémon holding a Mega Stone shows a Mega toggle at the top right of its sprite when the request allows it.

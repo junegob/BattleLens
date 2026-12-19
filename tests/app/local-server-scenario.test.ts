@@ -566,7 +566,7 @@ function localLogin(input: LoginInput): Promise<LoginResult> {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Content-Length': Buffer.byteLength(body),
-          'User-Agent': 'Battle Lens/0.1.6',
+          'User-Agent': 'Battle Lens/0.1.7',
         },
       },
       (response: IncomingMessage) => {
@@ -700,7 +700,7 @@ describe('T053 local-server integration scenario (quickstart Scenario 4)', () =>
     expect(login).toMatchObject({
       name: TEST_USER,
       pass: TEST_PASSWORD,
-      userAgent: 'Battle Lens/0.1.6',
+      userAgent: 'Battle Lens/0.1.7',
     });
     expect(login!.challstr.length).toBeGreaterThan(0);
     expect(credentials.entries.size).toBe(1);
