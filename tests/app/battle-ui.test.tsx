@@ -3770,6 +3770,56 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
+  it('keeps the battle active until the final knockout animations finish before showing the result', async () => {
+    const active = await createStoreWithStream(
+      battleStream(ACTIVE_REQUEST, 'battle-gen9monotype-7803'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    const opponent = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    const advance = async () => {
+      await act(async () => {
+        container
+          .querySelector('.battle-fx-lifecycle')!
+          .dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-7803',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|0 fnt',
+        '|faint|p2a: Gyarados',
+        '|win|Alice',
+      ].join('\n'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onQueueAgain: vi.fn() }));
+    await flush();
+
+    // The store is already ended, but the final hit/faint animations are still queued.
+    expect(active.store.getSnapshot().battle.status).toBe('ended');
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(container.querySelector('.battle-result')).toBeNull();
+    expect(container.querySelector('.battle-forfeit-button')).toBeNull();
+    expect(opponent().className).toMatch(/fx-hit/);
+
+    await advance();
+    // The faint step still plays before the result appears.
+    expect(container.querySelector('.battle-fx-lifecycle')).not.toBeNull();
+    expect(container.querySelector('.battle-result')).toBeNull();
+    expect(opponent().className).toMatch(/fx-faint/);
+
+    await advance();
+    expect(container.querySelector('.battle-fx-lifecycle')).toBeNull();
+    expect(container.querySelector('.battle-result')?.textContent).toMatch(/victory|you won/i);
+    expect(container.querySelector('.queue-again-button')).not.toBeNull();
+
+    // Once no animations are queued, remounting the ended snapshot still shows the result.
+    await mount(h(Battle, { battle: active.store.getSnapshot(), onQueueAgain: vi.fn() }));
+    expect(container.querySelector('.battle-result')).not.toBeNull();
+  });
+
   it('offers an explicit rematch challenge to the opponent alongside queue again', async () => {
     const { store } = await createStoreWithStream(
       battleStream([ACTIVE_REQUEST, '|win|Alice'].join('\n')),

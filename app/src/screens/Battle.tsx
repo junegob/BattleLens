@@ -1031,6 +1031,9 @@ export function Battle({
   const movesLocked = fx !== null;
   const selectionBlocked = blockedByModeration || movesLocked;
   const status = fight.status;
+  // Keep the battle visually active until every queued final animation (for example the last
+  // hit, faint, and replacement/reveal step) has completed before revealing the result panel.
+  const endedVisible = status === 'ended' && fx === null;
   const doublesFormat =
     getGameFormat(fight.format)?.gameType === 'doubles' ||
     /doubles|vgc|2v2/i.test(fight.format) ||
@@ -2072,7 +2075,7 @@ export function Battle({
               )}
             </div>
 
-            {status === 'ended' && (
+            {endedVisible && (
               <section
                 class="battle-result state-panel"
                 role="status"

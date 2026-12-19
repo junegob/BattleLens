@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Delayed the battle result panel until queued final animations finish so the last hit and faint play before the battle is shown as ended.
 - Removed the unnecessary outer page scrollbar on the Play screen in fullscreen by dropping the extra bottom page padding below the sticky action bar.
 - Changed the Spectate screen Format filter to use the same grouped, searchable format picker as Play, including server sections, generation tabs, favorite format stars, and an All formats option.
 - Fixed Terastallized Pokémon becoming an empty fainted copy after follow-up wait or forced-switch requests (such as after an opponent's faint or a Flip Turn switch), which made your own Pokémon show the fainted/death state in live battles and History replay.
