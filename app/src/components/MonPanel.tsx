@@ -16,7 +16,7 @@ import { computeDerivedStats, type PokemonSet } from '../../../teambuilder/src/s
 import { buildOwnPokemonView } from '../state/own-pokemon';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
-import { useFloatingTooltipPosition } from './Tooltip';
+import { useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
 import { TypeMatchupBadges } from './TypeMatchupBadges';
 import { TypeBadge } from './TypeIcon';
 
@@ -245,6 +245,7 @@ export function MonPanel({
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
   const [openStatus, setOpenStatus] = useState<string | null>(null);
   const [openStats, setOpenStats] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
   const [nameTruncated, setNameTruncated] = useState(false);
   const nameText = pokemon ? pokemon.nickname?.trim() || pokemon.species : '';
@@ -297,6 +298,17 @@ export function MonPanel({
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [openTip, openStatus, openStats]);
+  useDismissStaleHover(Boolean(openTip || openStatus || openStats), panelRef, () => {
+    setOpenTip(null);
+    setOpenStatus(null);
+    setOpenStats(false);
+  });
+  useEffect(() => {
+    if (!fxClass) return;
+    setOpenTip(null);
+    setOpenStatus(null);
+    setOpenStats(false);
+  }, [fxClass]);
 
   if (!pokemon || !sprite || !icon) {
     return (
@@ -442,6 +454,7 @@ export function MonPanel({
 
   return (
     <section
+      ref={panelRef}
       class={`mon-panel mon-panel-${side} game-combatant state-panel${pokemon.fainted ? ' is-fainted' : ''}${teraActive ? ' is-terastallized' : ''}${showSubstitute ? ' has-substitute' : ''}${targetPreview ? ' is-target-preview' : ''}${targetable ? ' is-targetable' : ''}${actorSelected ? ' is-actor-selected' : ''}${fxClass ? ` ${fxClass}` : ''}`}
       aria-label={heading}
       data-side={side}

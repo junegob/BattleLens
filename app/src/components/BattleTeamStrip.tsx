@@ -3,7 +3,7 @@ import { Icons } from '@pkmn/img';
 
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { useSpriteSrc } from './SpeciesSprite';
-import { useFloatingTooltipPosition } from './Tooltip';
+import { useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
 import { TypeBadge } from './TypeIcon';
 import type { OwnPokemonMoveView } from '../state/own-pokemon';
 
@@ -153,6 +153,7 @@ export function BattleTeamStrip({
     estimatedHeight: 90,
     boundary: () => triggerRef.current?.closest('.battle-actives')?.getBoundingClientRect() ?? null,
   });
+  useDismissStaleHover(openIndex !== null, triggerRef, () => setOpenIndex(null));
 
   useEffect(() => {
     if (openIndex === null) return undefined;
@@ -323,7 +324,10 @@ export function BattleTeamStrip({
                       }
                     : undefined
                 }
-                onClick={() => onChooseSwitch?.(member.switchSlot as number)}
+                onClick={() => {
+                  setOpenIndex(null);
+                  onChooseSwitch?.(member.switchSlot as number);
+                }}
               >
                 <TeamIconArt side={side} member={member} />
                 <span class={`battle-team-hp${barKnown ? '' : ' is-unknown'}`} aria-hidden="true">

@@ -1674,6 +1674,94 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(onChooseMove).toHaveBeenCalledWith(1);
   });
 
+  it('dismisses stale battle hover tooltips when the pointer moves away or controls lock', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const onChooseMove = vi.fn();
+    const pikachuSet = createSetForSpecies('Pikachu', 'Electric');
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        onChooseMove,
+        ownTeamSets: [pikachuSet],
+      }),
+    );
+    const moveSlot = container.querySelector('.battle-move-slot') as HTMLElement;
+    const pointerMoveTo = async (target: EventTarget) => {
+      await act(async () => {
+        target.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+      });
+      await flush();
+    };
+
+    // Hovering a move card opens its reference tooltip; moving the pointer elsewhere closes it.
+    await act(async () => {
+      moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(moveSlot.querySelector('[role="tooltip"]')).not.toBeNull();
+    await pointerMoveTo(document.body);
+    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+
+    // Clicking to choose a move immediately dismisses the tooltip before the animation lock.
+    await act(async () => {
+      moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const moveButton = moveSlot.querySelector('.battle-move-button') as HTMLButtonElement;
+    await act(async () => {
+      moveButton.click();
+    });
+    await flush();
+    expect(onChooseMove).toHaveBeenCalledTimes(1);
+    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+
+    // A tooltip that was open when controls lock for an animation cannot stay stuck.
+    await act(async () => {
+      moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(moveSlot.querySelector('[role="tooltip"]')).not.toBeNull();
+    await active.store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|40/100',
+      ].join('\n'),
+    );
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        onChooseMove,
+        ownTeamSets: [pikachuSet],
+      }),
+    );
+    await flush();
+    expect(container.querySelector('.battle-controls')?.className).toContain('is-locked');
+    expect(container.querySelector('.battle-move-slot [role="tooltip"]')).toBeNull();
+
+    // Own-panel sprite/type tooltips also dismiss whenever the pointer leaves their trigger.
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const statsTrigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    await act(async () => {
+      statsTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(selfPanel.querySelector('.mon-stats-tooltip')).not.toBeNull();
+    await pointerMoveTo(document.body);
+    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+
+    const typeTrigger = selfPanel.querySelector(
+      '.mon-type-row .type-matchup-trigger',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      typeTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    expect(document.querySelector('.type-matchup-card')).not.toBeNull();
+    await pointerMoveTo(document.body);
+    expect(document.querySelector('.type-matchup-card')).toBeNull();
+  });
+
   it('shows own nicknames with the species in team preview lead selection', async () => {
     const preview = await createStoreWithStream(
       PREVIEW_STREAM.replace('"ident":"p1: Pikachu"', '"ident":"p1: Sparky"').replace(

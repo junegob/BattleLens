@@ -7,7 +7,7 @@ import {
   type TypeMultiplierEntry,
 } from '../../../coach/src/rules/type-matchups';
 import { TypeBadge } from './TypeIcon';
-import { useFloatingTooltipPosition } from './Tooltip';
+import { useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
 
 export interface TypeMatchupBadgesProps {
   /** Type(s) of the Pokemon; every badge in the group shares the combined matchup card. */
@@ -168,6 +168,7 @@ export function TypeMatchupBadges({
   const position = useFloatingTooltipPosition(open && matchup !== null, triggerRef, cardRef, {
     maxWidthRem: 21,
   });
+  useDismissStaleHover(open, triggerRef, () => setOpen(false));
   const slug = displayTypes
     .join('-')
     .toLowerCase()

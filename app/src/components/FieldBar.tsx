@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { BattleProjection, ReferenceEntryKind } from '../../../coach/src/protocol/types';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
+import { useDismissStaleHover } from './Tooltip';
 
 export interface FieldBarProps {
   field: BattleProjection['field'];
@@ -45,7 +46,9 @@ function tooltipInfosFor(kind: ReferenceEntryKind, values: readonly string[]): F
 
 function FieldConditionRow({ row }: { row: FieldRowModel }) {
   const [open, setOpen] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
   const tipId = `field-condition-tip-${row.key}`;
+  useDismissStaleHover(open, rowRef, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return undefined;
@@ -74,6 +77,7 @@ function FieldConditionRow({ row }: { row: FieldRowModel }) {
 
   return (
     <div
+      ref={rowRef}
       class={`field-row field-tile${row.className ? ` ${row.className}` : ''}`}
       data-active={row.active ? 'true' : 'false'}
       data-value={row.valueAttr}

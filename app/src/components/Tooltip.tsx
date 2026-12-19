@@ -126,6 +126,38 @@ function computeTooltipStyle(
 }
 
 /**
+ * Dismiss a hover/focus tooltip if the pointer moves outside its trigger (or the trigger becomes
+ * disabled) even when a battle re-render replaced the hovered element before mouseout fired.
+ */
+export function useDismissStaleHover(
+  open: boolean,
+  triggerRef: { current: HTMLElement | null },
+  onDismiss: () => void,
+): void {
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerMove = (event: Event) => {
+      const trigger = triggerRef.current;
+      if (!trigger) {
+        dismissRef.current();
+        return;
+      }
+      if (trigger.matches(':disabled') || trigger.getAttribute('aria-disabled') === 'true') {
+        dismissRef.current();
+        return;
+      }
+      const target = event.target;
+      if (target instanceof Node && (target === trigger || trigger.contains(target))) return;
+      dismissRef.current();
+    };
+    document.addEventListener('pointermove', onPointerMove, true);
+    return () => document.removeEventListener('pointermove', onPointerMove, true);
+  }, [open, triggerRef]);
+}
+
+/**
  * Position a fixed floating card relative to its trigger, measuring the rendered card so it opens
  * fully inside the viewport above other content and without an internal scrollbar.
  */
@@ -196,9 +228,11 @@ export function useReferenceTooltipPosition(
  */
 export function Tooltip({ label, entry, id }: TooltipProps) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLSpanElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const position = useReferenceTooltipPosition(open, triggerRef, cardRef);
+  useDismissStaleHover(open, containerRef, () => setOpen(false));
   const tipId = id ?? `reference-tip-${(entry?.id ?? label).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
   useEffect(() => {
@@ -219,6 +253,7 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
 
   return (
     <span
+      ref={containerRef}
       class="reference-tooltip"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}

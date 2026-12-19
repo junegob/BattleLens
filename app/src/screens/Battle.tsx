@@ -48,7 +48,7 @@ import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge } from '../components/TypeIcon';
 import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
-import { useReferenceTooltipPosition } from '../components/Tooltip';
+import { useDismissStaleHover, useReferenceTooltipPosition } from '../components/Tooltip';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
 import {
@@ -197,6 +197,10 @@ function BattleMoveSelectionCard({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const position = useReferenceTooltipPosition(open, triggerRef, cardRef);
+  useDismissStaleHover(open, triggerRef, () => {
+    setOpen(false);
+    onTargetPreviewHover?.(false);
+  });
   const details = battleMoveDetails(move.name, move.id, moveUser);
   const baseEntry = buildReferenceEntry('move', move.id || move.name);
   const entry = baseEntry
@@ -244,6 +248,13 @@ function BattleMoveSelectionCard({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onTargetPreviewHover]);
 
+  useEffect(() => {
+    if (!blocked && !move.disabled) return;
+    setOpen(false);
+    onTargetPreviewHover?.(false);
+    // Closing a hovered/disabled move card prevents stale move tooltips during animations.
+  }, [blocked, move.disabled]);
+
   return (
     <div
       class="battle-move-slot"
@@ -267,7 +278,10 @@ function BattleMoveSelectionCard({
         aria-describedby={showTooltip ? tipId : undefined}
         onFocus={() => setOpenWithPreview(true)}
         onBlur={() => setOpenWithPreview(false)}
-        onClick={() => invoke(() => onChooseMove?.(index + 1))}
+        onClick={() => {
+          setOpenWithPreview(false);
+          invoke(() => onChooseMove?.(index + 1));
+        }}
       >
         <span class="selected-move-head battle-move-head">
           <span class="move-card-name">{move.name}</span>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useDismissStaleHover } from './Tooltip';
 
 import type { TimerState } from '../../../coach/src/protocol/types';
 import { Icon } from './Icon';
@@ -10,6 +11,8 @@ export interface BattleTimerProps {
 /** Compact hourglass timer control with full timer details on hover/focus. */
 export function BattleTimer({ timer }: BattleTimerProps) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  useDismissStaleHover(open, triggerRef, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return undefined;
@@ -36,6 +39,7 @@ export function BattleTimer({ timer }: BattleTimerProps) {
 
   return (
     <span
+      ref={triggerRef}
       class="battle-timer"
       onMouseEnter={() => setOpen(true)}
       onMouseOver={() => setOpen(true)}

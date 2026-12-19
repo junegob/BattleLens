@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed stuck battle hover tooltips: move-card tooltips dismiss on click or when controls lock for animations, and battle tooltips across Pokemon panels, type badges, field effects, team strips, timer, spectators, and Battle Log dismiss when the pointer leaves their trigger even after battle updates replace or disable it.
 - Greyed out the original type badges when Terastallization replaces them: planned Tera dims the overridden type, and Terastallized Pokémon show their new Tera type with the original base type(s) greyed beside it.
 - Fixed Judgment displaying as Normal in move cards, own-move hover, own details, and move tooltips; it now resolves to the holder's Plate or Arceus forme type (for example Rock for Arceus-Rock with Stone Plate).
 - Added own Pokémon move lists to the active Pokémon and team-strip hover cards from your own request data (including random battles), and a right-click > Details context menu on your own active and bench Pokémon to open a full details dialog with moves, stats, ability, item, and Tera type.

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useDismissStaleHover } from './Tooltip';
 
 export interface BattleSpectatorsProps {
   names: readonly string[];
@@ -7,6 +8,8 @@ export interface BattleSpectatorsProps {
 /** Compact spectator counter with a hover/focus list of spectator names. */
 export function BattleSpectators({ names }: BattleSpectatorsProps) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  useDismissStaleHover(open, triggerRef, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return undefined;
@@ -28,6 +31,7 @@ export function BattleSpectators({ names }: BattleSpectatorsProps) {
 
   return (
     <span
+      ref={triggerRef}
       class="battle-spectators"
       onMouseEnter={() => setOpen(true)}
       onMouseOver={() => setOpen(true)}
