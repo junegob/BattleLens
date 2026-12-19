@@ -36,7 +36,11 @@ import {
   isTeraAllowedInFormat,
 } from '../../../coach/src/dex';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
-import { effectivenessDisplay, moveTypeMultiplier } from '../../../coach/src/rules/effectiveness';
+import {
+  effectivenessDisplay,
+  moveTypeMultiplier,
+  statusMoveImmunity,
+} from '../../../coach/src/rules/effectiveness';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import type { PokemonSet } from '../../../teambuilder/src/set-editor';
 import { BattleChat } from '../components/BattleChat';
@@ -178,6 +182,10 @@ export interface BattleMoveDefender {
   key: string;
   name: string;
   types: readonly string[];
+  /** Revealed ability when known (never hidden opponent information). */
+  ability?: string | null;
+  /** Revealed held item when still held, or null. */
+  item?: string | null;
 }
 
 interface BattleMoveSelectionCardProps {
@@ -223,7 +231,28 @@ function BattleMoveSelectionCard({
   const tipId = `battle-move-tip-${(move.id || move.name).replace(/[^a-zA-Z0-9_-]/g, '-')}-${slotIndex}-${index}`;
   const isStatusMove = details.category === 'Status';
   const effectivenessEntries = isStatusMove
-    ? []
+    ? defenders.flatMap((defender) => {
+        const immune = statusMoveImmunity(
+          move.id || move.name,
+          {
+            types: defender.types,
+            ability: defender.ability,
+            item: defender.item,
+          },
+          { ability: moveUser?.ability },
+        );
+        if (!immune) return [];
+        return [
+          {
+            key: defender.key,
+            multiplier: 0,
+            glyph: 'Immune',
+            name: defender.name,
+            tone: 'immune' as const,
+            title: `${effectivenessDisplay(0)} against ${defender.name} (${defender.types.join('/') || 'unknown typing'}).`,
+          },
+        ];
+      })
     : defenders.flatMap((defender) => {
         const multiplier =
           defender.types.length > 0 ? moveTypeMultiplier(details.type, defender.types) : null;
@@ -1207,8 +1236,10 @@ export function Battle({
   const moveTypeContextFor = (pokemon: ActivePokemon | null | undefined): MoveTypeContext => {
     if (!pokemon) return {};
     const details = findOwnPokemonDetails(ownDetailsTeam, pokemon);
+    const set = findOwnTeamSet(ownTeamSets, pokemon);
     const species = details?.species ?? pokemon.species;
-    const item = details?.item ?? pokemon.item ?? null;
+    const item = details?.item ?? pokemon.item ?? set?.item ?? null;
+    const ability = details?.ability ?? pokemon.ability ?? set?.ability ?? null;
     const types =
       pokemon.terastallized && pokemon.teraType
         ? [pokemon.teraType]
@@ -1216,6 +1247,7 @@ export function Battle({
     return {
       species,
       item,
+      ability,
       types,
       terastallized: pokemon.terastallized,
       teraType: pokemon.teraType ?? details?.teraType ?? null,
@@ -1346,6 +1378,8 @@ export function Battle({
         key: `opponent-${index}-${pokemon.species}`,
         name: pokemon.nickname?.trim() || pokemon.species,
         types,
+        ability: pokemon.ability,
+        item: pokemon.itemRemoved ? null : pokemon.item,
       },
     ];
   });
@@ -1354,6 +1388,8 @@ export function Battle({
       key: 'opponent-primary',
       name: opponentDefenderName,
       types: opponentDefenderTypes,
+      ability: activeOpponentPanel.ability,
+      item: activeOpponentPanel.itemRemoved ? null : activeOpponentPanel.item,
     });
   }
   const previewTargetKeys = new Set<string>();

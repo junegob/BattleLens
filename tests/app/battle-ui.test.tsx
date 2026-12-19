@@ -5330,3 +5330,40 @@ describe('Mega Evolution activation', () => {
     expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +2, move 1 mega']);
   });
 });
+
+describe('status move immunity hints', () => {
+  it('shows Immune where move effectiveness normally appears when the opponent blocks a status move', async () => {
+    const statusRequest =
+      `|request|{${OWN_POKEMON},"active":[{"moves":[` +
+      '{"move":"Thunder Wave","id":"thunderwave","pp":20,"maxpp":20,"disabled":false},' +
+      '{"move":"Will-O-Wisp","id":"willowisp","pp":15,"maxpp":15,"disabled":false},' +
+      '{"move":"Toxic","id":"toxic","pp":10,"maxpp":10,"disabled":false},' +
+      '{"move":"Morning Sun","id":"morningsun","pp":8,"maxpp":8,"disabled":false}' +
+      ']}]}';
+    const stream = battleStream(
+      [statusRequest, '|-ability|p2a: Golem|Water Veil'].join('\n'),
+    ).replace(/Gyarados/g, 'Golem');
+    const { store } = await createStoreWithStream(stream);
+    await mount(h(Battle, { battle: store.getSnapshot() }));
+    await flush();
+
+    const moveButton = (name: string) =>
+      [...container.querySelectorAll('.battle-move-button')].find((button) =>
+        (button.textContent ?? '').includes(name),
+      ) as HTMLButtonElement;
+    const thunderWave = moveButton('Thunder Wave');
+    const thunderWaveHint = thunderWave.querySelector('.battle-move-effectiveness');
+    expect(thunderWaveHint?.textContent).toBe('Immune vs Golem');
+    expect(thunderWaveHint?.getAttribute('data-tone')).toBe('immune');
+    expect(thunderWaveHint?.getAttribute('data-multiplier')).toBe('0');
+    expect(thunderWaveHint?.getAttribute('title')).toContain('Immune');
+
+    const willOWisp = moveButton('Will-O-Wisp');
+    expect(willOWisp.querySelector('.battle-move-effectiveness')?.textContent).toBe(
+      'Immune vs Golem',
+    );
+
+    expect(moveButton('Toxic').querySelector('.battle-move-effectiveness')).toBeNull();
+    expect(moveButton('Morning Sun').querySelector('.battle-move-effectiveness')).toBeNull();
+  });
+});

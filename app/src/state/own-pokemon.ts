@@ -12,6 +12,7 @@ import {
 export interface MoveTypeContext {
   species?: string | null;
   item?: string | null;
+  ability?: string | null;
   types?: readonly string[];
   terastallized?: boolean;
   teraType?: string | null;
