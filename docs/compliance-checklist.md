@@ -395,9 +395,9 @@ removed from the committed repository.
   **Evidence:** `desktop/src/commands/login.rs` sends `User-Agent: Battle Lens/<version>`;
   `desktop/src/commands/ws.rs` sets the WebSocket upgrade `User-Agent` from `clientName` and
   `clientVersion`; `app/src/net/showdown-client.ts` exports `CLIENT_NAME` (`Battle Lens`) and
-  `CLIENT_VERSION` (`0.1.4`); `app/src/state/session.ts` passes them to `wsConnect`.
+  `CLIENT_VERSION` (`0.1.5`); `app/src/state/session.ts` passes them to `wsConnect`.
   `tests/app/session.test.ts` asserts connect options and login form fields;
-  `tests/app/local-server-scenario.test.ts` asserts `userAgent: 'Battle Lens/0.1.4'` on the
+  `tests/app/local-server-scenario.test.ts` asserts `userAgent: 'Battle Lens/0.1.5'` on the
   local loopback mock login request; `docs/protocol-notes.md` records the honest-identity decision
   (no query-string client identifier exists in the protocol).
 

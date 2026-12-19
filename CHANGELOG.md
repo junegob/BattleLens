@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-19
+
 ### Features
 
 - Copy link in Play a friend shares one-click `battlelens://challenge/<username>` challenges.
