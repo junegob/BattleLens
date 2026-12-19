@@ -2,6 +2,7 @@
 
 :root {
   color-scheme: light;
+  --z-tooltip: 2147483000;
   --bg: #f2f4f8;
   --bg-glow-1: rgba(53, 89, 217, 0.1);
   --bg-glow-2: rgba(228, 95, 143, 0.06);
@@ -1180,7 +1181,7 @@ button.update-available-pill:hover {
 
 .type-matchup-card {
   position: fixed;
-  z-index: 2000;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -2373,10 +2374,8 @@ input[type='checkbox'] {
 }
 
 .field-tooltip {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 150;
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -2395,11 +2394,6 @@ input[type='checkbox'] {
   text-align: left;
   white-space: normal;
   pointer-events: none;
-}
-
-.field-group .field-details .field-row:nth-child(even) .field-tooltip {
-  left: auto;
-  right: 0;
 }
 
 .field-tooltip-item {
@@ -3134,7 +3128,7 @@ input[type='checkbox'] {
 
 .reference-card {
   position: fixed;
-  z-index: 2000;
+  z-index: var(--z-tooltip);
   top: 0;
   left: 0;
   width: min(24rem, 80vw);
@@ -5619,11 +5613,8 @@ input[type='checkbox'] {
 }
 
 .mon-stats-tooltip {
-  position: absolute;
-  left: calc(100% + 0.45rem);
-  top: 50%;
-  z-index: 140;
-  transform: translateY(-50%);
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -5640,11 +5631,6 @@ input[type='checkbox'] {
   line-height: 1.35;
   white-space: nowrap;
   pointer-events: none;
-}
-
-.mon-panel-opponent .mon-stats-tooltip {
-  left: auto;
-  right: calc(100% + 0.45rem);
 }
 
 .mon-stats-tooltip-row {
@@ -9914,10 +9900,8 @@ input.stat-iv-number:focus {
 }
 
 .ability-detail-card {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 95;
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -10396,10 +10380,8 @@ input.stat-iv-number:focus {
 }
 
 .nature-detail-card {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 95;
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -11052,10 +11034,8 @@ input.stat-iv-number:focus {
 /* Inline item hover/focus description tooltip */
 
 .item-detail-card {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 95;
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -12559,7 +12539,7 @@ input.set-nickname-input:focus-visible {
 
 .battle-detail-tooltip {
   position: fixed;
-  z-index: 2000;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.28rem;
@@ -12715,10 +12695,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-team-tooltip {
-  position: absolute;
-  left: 50%;
-  z-index: 130;
-  transform: translateX(-50%);
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -12736,31 +12714,10 @@ button.battle-team-icon.is-clickable:focus-visible {
   pointer-events: none;
 }
 
-.battle-team-strip-self .battle-team-tooltip {
-  bottom: calc(100% + 0.35rem);
-}
-
-.battle-team-strip-opponent .battle-team-tooltip {
-  top: calc(100% + 0.35rem);
-}
-
-.battle-team-slot:first-child .battle-team-tooltip {
-  left: 0;
-  transform: none;
-}
-
-.battle-team-slot:last-child .battle-team-tooltip {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-.battle-team-strip .battle-team-tooltip.is-floating {
-  position: fixed;
+.battle-team-tooltip.is-floating {
   right: auto;
   bottom: auto;
   transform: none;
-  z-index: 2000;
 }
 
 .battle-team-tooltip-head {
@@ -13206,10 +13163,9 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-spectators-tooltip {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  right: 0;
-  z-index: 140;
+  position: fixed;
+  z-index: var(--z-tooltip);
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -13299,10 +13255,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .battle-timer-tooltip {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 150;
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -15997,10 +15951,8 @@ button.battle-team-icon.is-clickable:focus-visible {
 }
 
 .mon-status-tooltip {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
-  z-index: 140;
+  position: fixed;
+  z-index: var(--z-tooltip);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -17226,4 +17178,13 @@ body:has(.battle-layout) {
   .spectate-filters {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Every custom tooltip renders in a body-level layer above all app chrome, panels and modals. */
+.tooltip-portal-host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tooltip);
+  overflow: visible;
+  pointer-events: none;
 }

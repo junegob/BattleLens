@@ -717,15 +717,16 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.textContent).toContain('Keen Eye');
     expect(control.getAttribute('title')).toBeNull();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     await act(async () => {
       trigger.focus();
     });
     await flush();
-    const tooltip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    const tooltip = document.querySelector('[role="tooltip"]') as HTMLElement;
     expect(tooltip).not.toBeNull();
-    expect(tooltip.closest('.id-control-ability')).toBe(control);
+    expect(tooltip.closest('.tooltip-portal-host')).not.toBeNull();
+    expect(control.contains(tooltip)).toBe(false);
     expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
     expect(tooltip.textContent).toContain('Keen Eye');
     expect(tooltip.textContent).toContain(keenEye.shortDesc || keenEye.desc);
@@ -734,21 +735,21 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
     expect(trigger.getAttribute('aria-describedby')).toBeNull();
 
     await act(async () => {
       control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
     await act(async () => {
       control.dispatchEvent(
         new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
       );
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     await click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
@@ -762,7 +763,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(menu.querySelector('.is-selected .ability-select-option-name')?.textContent).toBe(
       'Keen Eye',
     );
-    expect(menu.querySelector('.ability-detail-card')).toBeNull();
+    expect(document.querySelector('.ability-detail-card')).toBeNull();
     expect(options[0]?.querySelector('.ability-select-option-desc')?.textContent).toContain(
       keenEye.shortDesc || keenEye.desc,
     );
@@ -779,7 +780,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     });
     await flush();
     expect(drizzleOption.classList.contains('is-active')).toBe(true);
-    expect(menu.querySelector('.ability-detail-card')).toBeNull();
+    expect(document.querySelector('.ability-detail-card')).toBeNull();
     await click(drizzleOption);
     expect(container.querySelector('.ability-select-menu')).toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -789,9 +790,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       control.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const hoverTooltip = container.querySelector(
-      '.id-control-ability > [role="tooltip"]',
-    ) as HTMLElement;
+    const hoverTooltip = document.querySelector('.ability-detail-card') as HTMLElement;
     expect(hoverTooltip).not.toBeNull();
     expect(hoverTooltip.textContent).toContain('Drizzle');
     expect(hoverTooltip.textContent).toContain(drizzle.shortDesc || drizzle.desc);
@@ -1343,7 +1342,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       nature.focus();
     });
     await flush();
-    const natureTooltip = container.querySelector('.nature-detail-card') as HTMLElement;
+    const natureTooltip = document.querySelector('.nature-detail-card') as HTMLElement;
     expect(natureTooltip).not.toBeNull();
     expect(natureTooltip.getAttribute('role')).toBe('tooltip');
     expect(nature.getAttribute('aria-describedby')).toBe(natureTooltip.id);
@@ -1354,7 +1353,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('.nature-detail-card')).toBeNull();
+    expect(document.querySelector('.nature-detail-card')).toBeNull();
   });
 
   it('proportions each stat bar so the maximum achievable value fills it to the end', async () => {
@@ -2297,7 +2296,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       itemTrigger.focus();
     });
     await flush();
-    const itemTooltip = itemControl.querySelector('.item-detail-card') as HTMLElement;
+    const itemTooltip = document.querySelector('.item-detail-card') as HTMLElement;
     expect(itemTooltip).not.toBeNull();
     expect(itemTooltip.getAttribute('role')).toBe('tooltip');
     expect(itemTrigger.getAttribute('aria-describedby')).toBe(itemTooltip.id);
@@ -2307,19 +2306,19 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(itemControl.querySelector('.item-detail-card')).toBeNull();
+    expect(document.querySelector('.item-detail-card')).toBeNull();
     await act(async () => {
       itemTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(itemControl.querySelector('.item-detail-card')).not.toBeNull();
+    expect(document.querySelector('.item-detail-card')).not.toBeNull();
     await act(async () => {
       itemTrigger.dispatchEvent(
         new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
       );
     });
     await flush();
-    expect(itemControl.querySelector('.item-detail-card')).toBeNull();
+    expect(document.querySelector('.item-detail-card')).toBeNull();
 
     await click(buttonByLabel(/^clear item$/i));
     expect(itemControl.querySelector('.item-icon')).toBeNull();

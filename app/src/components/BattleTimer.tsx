@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useDismissStaleHover } from './Tooltip';
+import { FloatingTooltipCard, useDismissStaleHover } from './Tooltip';
 
 import type { TimerState } from '../../../coach/src/protocol/types';
 import { Icon } from './Icon';
@@ -63,29 +63,33 @@ export function BattleTimer({ timer }: BattleTimerProps) {
         <Icon name="hourglass" class="battle-timer-icon" />
         <span class="battle-timer-value">{summary}</span>
       </button>
-      {open && (
-        <span class="battle-timer-tooltip" role="tooltip" id={tipId}>
-          <strong>Battle timer</strong>
-          {timer ? (
-            <dl class="battle-timer-details">
-              <div>
-                <dt>Turn timer</dt>
-                <dd>{secondsText(timer.turnSecondsLeft)}</dd>
-              </div>
-              <div>
-                <dt>Total time</dt>
-                <dd>{secondsText(timer.totalSecondsLeft)}</dd>
-              </div>
-              <div>
-                <dt>Grace period</dt>
-                <dd>{timer.inGrace ? 'Yes' : 'No'}</dd>
-              </div>
-            </dl>
-          ) : (
-            <span>Timer: not active</span>
-          )}
-        </span>
-      )}
+      <FloatingTooltipCard
+        open={open}
+        triggerRef={triggerRef}
+        className="battle-timer-tooltip"
+        id={tipId}
+        maxWidthRem={14}
+      >
+        <strong>Battle timer</strong>
+        {timer ? (
+          <dl class="battle-timer-details">
+            <div>
+              <dt>Turn timer</dt>
+              <dd>{secondsText(timer.turnSecondsLeft)}</dd>
+            </div>
+            <div>
+              <dt>Total time</dt>
+              <dd>{secondsText(timer.totalSecondsLeft)}</dd>
+            </div>
+            <div>
+              <dt>Grace period</dt>
+              <dd>{timer.inGrace ? 'Yes' : 'No'}</dd>
+            </div>
+          </dl>
+        ) : (
+          <span>Timer: not active</span>
+        )}
+      </FloatingTooltipCard>
     </span>
   );
 }

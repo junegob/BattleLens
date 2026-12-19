@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { getItem } from '../../../coach/src/dex';
 import { Icon } from './Icon';
 import { ItemIcon } from './ItemIcon';
+import { FloatingTooltipCard } from './Tooltip';
 
 export interface ItemControlProps {
   itemName: string;
@@ -27,6 +28,7 @@ function safeItem(name: string) {
  */
 export function ItemControl({ itemName, disabled = false, onOpen, onClear }: ItemControlProps) {
   const [tooltipOpen, setTooltipOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const item = useMemo(() => safeItem(itemName), [itemName]);
   const tipId = `item-tip-${(item?.name ?? itemName ?? 'none')
     .replace(/[^a-zA-Z0-9_-]/g, '-')
@@ -50,6 +52,7 @@ export function ItemControl({ itemName, disabled = false, onOpen, onClear }: Ite
   return (
     <div class="set-id-field id-control id-control-item current-item">
       <button
+        ref={triggerRef}
         type="button"
         class="current-item-select item-select-trigger"
         aria-label={itemName ? `Replace item (currently ${itemName})` : 'Choose item'}
@@ -93,7 +96,13 @@ export function ItemControl({ itemName, disabled = false, onOpen, onClear }: Ite
         </button>
       )}
       {tooltipOpen && item && (
-        <span class="item-detail-card" role="tooltip" id={tipId}>
+        <FloatingTooltipCard
+          open={tooltipOpen && Boolean(item)}
+          triggerRef={triggerRef}
+          className="item-detail-card"
+          id={tipId}
+          maxWidthRem={20}
+        >
           <span class="item-detail-head">
             <ItemIcon item={item.name} class="item-detail-icon" />
             <strong>{item.name}</strong>
@@ -105,7 +114,7 @@ export function ItemControl({ itemName, disabled = false, onOpen, onClear }: Ite
             )}
           </span>
           <span class="item-detail-desc">{description}</span>
-        </span>
+        </FloatingTooltipCard>
       )}
     </div>
   );

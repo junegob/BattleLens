@@ -1,5 +1,5 @@
-import { render, type ComponentChildren, type JSX } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren, JSX } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import {
   computeTypeComboMatchups,
@@ -7,7 +7,7 @@ import {
   type TypeMultiplierEntry,
 } from '../../../coach/src/rules/type-matchups';
 import { TypeBadge } from './TypeIcon';
-import { useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
+import { TooltipPortal, useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
 
 export interface TypeMatchupBadgesProps {
   /** Type(s) of the Pokemon; every badge in the group shares the combined matchup card. */
@@ -25,32 +25,6 @@ export interface TypeMatchupBadgesProps {
    * (for example species search cards and lobby team options) where nested buttons are invalid.
    */
   interactive?: boolean;
-}
-
-/**
- * Render a fixed tooltip into document.body so overflow-clipped battle panels, preview cards and
- * scroll containers can never cut it off.
- */
-function BodyPortal({ children }: { children: ComponentChildren }) {
-  const hostRef = useRef<HTMLDivElement | null>(null);
-
-  useLayoutEffect(() => {
-    const host = document.createElement('div');
-    host.className = 'type-matchup-tooltip-host';
-    document.body.appendChild(host);
-    hostRef.current = host;
-    return () => {
-      hostRef.current = null;
-      render(null, host);
-      host.remove();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    if (hostRef.current) render(children, hostRef.current);
-  });
-
-  return null;
 }
 
 function MatchupEntries({
@@ -246,7 +220,7 @@ export function TypeMatchupBadges({
         </span>
       )}
       {open && position && (
-        <BodyPortal>
+        <TooltipPortal>
           <TypeMatchupCard
             matchup={matchup}
             id={tipId}
@@ -255,7 +229,7 @@ export function TypeMatchupBadges({
               cardRef.current = node;
             }}
           />
-        </BodyPortal>
+        </TooltipPortal>
       )}
     </span>
   );

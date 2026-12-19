@@ -3,7 +3,7 @@ import { Icons } from '@pkmn/img';
 
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { useSpriteSrc } from './SpeciesSprite';
-import { useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
+import { FloatingTooltipCard, useDismissStaleHover } from './Tooltip';
 import { TypeBadge } from './TypeIcon';
 import type { OwnPokemonMoveView } from '../state/own-pokemon';
 
@@ -143,16 +143,8 @@ export function BattleTeamStrip({
 }: BattleTeamStripProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const slotRefs = useRef<Array<HTMLElement | null>>([]);
-  const tooltipRef = useRef<HTMLSpanElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   triggerRef.current = openIndex !== null ? (slotRefs.current[openIndex] ?? null) : null;
-  const tooltipPosition = useFloatingTooltipPosition(openIndex !== null, triggerRef, tooltipRef, {
-    maxWidthRem: 13,
-    placement: side === 'self' ? 'above' : 'below',
-    align: 'center',
-    estimatedHeight: 90,
-    boundary: () => triggerRef.current?.closest('.battle-actives')?.getBoundingClientRect() ?? null,
-  });
   useDismissStaleHover(openIndex !== null, triggerRef, () => setOpenIndex(null));
 
   useEffect(() => {
@@ -241,15 +233,19 @@ export function BattleTeamStrip({
               onBlur: () => setOpenIndex((current) => (current === index ? null : current)),
             };
         const tooltip =
-          open && !member.unknown && tooltipPosition ? (
-            <span
-              ref={(node) => {
-                tooltipRef.current = node;
-              }}
-              class="battle-team-tooltip is-floating"
-              role="tooltip"
+          open && !member.unknown ? (
+            <FloatingTooltipCard
+              open={open}
+              triggerRef={triggerRef}
+              className="battle-team-tooltip is-floating"
               id={tipId}
-              style={tooltipPosition}
+              maxWidthRem={13}
+              placement={side === 'self' ? 'above' : 'below'}
+              align="center"
+              estimatedHeight={90}
+              boundary={() =>
+                triggerRef.current?.closest('.battle-actives')?.getBoundingClientRect() ?? null
+              }
             >
               <span class="battle-team-tooltip-head">
                 <span class="battle-team-tooltip-name">
@@ -298,7 +294,7 @@ export function BattleTeamStrip({
                 </span>
               )}
               {clickable && <span class="battle-team-tooltip-hint">Click to switch in</span>}
-            </span>
+            </FloatingTooltipCard>
           ) : null;
 
         return (

@@ -1,4 +1,4 @@
-import type { JSX } from 'preact';
+import { render, type ComponentChildren, type JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { ReferenceEntry } from '../../../coach/src/cards/types';
@@ -11,6 +11,32 @@ export interface TooltipProps {
   entry: ReferenceEntry | null;
   /** Optional explicit tooltip id; otherwise derived deterministically from the entry id. */
   id?: string;
+}
+
+/**
+ * Render floating tooltip content into document.body so it sits above every panel, sticky bar,
+ * modal and overflow-clipped container regardless of ancestor transforms or stacking contexts.
+ */
+export function TooltipPortal({ children }: { children: ComponentChildren }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const host = document.createElement('div');
+    host.className = 'tooltip-portal-host';
+    document.body.appendChild(host);
+    hostRef.current = host;
+    return () => {
+      hostRef.current = null;
+      render(null, host);
+      host.remove();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (hostRef.current) render(children, hostRef.current);
+  });
+
+  return null;
 }
 
 const VIEWPORT_MARGIN = 8;
@@ -207,6 +233,38 @@ export function useFloatingTooltipPosition(
   return position;
 }
 
+export interface FloatingTooltipCardProps extends FloatingTooltipOptions {
+  open: boolean;
+  triggerRef: { current: HTMLElement | null };
+  className: string;
+  id: string;
+  children: ComponentChildren;
+}
+
+/**
+ * Shared portaled tooltip card positioned against its trigger. Every tooltip renders through this
+ * component so no panel, modal, sticky bar or transformed ancestor can cover it.
+ */
+export function FloatingTooltipCard({
+  open,
+  triggerRef,
+  className,
+  id,
+  children,
+  ...options
+}: FloatingTooltipCardProps) {
+  const cardRef = useRef<HTMLSpanElement>(null);
+  const position = useFloatingTooltipPosition(open, triggerRef, cardRef, options);
+  if (!open || !position) return null;
+  return (
+    <TooltipPortal>
+      <span ref={cardRef} class={className} role="tooltip" id={id} style={position}>
+        {children}
+      </span>
+    </TooltipPortal>
+  );
+}
+
 /**
  * Position a fixed reference card relative to its trigger, measuring the rendered card so it opens
  * fully inside the viewport above other content and without an internal scrollbar.
@@ -277,14 +335,16 @@ export function Tooltip({ label, entry, id }: TooltipProps) {
         {label}
       </button>
       {open && position && (
-        <ReferenceCard
-          entry={entry}
-          id={tipId}
-          style={position}
-          elementRef={(node) => {
-            cardRef.current = node;
-          }}
-        />
+        <TooltipPortal>
+          <ReferenceCard
+            entry={entry}
+            id={tipId}
+            style={position}
+            elementRef={(node) => {
+              cardRef.current = node;
+            }}
+          />
+        </TooltipPortal>
       )}
     </span>
   );

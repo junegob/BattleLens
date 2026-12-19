@@ -1,4 +1,3 @@
-import { render, type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
@@ -16,7 +15,12 @@ import { computeDerivedStats, type PokemonSet } from '../../../teambuilder/src/s
 import { buildOwnPokemonView } from '../state/own-pokemon';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
-import { useDismissStaleHover, useFloatingTooltipPosition } from './Tooltip';
+import {
+  FloatingTooltipCard,
+  TooltipPortal,
+  useDismissStaleHover,
+  useFloatingTooltipPosition,
+} from './Tooltip';
 import { TypeMatchupBadges } from './TypeMatchupBadges';
 import { TypeBadge } from './TypeIcon';
 
@@ -146,30 +150,61 @@ function speedRangeForPokemon(
   }
 }
 
-/**
- * Render a fixed tooltip into document.body so overflow-clipped battle scroll containers and
- * transformed/backdrop-filtered panels can never cut it off.
- */
-function BodyPortal({ children }: { children: ComponentChildren }) {
-  const hostRef = useRef<HTMLDivElement | null>(null);
-
-  useLayoutEffect(() => {
-    const host = document.createElement('div');
-    host.className = 'battle-detail-tooltip-host';
-    document.body.appendChild(host);
-    hostRef.current = host;
-    return () => {
-      hostRef.current = null;
-      render(null, host);
-      host.remove();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    if (hostRef.current) render(children, hostRef.current);
-  });
-
-  return null;
+function StatusConditionItem({
+  entry,
+  side,
+  isOpen,
+  tickText,
+  onOpen,
+  onClose,
+  onToggle,
+}: {
+  entry: StatusInfo;
+  side: 'self' | 'opponent';
+  isOpen: boolean;
+  tickText: string | null;
+  onOpen: () => void;
+  onClose: () => void;
+  onToggle: () => void;
+}) {
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const tipId = `battle-status-tip-${side}-${entry.key}`;
+  return (
+    <span ref={anchorRef} class="mon-status-anchor">
+      <button
+        type="button"
+        class="mon-status-icon"
+        data-status={entry.key}
+        aria-label={`${entry.name}: ${entry.description}${tickText ? ` ${tickText}.` : ''}`}
+        aria-describedby={isOpen ? tipId : undefined}
+        aria-expanded={isOpen}
+        onMouseEnter={onOpen}
+        onMouseOver={onOpen}
+        onMouseLeave={onClose}
+        onMouseOut={(event: MouseEvent) => {
+          const next = event.relatedTarget as Node | null;
+          const current = event.currentTarget as HTMLElement | null;
+          if (!next || !current || !current.contains(next)) onClose();
+        }}
+        onFocus={onOpen}
+        onBlur={onClose}
+        onClick={onToggle}
+      >
+        {entry.short}
+      </button>
+      <FloatingTooltipCard
+        open={isOpen}
+        triggerRef={anchorRef}
+        className="mon-status-tooltip"
+        id={tipId}
+        maxWidthRem={17}
+      >
+        <strong>{entry.name}</strong>
+        <span>{entry.description}</span>
+        {tickText && <span class="mon-status-tick">{tickText}</span>}
+      </FloatingTooltipCard>
+    </span>
+  );
 }
 
 /** Active Pokémon panel styled like a classic battle HUD: type colors, HP bar, and full details. */
@@ -249,6 +284,7 @@ export function MonPanel({
   const nameRef = useRef<HTMLHeadingElement>(null);
   const [nameTruncated, setNameTruncated] = useState(false);
   const nameText = pokemon ? pokemon.nickname?.trim() || pokemon.species : '';
+  const statsTriggerRef = useRef<HTMLButtonElement>(null);
   const abilityTriggerRef = useRef<HTMLButtonElement>(null);
   const itemTriggerRef = useRef<HTMLButtonElement>(null);
   const detailTooltipRef = useRef<HTMLElement | null>(null);
@@ -326,20 +362,6 @@ export function MonPanel({
   const statusEntries: StatusInfo[] = [];
   if (pokemon.status) statusEntries.push(getStatusInfo(pokemon.status));
   if (pokemon.confusion && !pokemon.fainted) statusEntries.push(getStatusInfo('confusion'));
-  const statusHandlers = (key: string) => ({
-    onMouseEnter: () => setOpenStatus(key),
-    onMouseOver: () => setOpenStatus(key),
-    onMouseLeave: () => setOpenStatus((current) => (current === key ? null : current)),
-    onMouseOut: (event: MouseEvent) => {
-      const next = event.relatedTarget as Node | null;
-      const current = event.currentTarget as HTMLElement | null;
-      if (!next || !current || !current.contains(next)) {
-        setOpenStatus((value) => (value === key ? null : value));
-      }
-    },
-    onFocus: () => setOpenStatus(key),
-    onBlur: () => setOpenStatus((current) => (current === key ? null : current)),
-  });
   const boosts = (Object.keys(STAT_LABEL) as Stat[])
     .filter((stat) => stat !== 'hp')
     .map((stat) => ({ stat, value: pokemon.boosts[stat] ?? 0 }))
@@ -418,35 +440,23 @@ export function MonPanel({
       <span class="mon-status-list" aria-label="Status conditions">
         {statusEntries.map((entry) => {
           const isOpen = openStatus === entry.key;
-          const tipId = `battle-status-tip-${side}-${entry.key}`;
           const tickText = statusNextTickText(entry.key, pokemon.hpMax, {
             ability: pokemon.ability,
             toxicStage,
           });
           return (
-            <span class="mon-status-anchor" key={entry.key}>
-              <button
-                type="button"
-                class="mon-status-icon"
-                data-status={entry.key}
-                aria-label={`${entry.name}: ${entry.description}${tickText ? ` ${tickText}.` : ''}`}
-                aria-describedby={isOpen ? tipId : undefined}
-                aria-expanded={isOpen}
-                {...statusHandlers(entry.key)}
-                onClick={() =>
-                  setOpenStatus((current) => (current === entry.key ? null : entry.key))
-                }
-              >
-                {entry.short}
-              </button>
-              {isOpen && (
-                <span class="mon-status-tooltip" role="tooltip" id={tipId}>
-                  <strong>{entry.name}</strong>
-                  <span>{entry.description}</span>
-                  {tickText && <span class="mon-status-tick">{tickText}</span>}
-                </span>
-              )}
-            </span>
+            <StatusConditionItem
+              key={entry.key}
+              entry={entry}
+              side={side}
+              isOpen={isOpen}
+              tickText={tickText}
+              onOpen={() => setOpenStatus(entry.key)}
+              onClose={() => setOpenStatus((current) => (current === entry.key ? null : current))}
+              onToggle={() =>
+                setOpenStatus((current) => (current === entry.key ? null : entry.key))
+              }
+            />
           );
         })}
       </span>
@@ -671,6 +681,7 @@ export function MonPanel({
             );
             return hasSpriteInfo ? (
               <button
+                ref={statsTriggerRef}
                 type="button"
                 class="mon-stats-trigger"
                 aria-label={statsLabel}
@@ -687,40 +698,47 @@ export function MonPanel({
               artwork
             );
           })()}
-          {statsTooltipOpen && (ownStats || ownMoves.length > 0) && (
-            <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
-              {ownStats?.map((row) => (
-                <span class="mon-stats-tooltip-row" key={row.stat}>
-                  <span class="mon-stats-tooltip-label">{row.label}</span>
-                  <span class="mon-stats-tooltip-value">{row.value}</span>
-                </span>
-              ))}
-              {ownMoves.length > 0 && (
-                <span class="mon-stats-tooltip-moves">
-                  <span class="mon-stats-tooltip-moves-title">Moves</span>
-                  {ownMoves.map((move, index) => (
-                    <span class="mon-stats-tooltip-move" key={`${move.id}-${index}`}>
-                      <span class="mon-stats-tooltip-move-name">{move.name}</span>
-                      <TypeBadge
-                        type={move.type}
-                        class="mon-type-chip mon-stats-tooltip-move-type"
-                      />
-                    </span>
-                  ))}
-                </span>
-              )}
-            </span>
-          )}
-          {statsTooltipOpen && opponentSpeedRange && (
-            <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
+          <FloatingTooltipCard
+            open={statsTooltipOpen && Boolean(ownStats || ownMoves.length > 0)}
+            triggerRef={statsTriggerRef}
+            className="mon-stats-tooltip"
+            id={statsTipId}
+            maxWidthRem={15}
+          >
+            {ownStats?.map((row) => (
+              <span class="mon-stats-tooltip-row" key={row.stat}>
+                <span class="mon-stats-tooltip-label">{row.label}</span>
+                <span class="mon-stats-tooltip-value">{row.value}</span>
+              </span>
+            ))}
+            {ownMoves.length > 0 && (
+              <span class="mon-stats-tooltip-moves">
+                <span class="mon-stats-tooltip-moves-title">Moves</span>
+                {ownMoves.map((move, index) => (
+                  <span class="mon-stats-tooltip-move" key={`${move.id}-${index}`}>
+                    <span class="mon-stats-tooltip-move-name">{move.name}</span>
+                    <TypeBadge type={move.type} class="mon-type-chip mon-stats-tooltip-move-type" />
+                  </span>
+                ))}
+              </span>
+            )}
+          </FloatingTooltipCard>
+          <FloatingTooltipCard
+            open={statsTooltipOpen && Boolean(opponentSpeedRange)}
+            triggerRef={statsTriggerRef}
+            className="mon-stats-tooltip"
+            id={statsTipId}
+            maxWidthRem={15}
+          >
+            {opponentSpeedRange && (
               <span class="mon-stats-tooltip-row">
                 <span class="mon-stats-tooltip-label">Speed range</span>
                 <span class="mon-stats-tooltip-value">
                   {opponentSpeedRange.min}-{opponentSpeedRange.max}
                 </span>
               </span>
-            </span>
-          )}
+            )}
+          </FloatingTooltipCard>
           {showSubstitute && substituteSrc && (
             <img
               class="mon-substitute-sprite"
@@ -792,7 +810,7 @@ export function MonPanel({
                   {pokemon.ability}
                 </button>
                 {openTip === 'ability' && revealedAbilityDescription && abilityTipPosition && (
-                  <BodyPortal>
+                  <TooltipPortal>
                     <span
                       ref={(node) => {
                         detailTooltipRef.current = node;
@@ -805,7 +823,7 @@ export function MonPanel({
                       <span class="battle-detail-tooltip-title">{pokemon.ability}</span>
                       <span class="battle-detail-tooltip-desc">{revealedAbilityDescription}</span>
                     </span>
-                  </BodyPortal>
+                  </TooltipPortal>
                 )}
               </span>
             ) : (
@@ -838,7 +856,7 @@ export function MonPanel({
                   <span class="mon-item-value">{pokemon.item}</span>
                 </button>
                 {openTip === 'item' && revealedItemDescription && itemTipPosition && (
-                  <BodyPortal>
+                  <TooltipPortal>
                     <span
                       ref={(node) => {
                         detailTooltipRef.current = node;
@@ -854,7 +872,7 @@ export function MonPanel({
                       </span>
                       <span class="battle-detail-tooltip-desc">{revealedItemDescription}</span>
                     </span>
-                  </BodyPortal>
+                  </TooltipPortal>
                 )}
               </span>
             ) : (

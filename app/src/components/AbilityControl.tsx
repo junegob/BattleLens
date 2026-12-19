@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { getAbility } from '../../../coach/src/dex';
 import { Icon } from './Icon';
+import { FloatingTooltipCard } from './Tooltip';
 
 export interface AbilityControlProps {
   id?: string;
@@ -38,6 +39,7 @@ export function AbilityControl({
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const selectedAbility = useMemo(() => safeAbility(value), [value]);
 
@@ -115,6 +117,7 @@ export function AbilityControl({
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         class="ability-select-trigger"
@@ -201,13 +204,19 @@ export function AbilityControl({
       )}
 
       {showCard && selectedAbility && (
-        <span class="ability-detail-card" role="tooltip" id={tipId}>
+        <FloatingTooltipCard
+          open={showCard}
+          triggerRef={triggerRef}
+          className="ability-detail-card"
+          id={tipId}
+          maxWidthRem={20}
+        >
           <span class="ability-detail-head">
             <Icon name="spark" class="ability-detail-icon" />
             <strong>{selectedAbility.name}</strong>
           </span>
           <span class="ability-detail-desc">{description}</span>
-        </span>
+        </FloatingTooltipCard>
       )}
     </div>
   );

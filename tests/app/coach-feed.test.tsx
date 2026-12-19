@@ -162,7 +162,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       gyaradosTrigger.focus();
     });
     await flush();
-    const gyaradosTip = cardEl.querySelector('[role="tooltip"]') as HTMLElement;
+    const gyaradosTip = document.querySelector('[role="tooltip"]') as HTMLElement;
     expect(gyaradosTip).not.toBeNull();
     expect(gyaradosTip.textContent).toContain('Gyarados');
     expect(gyaradosTip.textContent).not.toContain('Base stat total');
@@ -196,7 +196,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(cardEl.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
     // Links are also inline in detail values and claims.
     expect(details.querySelector('.coach-detail-row dd .reference-trigger')).not.toBeNull();
     expect(details.querySelector('.coach-claim-text .reference-trigger')).not.toBeNull();
@@ -233,7 +233,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       leftoversTrigger.click();
     });
     await flush();
-    const tip = el.querySelector('[role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('[role="tooltip"]') as HTMLElement;
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('Leftovers');
     expect(tip.querySelector('.badge-reference-kind')?.textContent).toBe('Item');
@@ -243,7 +243,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const referenceCardRule = /\.reference-card\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
     expect(referenceCardRule).toContain('font-weight: 400');
     expect(referenceCardRule).toContain('position: fixed');
-    expect(referenceCardRule).toContain('z-index: 2000');
+    expect(referenceCardRule).toContain('z-index: var(--z-tooltip)');
     expect(referenceCardRule).toContain('overflow: visible');
     expect(referenceCardRule).not.toContain('overflow: auto');
     const typesRowRule = /\.reference-card-types-row\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
@@ -331,14 +331,14 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const trigger = container.querySelector('.reference-trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     // Keyboard focus opens the reference card.
     await act(async () => {
       trigger.focus();
     });
     await flush();
-    const tip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('[role="tooltip"]') as HTMLElement;
     expect(tip).not.toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(trigger.getAttribute('aria-describedby')).toBe(tip.id);
@@ -355,7 +355,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
     // Hover opens; leaving closes.
@@ -364,14 +364,14 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       wrapper.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
     await act(async () => {
       wrapper.dispatchEvent(
         new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
       );
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     // Tab-away blur also closes + click toggles.
     await act(async () => {
@@ -379,24 +379,24 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       trigger.focus();
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
     await act(async () => {
       trigger.blur();
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     await act(async () => {
       trigger.click();
     });
     await flush();
-    expect(container.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
   });
 
   it('renders reference cards standalone with kind, description, properties and data version', async () => {
     const entry = sampleResult().referenceEntries.find((e) => e.id === 'move:waterfall')!;
     await mount(h(ReferenceCard, { entry, id: 'standalone-tip' }));
-    const tip = container.querySelector('[role="tooltip"]')!;
+    const tip = document.querySelector('[role="tooltip"]')!;
     expect(tip.id).toBe('standalone-tip');
     expect(tip.textContent).toContain('Waterfall');
     expect(tip.querySelector('.badge-reference-kind')!.textContent).toBe('Move');
@@ -411,7 +411,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     const morningSunDex = getMove('Morning Sun');
     const morningSun = buildReferenceEntry('move', 'Morning Sun')!;
     await mount(h(ReferenceCard, { entry: morningSun, id: 'morning-sun-tip' }));
-    const morningSunTip = container.querySelector('[role="tooltip"]')!;
+    const morningSunTip = document.querySelector('[role="tooltip"]')!;
     const description = morningSunTip.querySelector('.reference-card-description')!.textContent;
     expect(description).toBe(morningSunDex.desc || morningSunDex.shortDesc);
     expect(description!.length).toBeGreaterThan(200);
@@ -426,7 +426,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
     try {
       randomSpy.mockReturnValue(0);
       await mount(h(ReferenceCard, { entry, id: 'wooper-tip' }));
-      let tip = container.querySelector('[role="tooltip"]')!;
+      let tip = document.querySelector('[role="tooltip"]')!;
       expect(tip.querySelector('.reference-card-description')!.textContent).toBe(
         'A transparent mucous membrane covers its body. Touching it bare-handed will cause a tingling numbness.',
       );
@@ -435,7 +435,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       render(null, container);
       randomSpy.mockReturnValue(0.999);
       await mount(h(ReferenceCard, { entry, id: 'wooper-tip' }));
-      tip = container.querySelector('[role="tooltip"]')!;
+      tip = document.querySelector('[role="tooltip"]')!;
       expect(tip.querySelector('.reference-card-description')!.textContent).toBe(
         'When it walks around on land, it coats its body with a slimy, poisonous film.',
       );
@@ -449,7 +449,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
         description: 'Unlistedmon is a Normal-type Pokemon.',
       };
       await mount(h(ReferenceCard, { entry: fallback, id: 'unlisted-tip' }));
-      expect(container.querySelector('.reference-card-description')!.textContent).toBe(
+      expect(document.querySelector('.reference-card-description')!.textContent).toBe(
         fallback.description,
       );
     } finally {
@@ -603,7 +603,7 @@ describe('CoachFeed components and accessibility (FR-023-FR-028, FR-045)', () =>
       trigger!.click();
     });
     await flush();
-    const tip = container.querySelector('[role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('[role="tooltip"]') as HTMLElement;
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('Wooper-Paldea');
     expect(

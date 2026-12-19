@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { getNatureEffect } from '../../../teambuilder/src/set-editor';
 import { Icon } from './Icon';
+import { FloatingTooltipCard } from './Tooltip';
 
 export interface NatureControlProps {
   id?: string;
@@ -47,6 +48,7 @@ export function NatureControl({
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const hasEffect = useMemo(() => getNatureEffect(value) !== null, [value]);
   const description = useMemo(() => natureDescription(value), [value]);
@@ -123,6 +125,7 @@ export function NatureControl({
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         class="nature-select-trigger"
@@ -205,13 +208,19 @@ export function NatureControl({
       )}
 
       {showHoverCard && (
-        <span class="nature-detail-card" role="tooltip" id={tipId}>
+        <FloatingTooltipCard
+          open={showHoverCard}
+          triggerRef={triggerRef}
+          className="nature-detail-card"
+          id={tipId}
+          maxWidthRem={20}
+        >
           <span class="nature-detail-head">
             <Icon name="nature" class="nature-detail-icon" />
             <strong>{value} Nature</strong>
           </span>
           <span class="nature-detail-desc">{description}</span>
-        </span>
+        </FloatingTooltipCard>
       )}
     </div>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { BattleProjection, ReferenceEntryKind } from '../../../coach/src/protocol/types';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
-import { useDismissStaleHover } from './Tooltip';
+import { FloatingTooltipCard, useDismissStaleHover } from './Tooltip';
 
 export interface FieldBarProps {
   field: BattleProjection['field'];
@@ -89,16 +89,20 @@ function FieldConditionRow({ row }: { row: FieldRowModel }) {
     >
       <dt>{row.label}</dt>
       <dd>{row.valueText}</dd>
-      {open && (
-        <span class="field-tooltip" role="tooltip" id={tipId}>
-          {row.tooltip.map((info) => (
-            <span class="field-tooltip-item" key={info.id}>
-              <strong class="field-tooltip-title">{info.name}</strong>
-              <span class="field-tooltip-desc">{info.description}</span>
-            </span>
-          ))}
-        </span>
-      )}
+      <FloatingTooltipCard
+        open={open}
+        triggerRef={rowRef}
+        className="field-tooltip"
+        id={tipId}
+        maxWidthRem={16}
+      >
+        {row.tooltip.map((info) => (
+          <span class="field-tooltip-item" key={info.id}>
+            <strong class="field-tooltip-title">{info.name}</strong>
+            <span class="field-tooltip-desc">{info.description}</span>
+          </span>
+        ))}
+      </FloatingTooltipCard>
     </div>
   );
 }

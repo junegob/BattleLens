@@ -894,7 +894,7 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tooltip = selfPanel().querySelector('.mon-stats-tooltip') as HTMLElement;
+    const tooltip = document.querySelector('.mon-stats-tooltip') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.textContent).toContain('Moves');
     expect(tooltip.textContent).toContain('Thunderbolt');
@@ -1710,9 +1710,9 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
       statusIcon.focus();
     });
     await flush();
-    expect(container.querySelector('.mon-panel-self .mon-status-tick')?.textContent).toBe(
-      'Next tick: 18 HP (3/16 max HP, toxic stage 3)',
-    );
+    expect(
+      document.querySelector('#battle-status-tip-self-tox .mon-status-tick')?.textContent,
+    ).toBe('Next tick: 18 HP (3/16 max HP, toxic stage 3)');
   });
 
   it('replays missed-turn sleep and confusion animations in history turns', async () => {

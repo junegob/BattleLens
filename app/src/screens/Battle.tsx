@@ -48,7 +48,11 @@ import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeBadge } from '../components/TypeIcon';
 import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
-import { useDismissStaleHover, useReferenceTooltipPosition } from '../components/Tooltip';
+import {
+  TooltipPortal,
+  useDismissStaleHover,
+  useReferenceTooltipPosition,
+} from '../components/Tooltip';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
 import {
@@ -328,14 +332,16 @@ function BattleMoveSelectionCard({
         <span class="selected-move-desc battle-move-desc">{details.description}</span>
       </button>
       {showTooltip && entry && (
-        <ReferenceCard
-          entry={entry}
-          id={tipId}
-          style={position}
-          elementRef={(node) => {
-            cardRef.current = node;
-          }}
-        />
+        <TooltipPortal>
+          <ReferenceCard
+            entry={entry}
+            id={tipId}
+            style={position}
+            elementRef={(node) => {
+              cardRef.current = node;
+            }}
+          />
+        </TooltipPortal>
       )}
     </div>
   );

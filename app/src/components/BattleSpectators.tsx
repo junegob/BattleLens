@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useDismissStaleHover } from './Tooltip';
+import { FloatingTooltipCard, useDismissStaleHover } from './Tooltip';
 
 export interface BattleSpectatorsProps {
   names: readonly string[];
@@ -55,18 +55,22 @@ export function BattleSpectators({ names }: BattleSpectatorsProps) {
         <span class="battle-spectators-label">Spectators</span>
         <span class="battle-spectators-count">{count}</span>
       </button>
-      {open && (
-        <span class="battle-spectators-tooltip" role="tooltip" id={tipId}>
-          <strong>{heading}</strong>
-          <span class="battle-spectators-names">
-            {names.map((name) => (
-              <span class="battle-spectator-name" key={name}>
-                {name}
-              </span>
-            ))}
-          </span>
+      <FloatingTooltipCard
+        open={open}
+        triggerRef={triggerRef}
+        className="battle-spectators-tooltip"
+        id={tipId}
+        maxWidthRem={14}
+      >
+        <strong>{heading}</strong>
+        <span class="battle-spectators-names">
+          {names.map((name) => (
+            <span class="battle-spectator-name" key={name}>
+              {name}
+            </span>
+          ))}
         </span>
-      )}
+      </FloatingTooltipCard>
     </span>
   );
 }

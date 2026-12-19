@@ -48,7 +48,7 @@ describe('BattleTimer display', () => {
     await act(async () => {
       trigger.focus();
     });
-    const tooltip = container.querySelector('.battle-timer-tooltip') as HTMLElement;
+    const tooltip = document.querySelector('.battle-timer-tooltip') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.textContent).not.toContain('-s');
     expect(tooltip.textContent).toContain('Turn timer');
@@ -63,7 +63,7 @@ describe('BattleTimer display', () => {
     await act(async () => {
       trigger.focus();
     });
-    const tooltip = container.querySelector('.battle-timer-tooltip') as HTMLElement;
+    const tooltip = document.querySelector('.battle-timer-tooltip') as HTMLElement;
     expect(tooltip.textContent).toContain('120s');
     expect(tooltip.textContent).toContain('300s');
     expect(tooltip.textContent).toContain('Yes');

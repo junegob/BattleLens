@@ -1360,7 +1360,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     const detailTooltipRule =
       /\.battle-detail-tooltip\s*\{[^}]*\}/s.exec(battleCssForItem)?.[0] ?? '';
     expect(detailTooltipRule).toContain('position: fixed');
-    expect(detailTooltipRule).toContain('z-index: 2000');
+    expect(detailTooltipRule).toContain('z-index: var(--z-tooltip)');
     const itemField = container.querySelector(
       '[data-side="opponent"] .mon-item-field',
     ) as HTMLElement;
@@ -1446,7 +1446,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       parIcon.focus();
     });
     await flush();
-    const parTip = selfHpRow.querySelector('[role="tooltip"]') as HTMLElement;
+    const parTip = document.querySelector('#battle-status-tip-self-par') as HTMLElement;
     expect(parTip).not.toBeNull();
     expect(parTip.textContent).toContain('Paralysis');
     expect(parTip.textContent).toContain('50%');
@@ -1456,13 +1456,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       parIcon.blur();
     });
     await flush();
-    expect(selfHpRow.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('#battle-status-tip-self-par')).toBeNull();
     const cnfIcon = statusIcons[1]!;
     await act(async () => {
       cnfIcon.focus();
     });
     await flush();
-    const cnfTip = selfHpRow.querySelector('[role="tooltip"]') as HTMLElement;
+    const cnfTip = document.querySelector('#battle-status-tip-self-confusion') as HTMLElement;
     expect(cnfTip).not.toBeNull();
     expect(cnfTip.textContent).toContain('Confusion');
     expect(cnfTip.textContent).toContain('33%');
@@ -1492,7 +1492,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       timerTrigger.focus();
     });
     await flush();
-    const timerTip = container.querySelector('.battle-timer-tooltip') as HTMLElement;
+    const timerTip = document.querySelector('.battle-timer-tooltip') as HTMLElement;
     expect(timerTip).not.toBeNull();
     expect(timerTip.textContent).toContain('300');
     expect(timerTip.textContent).toMatch(/grace/i);
@@ -1637,8 +1637,10 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tip = moveSlot.querySelector('[role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('.reference-card') as HTMLElement;
     expect(tip).not.toBeNull();
+    expect(tip.closest('.tooltip-portal-host')).not.toBeNull();
+    expect(moveSlot.contains(tip)).toBe(false);
     expect(morningSun.getAttribute('aria-describedby')).toBe(tip.id);
     expect(tip.textContent).toContain('Morning Sun');
     expect(tip.textContent).toContain(dexMove.desc || dexMove.shortDesc);
@@ -1654,18 +1656,18 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       );
     });
     await flush();
-    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.reference-card')).toBeNull();
 
     await act(async () => {
       morningSun.focus();
     });
     await flush();
-    expect(moveSlot.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('.reference-card')).not.toBeNull();
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.reference-card')).toBeNull();
 
     await act(async () => {
       morningSun.click();
@@ -1698,9 +1700,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(moveSlot.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('.reference-card')).not.toBeNull();
     await pointerMoveTo(document.body);
-    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.reference-card')).toBeNull();
 
     // Clicking to choose a move immediately dismisses the tooltip before the animation lock.
     await act(async () => {
@@ -1713,14 +1715,14 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     });
     await flush();
     expect(onChooseMove).toHaveBeenCalledTimes(1);
-    expect(moveSlot.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.reference-card')).toBeNull();
 
     // A tooltip that was open when controls lock for an animation cannot stay stuck.
     await act(async () => {
       moveSlot.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(moveSlot.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(document.querySelector('.reference-card')).not.toBeNull();
     await active.store.ingestServerStream(
       [
         '>battle-gen9monotype-1234',
@@ -1737,7 +1739,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     await flush();
     expect(container.querySelector('.battle-controls')?.className).toContain('is-locked');
-    expect(container.querySelector('.battle-move-slot [role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.reference-card')).toBeNull();
 
     // Own-panel sprite/type tooltips also dismiss whenever the pointer leaves their trigger.
     const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
@@ -1746,9 +1748,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       statsTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')).not.toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).not.toBeNull();
     await pointerMoveTo(document.body);
-    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     const typeTrigger = selfPanel.querySelector(
       '.mon-type-row .type-matchup-trigger',
@@ -1760,6 +1762,86 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(document.querySelector('.type-matchup-card')).not.toBeNull();
     await pointerMoveTo(document.body);
     expect(document.querySelector('.type-matchup-card')).toBeNull();
+  });
+
+  it('renders floating tooltips in a top-most body portal above all app layers', async () => {
+    const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const pikachuSet = createSetForSpecies('Pikachu', 'Electric');
+    await mount(
+      h(Battle, {
+        battle: active.store.getSnapshot(),
+        ownTeamSets: [pikachuSet],
+      }),
+    );
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    const zValue = /--z-tooltip:\s*(\d+);/.exec(css)?.[1];
+    expect(Number(zValue)).toBeGreaterThan(2100);
+    const hostRule = /\.tooltip-portal-host\s*\{[^}]*\}/s.exec(css)?.[0] ?? '';
+    expect(hostRule).toContain('position: fixed');
+    expect(hostRule).toContain('z-index: var(--z-tooltip)');
+    expect(hostRule).toContain('pointer-events: none');
+
+    const tooltipSelectors = [
+      '.field-tooltip',
+      '.mon-stats-tooltip',
+      '.mon-status-tooltip',
+      '.battle-team-tooltip',
+      '.battle-spectators-tooltip',
+      '.battle-timer-tooltip',
+      '.battle-detail-tooltip',
+      '.reference-card',
+      '.type-matchup-card',
+      '.ability-detail-card',
+      '.item-detail-card',
+      '.nature-detail-card',
+    ];
+    for (const selector of tooltipSelectors) {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rule = new RegExp(`${escaped}\\s*\\{[^}]*\\}`, 's').exec(css)?.[0] ?? '';
+      expect(rule, selector).toContain('position: fixed');
+      expect(rule, selector).toContain('z-index: var(--z-tooltip)');
+    }
+
+    // Field tooltips live in a body portal rather than inside their row.
+    const weatherRow = container.querySelector('.field-row') as HTMLElement;
+    await act(async () => {
+      weatherRow.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const fieldTip = document.querySelector('.field-tooltip') as HTMLElement;
+    expect(fieldTip).not.toBeNull();
+    expect(fieldTip.closest('.tooltip-portal-host')).not.toBeNull();
+    expect(weatherRow.contains(fieldTip)).toBe(false);
+    expect(container.contains(fieldTip)).toBe(false);
+    await act(async () => {
+      weatherRow.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    await flush();
+    expect(document.querySelector('.tooltip-portal-host')).toBeNull();
+
+    // Own-panel stats and type tooltips are portaled even inside backdrop-filtered panels.
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const statsTrigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    await act(async () => {
+      statsTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const statsTip = document.querySelector('.mon-stats-tooltip') as HTMLElement;
+    expect(statsTip).not.toBeNull();
+    expect(statsTip.closest('.tooltip-portal-host')).not.toBeNull();
+    expect(selfPanel.contains(statsTip)).toBe(false);
+
+    const typeTrigger = selfPanel.querySelector(
+      '.mon-type-row .type-matchup-trigger',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      typeTrigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const matchupCard = document.querySelector('.type-matchup-card') as HTMLElement;
+    expect(matchupCard).not.toBeNull();
+    expect(matchupCard.closest('.tooltip-portal-host')).not.toBeNull();
+    expect(selfPanel.contains(matchupCard)).toBe(false);
   });
 
   it('shows own nicknames with the species in team preview lead selection', async () => {
@@ -2085,7 +2167,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       blaze.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tip = container.querySelector('.battle-team-strip-self [role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('.battle-team-tooltip') as HTMLElement;
     expect(tip?.querySelector('strong')?.textContent).toBe('Blaze');
     expect(tip?.querySelector('.battle-team-tooltip-species')?.textContent).toBe('Charizard');
 
@@ -2225,7 +2307,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         entry.row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       });
       await flush();
-      const tooltip = entry.row.querySelector('[role="tooltip"]') as HTMLElement;
+      const tooltip = document.querySelector('.field-tooltip') as HTMLElement;
       expect(tooltip).not.toBeNull();
       expect(tooltip.querySelector('.field-tooltip-title')?.textContent).toMatch(entry.name);
       expect(tooltip.querySelector('.field-tooltip-desc')?.textContent).toMatch(entry.description);
@@ -2233,7 +2315,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         entry.row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
       });
       await flush();
-      expect(entry.row.querySelector('[role="tooltip"]')).toBeNull();
+      expect(document.querySelector('.field-tooltip')).toBeNull();
     }
 
     const weatherRow = everyoneRows[0] as HTMLElement;
@@ -2241,12 +2323,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       weatherRow.focus();
     });
     await flush();
-    expect(weatherRow.querySelector('[role="tooltip"]')?.textContent).toMatch(/Water-type/);
+    expect(document.querySelector('.field-tooltip')?.textContent).toMatch(/Water-type/);
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(weatherRow.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.field-tooltip')).toBeNull();
 
     // Inactive optional field effects (Tailwind, Trick Room, other pseudo-weather) are hidden.
     const plain = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
@@ -2270,8 +2352,8 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     await mount(h(Battle, { battle: active.store.getSnapshot(), ownTeamSets: [pikachu] }));
     const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
     const opponentPanel = container.querySelector('.mon-panel-opponent') as HTMLElement;
-    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
     const trigger = selfPanel.querySelector('.mon-stats-trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('aria-label')).toContain('Attack 103');
@@ -2284,13 +2366,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         .dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
       trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tooltip = selfPanel.querySelector('.mon-stats-tooltip') as HTMLElement;
+    const tooltip = document.querySelector('.mon-stats-tooltip') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.getAttribute('role')).toBe('tooltip');
     const rows = [...tooltip.querySelectorAll('.mon-stats-tooltip-row')].map((row) => ({
@@ -2313,24 +2395,24 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
       opponentPanel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
       trigger.focus();
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('306');
+    expect(document.querySelector('.mon-stats-tooltip')?.textContent).toContain('306');
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(selfPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     // Without the saved team sets there are no computed stats to show for your Pokemon.
     await mount(h(Battle, { battle: active.store.getSnapshot() }));
@@ -2359,7 +2441,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tooltip = selfPanel().querySelector('.mon-stats-tooltip') as HTMLElement;
+    const tooltip = document.querySelector('.mon-stats-tooltip') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.textContent).toContain('Moves');
     expect(tooltip.textContent).toContain('Thunderbolt');
@@ -2422,9 +2504,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       activeStripIcon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const stripTooltip = container.querySelector(
-      '.battle-team-strip-self .battle-team-tooltip',
-    ) as HTMLElement;
+    const stripTooltip = document.querySelector('.battle-team-tooltip') as HTMLElement;
     expect(stripTooltip).not.toBeNull();
     expect(stripTooltip.textContent).toContain('Moves');
     expect(stripTooltip.textContent).toContain('Thunderbolt');
@@ -2510,7 +2590,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const judgmentHover = [...selfPanel().querySelectorAll('.mon-stats-tooltip-move')].find((row) =>
+    const judgmentHover = [...document.querySelectorAll('.mon-stats-tooltip-move')].find((row) =>
       (row.textContent ?? '').includes('Judgment'),
     ) as HTMLElement;
     expect(judgmentHover).toBeDefined();
@@ -2547,7 +2627,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('aria-label')).toMatch(/speed range/i);
     expect(trigger.getAttribute('aria-label')).toContain('150 to 287');
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
       opponentPanel
@@ -2555,13 +2635,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         .dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
       trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tooltip = opponentPanel.querySelector('.mon-stats-tooltip') as HTMLElement;
+    const tooltip = document.querySelector('.mon-stats-tooltip') as HTMLElement;
     expect(tooltip).not.toBeNull();
     expect(tooltip.getAttribute('role')).toBe('tooltip');
     expect(tooltip.querySelector('.mon-stats-tooltip-label')?.textContent).toBe('Speed range');
@@ -2572,18 +2652,18 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     });
     await flush();
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
 
     await act(async () => {
       trigger.focus();
     });
     await flush();
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')?.textContent).toContain('150-287');
+    expect(document.querySelector('.mon-stats-tooltip')?.textContent).toContain('150-287');
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(opponentPanel.querySelector('.mon-stats-tooltip')).toBeNull();
+    expect(document.querySelector('.mon-stats-tooltip')).toBeNull();
   });
 
   it('shows ? placeholder sprites for unrevealed opponent team slots', async () => {
@@ -2610,7 +2690,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       unknownIcons[0]!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     });
     await flush();
-    expect(opponentStrip.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.battle-team-tooltip')).toBeNull();
   });
 
   it('shows exact HP only when the total is known and percentages otherwise', async () => {
@@ -2641,7 +2721,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       gyarados!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const tip = opponentStrip.querySelector('[role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('.battle-team-tooltip') as HTMLElement;
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('HP 60%');
     expect(tip.textContent).not.toContain('60/100');
@@ -2724,7 +2804,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       charizard.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const selfTip = selfStrip.querySelector('[role="tooltip"]') as HTMLElement;
+    const selfTip = document.querySelector('.battle-team-tooltip') as HTMLElement;
     expect(selfTip).not.toBeNull();
     expect(selfTip.textContent).toContain('Charizard');
     expect(selfTip.textContent).toContain('Fire');
@@ -2740,10 +2820,13 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(vaporeon.querySelector('.battle-team-hp-fill')).toBeNull();
     expect(vaporeon.querySelector('.battle-team-status')).toBeNull();
     await act(async () => {
+      charizard.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
       vaporeon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     await flush();
-    const opponentTip = opponentStrip.querySelector('[role="tooltip"]') as HTMLElement;
+    const opponentTip = document.querySelector('.battle-team-tooltip') as HTMLElement;
     expect(opponentTip).not.toBeNull();
     expect(opponentTip.textContent).toContain('Vaporeon');
     expect(opponentTip.textContent).toContain('HP not revealed');
@@ -2976,12 +3059,12 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(trigger).not.toBeNull();
     expect(trigger.textContent).toContain('Spectators');
     expect(spectators.querySelector('.battle-spectators-count')?.textContent).toBe('3');
-    expect(spectators.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.battle-spectators-tooltip')).toBeNull();
     await act(async () => {
       trigger.focus();
     });
     await flush();
-    const tip = spectators.querySelector('[role="tooltip"]') as HTMLElement;
+    const tip = document.querySelector('.battle-spectators-tooltip') as HTMLElement;
     expect(tip).not.toBeNull();
     expect(tip.textContent).toContain('3 spectators');
     expect(tip.textContent).toContain('Mod');
@@ -2993,7 +3076,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       trigger.blur();
     });
     await flush();
-    expect(spectators.querySelector('[role="tooltip"]')).toBeNull();
+    expect(document.querySelector('.battle-spectators-tooltip')).toBeNull();
 
     const noSpectators = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
     await mount(h(Battle, { battle: noSpectators.store.getSnapshot() }));
@@ -3265,7 +3348,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       selfIcon.focus();
     });
     await flush();
-    const selfTip = container.querySelector('.mon-panel-self [role="tooltip"]') as HTMLElement;
+    const selfTip = document.querySelector('#battle-status-tip-self-brn') as HTMLElement;
     expect(selfTip.querySelector('.mon-status-tick')?.textContent).toBe(
       'Next tick: 6 HP (1/16 max HP)',
     );
@@ -3278,9 +3361,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       opponentIcon.focus();
     });
     await flush();
-    const opponentTip = container.querySelector(
-      '.mon-panel-opponent [role="tooltip"]',
-    ) as HTMLElement;
+    const opponentTip = document.querySelector('#battle-status-tip-opponent-tox') as HTMLElement;
     expect(opponentTip.querySelector('.mon-status-tick')?.textContent).toBe(
       'Next tick: 18 HP (3/16 max HP, toxic stage 3)',
     );
