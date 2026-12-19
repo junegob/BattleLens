@@ -966,7 +966,7 @@ packaged desktop build.
 - **Scenario 2 — Team builder offline**: PASS for automated gates. `pnpm test:teambuilder` passed
   (8 files / 75 tests) and `tests/app/team-builder.test.tsx` passes; 30 legal fixtures across all 18
   types + edge fixture golden round-trip; Monotype eligibility, legal move/ability pickers, EV/IV
-  limits/stats, import/export, drafts, persistence, CRUD, and unsaved-edit guard covered. Manual
+  limits/stats, import/export, drafts, persistence, CRUD, and automatic draft save on leave covered. Manual
   desktop launch/restart/import-into-official-client check pending developer.
 - **Scenario 3 — Legality parity with official validator**: PASS for automated/local-preview and
   local/mock server gate (`tests/teambuilder/validation.test.ts`, `offline-parity.test.ts`,

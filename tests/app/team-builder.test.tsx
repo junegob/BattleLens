@@ -2054,7 +2054,7 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ).not.toBeNull();
   });
 
-  it('restores drafts, autosaves changes, and guards unsaved navigation', async () => {
+  it('restores drafts, autosaves changes, and leaves without an unsaved warning', async () => {
     const onBack = vi.fn();
     const onDraftChange = vi.fn();
     const restored = makeTeam({ draft: true });
@@ -2067,11 +2067,37 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     ).toBe('Recovered');
 
     await click(container.querySelector('button[aria-label="Back to teams"]')!);
-    expect(onBack).not.toHaveBeenCalled();
-    expect(container.textContent).toMatch(/unsaved changes/i);
-    expect(container.textContent).toMatch(/draft/i);
-    await click(buttonByText(/leave/i));
     expect(onBack).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toMatch(/unsaved changes/i);
+    expect(container.querySelector('.leave-guard')).toBeNull();
+  });
+
+  it('saves the latest unsaved edits as a draft when leaving the team builder', async () => {
+    const onBack = vi.fn();
+    const onDraftChange = vi.fn(async () => {});
+    await mount(h(TeamEditor, { team: makeTeam(), onBack, onDraftChange }));
+    const nickname = container.querySelector('input[aria-label="Nickname"]') as HTMLInputElement;
+    await act(async () => setInput(nickname, 'Bubbles'));
+    await flush();
+    expect((onDraftChange.mock.calls.at(-1)![0] as Team).sets[0]!.nickname).toBe('Bubbles');
+
+    const nameInput = container.querySelector('input[aria-label="Team name"]') as HTMLInputElement;
+    await act(async () => setInput(nameInput, 'New Squad'));
+    await flush();
+    expect(onDraftChange.mock.calls.at(-1)![0].name).toBe('Water Squad');
+
+    await click(container.querySelector('button[aria-label="Back to teams"]')!);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    const savedDraft = onDraftChange.mock.calls.at(-1)![0] as Team;
+    expect(savedDraft.name).toBe('New Squad');
+    expect(savedDraft.draft).toBe(true);
+    expect(container.querySelector('.leave-guard')).toBeNull();
+    expect(container.textContent).not.toMatch(/unsaved changes/i);
+    expect(
+      [...container.querySelectorAll('button')].some((button) =>
+        /stay in editor/i.test(button.textContent ?? ''),
+      ),
+    ).toBe(false);
   });
 
   it('removes the non-functional Official Showdown editor tab from the team panel', async () => {

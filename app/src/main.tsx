@@ -143,7 +143,6 @@ interface TeamActions {
   draftChange: (team: Team) => Promise<void>;
   discardDraft: (teamId: string) => Promise<void>;
   validateServer: (team: Team) => Promise<ValidationResult>;
-  dirtyChange: (dirty: boolean) => void;
 }
 
 const THEME_LABEL: Record<ThemePreference, string> = {
@@ -557,7 +556,6 @@ function renderScreen(props: ScreenContentProps) {
             ? teamActions.validateServer
             : undefined
         }
-        onDirtyChange={teamActions.dirtyChange}
       />
     );
   }
@@ -652,11 +650,6 @@ export function AppShell({
   const [teamStoreError, setTeamStoreError] = useState<string | null>(null);
   const [editorTeamId, setEditorTeamId] = useState<string | null>(null);
   const [editorKey, setEditorKey] = useState(0);
-  const [editorDirty, setEditorDirty] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<{
-    screen: ScreenId;
-    params: Record<string, string>;
-  } | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedFormatId, setSelectedFormatId] = useState('gen9monotype');
@@ -747,6 +740,44 @@ export function AppShell({
   const awaitingRematchResponseRef = useRef(false);
   const rematchTargetRef = useRef<{ userId: string; format: string } | null>(null);
   const rematchConfirmedRef = useRef(false);
+  const editorDraftSaveRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingEditorDraftRef = useRef<Team | null>(null);
+
+  // Draft edits are persisted serially and only the latest snapshot is written, so leaving the
+  // team builder always saves the newest draft without old writes overwriting it.
+  const queueEditorDraftSave = (team: Team): Promise<void> => {
+    pendingEditorDraftRef.current = team;
+    const next = editorDraftSaveRef.current
+      .catch(() => {})
+      .then(async () => {
+        const pending = pendingEditorDraftRef.current;
+        if (!pending) return;
+        pendingEditorDraftRef.current = null;
+        await appTeamStore.updateTeam(pending.id, {
+          name: pending.name,
+          sets: pending.sets,
+          format: pending.format,
+          sharedType: pending.sharedType,
+        });
+      })
+      .catch((err) => {
+        setTeamStoreError(err instanceof Error ? err.message : String(err));
+      });
+    editorDraftSaveRef.current = next;
+    return next;
+  };
+
+  const flushEditorDraft = async (): Promise<void> => {
+    await editorDraftSaveRef.current.catch(() => {});
+  };
+
+  const navigateAwayFromEditor = (target: ScreenId, params: Record<string, string> = {}): void => {
+    if (navigation.get().screen === 'team-editor' && target !== 'team-editor') {
+      void flushEditorDraft().then(() => navigation.navigate(target, params));
+      return;
+    }
+    navigation.navigate(target, params);
+  };
 
   const pickTeamForFormat = (formatId: string): LobbyTeam | null => {
     const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
@@ -1058,7 +1089,7 @@ export function AppShell({
               store.subscribe(setBattleSnapshot);
               battleRef.current = store;
               setBattleSnapshot(store.getSnapshot());
-              navigation.navigate('battle');
+              navigateAwayFromEditor('battle');
             }
           } else if (pendingSpectateRoomRef.current) {
             for (const block of splitRoomBlocks(text)) {
@@ -1326,6 +1357,7 @@ export function AppShell({
   };
 
   const onSignOut = async (): Promise<void> => {
+    await flushEditorDraft();
     await sessionStore.signOut();
     battleRef.current = null;
     setBattleSnapshot(null);
@@ -1423,7 +1455,7 @@ export function AppShell({
       roomsStore.markRoomError(parsed.roomId, message);
       return { ok: false, error: message };
     }
-    navigation.navigate('room', { roomId: parsed.roomId });
+    navigateAwayFromEditor('room', { roomId: parsed.roomId });
     return { ok: true };
   };
 
@@ -1475,7 +1507,7 @@ export function AppShell({
     roomsStore.removeRoom(roomId);
     // Leaving from a Room screen returns to the Lobby home screen; leaving from Lobby stays there.
     if (navigation.get().screen === 'room') {
-      navigation.navigate('lobby');
+      navigateAwayFromEditor('lobby');
     }
   };
 
@@ -1486,7 +1518,7 @@ export function AppShell({
   const openRoom = (roomId: string): void => {
     const normalized = normalizeRoomId(roomId);
     if (!normalized) return;
-    navigation.navigate('room', { roomId: normalized });
+    navigateAwayFromEditor('room', { roomId: normalized });
   };
 
   // Custom URL protocol handler: battlelens://room/<roomid> opens and joins the room directly
@@ -1765,7 +1797,7 @@ export function AppShell({
     const target = pendingChallengeLink;
     setPendingChallengeLink(null);
     setChallengeError(null);
-    navigation.navigate('lobby');
+    navigateAwayFromEditor('lobby');
     void sendChallenge(target).then((result) => {
       if (!result.ok) {
         setChallengeError(result.error ?? `Could not send a challenge to ${target}.`);
@@ -1782,11 +1814,16 @@ export function AppShell({
 
   const teamActions: TeamActions = {
     open: (teamId) => {
-      const team = teamRecords.find((candidate) => candidate.id === teamId);
-      setEditorTeamId(teamId);
-      setEditorKey((key) => key + 1);
-      setEditorDirty(Boolean(team?.draft));
-      navigation.navigate('team-editor', { teamId });
+      const proceed = () => {
+        setEditorTeamId(teamId);
+        setEditorKey((key) => key + 1);
+        navigation.navigate('team-editor', { teamId });
+      };
+      if (navigation.get().screen === 'team-editor') {
+        void flushEditorDraft().then(proceed);
+      } else {
+        proceed();
+      }
     },
     create: async (format?: string) => {
       try {
@@ -1824,12 +1861,11 @@ export function AppShell({
     },
     remove: async (teamId) => {
       try {
+        await flushEditorDraft();
         const wasOpenInEditor = editorTeamIdRef.current === teamId;
         await appTeamStore.deleteTeam(teamId);
         if (wasOpenInEditor) {
           setEditorTeamId(null);
-          setEditorDirty(false);
-          setPendingNavigation(null);
           navigation.navigate('team-list');
         }
         setTeamStoreError(null);
@@ -1885,10 +1921,10 @@ export function AppShell({
       }
     },
     back: () => {
-      setEditorDirty(false);
-      navigation.navigate('team-list');
+      void flushEditorDraft().then(() => navigation.navigate('team-list'));
     },
     save: async (team) => {
+      await flushEditorDraft();
       const current = appTeamStore.getTeam(team.id);
       if (!current) throw new Error('Team not found.');
       if (
@@ -1907,22 +1943,13 @@ export function AppShell({
       await appTeamStore.saveTeam(team.id);
     },
     draftChange: async (team) => {
-      try {
-        await appTeamStore.updateTeam(team.id, {
-          name: team.name,
-          sets: team.sets,
-          format: team.format,
-          sharedType: team.sharedType,
-        });
-      } catch (err) {
-        setTeamStoreError(err instanceof Error ? err.message : String(err));
-      }
+      await queueEditorDraftSave(team);
     },
     discardDraft: async (teamId) => {
       try {
+        await flushEditorDraft();
         await appTeamStore.discardDraft(teamId);
         setEditorKey((key) => key + 1);
-        setEditorDirty(false);
         setTeamStoreError(null);
       } catch (err) {
         setTeamStoreError(err instanceof Error ? err.message : String(err));
@@ -1976,7 +2003,6 @@ export function AppShell({
       await appTeamStore.setValidation(team.id, result);
       return result;
     },
-    dirtyChange: (dirty) => setEditorDirty(dirty),
   };
 
   const battleActions: BattleActions = {
@@ -2056,7 +2082,7 @@ export function AppShell({
         setLobbyError(message);
         setQueueAgainError(message);
         if (result.ok) {
-          navigation.navigate('lobby');
+          navigateAwayFromEditor('lobby');
         }
         if (result.ok && settingsStore.get().lastFormatId !== formatId) {
           void settingsStore
@@ -2230,11 +2256,7 @@ export function AppShell({
       : null;
 
   const navigateWithGuard = (target: ScreenId, params: Record<string, string> = {}): void => {
-    if (state.screen === 'team-editor' && target !== 'team-editor' && editorDirty) {
-      setPendingNavigation({ screen: target, params });
-      return;
-    }
-    navigation.navigate(target, params);
+    navigateAwayFromEditor(target, params);
   };
 
   const signedIn = Boolean(session.username);
@@ -2368,31 +2390,6 @@ export function AppShell({
         </header>
         <main class="app-main" id="main-content" tabIndex={-1}>
           <ErrorBoundary>
-            {pendingNavigation && (
-              <section class="state-panel leave-guard" role="dialog" aria-label="Unsaved changes">
-                <h4>Unsaved changes</h4>
-                <p>
-                  Your draft is saved locally and will be restored next time you open this team.
-                </p>
-                <div class="inline-actions">
-                  <button type="button" class="button" onClick={() => setPendingNavigation(null)}>
-                    Stay in editor
-                  </button>
-                  <button
-                    type="button"
-                    class="button"
-                    onClick={() => {
-                      const target = pendingNavigation;
-                      setPendingNavigation(null);
-                      setEditorDirty(false);
-                      navigation.navigate(target.screen, target.params);
-                    }}
-                  >
-                    Leave (draft kept)
-                  </button>
-                </div>
-              </section>
-            )}
             {renderScreen({
               screen: displayScreen,
               studyTeamId: state.params.teamId ?? null,

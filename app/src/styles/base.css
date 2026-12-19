@@ -1498,19 +1498,6 @@ input[type='checkbox'] {
   margin: 0;
 }
 
-.leave-guard {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  margin-bottom: 0.75rem;
-}
-
-.leave-guard p {
-  margin: 0;
-}
-
 /* ---------------------------------------------------------------------------
    Sign in
 --------------------------------------------------------------------------- */

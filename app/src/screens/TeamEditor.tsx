@@ -69,7 +69,6 @@ export interface TeamEditorProps {
   onBack?: () => void;
   onDelete?: (teamId: string) => void | Promise<void>;
   onValidateServer?: (team: Team) => Promise<ValidationResult> | ValidationResult;
-  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const NATURE_NAMES = getNatureNames();
@@ -200,7 +199,6 @@ export function TeamEditor({
   onBack,
   onDelete,
   onValidateServer,
-  onDirtyChange,
 }: TeamEditorProps) {
   const formatOptions = useMemo(
     () => teamFormatOptionsWith(additionalFormats),
@@ -243,7 +241,6 @@ export function TeamEditor({
       : null,
   );
   const [serverBusy, setServerBusy] = useState(false);
-  const [leavePrompt, setLeavePrompt] = useState(false);
   const [validationOpen, setValidationOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<'team' | 'import' | 'analyze'>('team');
   const [nameDraft, setNameDraft] = useState(() => team?.name ?? '');
@@ -326,12 +323,10 @@ export function TeamEditor({
       setDraft(null);
       setDirty(false);
       setRestoredNotice(false);
-      onDirtyChange?.(false);
       return;
     }
     setDraft(cloneTeam(team));
     setDirty(Boolean(team.draft));
-    onDirtyChange?.(Boolean(team.draft));
     setRestoredNotice(Boolean(team.draft));
     setSelectedSetIndex(0);
     setItemQuery('');
@@ -352,7 +347,6 @@ export function TeamEditor({
         ? team.validation
         : null,
     );
-    setLeavePrompt(false);
     setValidationOpen(false);
     setEditorMode('team');
     setNameDraft(team.name);
@@ -434,7 +428,6 @@ export function TeamEditor({
     setRestoredNotice(false);
     setServerResult(null);
     setValidationOpen(false);
-    onDirtyChange?.(true);
     onDraftChange?.(cloneTeam(next));
   };
 
@@ -971,10 +964,7 @@ export function TeamEditor({
   };
 
   const handleBack = () => {
-    if (dirty && !editLocked) {
-      setLeavePrompt(true);
-      return;
-    }
+    commitTeamName();
     onBack?.();
   };
 
@@ -1228,7 +1218,6 @@ export function TeamEditor({
                   setDraft(toSave);
                   setDirty(false);
                   setRestoredNotice(false);
-                  onDirtyChange?.(false);
                   setServerResult(null);
                   setValidationOpen(false);
                   if (onValidateServer && !editLocked) {
@@ -1257,34 +1246,6 @@ export function TeamEditor({
           <p>Draft restored from autosave. Save the team to keep these changes.</p>
         </section>
       )}
-      {leavePrompt && (
-        <section class="state-panel leave-guard" role="dialog" aria-label="Unsaved changes">
-          <h4>Unsaved changes</h4>
-          <p>Your draft is saved locally and will be restored next time you open this team.</p>
-          <div class="inline-actions">
-            <button
-              type="button"
-              class="button"
-              onClick={() => {
-                setLeavePrompt(false);
-              }}
-            >
-              Stay in editor
-            </button>
-            <button
-              type="button"
-              class="button"
-              onClick={() => {
-                setLeavePrompt(false);
-                onBack?.();
-              }}
-            >
-              Leave (draft kept)
-            </button>
-          </div>
-        </section>
-      )}
-
       {displayedError && (
         <p class="field-error" role="alert">
           {displayedError}

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- Team builder now saves drafts automatically on leave with no unsaved-changes warning.
+
 ## [0.1.5] - 2026-12-19
 
 ### Features
