@@ -4282,6 +4282,7 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
       /\.battle-fx-impact\.is-target-opponent\s*\{[^}]*animation:\s*fx-impact 600ms 336ms/s,
     );
     expect(css).toMatch(/\.battle-fx-move-label\s*\{[^}]*animation:\s*fx-move-name 720ms 384ms/s);
+    expect(css).toMatch(/\.battle-fx-boost-overlay\s*\{[^}]*animation:\s*fx-boost 720ms 420ms/s);
     expect(css).toMatch(
       /\.mon-panel\.fx-lunge-up \.mon-sprite-wrap\s*\{[^}]*animation:\s*fx-lunge-up-a 780ms/s,
     );

@@ -15490,7 +15490,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  animation: fx-boost 780ms ease-out both;
+  animation: fx-boost 720ms 420ms ease-out both;
 }
 
 .battle-fx-boost-label {
@@ -15516,7 +15516,7 @@ button.battle-team-icon.is-clickable:focus-visible {
   position: absolute;
   color: var(--accent-text);
   font-size: 0.8rem;
-  animation: fx-sparkle 780ms ease-out both;
+  animation: fx-sparkle 720ms 420ms ease-out both;
 }
 
 .battle-fx-boost-overlay::before {
@@ -15527,7 +15527,7 @@ button.battle-team-icon.is-clickable:focus-visible {
 .battle-fx-boost-overlay::after {
   right: -1.1rem;
   bottom: -0.3rem;
-  animation-delay: 36ms;
+  animation-delay: 456ms;
 }
 
 @keyframes fx-boost {
