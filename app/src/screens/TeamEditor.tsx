@@ -1422,356 +1422,334 @@ export function TeamEditor({
               </div>
             ) : (
               <div class="editor-tab-panel">
-                <>
-                  {(() => {
-                    const types = typesForSpecies(selectedSet.species);
-                    const primaryType = types[0] ?? (draft.sharedType || 'Normal');
-                    const hasNickname = selectedSet.nickname.trim().length > 0;
-                    const placeholderName = selectedSet.species || 'Nickname';
-                    return (
-                      <div
-                        class="set-editor-title set-editor-card"
-                        data-type={primaryType}
-                        data-type2={types[1] ?? undefined}
-                      >
-                        <div class="set-editor-card-top">
-                          <div class="set-editor-portrait" aria-hidden="true">
-                            {selectedSet.species ? (
-                              <SpeciesSprite
-                                species={selectedSet.species}
-                                shiny={selectedSet.shiny}
-                                class="set-editor-sprite"
-                              />
-                            ) : (
-                              <span class="set-editor-sprite-fallback">?</span>
+                {(() => {
+                  const types = typesForSpecies(selectedSet.species);
+                  const primaryType = types[0] ?? (draft.sharedType || 'Normal');
+                  const hasNickname = selectedSet.nickname.trim().length > 0;
+                  const placeholderName = selectedSet.species || 'Nickname';
+                  return (
+                    <div
+                      class="set-editor-title set-editor-card"
+                      data-type={primaryType}
+                      data-type2={types[1] ?? undefined}
+                    >
+                      <div class="set-editor-card-top">
+                        <div class="set-editor-portrait" aria-hidden="true">
+                          {selectedSet.species ? (
+                            <SpeciesSprite
+                              species={selectedSet.species}
+                              shiny={selectedSet.shiny}
+                              class="set-editor-sprite"
+                            />
+                          ) : (
+                            <span class="set-editor-sprite-fallback">?</span>
+                          )}
+                        </div>
+                        <div class="set-editor-name-row">
+                          <input
+                            id="set-nickname"
+                            class="set-nickname-input"
+                            aria-label="Nickname"
+                            type="text"
+                            autoComplete="off"
+                            spellcheck={false}
+                            value={selectedSet.nickname}
+                            placeholder={placeholderName}
+                            disabled={editLocked}
+                            onInput={(event) =>
+                              updateSelectedSet((set) => ({
+                                ...set,
+                                nickname: event.currentTarget.value,
+                              }))
+                            }
+                          />
+                          <div class="set-editor-name-meta">
+                            {hasNickname && selectedSet.species && (
+                              <span class="set-species-name">{selectedSet.species}</span>
                             )}
-                          </div>
-                          <div class="set-editor-name-row">
-                            <input
-                              id="set-nickname"
-                              class="set-nickname-input"
-                              aria-label="Nickname"
-                              type="text"
-                              autoComplete="off"
-                              spellcheck={false}
-                              value={selectedSet.nickname}
-                              placeholder={placeholderName}
-                              disabled={editLocked}
-                              onInput={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  nickname: event.currentTarget.value,
-                                }))
-                              }
+                            <TypeMatchupBadges
+                              types={types}
+                              class="set-editor-types"
+                              id="set-editor-type-tip"
                             />
-                            <div class="set-editor-name-meta">
-                              {hasNickname && selectedSet.species && (
-                                <span class="set-species-name">{selectedSet.species}</span>
-                              )}
-                              <TypeMatchupBadges
-                                types={types}
-                                class="set-editor-types"
-                                id="set-editor-type-tip"
-                              />
-                            </div>
-                          </div>
-                          <div
-                            class="set-editor-card-actions"
-                            role="group"
-                            aria-label="Pokémon set actions"
-                          >
-                            <button
-                              type="button"
-                              class="button button-small button-icon-only set-editor-copy-button"
-                              aria-label="Copy Pokémon set"
-                              title="Copy Pokémon set in Showdown format"
-                              onClick={() => {
-                                void copySelectedPokemon();
-                              }}
-                            >
-                              <Icon name="copy" class="button-icon" />
-                            </button>
-                            <button
-                              type="button"
-                              class="button button-small button-icon-only set-editor-import-button"
-                              aria-label="Import Pokémon from clipboard"
-                              title="Import Pokémon from clipboard"
-                              disabled={editLocked}
-                              onClick={() => {
-                                void importSelectedPokemonFromClipboard();
-                              }}
-                            >
-                              <Icon name="clipboard" class="button-icon" />
-                            </button>
                           </div>
                         </div>
-                        {setClipboardStatus && (
-                          <p
-                            class={`transfer-status set-clipboard-status ${
-                              setClipboardStatus.kind === 'error' ? 'is-error' : 'is-ok'
-                            }`}
-                            role={setClipboardStatus.kind === 'error' ? 'alert' : 'status'}
-                            aria-live="polite"
+                        <div
+                          class="set-editor-card-actions"
+                          role="group"
+                          aria-label="Pokémon set actions"
+                        >
+                          <button
+                            type="button"
+                            class="button button-small button-icon-only set-editor-copy-button"
+                            aria-label="Copy Pokémon set"
+                            title="Copy Pokémon set in Showdown format"
+                            onClick={() => {
+                              void copySelectedPokemon();
+                            }}
                           >
-                            {setClipboardStatus.text}
-                          </p>
-                        )}
-                        <div class="set-id-fields" role="group" aria-label="Pokémon details">
-                          <label class="set-id-field id-control id-control-level">
-                            <span class="set-id-prefix">Lv.</span>
-                            <input
-                              id="set-level"
-                              class="set-id-input"
-                              aria-label="Level"
-                              type="number"
-                              min={1}
-                              max={100}
-                              value={String(selectedSet.level)}
-                              disabled={editLocked}
-                              onInput={(event) => {
-                                const result = updateLevel(selectedSet, event.currentTarget.value);
-                                if (result.error) {
-                                  setFieldError(result.error);
-                                  return;
-                                }
-                                updateSelectedSet(() => result.set);
-                              }}
-                            />
-                          </label>
-                          <GenderControl
-                            id="set-gender"
-                            ariaLabel="Gender"
-                            value={selectedSet.gender}
+                            <Icon name="copy" class="button-icon" />
+                          </button>
+                          <button
+                            type="button"
+                            class="button button-small button-icon-only set-editor-import-button"
+                            aria-label="Import Pokémon from clipboard"
+                            title="Import Pokémon from clipboard"
                             disabled={editLocked}
-                            onChange={(gender) => updateSelectedSet((set) => ({ ...set, gender }))}
-                          />
-                          <TeraTypeSelect
-                            id="set-tera-type"
-                            ariaLabel="Tera Type"
-                            value={selectedSet.teraType}
-                            types={MONOTYPE_TYPES}
-                            disabled={editLocked}
-                            onChange={(teraType) =>
-                              updateSelectedSet((set) => ({ ...set, teraType }))
-                            }
-                          />
-                          <AbilityControl
-                            id="set-ability"
-                            ariaLabel="Ability"
-                            value={selectedSet.ability}
-                            options={getLegalAbilitiesForSpecies(selectedSet.species)}
-                            disabled={editLocked}
-                            onChange={(ability) =>
-                              updateSelectedSet((set) => ({ ...set, ability }))
-                            }
-                          />
-                          <label
-                            class="set-id-field id-control id-shiny-toggle"
-                            data-checked={selectedSet.shiny ? 'true' : 'false'}
+                            onClick={() => {
+                              void importSelectedPokemonFromClipboard();
+                            }}
                           >
-                            <input
-                              id="set-shiny"
-                              aria-label="Shiny"
-                              type="checkbox"
-                              class="sr-only"
-                              checked={selectedSet.shiny}
-                              disabled={editLocked}
-                              onChange={(event) =>
-                                updateSelectedSet((set) => ({
-                                  ...set,
-                                  shiny: event.currentTarget.checked,
-                                }))
-                              }
-                            />
-                            <Icon name="star" class="id-control-icon id-shiny-icon" />
-                            <span>Shiny</span>
-                          </label>
-                          <ItemControl
-                            itemName={selectedSet.item}
-                            disabled={editLocked}
-                            onOpen={openItemSearch}
-                            onClear={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
-                          />
+                            <Icon name="clipboard" class="button-icon" />
+                          </button>
                         </div>
-                        {(() => {
-                          const baseStats = baseStatsForSpecies(selectedSet.species);
-                          const natureEffect = getNatureEffect(selectedSet.nature);
-                          const speciesInfo = (() => {
-                            try {
-                              return selectedSet.species ? getSpecies(selectedSet.species) : null;
-                            } catch {
-                              return null;
+                      </div>
+                      {setClipboardStatus && (
+                        <p
+                          class={`transfer-status set-clipboard-status ${
+                            setClipboardStatus.kind === 'error' ? 'is-error' : 'is-ok'
+                          }`}
+                          role={setClipboardStatus.kind === 'error' ? 'alert' : 'status'}
+                          aria-live="polite"
+                        >
+                          {setClipboardStatus.text}
+                        </p>
+                      )}
+                      <div class="set-id-fields" role="group" aria-label="Pokémon details">
+                        <label class="set-id-field id-control id-control-level">
+                          <span class="set-id-prefix">Lv.</span>
+                          <input
+                            id="set-level"
+                            class="set-id-input"
+                            aria-label="Level"
+                            type="number"
+                            min={1}
+                            max={100}
+                            value={String(selectedSet.level)}
+                            disabled={editLocked}
+                            onInput={(event) => {
+                              const result = updateLevel(selectedSet, event.currentTarget.value);
+                              if (result.error) {
+                                setFieldError(result.error);
+                                return;
+                              }
+                              updateSelectedSet(() => result.set);
+                            }}
+                          />
+                        </label>
+                        <GenderControl
+                          id="set-gender"
+                          ariaLabel="Gender"
+                          value={selectedSet.gender}
+                          disabled={editLocked}
+                          onChange={(gender) => updateSelectedSet((set) => ({ ...set, gender }))}
+                        />
+                        <TeraTypeSelect
+                          id="set-tera-type"
+                          ariaLabel="Tera Type"
+                          value={selectedSet.teraType}
+                          types={MONOTYPE_TYPES}
+                          disabled={editLocked}
+                          onChange={(teraType) =>
+                            updateSelectedSet((set) => ({ ...set, teraType }))
+                          }
+                        />
+                        <AbilityControl
+                          id="set-ability"
+                          ariaLabel="Ability"
+                          value={selectedSet.ability}
+                          options={getLegalAbilitiesForSpecies(selectedSet.species)}
+                          disabled={editLocked}
+                          onChange={(ability) => updateSelectedSet((set) => ({ ...set, ability }))}
+                        />
+                        <label
+                          class="set-id-field id-control id-shiny-toggle"
+                          data-checked={selectedSet.shiny ? 'true' : 'false'}
+                        >
+                          <input
+                            id="set-shiny"
+                            aria-label="Shiny"
+                            type="checkbox"
+                            class="sr-only"
+                            checked={selectedSet.shiny}
+                            disabled={editLocked}
+                            onChange={(event) =>
+                              updateSelectedSet((set) => ({
+                                ...set,
+                                shiny: event.currentTarget.checked,
+                              }))
                             }
-                          })();
-                          const isShedinja = Boolean(
-                            speciesInfo?.exists && speciesInfo.id === 'shedinja',
-                          );
-                          const totalEv = STAT_ORDER.reduce(
-                            (total, stat) => total + selectedSet.evs[stat],
-                            0,
-                          );
-                          const remainingEv = Math.max(0, MAX_TOTAL_EVS - totalEv);
-                          const level =
-                            Number.isFinite(selectedSet.level) && selectedSet.level > 0
-                              ? Math.trunc(selectedSet.level)
-                              : 100;
-                          return (
-                            <details class="pokemon-stats-panel">
-                              <summary>
-                                <span>Stats &amp; Nature</span>
-                                <Icon name="chevron" class="stats-summary-chevron" />
-                              </summary>
-                              <div class="stats-panel-body">
-                                <div class="stats-panel-top">
-                                  <NatureControl
-                                    id="set-nature"
-                                    ariaLabel="Nature"
-                                    value={selectedSet.nature}
-                                    options={NATURE_NAMES}
-                                    disabled={editLocked}
-                                    onChange={(nature) => {
-                                      const result = updateNature(selectedSet, nature);
-                                      if (result.error) {
-                                        setFieldError(result.error);
-                                        return;
-                                      }
-                                      updateSelectedSet(() => result.set);
-                                    }}
-                                  />
-                                  <div
-                                    class={`ev-budget${totalEv >= MAX_TOTAL_EVS ? ' is-maxed' : ''}`}
-                                    aria-label={`EV total ${totalEv} of ${MAX_TOTAL_EVS}`}
-                                    aria-live="polite"
-                                  >
-                                    <span>EV total</span>
-                                    <strong>{totalEv}</strong>
-                                    <span>/ {MAX_TOTAL_EVS}</span>
-                                  </div>
-                                  <div class="stats-panel-meta">
-                                    <div class="stat-legend" aria-label="Stat bar colors">
-                                      <span class="stat-legend-item">
-                                        <span class="stat-legend-swatch is-base" />
-                                        Base
-                                      </span>
-                                      <span class="stat-legend-item">
-                                        <span class="stat-legend-swatch is-iv" />
-                                        IV
-                                      </span>
-                                      <span class="stat-legend-item">
-                                        <span class="stat-legend-swatch is-ev" />
-                                        EV
-                                      </span>
-                                      <span class="stat-legend-item">
-                                        <span class="stat-legend-swatch is-nature-buff" />
-                                        Nature +
-                                      </span>
-                                      <span class="stat-legend-item">
-                                        <span class="stat-legend-swatch is-nature-nerf" />
-                                        Nature -
-                                      </span>
-                                    </div>
+                          />
+                          <Icon name="star" class="id-control-icon id-shiny-icon" />
+                          <span>Shiny</span>
+                        </label>
+                        <ItemControl
+                          itemName={selectedSet.item}
+                          disabled={editLocked}
+                          onOpen={openItemSearch}
+                          onClear={() => updateSelectedSet((set) => ({ ...set, item: '' }))}
+                        />
+                      </div>
+                      {(() => {
+                        const baseStats = baseStatsForSpecies(selectedSet.species);
+                        const natureEffect = getNatureEffect(selectedSet.nature);
+                        const speciesInfo = (() => {
+                          try {
+                            return selectedSet.species ? getSpecies(selectedSet.species) : null;
+                          } catch {
+                            return null;
+                          }
+                        })();
+                        const isShedinja = Boolean(
+                          speciesInfo?.exists && speciesInfo.id === 'shedinja',
+                        );
+                        const totalEv = STAT_ORDER.reduce(
+                          (total, stat) => total + selectedSet.evs[stat],
+                          0,
+                        );
+                        const remainingEv = Math.max(0, MAX_TOTAL_EVS - totalEv);
+                        const level =
+                          Number.isFinite(selectedSet.level) && selectedSet.level > 0
+                            ? Math.trunc(selectedSet.level)
+                            : 100;
+                        return (
+                          <details class="pokemon-stats-panel">
+                            <summary>
+                              <span>Stats &amp; Nature</span>
+                              <Icon name="chevron" class="stats-summary-chevron" />
+                            </summary>
+                            <div class="stats-panel-body">
+                              <div class="stats-panel-top">
+                                <NatureControl
+                                  id="set-nature"
+                                  ariaLabel="Nature"
+                                  value={selectedSet.nature}
+                                  options={NATURE_NAMES}
+                                  disabled={editLocked}
+                                  onChange={(nature) => {
+                                    const result = updateNature(selectedSet, nature);
+                                    if (result.error) {
+                                      setFieldError(result.error);
+                                      return;
+                                    }
+                                    updateSelectedSet(() => result.set);
+                                  }}
+                                />
+                                <div
+                                  class={`ev-budget${totalEv >= MAX_TOTAL_EVS ? ' is-maxed' : ''}`}
+                                  aria-label={`EV total ${totalEv} of ${MAX_TOTAL_EVS}`}
+                                  aria-live="polite"
+                                >
+                                  <span>EV total</span>
+                                  <strong>{totalEv}</strong>
+                                  <span>/ {MAX_TOTAL_EVS}</span>
+                                </div>
+                                <div class="stats-panel-meta">
+                                  <div class="stat-legend" aria-label="Stat bar colors">
+                                    <span class="stat-legend-item">
+                                      <span class="stat-legend-swatch is-base" />
+                                      Base
+                                    </span>
+                                    <span class="stat-legend-item">
+                                      <span class="stat-legend-swatch is-iv" />
+                                      IV
+                                    </span>
+                                    <span class="stat-legend-item">
+                                      <span class="stat-legend-swatch is-ev" />
+                                      EV
+                                    </span>
+                                    <span class="stat-legend-item">
+                                      <span class="stat-legend-swatch is-nature-buff" />
+                                      Nature +
+                                    </span>
+                                    <span class="stat-legend-item">
+                                      <span class="stat-legend-swatch is-nature-nerf" />
+                                      Nature -
+                                    </span>
                                   </div>
                                 </div>
-                                <div class="stat-rows">
-                                  <div class="stat-row stat-row-head" aria-hidden="true">
-                                    <span class="stat-name">Stat</span>
-                                    <span>Base</span>
-                                    <span>EV</span>
-                                    <span>IV</span>
-                                    <span>Result</span>
-                                  </div>
-                                  {STAT_ORDER.map((stat: Stat) => {
-                                    const label = STAT_LABELS[stat];
-                                    const base = baseStats?.[stat] ?? 0;
-                                    const ev = selectedSet.evs[stat];
-                                    const iv = selectedSet.ivs[stat];
-                                    const result = selectedSet.derivedStats[stat];
-                                    const natureModifier =
-                                      natureEffect?.plus === stat
-                                        ? 'buff'
-                                        : natureEffect?.minus === stat
-                                          ? 'nerf'
-                                          : null;
-                                    const stops = statStopsFor(stat, base, level, iv, ev, result);
-                                    const statMax = Math.max(
-                                      1,
-                                      maxFinalStatFor(stat, base, level, isShedinja),
-                                    );
-                                    const pct = (value: number) =>
-                                      Math.max(0, Math.min(100, (value / statMax) * 100));
-                                    const basePct = pct(stops.base);
-                                    const ivPct = pct(stops.iv);
-                                    const evPct = pct(stops.ev);
-                                    const finalPct = pct(stops.final);
-                                    const natureBar =
-                                      stops.final > stops.ev
-                                        ? 'buff'
-                                        : stops.final < stops.ev
-                                          ? 'nerf'
-                                          : null;
-                                    const maxEv = Math.min(MAX_STAT_EVS, ev + remainingEv);
-                                    return (
-                                      <div
-                                        class={`stat-row${
-                                          natureModifier ? ` is-nature-${natureModifier}` : ''
-                                        }`}
-                                        key={stat}
-                                        data-stat={stat}
-                                        data-nature={natureModifier ?? undefined}
-                                        data-stat-max={statMax}
+                              </div>
+                              <div class="stat-rows">
+                                <div class="stat-row stat-row-head" aria-hidden="true">
+                                  <span class="stat-name">Stat</span>
+                                  <span>Base</span>
+                                  <span>EV</span>
+                                  <span>IV</span>
+                                  <span>Result</span>
+                                </div>
+                                {STAT_ORDER.map((stat: Stat) => {
+                                  const label = STAT_LABELS[stat];
+                                  const base = baseStats?.[stat] ?? 0;
+                                  const ev = selectedSet.evs[stat];
+                                  const iv = selectedSet.ivs[stat];
+                                  const result = selectedSet.derivedStats[stat];
+                                  const natureModifier =
+                                    natureEffect?.plus === stat
+                                      ? 'buff'
+                                      : natureEffect?.minus === stat
+                                        ? 'nerf'
+                                        : null;
+                                  const stops = statStopsFor(stat, base, level, iv, ev, result);
+                                  const statMax = Math.max(
+                                    1,
+                                    maxFinalStatFor(stat, base, level, isShedinja),
+                                  );
+                                  const pct = (value: number) =>
+                                    Math.max(0, Math.min(100, (value / statMax) * 100));
+                                  const basePct = pct(stops.base);
+                                  const ivPct = pct(stops.iv);
+                                  const evPct = pct(stops.ev);
+                                  const finalPct = pct(stops.final);
+                                  const natureBar =
+                                    stops.final > stops.ev
+                                      ? 'buff'
+                                      : stops.final < stops.ev
+                                        ? 'nerf'
+                                        : null;
+                                  const maxEv = Math.min(MAX_STAT_EVS, ev + remainingEv);
+                                  return (
+                                    <div
+                                      class={`stat-row${
+                                        natureModifier ? ` is-nature-${natureModifier}` : ''
+                                      }`}
+                                      key={stat}
+                                      data-stat={stat}
+                                      data-nature={natureModifier ?? undefined}
+                                      data-stat-max={statMax}
+                                    >
+                                      <span class="stat-name">
+                                        {label}
+                                        {natureModifier && (
+                                          <span
+                                            class={`stat-nature-mark is-${natureModifier}`}
+                                            aria-label={
+                                              natureModifier === 'buff'
+                                                ? `${label} raised by nature`
+                                                : `${label} lowered by nature`
+                                            }
+                                          >
+                                            {natureModifier === 'buff' ? '+' : '-'}
+                                          </span>
+                                        )}
+                                      </span>
+                                      <span
+                                        class="stat-base"
+                                        aria-label={`${label} base stat ${base}`}
                                       >
-                                        <span class="stat-name">
-                                          {label}
-                                          {natureModifier && (
-                                            <span
-                                              class={`stat-nature-mark is-${natureModifier}`}
-                                              aria-label={
-                                                natureModifier === 'buff'
-                                                  ? `${label} raised by nature`
-                                                  : `${label} lowered by nature`
-                                              }
-                                            >
-                                              {natureModifier === 'buff' ? '+' : '-'}
-                                            </span>
-                                          )}
-                                        </span>
-                                        <span
-                                          class="stat-base"
-                                          aria-label={`${label} base stat ${base}`}
-                                        >
-                                          <span class="stat-base-value">{base}</span>
-                                        </span>
-                                        <span class="stat-ev-control">
-                                          <input
-                                            id={`ev-${stat}`}
-                                            class="stat-ev-number"
-                                            aria-label={`EV ${label}`}
-                                            type="number"
-                                            min={0}
-                                            max={MAX_STAT_EVS}
-                                            value={String(ev)}
-                                            disabled={editLocked}
-                                            onInput={(event) => {
-                                              const update = updateEv(
-                                                selectedSet,
-                                                stat,
-                                                event.currentTarget.value,
-                                              );
-                                              updateSelectedSet(() => update.set, update.error);
-                                            }}
-                                          />
-                                        </span>
+                                        <span class="stat-base-value">{base}</span>
+                                      </span>
+                                      <span class="stat-ev-control">
                                         <input
-                                          id={`iv-${stat}`}
-                                          class="stat-iv-number"
-                                          aria-label={`IV ${label}`}
+                                          id={`ev-${stat}`}
+                                          class="stat-ev-number"
+                                          aria-label={`EV ${label}`}
                                           type="number"
                                           min={0}
-                                          max={31}
-                                          value={String(iv)}
+                                          max={MAX_STAT_EVS}
+                                          value={String(ev)}
                                           disabled={editLocked}
                                           onInput={(event) => {
-                                            const update = updateIv(
+                                            const update = updateEv(
                                               selectedSet,
                                               stat,
                                               event.currentTarget.value,
@@ -1779,384 +1757,395 @@ export function TeamEditor({
                                             updateSelectedSet(() => update.set, update.error);
                                           }}
                                         />
+                                      </span>
+                                      <input
+                                        id={`iv-${stat}`}
+                                        class="stat-iv-number"
+                                        aria-label={`IV ${label}`}
+                                        type="number"
+                                        min={0}
+                                        max={31}
+                                        value={String(iv)}
+                                        disabled={editLocked}
+                                        onInput={(event) => {
+                                          const update = updateIv(
+                                            selectedSet,
+                                            stat,
+                                            event.currentTarget.value,
+                                          );
+                                          updateSelectedSet(() => update.set, update.error);
+                                        }}
+                                      />
+                                      <span
+                                        class="stat-result"
+                                        aria-label={`${label} stat ${result}${
+                                          natureModifier === 'buff'
+                                            ? ', raised by nature'
+                                            : natureModifier === 'nerf'
+                                              ? ', lowered by nature'
+                                              : ''
+                                        }`}
+                                      >
                                         <span
-                                          class="stat-result"
-                                          aria-label={`${label} stat ${result}${
-                                            natureModifier === 'buff'
-                                              ? ', raised by nature'
-                                              : natureModifier === 'nerf'
-                                                ? ', lowered by nature'
-                                                : ''
+                                          class={`stat-bar stat-composite-bar${
+                                            editLocked ? ' is-locked' : ''
                                           }`}
-                                        >
-                                          <span
-                                            class={`stat-bar stat-composite-bar${
-                                              editLocked ? ' is-locked' : ''
-                                            }`}
-                                            role="slider"
-                                            tabIndex={editLocked ? -1 : 0}
-                                            aria-label={`Adjust EV ${label}`}
-                                            aria-valuemin={0}
-                                            aria-valuemax={maxEv}
-                                            aria-valuenow={ev}
-                                            title="Drag to adjust EV"
-                                            onPointerDown={(event) =>
-                                              startEvDrag(
-                                                event,
-                                                stat,
-                                                ev,
-                                                maxEv,
-                                                selectedSet,
-                                                statMax,
-                                                level,
-                                              )
+                                          role="slider"
+                                          tabIndex={editLocked ? -1 : 0}
+                                          aria-label={`Adjust EV ${label}`}
+                                          aria-valuemin={0}
+                                          aria-valuemax={maxEv}
+                                          aria-valuenow={ev}
+                                          title="Drag to adjust EV"
+                                          onPointerDown={(event) =>
+                                            startEvDrag(
+                                              event,
+                                              stat,
+                                              ev,
+                                              maxEv,
+                                              selectedSet,
+                                              statMax,
+                                              level,
+                                            )
+                                          }
+                                          onKeyDown={(event) => {
+                                            if (editLocked) return;
+                                            let next: number | null = null;
+                                            if (
+                                              event.key === 'ArrowLeft' ||
+                                              event.key === 'ArrowDown'
+                                            ) {
+                                              next = ev - 1;
+                                            } else if (
+                                              event.key === 'ArrowRight' ||
+                                              event.key === 'ArrowUp'
+                                            ) {
+                                              next = ev + 1;
+                                            } else if (event.key === 'Home') {
+                                              next = 0;
+                                            } else if (event.key === 'End') {
+                                              next = maxEv;
                                             }
-                                            onKeyDown={(event) => {
-                                              if (editLocked) return;
-                                              let next: number | null = null;
-                                              if (
-                                                event.key === 'ArrowLeft' ||
-                                                event.key === 'ArrowDown'
-                                              ) {
-                                                next = ev - 1;
-                                              } else if (
-                                                event.key === 'ArrowRight' ||
-                                                event.key === 'ArrowUp'
-                                              ) {
-                                                next = ev + 1;
-                                              } else if (event.key === 'Home') {
-                                                next = 0;
-                                              } else if (event.key === 'End') {
-                                                next = maxEv;
-                                              }
-                                              if (next === null) return;
-                                              event.preventDefault();
-                                              const clamped = Math.max(0, Math.min(maxEv, next));
-                                              if (clamped === ev) return;
-                                              const update = updateEv(
-                                                selectedSet,
-                                                stat,
-                                                String(clamped),
-                                              );
-                                              updateSelectedSet(() => update.set, update.error);
-                                            }}
-                                          >
-                                            <span class="stat-track" aria-hidden="true">
-                                              <span
-                                                class="stat-segment is-base"
-                                                style={{ left: '0%', width: `${basePct}%` }}
-                                              />
-                                              <span
-                                                class="stat-segment is-iv"
-                                                style={{
-                                                  left: `${basePct}%`,
-                                                  width: `${Math.max(0, ivPct - basePct)}%`,
-                                                }}
-                                              />
-                                              <span
-                                                class="stat-segment is-ev"
-                                                style={{
-                                                  left: `${ivPct}%`,
-                                                  width: `${Math.max(0, evPct - ivPct)}%`,
-                                                }}
-                                              />
-                                              {natureBar === 'buff' && (
-                                                <span
-                                                  class="stat-segment is-nature-buff"
-                                                  style={{
-                                                    left: `${evPct}%`,
-                                                    width: `${Math.max(0, finalPct - evPct)}%`,
-                                                  }}
-                                                />
-                                              )}
-                                              {natureBar === 'nerf' && (
-                                                <span
-                                                  class="stat-segment is-nature-nerf"
-                                                  style={{
-                                                    left: `${finalPct}%`,
-                                                    width: `${Math.max(0, evPct - finalPct)}%`,
-                                                  }}
-                                                />
-                                              )}
-                                            </span>
+                                            if (next === null) return;
+                                            event.preventDefault();
+                                            const clamped = Math.max(0, Math.min(maxEv, next));
+                                            if (clamped === ev) return;
+                                            const update = updateEv(
+                                              selectedSet,
+                                              stat,
+                                              String(clamped),
+                                            );
+                                            updateSelectedSet(() => update.set, update.error);
+                                          }}
+                                        >
+                                          <span class="stat-track" aria-hidden="true">
                                             <span
-                                              class="stat-ev-thumb"
-                                              style={{
-                                                left: `clamp(0.55rem, ${evPct}%, calc(100% - 0.55rem))`,
-                                              }}
-                                              aria-hidden="true"
+                                              class="stat-segment is-base"
+                                              style={{ left: '0%', width: `${basePct}%` }}
                                             />
+                                            <span
+                                              class="stat-segment is-iv"
+                                              style={{
+                                                left: `${basePct}%`,
+                                                width: `${Math.max(0, ivPct - basePct)}%`,
+                                              }}
+                                            />
+                                            <span
+                                              class="stat-segment is-ev"
+                                              style={{
+                                                left: `${ivPct}%`,
+                                                width: `${Math.max(0, evPct - ivPct)}%`,
+                                              }}
+                                            />
+                                            {natureBar === 'buff' && (
+                                              <span
+                                                class="stat-segment is-nature-buff"
+                                                style={{
+                                                  left: `${evPct}%`,
+                                                  width: `${Math.max(0, finalPct - evPct)}%`,
+                                                }}
+                                              />
+                                            )}
+                                            {natureBar === 'nerf' && (
+                                              <span
+                                                class="stat-segment is-nature-nerf"
+                                                style={{
+                                                  left: `${finalPct}%`,
+                                                  width: `${Math.max(0, evPct - finalPct)}%`,
+                                                }}
+                                              />
+                                            )}
                                           </span>
-                                          <strong>{result}</strong>
+                                          <span
+                                            class="stat-ev-thumb"
+                                            style={{
+                                              left: `clamp(0.55rem, ${evPct}%, calc(100% - 0.55rem))`,
+                                            }}
+                                            aria-hidden="true"
+                                          />
                                         </span>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
+                                        <strong>{result}</strong>
+                                      </span>
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            </details>
-                          );
-                        })()}
-                        {itemSearchOpen && (
-                          <div class="move-search-overlay item-search-overlay">
+                            </div>
+                          </details>
+                        );
+                      })()}
+                      {itemSearchOpen && (
+                        <div class="move-search-overlay item-search-overlay">
+                          <button
+                            type="button"
+                            class="move-search-backdrop"
+                            aria-label="Close item search"
+                            tabIndex={-1}
+                            onClick={closeItemSearch}
+                          />
+                          <section
+                            class="move-search-popup item-search-popup state-panel"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={selectedSet.item ? 'Replace item' : 'Search items'}
+                          >
+                            <div class="move-search-popup-head">
+                              <h5>{selectedSet.item ? 'Replace item' : 'Choose an item'}</h5>
+                            </div>
+                            <div class="item-search-panel">
+                              <SearchFilterInput
+                                inputRef={itemSearchInputRef}
+                                id="item-search"
+                                kind="item"
+                                ariaLabel="Item search"
+                                value={itemQuery}
+                                disabled={editLocked}
+                                placeholder={'Search items — text:"restores HP"'}
+                                onValueChange={setItemQuery}
+                              />
+                              {itemResults.length > 0 ? (
+                                <div class="item-picker" role="group" aria-label="Item results">
+                                  {itemResults.map((item) => (
+                                    <ItemPickerCard
+                                      key={item.id}
+                                      name={item.name}
+                                      disabled={editLocked}
+                                      onSelect={handleItemSelect}
+                                    />
+                                  ))}
+                                </div>
+                              ) : (
+                                <p class="picker-note">No items match that search.</p>
+                              )}
+                            </div>
+                          </section>
+                        </div>
+                      )}
+                      <div class="moves-section picker-block">
+                        <h5>Moves ({selectedSet.moves.length}/4)</h5>
+                        <ul class="selected-moves">
+                          {selectedSet.moves.map((move, index) => {
+                            const details = moveDetailsFor(move);
+                            return (
+                              <li key={move} class="selected-move" data-type={details.type}>
+                                <button
+                                  type="button"
+                                  class="selected-move-info selected-move-select"
+                                  aria-label={`Replace ${move}`}
+                                  title={`Replace ${move}`}
+                                  disabled={editLocked}
+                                  onClick={() => openMoveSearch(index)}
+                                >
+                                  <span class="selected-move-head">
+                                    <span class="selected-move-name">{move}</span>
+                                    <TypeBadge type={details.type} class="move-type-chip" />
+                                    {details.category && (
+                                      <MoveCategoryIcon category={details.category} />
+                                    )}
+                                  </span>
+                                  <span class="selected-move-stats">
+                                    <span class="selected-move-stat">
+                                      <span>Power</span>
+                                      <strong>{details.power}</strong>
+                                    </span>
+                                    <span class="selected-move-stat">
+                                      <span>Accuracy</span>
+                                      <strong>{details.accuracy}</strong>
+                                    </span>
+                                    <span class="selected-move-stat">
+                                      <span>PP</span>
+                                      <strong>{details.pp}</strong>
+                                    </span>
+                                    <span class="selected-move-stat">
+                                      <span>Priority</span>
+                                      <strong>{details.priority}</strong>
+                                    </span>
+                                  </span>
+                                  <span class="selected-move-desc">{details.description}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  class="button button-small button-icon-only selected-move-remove"
+                                  aria-label={`Remove ${move}`}
+                                  title={`Remove ${move}`}
+                                  disabled={editLocked}
+                                  onClick={() => handleMoveRemove(move)}
+                                >
+                                  <Icon name="close" class="button-icon" />
+                                </button>
+                              </li>
+                            );
+                          })}
+                          {selectedSet.moves.length < 4 && !moveSearchOpen && (
+                            <li class="selected-move-add-item">
+                              <button
+                                type="button"
+                                class="add-move-slot"
+                                aria-label="Add move"
+                                title="Add move"
+                                disabled={editLocked}
+                                onClick={() => openMoveSearch(null)}
+                              >
+                                <Icon name="plus" class="button-icon" />
+                              </button>
+                            </li>
+                          )}
+                        </ul>
+                        {moveSearchOpen && (
+                          <div class="move-search-overlay">
                             <button
                               type="button"
                               class="move-search-backdrop"
-                              aria-label="Close item search"
+                              aria-label="Close move search"
                               tabIndex={-1}
-                              onClick={closeItemSearch}
+                              onClick={closeMoveSearch}
                             />
                             <section
-                              class="move-search-popup item-search-popup state-panel"
+                              class="move-search-popup state-panel"
                               role="dialog"
                               aria-modal="true"
-                              aria-label={selectedSet.item ? 'Replace item' : 'Search items'}
+                              aria-label={
+                                moveReplaceIndex === null ? 'Search moves' : 'Replace move'
+                              }
                             >
                               <div class="move-search-popup-head">
-                                <h5>{selectedSet.item ? 'Replace item' : 'Choose an item'}</h5>
+                                <h5>{moveReplaceIndex === null ? 'Add a move' : 'Replace move'}</h5>
                               </div>
-                              <div class="item-search-panel">
+                              <div class="move-search-panel">
                                 <SearchFilterInput
-                                  inputRef={itemSearchInputRef}
-                                  id="item-search"
-                                  kind="item"
-                                  ariaLabel="Item search"
-                                  value={itemQuery}
+                                  inputRef={moveSearchInputRef}
+                                  id="move-search"
+                                  kind="move"
+                                  ariaLabel="Move search"
+                                  value={moveQuery}
                                   disabled={editLocked}
-                                  placeholder={'Search items — text:"restores HP"'}
-                                  onValueChange={setItemQuery}
+                                  placeholder="Search moves — type:fire category:special power>=80"
+                                  onValueChange={setMoveQuery}
+                                  onFocusChange={(focused) => {
+                                    if (focused) setMoveFocused(true);
+                                  }}
                                 />
-                                {itemResults.length > 0 ? (
-                                  <div class="item-picker" role="group" aria-label="Item results">
-                                    {itemResults.map((item) => (
-                                      <ItemPickerCard
-                                        key={item.id}
-                                        name={item.name}
-                                        disabled={editLocked}
-                                        onSelect={handleItemSelect}
-                                      />
-                                    ))}
+                                {moveFocused && (
+                                  <div
+                                    class="move-picker"
+                                    role="group"
+                                    aria-label="Legal move results"
+                                  >
+                                    {filteredMoves
+                                      .filter((move) => {
+                                        if (moveReplaceIndex === null) return true;
+                                        const target = selectedSet.moves[moveReplaceIndex];
+                                        if (move === target) return false;
+                                        return !selectedSet.moves.includes(move);
+                                      })
+                                      .map((move) => (
+                                        <MovePickerCard
+                                          key={move}
+                                          name={move}
+                                          disabled={editLocked}
+                                          onSelect={handleMovePick}
+                                        />
+                                      ))}
                                   </div>
-                                ) : (
-                                  <p class="picker-note">No items match that search.</p>
                                 )}
                               </div>
                             </section>
                           </div>
                         )}
-                        <div class="moves-section picker-block">
-                          <h5>Moves ({selectedSet.moves.length}/4)</h5>
-                          <ul class="selected-moves">
-                            {selectedSet.moves.map((move, index) => {
-                              const details = moveDetailsFor(move);
-                              return (
-                                <li key={move} class="selected-move" data-type={details.type}>
-                                  <button
-                                    type="button"
-                                    class="selected-move-info selected-move-select"
-                                    aria-label={`Replace ${move}`}
-                                    title={`Replace ${move}`}
-                                    disabled={editLocked}
-                                    onClick={() => openMoveSearch(index)}
-                                  >
-                                    <span class="selected-move-head">
-                                      <span class="selected-move-name">{move}</span>
-                                      <TypeBadge type={details.type} class="move-type-chip" />
-                                      {details.category && (
-                                        <MoveCategoryIcon category={details.category} />
-                                      )}
-                                    </span>
-                                    <span class="selected-move-stats">
-                                      <span class="selected-move-stat">
-                                        <span>Power</span>
-                                        <strong>{details.power}</strong>
-                                      </span>
-                                      <span class="selected-move-stat">
-                                        <span>Accuracy</span>
-                                        <strong>{details.accuracy}</strong>
-                                      </span>
-                                      <span class="selected-move-stat">
-                                        <span>PP</span>
-                                        <strong>{details.pp}</strong>
-                                      </span>
-                                      <span class="selected-move-stat">
-                                        <span>Priority</span>
-                                        <strong>{details.priority}</strong>
-                                      </span>
-                                    </span>
-                                    <span class="selected-move-desc">{details.description}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="button button-small button-icon-only selected-move-remove"
-                                    aria-label={`Remove ${move}`}
-                                    title={`Remove ${move}`}
-                                    disabled={editLocked}
-                                    onClick={() => handleMoveRemove(move)}
-                                  >
-                                    <Icon name="close" class="button-icon" />
-                                  </button>
-                                </li>
-                              );
-                            })}
-                            {selectedSet.moves.length < 4 && !moveSearchOpen && (
-                              <li class="selected-move-add-item">
-                                <button
-                                  type="button"
-                                  class="add-move-slot"
-                                  aria-label="Add move"
-                                  title="Add move"
-                                  disabled={editLocked}
-                                  onClick={() => openMoveSearch(null)}
-                                >
-                                  <Icon name="plus" class="button-icon" />
-                                </button>
-                              </li>
-                            )}
-                          </ul>
-                          {moveSearchOpen && (
-                            <div class="move-search-overlay">
-                              <button
-                                type="button"
-                                class="move-search-backdrop"
-                                aria-label="Close move search"
-                                tabIndex={-1}
-                                onClick={closeMoveSearch}
-                              />
-                              <section
-                                class="move-search-popup state-panel"
-                                role="dialog"
-                                aria-modal="true"
-                                aria-label={
-                                  moveReplaceIndex === null ? 'Search moves' : 'Replace move'
-                                }
-                              >
-                                <div class="move-search-popup-head">
-                                  <h5>
-                                    {moveReplaceIndex === null ? 'Add a move' : 'Replace move'}
-                                  </h5>
-                                </div>
-                                <div class="move-search-panel">
-                                  <SearchFilterInput
-                                    inputRef={moveSearchInputRef}
-                                    id="move-search"
-                                    kind="move"
-                                    ariaLabel="Move search"
-                                    value={moveQuery}
-                                    disabled={editLocked}
-                                    placeholder="Search moves — type:fire category:special power>=80"
-                                    onValueChange={setMoveQuery}
-                                    onFocusChange={(focused) => {
-                                      if (focused) setMoveFocused(true);
-                                    }}
-                                  />
-                                  {moveFocused && (
-                                    <div
-                                      class="move-picker"
-                                      role="group"
-                                      aria-label="Legal move results"
-                                    >
-                                      {filteredMoves
-                                        .filter((move) => {
-                                          if (moveReplaceIndex === null) return true;
-                                          const target = selectedSet.moves[moveReplaceIndex];
-                                          if (move === target) return false;
-                                          return !selectedSet.moves.includes(move);
-                                        })
-                                        .map((move) => (
-                                          <MovePickerCard
-                                            key={move}
-                                            name={move}
-                                            disabled={editLocked}
-                                            onSelect={handleMovePick}
-                                          />
-                                        ))}
-                                    </div>
-                                  )}
-                                </div>
-                              </section>
-                            </div>
-                          )}
-                        </div>
                       </div>
-                    );
-                  })()}
-                  {addPokemonOpen && (
-                    <div class="move-search-overlay add-pokemon-overlay">
-                      <button
-                        type="button"
-                        class="move-search-backdrop"
-                        aria-label="Close add Pokémon"
-                        tabIndex={-1}
-                        onClick={closeAddPokemon}
-                      />
-                      <section
-                        class="move-search-popup add-pokemon-popup state-panel"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Add a Pokémon"
-                      >
-                        <div class="move-search-popup-head">
-                          <h5>Add a Pokémon</h5>
-                        </div>
-                        <div class="add-pokemon-search">
-                          <SearchFilterInput
-                            inputRef={addPokemonInputRef}
-                            id="add-pokemon-search"
-                            kind="species"
-                            ariaLabel="Pokémon search"
-                            value={addSpeciesQuery}
-                            disabled={editLocked}
-                            placeholder={
-                              monotypeFormat
-                                ? `Search ${draft.sharedType} species — type:flying speed>=100 ability:levitate`
-                                : 'Search species — type:water speed>=100 ability:levitate'
-                            }
-                            onValueChange={setAddSpeciesQuery}
-                            onFocusChange={(focused) => {
-                              if (focused) setAddSpeciesFocused(true);
-                            }}
-                          />
-                          {addSpeciesFocused && (
-                            <>
-                              {addIneligibleSpecies && (
-                                <p class="picker-note" role="status">
-                                  {addIneligibleSpecies.name} is not eligible for {draft.sharedType}{' '}
-                                  teams (types:{' '}
-                                  {getSpeciesTypes(addIneligibleSpecies.name).join(', ')}).
-                                </p>
-                              )}
-                              <div
-                                class="species-picker"
-                                role="group"
-                                aria-label="Add Pokémon results"
-                              >
-                                {addSpeciesResults.map((species) => (
-                                  <SpeciesPickerCard
-                                    key={species.id}
-                                    name={species.name}
-                                    disabled={editLocked}
-                                    onSelect={handleAddSpeciesSelect}
-                                  />
-                                ))}
-                              </div>
-                              {addSpeciesResults.length === 0 && !addIneligibleSpecies && (
-                                <p class="picker-note">
-                                  {monotypeFormat
-                                    ? 'No eligible species match that search.'
-                                    : 'No species match that search.'}
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </section>
                     </div>
-                  )}
-                </>
+                  );
+                })()}
               </div>
             )}
           </section>
+          {addPokemonOpen && (
+            <div class="move-search-overlay add-pokemon-overlay">
+              <button
+                type="button"
+                class="move-search-backdrop"
+                aria-label="Close add Pokémon"
+                tabIndex={-1}
+                onClick={closeAddPokemon}
+              />
+              <section
+                class="move-search-popup add-pokemon-popup state-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Add a Pokémon"
+              >
+                <div class="move-search-popup-head">
+                  <h5>Add a Pokémon</h5>
+                </div>
+                <div class="add-pokemon-search">
+                  <SearchFilterInput
+                    inputRef={addPokemonInputRef}
+                    id="add-pokemon-search"
+                    kind="species"
+                    ariaLabel="Pokémon search"
+                    value={addSpeciesQuery}
+                    disabled={editLocked}
+                    placeholder={
+                      monotypeFormat
+                        ? `Search ${draft.sharedType} species — type:flying speed>=100 ability:levitate`
+                        : 'Search species — type:water speed>=100 ability:levitate'
+                    }
+                    onValueChange={setAddSpeciesQuery}
+                    onFocusChange={(focused) => {
+                      if (focused) setAddSpeciesFocused(true);
+                    }}
+                  />
+                  {addSpeciesFocused && (
+                    <>
+                      {addIneligibleSpecies && (
+                        <p class="picker-note" role="status">
+                          {addIneligibleSpecies.name} is not eligible for {draft.sharedType} teams
+                          (types: {getSpeciesTypes(addIneligibleSpecies.name).join(', ')}).
+                        </p>
+                      )}
+                      <div class="species-picker" role="group" aria-label="Add Pokémon results">
+                        {addSpeciesResults.map((species) => (
+                          <SpeciesPickerCard
+                            key={species.id}
+                            name={species.name}
+                            disabled={editLocked}
+                            onSelect={handleAddSpeciesSelect}
+                          />
+                        ))}
+                      </div>
+                      {addSpeciesResults.length === 0 && !addIneligibleSpecies && (
+                        <p class="picker-note">
+                          {monotypeFormat
+                            ? 'No eligible species match that search.'
+                            : 'No species match that search.'}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
         </div>
       )}
 

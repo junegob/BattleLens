@@ -1637,6 +1637,34 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
     expect(box.getAttribute('placeholder')).toContain('Paste a team');
   });
 
+  it('adds a Pokémon from the team editor when the new team has zero sets', async () => {
+    const draftChanges = vi.fn(async () => {});
+    const emptyTeam = makeTeam({ sets: [], showdownText: '' });
+    await mount(h(TeamEditor, { team: emptyTeam, onDraftChange: draftChanges }));
+    expect(container.textContent).toContain('No Pokémon sets yet');
+
+    await click(container.querySelector('button[aria-label="Add Pokémon"]') as HTMLButtonElement);
+    expect(container.querySelector('.add-pokemon-popup')).not.toBeNull();
+    const search = container.querySelector(
+      'input[aria-label="Pokémon search"]',
+    ) as HTMLInputElement;
+    expect(search).not.toBeNull();
+    await act(async () => setInput(search, 'pelipper'));
+    await flush();
+    const card = [...container.querySelectorAll('.species-picker .picker-card')].find(
+      (candidate) => candidate.querySelector('.picker-option-label')?.textContent === 'Pelipper',
+    ) as HTMLButtonElement | undefined;
+    expect(card).toBeTruthy();
+    await click(card!);
+    expect(draftChanges).toHaveBeenCalled();
+    expect((draftChanges.mock.calls.at(-1)![0] as Team).sets.map((set) => set.species)).toEqual([
+      'Pelipper',
+    ]);
+    expect(container.querySelector('.add-pokemon-popup')).toBeNull();
+    expect(container.textContent).not.toContain('No Pokémon sets yet');
+    expect(container.querySelector('input[aria-label="Nickname"]')).not.toBeNull();
+  });
+
   it('searches the shared type in a dropdown with icon and text options and keeps only the selected icon', async () => {
     const draftChanges = vi.fn();
     await mount(h(TeamEditor, { team: makeTeam(), onDraftChange: draftChanges }));
