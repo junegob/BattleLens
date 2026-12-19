@@ -193,7 +193,9 @@
   with missing values, and an active timer with a pending countdown displays as on until the
   private `Time left:` line arrives.
 - `|win|USERNAME` and `|tie` report the battle result. `|request|` carries the player's own request
-  JSON including `side.id` (`p1`/`p2`) and own team details.
+  JSON including `side.id` (`p1`/`p2`) and own team details. Own `side.pokemon` entries (moves, stats, ability, item, Tera type, level) are projected into
+  the player's own `ownTeam` details for own-Pokemon hover and details views only; opponent
+  projections never include these request payloads.
   When a Pokémon is Terastallized, current server requests set `terastallized` but may omit the
   `, tera:<type>` suffix from `details`; `coach/src/protocol/battle-tracker.ts` normalizes that
   suffix before passing the request to `@pkmn/client` so the Terastallized active Pokémon is not

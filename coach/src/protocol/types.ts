@@ -108,6 +108,19 @@ export interface PartyPokemon {
   healthKnown: boolean;
 }
 
+/** Request-provided details for one of the player's own Pokemon (never opponent scouting). */
+export interface OwnPokemonDetails {
+  species: string;
+  nickname?: string | null;
+  level: number | null;
+  ability: string | null;
+  item: string | null;
+  teraType: string | null;
+  stats: Partial<Record<Stat, number>> | null;
+  /** Move ids from the player's own request. */
+  moves: string[];
+}
+
 export interface BattleProjection {
   /** First/primary active on each side (singles or the first doubles slot). */
   actives: { self: ActivePokemon | null; opponent: ActivePokemon | null };
@@ -117,6 +130,8 @@ export interface BattleProjection {
     opponent: Array<ActivePokemon | null>;
   };
   party: { self: PartyPokemon[]; opponent: PartyPokemon[] };
+  /** Player-side request details (moves, stats, ability, item, Tera) when a request was seen. */
+  ownTeam?: OwnPokemonDetails[];
   field: {
     weather: string | null;
     terrain: string | null;

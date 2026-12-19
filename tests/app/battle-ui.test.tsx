@@ -2236,6 +2236,123 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.mon-panel-self .mon-stats-trigger')).toBeNull();
   });
 
+  it('shows random-battle own moves on hover and opens own details from the right-click context menu', async () => {
+    const randomRequest = ACTIVE_REQUEST.replace(
+      '"ident":"p1: Pikachu","details":"Pikachu, M","condition":"100/100","moves":[],"active":true',
+      '"ident":"p1: Pikachu","details":"Pikachu, L80, M","condition":"135/160","moves":["thunderbolt","surf","quickattack","protect"],"stats":{"atk":103,"def":116,"spa":199,"spd":137,"spe":306},"ability":"static","baseAbility":"static","item":"lightball","teraType":"Electric","terastallized":"","active":true',
+    );
+    expect(randomRequest).not.toBe(ACTIVE_REQUEST);
+    const active = await createStoreWithStream(
+      battleStream(randomRequest, 'battle-gen9randombattle-8701'),
+    );
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    const trigger = selfPanel().querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toContain('Attack 103');
+    expect(trigger.getAttribute('aria-label')).toContain('Thunderbolt');
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tooltip = selfPanel().querySelector('.mon-stats-tooltip') as HTMLElement;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip.textContent).toContain('Moves');
+    expect(tooltip.textContent).toContain('Thunderbolt');
+    expect(tooltip.textContent).toContain('Surf');
+    expect(tooltip.textContent).toContain('Quick Attack');
+    expect(tooltip.textContent).toContain('Protect');
+    expect(tooltip.textContent).toContain('306');
+
+    await act(async () => {
+      selfPanel().dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, clientX: 64, clientY: 72 }),
+      );
+    });
+    await flush();
+    const menu = container.querySelector('.battle-context-menu') as HTMLElement;
+    expect(menu).not.toBeNull();
+    expect(menu.getAttribute('role')).toBe('menu');
+    const detailsItem = menu.querySelector('[role="menuitem"]') as HTMLButtonElement;
+    expect(detailsItem?.textContent).toBe('Details');
+    expect(document.activeElement).toBe(detailsItem);
+    await act(async () => {
+      detailsItem.click();
+    });
+    await flush();
+    expect(container.querySelector('.battle-context-menu')).toBeNull();
+    const dialog = container.querySelector('.own-pokemon-dialog') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.textContent).toContain('Pikachu');
+    expect(dialog.textContent).toContain('Level 80');
+    expect(dialog.textContent).toContain('Static');
+    expect(dialog.textContent).toContain('Light Ball');
+    expect(dialog.textContent).toContain('Electric');
+    expect(dialog.textContent).toContain('Thunderbolt');
+    expect(dialog.textContent).toContain('Surf');
+    expect(dialog.textContent).toContain('Quick Attack');
+    expect(dialog.textContent).toContain('Protect');
+    expect(dialog.textContent).toContain('306');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flush();
+    expect(container.querySelector('.own-pokemon-dialog')).toBeNull();
+
+    // Opponent panels keep the normal browser context menu (no own-details menu).
+    await act(async () => {
+      opponentPanel().dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, clientX: 24, clientY: 24 }),
+      );
+    });
+    await flush();
+    expect(container.querySelector('.battle-context-menu')).toBeNull();
+
+    // Own team-strip hover shows moves and right-click opens own details for bench Pokemon.
+    const activeStripIcon = container.querySelector(
+      '.battle-team-strip-self .battle-team-icon.is-active',
+    ) as HTMLElement;
+    await act(async () => {
+      activeStripIcon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const stripTooltip = container.querySelector(
+      '.battle-team-strip-self .battle-team-tooltip',
+    ) as HTMLElement;
+    expect(stripTooltip).not.toBeNull();
+    expect(stripTooltip.textContent).toContain('Moves');
+    expect(stripTooltip.textContent).toContain('Thunderbolt');
+
+    const benchIcon = container.querySelector(
+      '.battle-team-strip-self button[aria-label="Switch to Charizard"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      benchIcon.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, clientX: 32, clientY: 40 }),
+      );
+    });
+    await flush();
+    const benchMenu = container.querySelector('.battle-context-menu') as HTMLElement;
+    expect(benchMenu).not.toBeNull();
+    await act(async () => {
+      (benchMenu.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
+    });
+    await flush();
+    const benchDialog = container.querySelector('.own-pokemon-dialog') as HTMLElement;
+    expect(benchDialog).not.toBeNull();
+    expect(benchDialog.textContent).toContain('Charizard');
+    await act(async () => {
+      (benchDialog.querySelector('.own-pokemon-dialog-close') as HTMLButtonElement).click();
+    });
+    await flush();
+    expect(container.querySelector('.own-pokemon-dialog')).toBeNull();
+  });
+
   it('shows the opponent speed range on hover/focus over the enemy sprite only', async () => {
     const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
     await mount(h(Battle, { battle: active.store.getSnapshot() }));

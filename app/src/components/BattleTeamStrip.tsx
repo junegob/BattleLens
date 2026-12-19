@@ -5,6 +5,7 @@ import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { useSpriteSrc } from './SpeciesSprite';
 import { useFloatingTooltipPosition } from './Tooltip';
 import { TypeBadge } from './TypeIcon';
+import type { OwnPokemonMoveView } from '../state/own-pokemon';
 
 export interface TeamStripMember {
   species: string;
@@ -22,6 +23,8 @@ export interface TeamStripMember {
   status?: string | null;
   /** True when HP/status are actually revealed (own team or an opponent that has been active). */
   healthKnown?: boolean;
+  /** Known moves for the player's own Pokemon (from request data or a saved set). */
+  moves?: readonly OwnPokemonMoveView[];
   /** 1-based party slot to switch to; present only when the member can be switched in now. */
   switchSlot?: number | null;
 }
@@ -33,6 +36,8 @@ export interface BattleTeamStripProps {
   totalSlots?: number;
   disabled?: boolean;
   onChooseSwitch?: (slot: number) => void;
+  /** Right-click handler for opening own Pokemon details from a team-strip icon. */
+  onMemberContextMenu?: (event: MouseEvent, member: TeamStripMember) => void;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -134,6 +139,7 @@ export function BattleTeamStrip({
   totalSlots,
   disabled = false,
   onChooseSwitch,
+  onMemberContextMenu,
 }: BattleTeamStripProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const slotRefs = useRef<Array<HTMLElement | null>>([]);
@@ -279,6 +285,17 @@ export function BattleTeamStrip({
                   {member.healthKnown && <span>Status: {statusText ?? 'None'}</span>}
                 </span>
               )}
+              {member.moves && member.moves.length > 0 && (
+                <span class="battle-team-tooltip-moves">
+                  <span class="battle-team-tooltip-moves-title">Moves</span>
+                  {member.moves.map((move, moveIndex) => (
+                    <span class="battle-team-tooltip-move" key={`${move.id}-${moveIndex}`}>
+                      <TypeBadge type={move.type} class="mon-type-chip" />
+                      <span>{move.name}</span>
+                    </span>
+                  ))}
+                </span>
+              )}
               {clickable && <span class="battle-team-tooltip-hint">Click to switch in</span>}
             </span>
           ) : null;
@@ -298,6 +315,14 @@ export function BattleTeamStrip({
                 aria-label={`Switch to ${displayName}`}
                 aria-describedby={open ? tipId : undefined}
                 {...handlers}
+                onContextMenu={
+                  onMemberContextMenu
+                    ? (event) => {
+                        event.preventDefault();
+                        onMemberContextMenu(event, member);
+                      }
+                    : undefined
+                }
                 onClick={() => onChooseSwitch?.(member.switchSlot as number)}
               >
                 <TeamIconArt side={side} member={member} />
@@ -323,6 +348,14 @@ export function BattleTeamStrip({
                 aria-label={`${side === 'self' ? 'Your' : 'Opponent'} ${member.unknown ? 'unknown Pokémon' : displayName} (${stateLabel})`}
                 aria-describedby={open && !member.unknown ? tipId : undefined}
                 {...handlers}
+                onContextMenu={
+                  onMemberContextMenu && !member.unknown
+                    ? (event) => {
+                        event.preventDefault();
+                        onMemberContextMenu(event, member);
+                      }
+                    : undefined
+                }
               >
                 <TeamIconArt side={side} member={member} />
                 <span class={`battle-team-hp${barKnown ? '' : ' is-unknown'}`} aria-hidden="true">

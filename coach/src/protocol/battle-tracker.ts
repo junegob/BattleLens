@@ -11,6 +11,7 @@ import type {
   ActivePokemon,
   BattleProjection,
   BattleResult,
+  OwnPokemonDetails,
   PartyPokemon,
   SideRef,
   Stat,
@@ -126,6 +127,8 @@ export class BattleTracker {
   private readonly removedItems = new Set<string>();
   /** Exact max HP disclosed by the player's own request conditions, keyed by side/species. */
   private readonly exactHpMax = { p1: new Map<string, number>(), p2: new Map<string, number>() };
+  /** Complete own-side request details used by own-Pokemon hover and details views. */
+  private ownRequestTeam: OwnPokemonDetails[] = [];
   /** Species currently occupying each active slot (a/b/c -> index 0/1/2) per side. */
   private readonly activeSlotSpecies: Record<SideId, Array<string | null>> = {
     p1: [],
@@ -179,6 +182,15 @@ export class BattleTracker {
         self: this.partyPokemon(selfSideId, true),
         opponent: this.partyPokemon(opponentSideId, false),
       },
+      ...(this.ownRequestTeam.length > 0
+        ? {
+            ownTeam: this.ownRequestTeam.map((pokemon) => ({
+              ...pokemon,
+              stats: pokemon.stats ? { ...pokemon.stats } : null,
+              moves: [...pokemon.moves],
+            })),
+          }
+        : {}),
       field: {
         weather: this.battle.field.weather ?? null,
         terrain: this.battle.field.terrain ?? null,
@@ -290,7 +302,9 @@ export class BattleTracker {
         const sideId = request?.side?.id;
         if (sideId === 'p1' || sideId === 'p2') {
           this.playerSideId = sideId;
-          for (const rawPokemon of request.side?.pokemon ?? []) {
+          const requestTeam: OwnPokemonDetails[] = [];
+          const requestPokemon = request.side?.pokemon;
+          for (const rawPokemon of requestPokemon ?? []) {
             const details = String(rawPokemon.details ?? '');
             const ident = String(rawPokemon.ident ?? '');
             const species =
@@ -298,17 +312,62 @@ export class BattleTracker {
               canonicalSpeciesName(
                 ident.includes(':') ? ident.slice(ident.indexOf(':') + 1).trim() : ident,
               );
+            if (!species) continue;
             const condition = String(rawPokemon.condition ?? '');
             const slash = condition.indexOf('/');
-            if (!species || slash < 0) continue;
-            const maxhp = Number.parseInt(condition.slice(slash + 1), 10);
-            if (Number.isFinite(maxhp) && maxhp > 0) {
-              this.exactHpMax[sideId].set(this.key(sideId, species), maxhp);
+            let maxhp: number | null = null;
+            if (slash >= 0) {
+              const parsedMax = Number.parseInt(condition.slice(slash + 1), 10);
+              if (Number.isFinite(parsedMax) && parsedMax > 0) {
+                maxhp = parsedMax;
+                this.exactHpMax[sideId].set(this.key(sideId, species), parsedMax);
+              }
             }
-            const teraType = String(rawPokemon.teraType ?? '');
-            if (species && teraType) {
+            const teraType = String(rawPokemon.teraType ?? '').trim();
+            if (teraType) {
               this.revealed.tera[sideId].set(this.key(sideId, species), teraType);
             }
+            const rawStats =
+              rawPokemon.stats && typeof rawPokemon.stats === 'object'
+                ? (rawPokemon.stats as Record<string, unknown>)
+                : null;
+            const stats: Partial<Record<Stat, number>> = {};
+            let hasStats = false;
+            if (rawStats) {
+              for (const stat of ['atk', 'def', 'spa', 'spd', 'spe'] as const) {
+                const value = Number(rawStats[stat]);
+                if (Number.isFinite(value)) {
+                  stats[stat] = value;
+                  hasStats = true;
+                }
+              }
+            }
+            if (hasStats && maxhp !== null) {
+              stats.hp = maxhp;
+            } else if (!hasStats) {
+              for (const stat of Object.keys(stats) as Stat[]) delete stats[stat];
+            }
+            const abilityId = String(rawPokemon.ability ?? rawPokemon.baseAbility ?? '').trim();
+            const itemId = String(rawPokemon.item ?? '').trim();
+            const rawMoves = Array.isArray(rawPokemon.moves)
+              ? rawPokemon.moves
+                  .map((move) => String(move ?? '').trim())
+                  .filter((move) => move.length > 0)
+              : [];
+            const levelled = /,\s*L(\d+)/i.exec(details);
+            requestTeam.push({
+              species,
+              nickname: nicknameFromIdent(ident) || null,
+              level: levelled ? Number.parseInt(levelled[1] ?? '', 10) : 100,
+              ability: abilityId ? this.dex.abilities.get(abilityId).name || abilityId : null,
+              item: itemId ? this.dex.items.get(itemId).name || itemId : null,
+              teraType: teraType || null,
+              stats: hasStats ? stats : null,
+              moves: rawMoves,
+            });
+          }
+          if (Array.isArray(requestPokemon)) {
+            this.ownRequestTeam = requestTeam;
           }
         }
       } catch {

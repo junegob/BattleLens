@@ -37,9 +37,10 @@ import { BattleChat } from '../components/BattleChat';
 import { BattleFxLayers } from '../components/BattleFxLayers';
 import { BattleSpectators } from '../components/BattleSpectators';
 import { BattleTimer } from '../components/BattleTimer';
-import { BattleTeamStrip } from '../components/BattleTeamStrip';
+import { BattleTeamStrip, type TeamStripMember } from '../components/BattleTeamStrip';
 import { FieldBar } from '../components/FieldBar';
 import { MonPanel } from '../components/MonPanel';
+import { OwnPokemonContextMenu, OwnPokemonDetailsDialog } from '../components/OwnPokemonDetails';
 import { Icon } from '../components/Icon';
 import { MoveCategoryIcon } from '../components/MoveCategoryIcon';
 import { ReferenceCard } from '../components/ReferenceCard';
@@ -50,6 +51,11 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { useReferenceTooltipPosition } from '../components/Tooltip';
 import { CoachFeed } from './CoachFeed';
 import type { ConnectionState } from '../state/session';
+import {
+  buildOwnPokemonView,
+  findOwnPokemonDetails,
+  type OwnPokemonView,
+} from '../state/own-pokemon';
 
 function safeTypes(species: string): string[] {
   try {
@@ -581,6 +587,12 @@ export function Battle({
     () => fxSettings.get().battleAnimations !== false,
   );
   const [fx, setFx] = useState<BattleFxState | null>(null);
+  const [ownContextMenu, setOwnContextMenu] = useState<{
+    x: number;
+    y: number;
+    view: OwnPokemonView;
+  } | null>(null);
+  const [ownDetailsView, setOwnDetailsView] = useState<OwnPokemonView | null>(null);
   const [targetPrompt, setTargetPrompt] = useState<{
     slot: number;
     moveIndex: number;
@@ -770,6 +782,11 @@ export function Battle({
       setDisplayedSlotHp(syncSlotDisplayedHp(snapshotSlotsNow));
     }
   };
+
+  useEffect(() => {
+    setOwnContextMenu(null);
+    setOwnDetailsView(null);
+  }, [battle?.battle.id]);
 
   useEffect(() => {
     setTargetPrompt(null);
@@ -1105,6 +1122,45 @@ export function Battle({
         pokemon ? activeWithDisplayedHp(pokemon, displayedSlotHp.opponent[index] ?? null) : null,
       )
     : [activeOpponentPanel];
+  const ownDetailsTeam = fight.state.ownTeam ?? [];
+  const ownViewForActive = (pokemon: ActivePokemon | null): OwnPokemonView | null => {
+    if (!pokemon) return null;
+    const hp = pokemon.hpMaxKnown
+      ? `HP ${pokemon.hpPercent}% (${pokemon.hp}/${pokemon.hpMax})`
+      : `HP ${pokemon.hpPercent}%`;
+    return buildOwnPokemonView({
+      species: pokemon.species,
+      nickname: pokemon.nickname,
+      details: findOwnPokemonDetails(ownDetailsTeam, pokemon),
+      set: findOwnTeamSet(ownTeamSets, pokemon),
+      hpLabel: hp,
+      status: pokemon.status,
+      active: true,
+      fainted: pokemon.fainted,
+    });
+  };
+  const ownViewForMember = (member: TeamStripMember): OwnPokemonView =>
+    buildOwnPokemonView({
+      species: member.species,
+      nickname: member.nickname,
+      details: findOwnPokemonDetails(ownDetailsTeam, member),
+      set: findOwnTeamSet(ownTeamSets, {
+        species: member.species,
+        nickname: member.nickname ?? undefined,
+      }),
+      hpLabel: member.hpLabel ?? null,
+      status: member.status ?? null,
+      active: member.active === true,
+      fainted: member.fainted === true,
+    });
+  const openOwnContextMenu = (event: MouseEvent, view: OwnPokemonView): void => {
+    event.preventDefault();
+    setOwnContextMenu({ x: event.clientX, y: event.clientY, view });
+  };
+  const openOwnActiveDetailsMenu = (event: MouseEvent, pokemon: ActivePokemon | null): void => {
+    const view = ownViewForActive(pokemon);
+    if (view) openOwnContextMenu(event, view);
+  };
   const slotChoiceBySlot = new Map<number, BattleSlotChoice>(
     (battle.slotChoices ?? []).map((choice) => [choice.slot, choice]),
   );
@@ -1448,6 +1504,14 @@ export function Battle({
       hpPercent: member.healthKnown ? member.hpPercent : null,
       status: member.healthKnown ? member.status : null,
       healthKnown: member.healthKnown,
+      moves: ownViewForMember({
+        species: member.species,
+        nickname: member.nickname,
+        hpLabel: partyHpLabel(member),
+        status: member.status,
+        active: member.active,
+        fainted: member.fainted,
+      }).moves,
       switchSlot: !member.active && !member.fainted && option ? option.slot : null,
     };
   });
@@ -1766,6 +1830,12 @@ export function Battle({
                               doublesLayout
                               pokemon={panel}
                               pokemonSet={findOwnTeamSet(ownTeamSets, panel)}
+                              battleDetails={findOwnPokemonDetails(ownDetailsTeam, panel)}
+                              onContextMenu={
+                                panel
+                                  ? (event) => openOwnActiveDetailsMenu(event, panel)
+                                  : undefined
+                              }
                               teraAllowed={teraAllowed}
                               fxClass={panelFxClassForSlot(fx, 'self', panelIndex)}
                               fxToken={fx?.token ?? 0}
@@ -1802,6 +1872,12 @@ export function Battle({
                         side="self"
                         pokemon={selfPanels[0] ?? null}
                         pokemonSet={findOwnTeamSet(ownTeamSets, selfPanels[0] ?? null)}
+                        battleDetails={findOwnPokemonDetails(ownDetailsTeam, selfPanels[0] ?? null)}
+                        onContextMenu={
+                          selfPanels[0]
+                            ? (event) => openOwnActiveDetailsMenu(event, selfPanels[0] ?? null)
+                            : undefined
+                        }
                         teraAllowed={teraAllowed}
                         fxClass={panelFxClass(fx, 'self')}
                         fxToken={fx?.token ?? 0}
@@ -1835,6 +1911,9 @@ export function Battle({
                           side="self"
                           members={ownMembers}
                           disabled={blockedByModeration || fight.spectating}
+                          onMemberContextMenu={(event, member) =>
+                            openOwnContextMenu(event, ownViewForMember(member))
+                          }
                           onChooseSwitch={(slot) => {
                             if (fight.spectating) return;
                             const targetSlot = isDoublesTurn ? firstSwitchTargetSlot() : undefined;
@@ -2194,6 +2273,22 @@ export function Battle({
             />
           </aside>
         </div>
+      )}
+      {ownContextMenu && (
+        <OwnPokemonContextMenu
+          x={ownContextMenu.x}
+          y={ownContextMenu.y}
+          label={ownContextMenu.view.displayName}
+          onDetails={() => {
+            const view = ownContextMenu.view;
+            setOwnContextMenu(null);
+            setOwnDetailsView(view);
+          }}
+          onClose={() => setOwnContextMenu(null)}
+        />
+      )}
+      {ownDetailsView && (
+        <OwnPokemonDetailsDialog view={ownDetailsView} onClose={() => setOwnDetailsView(null)} />
       )}
     </section>
   );

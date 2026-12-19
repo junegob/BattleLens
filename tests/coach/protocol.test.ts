@@ -485,6 +485,41 @@ describe('revealed-only battle projection boundary', () => {
     });
   });
 
+  it('projects own request moves, stats, ability, item, and Tera details for own-Pokemon views', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|1|',
+        '|teamsize|p2|1|',
+        '|gametype|singles|',
+        '|gen|9|',
+        '|clearpoke|',
+        '|poke|p1|Pikachu, M|',
+        '|poke|p2|Gyarados, M|',
+        '|teampreview|',
+        '|start|',
+        '|switch|p1a: Sparky|Pikachu, L80, M|135/160',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+        '|request|{"rqid":1,"side":{"id":"p1","name":"Alice","pokemon":[{"ident":"p1: Sparky","details":"Pikachu, L80, M","condition":"135/160","stats":{"atk":103,"def":116,"spa":199,"spd":137,"spe":306},"moves":["thunderbolt","surf","quickattack","protect"],"ability":"static","baseAbility":"static","item":"lightball","teraType":"Electric","terastallized":"","active":true}]},"active":[{"moves":[{"move":"Thunderbolt","id":"thunderbolt","pp":15,"maxpp":15}]}]}',
+      ].join('\n'),
+    );
+    expect(tracker.getProjection().ownTeam).toEqual([
+      {
+        species: 'Pikachu',
+        nickname: 'Sparky',
+        level: 80,
+        ability: 'Static',
+        item: 'Light Ball',
+        teraType: 'Electric',
+        stats: { hp: 160, atk: 103, def: 116, spa: 199, spd: 137, spe: 306 },
+        moves: ['thunderbolt', 'surf', 'quickattack', 'protect'],
+      },
+    ]);
+  });
+
   it('excludes fainted own members from the remaining list when ownTeam is supplied', () => {
     const ownTeam = [
       { name: 'Pikachu', species: 'Pikachu' },

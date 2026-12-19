@@ -7,6 +7,7 @@ import { FieldBar } from '../components/FieldBar';
 import { HistoryTeamSprites } from '../components/HistoryTeamSprites';
 import { Icon } from '../components/Icon';
 import { MonPanel } from '../components/MonPanel';
+import { OwnPokemonContextMenu, OwnPokemonDetailsDialog } from '../components/OwnPokemonDetails';
 import { replayFixture } from '../../../coach/src/replay';
 import { BattleTracker } from '../../../coach/src/protocol/battle-tracker';
 import type {
@@ -32,6 +33,11 @@ import {
 import type { BattleHistoryEntry } from '../state/history';
 import { settingsStore, type SettingsStore } from '../state/settings';
 import { toxicStageForSide } from '../state/status-info';
+import {
+  buildOwnPokemonView,
+  findOwnPokemonDetails,
+  type OwnPokemonView,
+} from '../state/own-pokemon';
 import { CoachFeed } from './CoachFeed';
 import { HISTORY_RESULT_META, formatHistoryDate, historyFormatCategory } from './HistoryList';
 
@@ -439,6 +445,12 @@ export function HistoryViewer({
     () => fxSettings.get().battleAnimations !== false,
   );
   const [fx, setFx] = useState<BattleFxState | null>(null);
+  const [ownContextMenu, setOwnContextMenu] = useState<{
+    x: number;
+    y: number;
+    view: OwnPokemonView;
+  } | null>(null);
+  const [ownDetailsView, setOwnDetailsView] = useState<OwnPokemonView | null>(null);
   const [activePlaybackKey, setActivePlaybackKey] = useState('');
   const [playedSwitch, setPlayedSwitch] = useState<{
     key: string;
@@ -642,6 +654,11 @@ export function HistoryViewer({
   }, [entry?.id, log]);
 
   useEffect(() => {
+    setOwnContextMenu(null);
+    setOwnDetailsView(null);
+  }, [entry?.id]);
+
+  useEffect(() => {
     const key = turnKey;
     if (!animationsEnabled) {
       fxKeyRef.current = null;
@@ -779,6 +796,51 @@ export function HistoryViewer({
   );
   const slotCountForSide = (side: 'self' | 'opponent'): number =>
     side === 'self' ? selfSlotPanels.length : opponentSlotPanels.length;
+  const ownDetailsTeam = projection.ownTeam ?? [];
+  const ownViewForActive = (
+    active: ActivePokemon | null,
+    set: PokemonSet | null,
+  ): OwnPokemonView | null => {
+    if (!active) return null;
+    const hp = active.hpMaxKnown
+      ? `HP ${active.hpPercent}% (${active.hp}/${active.hpMax})`
+      : `HP ${active.hpPercent}%`;
+    return buildOwnPokemonView({
+      species: active.species,
+      nickname: active.nickname,
+      details: findOwnPokemonDetails(ownDetailsTeam, active),
+      set,
+      hpLabel: hp,
+      status: active.status,
+      active: true,
+      fainted: active.fainted,
+    });
+  };
+  const ownViewForMember = (member: {
+    species: string;
+    nickname?: string | null;
+    hpLabel?: string | null;
+    status?: string | null;
+    active?: boolean;
+    fainted?: boolean;
+  }): OwnPokemonView =>
+    buildOwnPokemonView({
+      species: member.species,
+      nickname: member.nickname ?? null,
+      details: findOwnPokemonDetails(ownDetailsTeam, member),
+      set: findOwnTeamSet(ownTeamSets, {
+        species: member.species,
+        nickname: member.nickname ?? undefined,
+      }),
+      hpLabel: member.hpLabel ?? null,
+      status: member.status ?? null,
+      active: member.active === true,
+      fainted: member.fainted === true,
+    });
+  const openOwnContextMenu = (event: MouseEvent, view: OwnPokemonView): void => {
+    event.preventDefault();
+    setOwnContextMenu({ x: event.clientX, y: event.clientY, view });
+  };
   const monPanelFor = (
     side: 'self' | 'opponent',
     slotIndex: number,
@@ -793,6 +855,15 @@ export function HistoryViewer({
         doublesLayout={slotCountForSide(side) > 1}
         pokemon={pokemon}
         pokemonSet={pokemonSet}
+        battleDetails={side === 'self' ? findOwnPokemonDetails(ownDetailsTeam, pokemon) : null}
+        onContextMenu={
+          side === 'self' && pokemon
+            ? (event) => {
+                const view = ownViewForActive(pokemon, pokemonSet);
+                if (view) openOwnContextMenu(event, view);
+              }
+            : undefined
+        }
         teraAllowed={teraAllowed}
         fxClass={panelFxClassForSlot(fx, side, slotIndex)}
         fxToken={fx?.token ?? 0}
@@ -870,6 +941,10 @@ export function HistoryViewer({
   projectedOwnMembers.forEach((member, index) => {
     if (!usedProjected.has(index)) ownMembers.push(member);
   });
+  const ownStripMembers = ownMembers.map((member) => ({
+    ...member,
+    moves: ownViewForMember(member).moves,
+  }));
   const opponentMembers = projection.party.opponent.map((member) => ({
     species: member.species,
     nickname: member.nickname,
@@ -1037,7 +1112,15 @@ export function HistoryViewer({
                   )}
                   <div class="battle-bench-row battle-bench-row-self">
                     <span class="battle-bench-spacer" aria-hidden="true" />
-                    {ownMembers.length > 0 && <BattleTeamStrip side="self" members={ownMembers} />}
+                    {ownStripMembers.length > 0 && (
+                      <BattleTeamStrip
+                        side="self"
+                        members={ownStripMembers}
+                        onMemberContextMenu={(event, member) =>
+                          openOwnContextMenu(event, ownViewForMember(member))
+                        }
+                      />
+                    )}
                     <span
                       class="battle-arena-aside battle-arena-aside-forfeit"
                       aria-hidden="true"
@@ -1068,6 +1151,22 @@ export function HistoryViewer({
           />
         </aside>
       </div>
+      {ownContextMenu && (
+        <OwnPokemonContextMenu
+          x={ownContextMenu.x}
+          y={ownContextMenu.y}
+          label={ownContextMenu.view.displayName}
+          onDetails={() => {
+            const view = ownContextMenu.view;
+            setOwnContextMenu(null);
+            setOwnDetailsView(view);
+          }}
+          onClose={() => setOwnContextMenu(null)}
+        />
+      )}
+      {ownDetailsView && (
+        <OwnPokemonDetailsDialog view={ownDetailsView} onClose={() => setOwnDetailsView(null)} />
+      )}
     </section>
   );
 }

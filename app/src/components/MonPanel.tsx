@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icons, Sprites } from '@pkmn/img';
 
 import { getAbility, getItem, getSpecies } from '../../../coach/src/dex';
-import type { ActivePokemon, Stat } from '../../../coach/src/protocol/types';
+import type { ActivePokemon, OwnPokemonDetails, Stat } from '../../../coach/src/protocol/types';
 import {
   formatBoostLabel,
   type PanelBoostFx,
@@ -12,21 +12,23 @@ import {
 } from '../state/battle-animations';
 import { getStatusInfo, statusNextTickText, type StatusInfo } from '../state/status-info';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
-import {
-  STAT_ORDER,
-  computeDerivedStats,
-  type PokemonSet,
-} from '../../../teambuilder/src/set-editor';
+import { computeDerivedStats, type PokemonSet } from '../../../teambuilder/src/set-editor';
+import { buildOwnPokemonView } from '../state/own-pokemon';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
 import { useFloatingTooltipPosition } from './Tooltip';
 import { TypeMatchupBadges } from './TypeMatchupBadges';
+import { TypeBadge } from './TypeIcon';
 
 export interface MonPanelProps {
   side: 'self' | 'opponent';
   pokemon: ActivePokemon | null;
   /** The matching own-team set, used to compute this Pokémon's actual stats on hover/focus. */
   pokemonSet?: PokemonSet | null;
+  /** Own-side request details (moves/stats/ability/item/Tera) for hover and details views. */
+  battleDetails?: OwnPokemonDetails | null;
+  /** Right-click handler for opening the player's own Pokemon details context menu. */
+  onContextMenu?: (event: MouseEvent) => void;
   /** Whether the current format allows Terastallization; hides the inline Tera control when false. */
   teraAllowed?: boolean;
   /** Transient animation class (lunge/hit/faint) derived from newly logged events. */
@@ -115,26 +117,6 @@ function abilityDescription(abilityName: string): string | null {
   }
 }
 
-interface MonStatRow {
-  stat: Stat;
-  label: string;
-  value: number;
-}
-
-function computedStatsForSet(pokemonSet: PokemonSet | null | undefined): MonStatRow[] | null {
-  if (!pokemonSet) return null;
-  try {
-    const derived = computeDerivedStats(pokemonSet);
-    return STAT_ORDER.map((stat) => ({
-      stat,
-      label: STAT_LABEL[stat],
-      value: derived[stat] ?? 0,
-    }));
-  } catch {
-    return null;
-  }
-}
-
 function speedRangeForPokemon(
   speciesName: string,
   level: number | null,
@@ -195,6 +177,8 @@ export function MonPanel({
   side,
   pokemon,
   pokemonSet = null,
+  battleDetails = null,
+  onContextMenu,
   teraAllowed = true,
   fxClass,
   fxToken = 0,
@@ -355,17 +339,36 @@ export function MonPanel({
   const primaryType = types[0] ?? 'Normal';
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
   const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
-  const ownStats = side === 'self' ? computedStatsForSet(pokemonSet) : null;
+  const hpLabel = pokemon.hpMaxKnown
+    ? `HP ${pokemon.hpPercent}% (${pokemon.hp}/${pokemon.hpMax})`
+    : `HP ${pokemon.hpPercent}%`;
+  const ownView =
+    side === 'self'
+      ? buildOwnPokemonView({
+          species: pokemon.species,
+          nickname: pokemon.nickname,
+          details: battleDetails,
+          set: pokemonSet,
+          hpLabel,
+          status: pokemon.status,
+          active: true,
+          fainted: pokemon.fainted,
+        })
+      : null;
+  const ownStats = ownView && ownView.stats.length > 0 ? ownView.stats : null;
+  const ownMoves = ownView?.moves ?? [];
   const opponentSpeedRange =
     side === 'opponent' ? speedRangeForPokemon(pokemon.species, pokemon.level) : null;
-  const hasSpriteInfo = ownStats !== null || opponentSpeedRange !== null;
+  const hasSpriteInfo = ownStats !== null || ownMoves.length > 0 || opponentSpeedRange !== null;
   const statsTipId = `battle-stats-tip-${side}`;
   const statsTooltipOpen = openStats && hasSpriteInfo && !openTip && !openStatus;
   const statsLabel = ownStats
-    ? `${pokemon.species} stats: ${ownStats.map((row) => `${row.label} ${row.value}`).join(', ')}`
-    : opponentSpeedRange
-      ? `${pokemon.species} speed range: ${opponentSpeedRange.min} to ${opponentSpeedRange.max}`
-      : '';
+    ? `${pokemon.species} stats: ${ownStats.map((row) => `${row.label} ${row.value}`).join(', ')}${ownMoves.length > 0 ? `. Moves: ${ownMoves.map((move) => move.name).join(', ')}` : ''}`
+    : ownMoves.length > 0
+      ? `${pokemon.species} moves: ${ownMoves.map((move) => move.name).join(', ')}`
+      : opponentSpeedRange
+        ? `${pokemon.species} speed range: ${opponentSpeedRange.min} to ${opponentSpeedRange.max}`
+        : '';
   const statsHandlers = hasSpriteInfo
     ? {
         onMouseEnter: () => setOpenStats(true),
@@ -445,6 +448,14 @@ export function MonPanel({
       data-hp-tone={tone}
       data-type={primaryType}
       data-type2={types[1] ?? undefined}
+      onContextMenu={
+        onContextMenu
+          ? (event) => {
+              event.preventDefault();
+              onContextMenu(event);
+            }
+          : undefined
+      }
     >
       {targetable && onTargetSelect ? (
         <button
@@ -647,14 +658,28 @@ export function MonPanel({
               artwork
             );
           })()}
-          {statsTooltipOpen && ownStats && (
+          {statsTooltipOpen && (ownStats || ownMoves.length > 0) && (
             <span class="mon-stats-tooltip" role="tooltip" id={statsTipId}>
-              {ownStats.map((row) => (
+              {ownStats?.map((row) => (
                 <span class="mon-stats-tooltip-row" key={row.stat}>
                   <span class="mon-stats-tooltip-label">{row.label}</span>
                   <span class="mon-stats-tooltip-value">{row.value}</span>
                 </span>
               ))}
+              {ownMoves.length > 0 && (
+                <span class="mon-stats-tooltip-moves">
+                  <span class="mon-stats-tooltip-moves-title">Moves</span>
+                  {ownMoves.map((move, index) => (
+                    <span class="mon-stats-tooltip-move" key={`${move.id}-${index}`}>
+                      <span class="mon-stats-tooltip-move-name">{move.name}</span>
+                      <TypeBadge
+                        type={move.type}
+                        class="mon-type-chip mon-stats-tooltip-move-type"
+                      />
+                    </span>
+                  ))}
+                </span>
+              )}
             </span>
           )}
           {statsTooltipOpen && opponentSpeedRange && (

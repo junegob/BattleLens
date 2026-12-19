@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added own Pokémon move lists to the active Pokémon and team-strip hover cards from your own request data (including random battles), and a right-click > Details context menu on your own active and bench Pokémon to open a full details dialog with moves, stats, ability, item, and Tera type.
 - Added a hover tooltip showing the full name when a Pokémon nickname is truncated with an ellipsis in doubles panels.
 - Changed the Spectate Refresh button icon from an eye to the classic circular refresh arrow.
 - Delayed the battle result panel until queued final animations finish so the last hit and faint play before the battle is shown as ended.

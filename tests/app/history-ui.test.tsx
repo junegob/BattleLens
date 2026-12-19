@@ -864,6 +864,64 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     expect(container.querySelector('button[aria-label="Export log"]')).toBeNull();
   });
 
+  it('shows saved-battle own moves on hover and opens own details from the right-click menu', async () => {
+    const entry = makeEntry('battle-gen9randombattle-9600', {
+      opponent: 'Bob',
+      format: 'gen9randombattle',
+    });
+    const log = basicBattle(
+      [
+        '|request|{"rqid":1,"side":{"id":"p1","name":"Alice","pokemon":[{"ident":"p1: Pikachu","details":"Pikachu, L80, M","condition":"135/160","stats":{"atk":103,"def":116,"spa":199,"spd":137,"spe":306},"moves":["thunderbolt","surf","quickattack","protect"],"ability":"static","baseAbility":"static","item":"lightball","teraType":"Electric","terastallized":"","active":true}]},"active":[{"moves":[{"move":"Thunderbolt","id":"thunderbolt","pp":15,"maxpp":15}]}]}',
+        '|move|p1a: Pikachu|Thunderbolt|p2a: Gyarados',
+        '|-damage|p2a: Gyarados|50/100',
+      ].join('\n'),
+      { p1: 'Alice', p2: 'Bob' },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const trigger = selfPanel().querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toContain('Thunderbolt');
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const tooltip = selfPanel().querySelector('.mon-stats-tooltip') as HTMLElement;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip.textContent).toContain('Moves');
+    expect(tooltip.textContent).toContain('Thunderbolt');
+    expect(tooltip.textContent).toContain('Surf');
+
+    await act(async () => {
+      selfPanel().dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, clientX: 40, clientY: 50 }),
+      );
+    });
+    await flush();
+    const menu = container.querySelector('.battle-context-menu') as HTMLElement;
+    expect(menu).not.toBeNull();
+    await act(async () => {
+      (menu.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
+    });
+    await flush();
+    const dialog = container.querySelector('.own-pokemon-dialog') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('Pikachu');
+    expect(dialog.textContent).toContain('Thunderbolt');
+    expect(dialog.textContent).toContain('Surf');
+    expect(dialog.textContent).toContain('Quick Attack');
+    expect(dialog.textContent).toContain('Protect');
+    expect(dialog.textContent).toContain('306');
+  });
+
   it('renders and steps through both active slots in saved doubles battles', async () => {
     const entry = makeEntry('battle-gen9randomdoublesbattle-9601', {
       opponent: 'Bob',

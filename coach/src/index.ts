@@ -72,6 +72,7 @@ export type {
 export type {
   ActivePokemon,
   BattleEvent,
+  OwnPokemonDetails,
   BattleProjection,
   BattleStateProjection,
   DataVersion,
