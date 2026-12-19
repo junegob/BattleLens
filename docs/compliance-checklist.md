@@ -358,7 +358,8 @@ removed from the committed repository.
   `<battleId>|<message text>` explicit battle-room chat, `|/join <roomId>` explicit room join,
   `|/pm <username>, /invite <roomId>` explicit room invite, `<roomId>|<message text>` explicit
   joined-room chat, and the explicit friend-challenge/rematch forms `|/utm <packedTeam or null>` +
-  `|/challenge <username>, <format>` (Lobby Play a friend panel and ended-battle Rematch button),
+  `|/challenge <username>, <format>` (Lobby Play a friend panel, opened
+  `battlelens://challenge/<username>` link, and ended-battle Rematch button),
   `|/accept <username>`, `|/reject <username>`, and
   `|/cancelchallenge <username>`, and `|/cmd roomlist <format>,<minElo>,<usernamePrefix>`
   explicit Spectate list query); the contract table was updated to the exact command forms.
@@ -371,7 +372,11 @@ removed from the committed repository.
   `spectate` flag that suppresses play controls and History saved entries.
   Friend challenge state is handled by `app/src/state/challenges.ts` (`ChallengesStore`,
   `parseUpdateChallengesLine`, `parseChallengePmLine`), tested by `tests/app/challenges.test.ts`
-  and `tests/app/challenges-ui.test.tsx`; ended-battle rematch planning lives in
+  and `tests/app/challenges-ui.test.tsx`; Battle Lens challenge links
+  (`battlelens://challenge/<username>`) are built and parsed locally there
+  (`buildChallengeShareLink`, `parseChallengeDeepLink`), and opening a challenge link is the
+  explicit user action for the resulting challenge messages with no timers or background retries;
+  ended-battle rematch planning lives in
   `app/src/state/rematch.ts` (same opponent, format, and validated team resolution) and is tested
   by `tests/app/rematch.test.ts` and `tests/app/battle-ui.test.tsx`; Room invites and
   room links are handled by `app/src/state/rooms.ts` (`RoomsStore`, `parseRoomInput`,
@@ -563,11 +568,11 @@ removed from the committed repository.
   app/coach/teambuilder/desktop source, no direct browser network APIs (`fetch`, `XMLHttpRequest`,
   `new WebSocket`), CSP confinement to local assets plus official Showdown image hosts, Tauri
   capability confinement to event/window/update permissions plus `deep-link:default` for the
-  `battlelens` custom room-link scheme (including
+  `battlelens` custom room and challenge link scheme (including
   `core:window:allow-request-user-attention` for unfocused battle/turn taskbar flashing, verified by
   `tests/app/battle-attention.test.tsx`), `tauri-plugin-deep-link` + single-instance deep-link
   registration in `desktop/src/main.rs`/`Cargo.toml` with local-only scheme parsing in
-  `app/src/state/rooms.ts` (no external network), signed GitHub Releases updater
+  `app/src/state/rooms.ts` and `app/src/state/challenges.ts` (no external network), signed GitHub Releases updater
   endpoint/pubkey configuration, desktop `ws.rs`/`login.rs`/`links.rs` allowlist assertions
   (`rundll32` on Windows, `xdg-open` on Linux), and official endpoint defaults plus loopback-only
   local URL validation;

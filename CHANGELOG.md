@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added a Copy link button to the Play a friend panel that shares a one-click `battlelens://challenge/<username>` link; opening it in Battle Lens sends a challenge to the link owner using your selected Lobby format and team (with a pending notice until you are signed in and connected).
 - Added a Leave room button to each joined room on the Lobby home screen, and ensured leaving an opened room returns to the Lobby home screen.
 - Moved every hover/focus tooltip into a top-most body-level overlay layer so tooltips can no longer appear underneath panels, sticky bars, modals, chat, or other components.
 - Fixed stuck battle hover tooltips: move-card tooltips dismiss on click or when controls lock for animations, and battle tooltips across Pokemon panels, type badges, field effects, team strips, timer, spectators, and Battle Log dismiss when the pointer leaves their trigger even after battle updates replace or disable it.

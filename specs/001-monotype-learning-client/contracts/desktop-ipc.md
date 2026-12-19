@@ -93,10 +93,11 @@ storageAppDataDir(): Promise<string>
 openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.com/* and rules/account pages only
 ```
 
-### Deep links (room links)
+### Deep links (room and challenge links)
 - Custom protocol: `battlelens://room/<roomid>` (canonical share link; `battlelens://join/<roomid>` is accepted as an alias). Room IDs are lowercase letters, digits, and hyphens (1-80 characters), validated in the frontend before any protocol message is sent.
 - Registered desktop scheme `battlelens` in `desktop/tauri.conf.json > plugins.deep-link.desktop.schemes`, with `tauri-plugin-deep-link` + `tauri-plugin-single-instance` (feature `deep-link`) in the desktop shell and runtime `register_all()` on Windows/Linux so installed and portable builds both receive links. The frontend wrapper `subscribeDeepLinks` in `app/src/net/ipc.ts` uses `@tauri-apps/plugin-deep-link` (`getCurrent` + `onOpenUrl`), gated by the `deep-link:default` capability permission.
 - Opening a room link is the explicit user action: once signed in and connected, Battle Lens sends the documented `|/join <roomid>` message and opens the Room screen. If the user is signed out or disconnected, the room link stays pending in the Lobby until a session is available; no timer retries or background joins occur. Showdown room URLs (`https://play.pokemonshowdown.com/<roomid>`) pasted into the Lobby room field are parsed locally and never fetched.
+- Custom protocol also supports one-click friend challenge links: `battlelens://challenge/<username>` (Showdown username of 1-20 letters, digits, underscores, or hyphens, validated locally). Opening a challenge link is the explicit user action: Battle Lens navigates to the Lobby and, once signed in and connected, sends the documented `|/utm <packedTeam or null>` then `|/challenge <username>, <format>` messages using the recipient's selected Lobby format and server-validated team. If signed out, disconnected, or still launching, the challenge link stays pending in the Play a friend panel until a session is available; no timers or background retries occur.
 
 ### App lifecycle
 - Close request event: frontend can veto close when unsaved team edits exist, show confirmation prompt
@@ -126,7 +127,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/join <roomId>` | Explicit Join room action from a room ID, Showdown room link, or `battlelens://room/<roomid>` link |
 | `|/pm <username>, /invite <roomId>` | Explicit Send invite action from the Lobby rooms panel (official Showdown room-invite PM form) |
 | `<roomId>|<message text>` | Explicit chat message from a joined room chat box (single line, no leading slash) |
-| `|/utm <packedTeam or null>` then `|/challenge <username>, <format>` | Explicit Challenge player action from the Lobby Play a friend panel or the ended-battle Rematch button |
+| `|/utm <packedTeam or null>` then `|/challenge <username>, <format>` | Explicit Challenge player action from the Lobby Play a friend panel, opened `battlelens://challenge/<username>` link, or the ended-battle Rematch button |
 | `|/utm <packedTeam or null>` then `|/accept <username>` | Explicit Accept challenge action for an incoming friend challenge |
 | `|/reject <username>` | Explicit Reject incoming challenge action |
 | `|/cancelchallenge <username>` | Explicit Cancel outgoing challenge action |

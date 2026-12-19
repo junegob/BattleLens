@@ -16952,6 +16952,30 @@ body:has(.battle-layout) {
   padding: 1rem 1.1rem;
 }
 
+.challenge-pending-link {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.challenge-pending-link p {
+  margin: 0;
+}
+
+.challenge-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.challenge-share-row .field-hint {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
 .lobby-challenges h5 {
   margin: 0 0 0.45rem;
   font-size: 0.85rem;

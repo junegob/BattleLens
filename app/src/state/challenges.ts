@@ -4,6 +4,37 @@
 
 import { showdownId } from './rooms';
 
+export const CHALLENGE_LINK_PREFIX = 'battlelens://challenge/';
+const CHALLENGE_USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
+
+export type ChallengeLinkResult = { ok: true; username: string } | { ok: false; error: string };
+
+/** Build the one-click Battle Lens challenge link for a Showdown username. */
+export function buildChallengeShareLink(username: string): string {
+  const target = typeof username === 'string' ? username.trim() : '';
+  if (!CHALLENGE_USERNAME_PATTERN.test(target)) throw new Error('username_invalid');
+  return `${CHALLENGE_LINK_PREFIX}${target}`;
+}
+
+/** Parse a Battle Lens challenge deep link (`battlelens://challenge/<username>`) locally. */
+export function parseChallengeDeepLink(value: unknown): ChallengeLinkResult {
+  if (typeof value !== 'string') {
+    return { ok: false, error: 'Enter a Battle Lens challenge link.' };
+  }
+  const match = /^battlelens:\/\/challenge\/([^/?#]+)\/?$/i.exec(value.trim());
+  if (!match) {
+    return {
+      ok: false,
+      error: 'Challenge links must look like battlelens://challenge/<username>.',
+    };
+  }
+  const username = match[1] ?? '';
+  if (!CHALLENGE_USERNAME_PATTERN.test(username)) {
+    return { ok: false, error: 'That challenge link has an invalid Showdown username.' };
+  }
+  return { ok: true, username };
+}
+
 export interface IncomingChallenge {
   from: string;
   fromName: string;

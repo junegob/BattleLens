@@ -201,7 +201,7 @@ export function onWsError(handler: (event: WsErrorEvent) => void): Promise<Unlis
   return listen<WsErrorEvent>('ws:error', (event) => handler(event.payload));
 }
 
-/** Subscribe to Battle Lens room deep links (battlelens://room/<roomid>) inside Tauri. */
+/** Subscribe to Battle Lens deep links (room and challenge links) inside Tauri. */
 export async function subscribeDeepLinks(handler: (urls: string[]) => void): Promise<UnlistenFn> {
   if (typeof window === 'undefined') return () => {};
   const tauriWindow = window as unknown as {

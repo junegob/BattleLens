@@ -2,8 +2,13 @@ import { useState } from 'preact/hooks';
 
 import { formatLabel } from '../../../coach/src/dex';
 import type { AdvertisedFormat } from '../../../coach/src/protocol/stream';
+import { copyTextToClipboard } from '../state/clipboard';
 import { resolveFormatInfo } from '../state/format-options';
-import type { IncomingChallenge, OutgoingChallenge } from '../state/challenges';
+import {
+  buildChallengeShareLink,
+  type IncomingChallenge,
+  type OutgoingChallenge,
+} from '../state/challenges';
 import type { RecentPlayer } from '../state/recent-players';
 import { Icon } from './Icon';
 import type { RoomActionResult } from './LobbyRooms';
@@ -20,6 +25,8 @@ export interface FriendChallengesProps {
   teamReady: boolean;
   connected: boolean;
   blocked: boolean;
+  selfUsername?: string;
+  pendingChallengeTarget?: string | null;
   serverError?: string | null;
   recentPlayers?: readonly RecentPlayer[];
   onRemoveRecentPlayer?: (userId: string) => Promise<void> | void;
@@ -44,6 +51,8 @@ export function FriendChallenges({
   teamReady,
   connected,
   blocked,
+  selfUsername = '',
+  pendingChallengeTarget = null,
   serverError = null,
   recentPlayers = [],
   onRemoveRecentPlayer,
@@ -103,6 +112,30 @@ export function FriendChallenges({
     } finally {
       setBusy(null);
     }
+  };
+
+  const copyChallengeLink = async () => {
+    const target = selfUsername.trim();
+    if (!target) {
+      setFeedback({ kind: 'error', text: 'Sign in before copying your challenge link.' });
+      return;
+    }
+    let link: string;
+    try {
+      link = buildChallengeShareLink(target);
+    } catch {
+      setFeedback({ kind: 'error', text: 'Could not create your challenge link.' });
+      return;
+    }
+    const copied = await copyTextToClipboard(link);
+    setFeedback(
+      copied
+        ? { kind: 'ok', text: 'Copied challenge link.' }
+        : {
+            kind: 'error',
+            text: 'Could not copy challenge link. Copy it manually instead.',
+          },
+    );
   };
 
   const removeRecent = async (userId: string, name: string) => {
@@ -180,6 +213,32 @@ export function FriendChallenges({
           </p>
         </div>
       </header>
+
+      {pendingChallengeTarget && (
+        <div class="challenge-pending-link" role="status" aria-live="polite">
+          <p>
+            Challenge link ready: challenge <strong>{pendingChallengeTarget}</strong>. Sign in and
+            connect to send it automatically.
+          </p>
+        </div>
+      )}
+
+      <div class="challenge-share-row">
+        <p class="field-hint">
+          Share your one-click link. Another Battle Lens player can open it to challenge you using
+          their selected Lobby format and team.
+        </p>
+        <button
+          type="button"
+          class="button button-small"
+          disabled={!selfUsername.trim()}
+          aria-label="Copy challenge link"
+          title="Copy your Battle Lens challenge link"
+          onClick={() => void copyChallengeLink()}
+        >
+          <Icon name="copy" class="button-icon" /> Copy link
+        </button>
+      </div>
 
       {incoming.length > 0 && (
         <div class="challenge-incoming" aria-label="Incoming challenges">

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ChallengesStore,
+  buildChallengeShareLink,
+  parseChallengeDeepLink,
   parseChallengePmLine,
   parseUpdateChallengesLine,
 } from '../../app/src/state/challenges';
@@ -150,5 +152,33 @@ describe('ChallengesStore', () => {
     expect(store.getState().incoming).toEqual([
       { from: 'alice', fromName: 'alice', format: 'gen9monotype' },
     ]);
+  });
+});
+
+describe('Battle Lens challenge links', () => {
+  it('builds and parses one-click challenge links with Showdown username validation', () => {
+    expect(buildChallengeShareLink('Alice')).toBe('battlelens://challenge/Alice');
+    expect(buildChallengeShareLink(' Bob_1 ')).toBe('battlelens://challenge/Bob_1');
+    expect(() => buildChallengeShareLink('')).toThrow(/username_invalid/);
+    expect(() => buildChallengeShareLink('Bad Name')).toThrow(/username_invalid/);
+    expect(() => buildChallengeShareLink('Bad|Name')).toThrow(/username_invalid/);
+
+    expect(parseChallengeDeepLink('battlelens://challenge/Alice')).toEqual({
+      ok: true,
+      username: 'Alice',
+    });
+    expect(parseChallengeDeepLink('battlelens://challenge/Alice/')).toEqual({
+      ok: true,
+      username: 'Alice',
+    });
+    expect(parseChallengeDeepLink('battlelens://room/lobby')).toMatchObject({ ok: false });
+    expect(parseChallengeDeepLink('battlelens://challenge/bad%20name')).toMatchObject({
+      ok: false,
+    });
+    expect(parseChallengeDeepLink('battlelens://challenge/Alice?format=gen9ou')).toMatchObject({
+      ok: false,
+    });
+    expect(parseChallengeDeepLink('challenge Alice')).toMatchObject({ ok: false });
+    expect(parseChallengeDeepLink(null)).toMatchObject({ ok: false });
   });
 });

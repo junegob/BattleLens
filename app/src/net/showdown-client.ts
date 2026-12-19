@@ -27,7 +27,7 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '|/join <roomId> - explicit Join room action from a room ID, Showdown room link, or battlelens:// room link',
   '|/pm <username>, /invite <roomId> - explicit Send invite action from the Lobby rooms panel',
   '<roomId>|<message text> - explicit chat message from a joined room chat box',
-  '|/utm <packedTeam or null> then |/challenge <username>, <format> - explicit Challenge player action from the Lobby friend challenge panel or ended-battle Rematch button',
+  '|/utm <packedTeam or null> then |/challenge <username>, <format> - explicit Challenge player action from the Lobby friend challenge panel, ended-battle Rematch button, or opened battlelens://challenge/<username> link',
   '|/utm <packedTeam or null> then |/accept <username> - explicit Accept challenge action',
   '|/reject <username> - explicit Reject challenge action',
   '|/cancelchallenge <username> - explicit Cancel challenge action',

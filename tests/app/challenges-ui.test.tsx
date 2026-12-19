@@ -135,6 +135,8 @@ function challengeProps(overrides: Partial<FriendChallengesProps> = {}): FriendC
     teamReady: true,
     connected: true,
     blocked: false,
+    selfUsername: 'Bob',
+    pendingChallengeTarget: null,
     serverError: null,
     recentPlayers: [],
     onRemoveRecentPlayer: vi.fn(async () => {}),
@@ -323,6 +325,42 @@ describe('FriendChallenges panel', () => {
     await act(async () => setInputValue(input, 'Alice'));
     await flush();
     expect(buttonByText('Challenge player').disabled).toBe(false);
+  });
+
+  it('copies a one-click Battle Lens challenge link for the signed-in player', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await mount(h(FriendChallenges, challengeProps({ selfUsername: 'Bob' })));
+    const copy = buttonByText('Copy link');
+    expect(copy.getAttribute('aria-label')).toBe('Copy challenge link');
+    expect(copy.disabled).toBe(false);
+    await click(copy);
+    expect(writeText).toHaveBeenCalledWith('battlelens://challenge/Bob');
+    expect(container.querySelector('.lobby-room-feedback')?.textContent).toBe(
+      'Copied challenge link.',
+    );
+
+    await mount(h(FriendChallenges, challengeProps({ selfUsername: '' })));
+    expect(buttonByText('Copy link').disabled).toBe(true);
+  });
+
+  it('shows a pending challenge link while waiting for a connected session', async () => {
+    await mount(
+      h(
+        FriendChallenges,
+        challengeProps({
+          pendingChallengeTarget: 'Alice',
+          connected: false,
+        }),
+      ),
+    );
+    const pending = container.querySelector('.challenge-pending-link') as HTMLElement;
+    expect(pending).not.toBeNull();
+    expect(pending.textContent).toContain('Alice');
+    expect(pending.textContent).toContain('Sign in and connect');
   });
 
   it('renders incoming challenges with format labels, accept/reject actions, and server errors', async () => {

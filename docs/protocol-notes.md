@@ -156,6 +156,14 @@
   Room IDs shown by Battle Lens are lowercase letters/digits/hyphens and can be copied directly
   for Discord; pasted Showdown room URLs (`https://play.pokemonshowdown.com/<roomid>`) are
   also parsed locally without fetching.
+- Battle Lens adds a second custom URL protocol for one-click friend challenges:
+  `battlelens://challenge/<username>` (Showdown username 1-20 letters, digits, underscores, or
+  hyphens). Link parsing is purely local (no network request); opening a link is the explicit
+  user action that navigates to the Lobby and sends the documented `|/utm <packedTeam or null>`
+  then `|/challenge <username>, <format>` messages once signed in and connected, using the
+  receiving player's selected Lobby format and server-validated team. Pending challenge links
+  wait in the Play a friend panel while signed out or disconnected; no timers or background
+  retries occur.
 
 ## Spectating public battles (Spectate)
 

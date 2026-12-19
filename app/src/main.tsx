@@ -23,7 +23,11 @@ import { SidebarNav } from './components/SidebarNav';
 import { navigation, type NavigationState, type ScreenId } from './state/navigation';
 import { sessionStore, type AccountSession } from './state/session';
 import { LobbyController, isTeamQueueable, type LobbyTeam } from './state/lobby';
-import { ChallengesStore, type ChallengesSnapshot } from './state/challenges';
+import {
+  ChallengesStore,
+  parseChallengeDeepLink,
+  type ChallengesSnapshot,
+} from './state/challenges';
 import { RecentPlayersStore, type RecentPlayer } from './state/recent-players';
 import { SpectateStore, type SpectateSnapshot } from './state/spectate';
 import {
@@ -175,6 +179,7 @@ interface ScreenContentProps {
   roomId: string | null;
   roomsSnapshot: RoomsSnapshot;
   pendingRoomLink: string | null;
+  pendingChallengeLink: string | null;
   challengesSnapshot: ChallengesSnapshot;
   challengeError: string | null;
   recentPlayers: RecentPlayer[];
@@ -279,6 +284,7 @@ function renderScreen(props: ScreenContentProps) {
     roomId,
     roomsSnapshot,
     pendingRoomLink,
+    pendingChallengeLink,
     challengesSnapshot,
     challengeError,
     recentPlayers,
@@ -398,6 +404,8 @@ function renderScreen(props: ScreenContentProps) {
           teamReady: Boolean(challengeTeam && isTeamQueueable(challengeTeam.validation)),
           connected: session.connectionState === 'connected' && Boolean(session.username),
           blocked: session.moderationBlocked,
+          selfUsername: session.username,
+          pendingChallengeTarget: pendingChallengeLink,
           serverError: challengeError,
           recentPlayers,
           onRemoveRecentPlayer,
@@ -664,6 +672,7 @@ export function AppShell({
   const roomsStore = roomsRef.current;
   const [roomsSnapshot, setRoomsSnapshot] = useState<RoomsSnapshot>(() => roomsStore.getState());
   const [pendingRoomLink, setPendingRoomLink] = useState<string | null>(null);
+  const [pendingChallengeLink, setPendingChallengeLink] = useState<string | null>(null);
   const challengesRef = useRef<ChallengesStore | null>(null);
   if (!challengesRef.current) challengesRef.current = new ChallengesStore();
   const challengesStore = challengesRef.current;
@@ -1334,6 +1343,7 @@ export function AppShell({
     setRematchError(null);
     setChallengeError(null);
     setPendingRoomLink(null);
+    setPendingChallengeLink(null);
     setQueued(false);
     lobbyRef.current?.selectTeam(selectedRef.current);
     navigation.navigate('sign-in');
@@ -1489,8 +1499,13 @@ export function AppShell({
       for (const url of urls) {
         if (typeof url !== 'string' || seen.has(url)) continue;
         seen.add(url);
-        const parsed = parseRoomDeepLink(url);
-        if (parsed.ok) setPendingRoomLink(parsed.roomId);
+        const room = parseRoomDeepLink(url);
+        if (room.ok) {
+          setPendingRoomLink(room.roomId);
+          continue;
+        }
+        const challenge = parseChallengeDeepLink(url);
+        if (challenge.ok) setPendingChallengeLink(challenge.username);
       }
     };
     void subscribeDeepLinks(onUrls).then((fn) => {
@@ -1736,6 +1751,34 @@ export function AppShell({
       return { ok: false, error: challengeFailureMessage(error) };
     }
   };
+
+  useEffect(() => {
+    if (!pendingChallengeLink || launching) return;
+    const current = sessionStore.get();
+    if (
+      !current.username ||
+      current.connectionState !== 'connected' ||
+      sessionStore.isActionBlocked()
+    ) {
+      return;
+    }
+    const target = pendingChallengeLink;
+    setPendingChallengeLink(null);
+    setChallengeError(null);
+    navigation.navigate('lobby');
+    void sendChallenge(target).then((result) => {
+      if (!result.ok) {
+        setChallengeError(result.error ?? `Could not send a challenge to ${target}.`);
+      }
+    });
+    // sendChallenge is recreated each render; the state deps below trigger pending links.
+  }, [
+    pendingChallengeLink,
+    launching,
+    session.username,
+    session.connectionState,
+    session.moderationBlocked,
+  ]);
 
   const teamActions: TeamActions = {
     open: (teamId) => {
@@ -2371,6 +2414,7 @@ export function AppShell({
               roomId: state.params.roomId ?? null,
               roomsSnapshot,
               pendingRoomLink,
+              pendingChallengeLink,
               challengesSnapshot,
               challengeError,
               recentPlayers,
