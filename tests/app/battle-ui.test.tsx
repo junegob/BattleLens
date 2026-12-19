@@ -2353,6 +2353,91 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     expect(container.querySelector('.own-pokemon-dialog')).toBeNull();
   });
 
+  it('shows Judgment as the holder Arceus forme type in the move card, hover, and details views', async () => {
+    const battleId = 'battle-gen9randombattle-8710';
+    const request =
+      '|request|{"rqid":5,"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Arceus","details":"Arceus-Rock, L74","condition":"61/300","stats":{"atk":182,"def":221,"spa":221,"spd":221,"spe":221},"moves":["recover","earthpower","calmmind","judgment"],"ability":"multitype","baseAbility":"multitype","item":"stoneplate","teraType":"Dragon","terastallized":"","active":true}' +
+      ']},"active":[{"moves":[' +
+      '{"move":"Recover","id":"recover","pp":8,"maxpp":8,"disabled":false,"target":"self"},' +
+      '{"move":"Earth Power","id":"earthpower","pp":16,"maxpp":16,"disabled":false,"target":"normal"},' +
+      '{"move":"Calm Mind","id":"calmmind","pp":32,"maxpp":32,"disabled":false,"target":"self"},' +
+      '{"move":"Judgment","id":"judgment","pp":10,"maxpp":10,"disabled":false,"target":"normal"}' +
+      ']}]}';
+    const stream = [
+      `>${battleId}`,
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|teamsize|p1|1|',
+      '|teamsize|p2|1|',
+      '|gametype|singles|',
+      '|gen|9|',
+      '|tier|[Gen 9] Random Battle|',
+      '|clearpoke|',
+      '|poke|p1|Arceus-Rock, M|',
+      '|poke|p2|Cramorant, M|',
+      '|start|',
+      '|switch|p1a: Arceus|Arceus-Rock, L74|61/300',
+      '|switch|p2a: Cramorant|Cramorant, M|100/100',
+      '|turn|1',
+      request,
+    ].join('\n');
+    const active = await createStoreWithStream(stream);
+    await mount(h(Battle, { battle: active.store.getSnapshot() }));
+    await flush();
+    expect(active.store.getSnapshot().battle.state.ownTeam?.[0]).toMatchObject({
+      species: 'Arceus-Rock',
+      item: 'Stone Plate',
+    });
+
+    const judgmentButton = [...container.querySelectorAll('.battle-move-card')].find((button) =>
+      (button.textContent ?? '').includes('Judgment'),
+    ) as HTMLButtonElement;
+    expect(judgmentButton).toBeDefined();
+    expect(judgmentButton.getAttribute('data-type')).toBe('Rock');
+    expect(judgmentButton.textContent).toContain('Rock');
+    expect(judgmentButton.textContent).not.toContain('Normal');
+    const effectiveness = judgmentButton.querySelector('.battle-move-effectiveness');
+    expect(effectiveness?.textContent).toContain('2× vs Cramorant');
+    expect(effectiveness?.getAttribute('title')).toContain('Super effective');
+
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const trigger = selfPanel().querySelector('.mon-stats-trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-label')).toContain('Judgment');
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    await flush();
+    const judgmentHover = [...selfPanel().querySelectorAll('.mon-stats-tooltip-move')].find((row) =>
+      (row.textContent ?? '').includes('Judgment'),
+    ) as HTMLElement;
+    expect(judgmentHover).toBeDefined();
+    expect(judgmentHover.textContent).toContain('Rock');
+
+    await act(async () => {
+      selfPanel().dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, clientX: 40, clientY: 40 }),
+      );
+    });
+    await flush();
+    const detailsItem = container.querySelector(
+      '.battle-context-menu [role="menuitem"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      detailsItem.click();
+    });
+    await flush();
+    const dialog = container.querySelector('.own-pokemon-dialog') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const judgmentRow = [...dialog.querySelectorAll('.own-pokemon-move')].find((row) =>
+      (row.textContent ?? '').includes('Judgment'),
+    ) as HTMLElement;
+    expect(judgmentRow).toBeDefined();
+    expect(judgmentRow.getAttribute('data-type')).toBe('Rock');
+    expect(judgmentRow.textContent).toContain('Rock');
+  });
+
   it('shows the opponent speed range on hover/focus over the enemy sprite only', async () => {
     const active = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
     await mount(h(Battle, { battle: active.store.getSnapshot() }));

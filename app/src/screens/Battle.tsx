@@ -54,6 +54,8 @@ import type { ConnectionState } from '../state/session';
 import {
   buildOwnPokemonView,
   findOwnPokemonDetails,
+  resolveMoveTypeForPokemon,
+  type MoveTypeContext,
   type OwnPokemonView,
 } from '../state/own-pokemon';
 
@@ -125,7 +127,11 @@ interface BattleMoveDetails {
   description: string;
 }
 
-function battleMoveDetails(moveName: string, moveId: string): BattleMoveDetails {
+function battleMoveDetails(
+  moveName: string,
+  moveId: string,
+  userContext?: MoveTypeContext | null,
+): BattleMoveDetails {
   let move: ReturnType<typeof getMove> | null = null;
   try {
     const found = getMove(moveId || moveName);
@@ -137,8 +143,9 @@ function battleMoveDetails(moveName: string, moveId: string): BattleMoveDetails 
   } catch {
     move = null;
   }
+  const baseType = move?.type ?? safeMoveType(moveName);
   return {
-    type: move?.type ?? safeMoveType(moveName),
+    type: resolveMoveTypeForPokemon(moveId || moveName, baseType, userContext),
     category: move?.category ?? '',
     power: move && move.basePower > 0 ? String(move.basePower) : '-',
     accuracy: move ? (typeof move.accuracy === 'number' ? `${move.accuracy}%` : 'Always') : '-',
@@ -170,6 +177,7 @@ interface BattleMoveSelectionCardProps {
   selected?: boolean;
   blocked: boolean;
   defenders: readonly BattleMoveDefender[];
+  moveUser?: MoveTypeContext | null;
   onChooseMove?: (moveIndex: number) => Promise<void> | void;
   onTargetPreviewHover?: (active: boolean) => void;
 }
@@ -181,6 +189,7 @@ function BattleMoveSelectionCard({
   selected = false,
   blocked,
   defenders,
+  moveUser = null,
   onChooseMove,
   onTargetPreviewHover,
 }: BattleMoveSelectionCardProps) {
@@ -188,8 +197,14 @@ function BattleMoveSelectionCard({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const position = useReferenceTooltipPosition(open, triggerRef, cardRef);
-  const details = battleMoveDetails(move.name, move.id);
-  const entry = buildReferenceEntry('move', move.id || move.name);
+  const details = battleMoveDetails(move.name, move.id, moveUser);
+  const baseEntry = buildReferenceEntry('move', move.id || move.name);
+  const entry = baseEntry
+    ? {
+        ...baseEntry,
+        properties: { ...baseEntry.properties, type: details.type },
+      }
+    : null;
   const showTooltip = open && entry !== null && position !== null;
   const tipId = `battle-move-tip-${(move.id || move.name).replace(/[^a-zA-Z0-9_-]/g, '-')}-${slotIndex}-${index}`;
   const isStatusMove = details.category === 'Status';
@@ -1161,6 +1176,25 @@ export function Battle({
     const view = ownViewForActive(pokemon);
     if (view) openOwnContextMenu(event, view);
   };
+  const moveTypeContextFor = (pokemon: ActivePokemon | null | undefined): MoveTypeContext => {
+    if (!pokemon) return {};
+    const details = findOwnPokemonDetails(ownDetailsTeam, pokemon);
+    const species = details?.species ?? pokemon.species;
+    const item = details?.item ?? pokemon.item ?? null;
+    const types =
+      pokemon.terastallized && pokemon.teraType
+        ? [pokemon.teraType]
+        : safeTypes(details?.species ?? pokemon.species);
+    return {
+      species,
+      item,
+      types,
+      terastallized: pokemon.terastallized,
+      teraType: pokemon.teraType ?? details?.teraType ?? null,
+    };
+  };
+  const moveUserForSlot = (slotIndex: number): MoveTypeContext =>
+    moveTypeContextFor(rawSelfSlots[slotIndex] ?? (slotIndex === 0 ? activeSelf : null));
   const slotChoiceBySlot = new Map<number, BattleSlotChoice>(
     (battle.slotChoices ?? []).map((choice) => [choice.slot, choice]),
   );
@@ -2023,6 +2057,7 @@ export function Battle({
                                         }
                                         blocked={selectionBlocked}
                                         defenders={defenders}
+                                        moveUser={moveUserForSlot(slotIndex)}
                                         onChooseMove={(moveIndex) => {
                                           if (selectionBlocked) return;
                                           chooseMoveForSlot(slotIndex, moveIndex, move);
@@ -2065,6 +2100,7 @@ export function Battle({
                               index={index}
                               blocked={selectionBlocked}
                               defenders={defenders}
+                              moveUser={moveUserForSlot(0)}
                               onChooseMove={selectionBlocked ? undefined : onChooseMove}
                             />
                           ))}

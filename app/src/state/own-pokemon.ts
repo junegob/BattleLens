@@ -9,6 +9,14 @@ import {
   type PokemonSet,
 } from '../../../teambuilder/src/set-editor';
 
+export interface MoveTypeContext {
+  species?: string | null;
+  item?: string | null;
+  types?: readonly string[];
+  terastallized?: boolean;
+  teraType?: string | null;
+}
+
 export interface OwnPokemonMoveView {
   id: string;
   name: string;
@@ -68,7 +76,43 @@ function fallbackMoveName(value: string): string {
   return cleaned.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
-export function describeOwnMove(value: string): OwnPokemonMoveView {
+/**
+ * Resolve a move's actual type for a specific user where the dex's base type is only a
+ * placeholder (for example Judgment follows the holder's Plate / Arceus forme).
+ */
+export function resolveMoveTypeForPokemon(
+  moveIdOrName: string,
+  baseType: string,
+  context?: MoveTypeContext | null,
+): string {
+  const id = ownPokemonKey(moveIdOrName);
+  if (id === 'judgment') {
+    const itemName = (context?.item ?? '').trim();
+    if (itemName) {
+      try {
+        const item = getItem(itemName) as { onPlate?: unknown; zMove?: unknown };
+        if (typeof item.onPlate === 'string' && item.onPlate.trim() && item.zMove !== true) {
+          return item.onPlate.trim();
+        }
+      } catch {
+        // Fall through to the forme type or base type.
+      }
+    }
+    const species = (context?.species ?? '').trim();
+    if (/^arceus/i.test(species) && ownPokemonKey(species) !== 'arceus') {
+      const types = context?.types && context.types.length > 0 ? context.types : safeTypes(species);
+      if (types[0]) return types[0];
+      const suffix = species.split('-').filter(Boolean).slice(1).pop();
+      if (suffix) return suffix.charAt(0).toUpperCase() + suffix.slice(1).toLowerCase();
+    }
+  }
+  return baseType || 'Normal';
+}
+
+export function describeOwnMove(
+  value: string,
+  context?: MoveTypeContext | null,
+): OwnPokemonMoveView {
   const id = ownPokemonKey(value);
   let move: ReturnType<typeof getMove> | null = null;
   try {
@@ -77,10 +121,11 @@ export function describeOwnMove(value: string): OwnPokemonMoveView {
   } catch {
     move = null;
   }
+  const baseType = move?.type || 'Normal';
   return {
     id: move?.id || id || value,
     name: move?.name || fallbackMoveName(value),
-    type: move?.type || 'Normal',
+    type: resolveMoveTypeForPokemon(move?.id || id || value, baseType, context),
     category: move?.category || '',
     power: move && move.basePower > 0 ? String(move.basePower) : '-',
     accuracy: move ? (typeof move.accuracy === 'number' ? `${move.accuracy}%` : 'Always') : '-',
@@ -190,22 +235,30 @@ export function buildOwnPokemonView(input: OwnPokemonViewInput): OwnPokemonView 
     }
   }
 
+  const speciesTypes = safeTypes(species);
+  const teraType = details?.teraType ?? set?.teraType ?? null;
+  const moveTypeContext: MoveTypeContext = {
+    species,
+    item: itemInfo.name,
+    types: speciesTypes,
+    teraType,
+  };
   const moves = (
     details?.moves && details.moves.length > 0 ? details.moves : (set?.moves ?? [])
-  ).map((move) => describeOwnMove(move));
+  ).map((move) => describeOwnMove(move, moveTypeContext));
 
   return {
     species,
     displayName: nickname ?? species,
     nickname,
     level: details?.level ?? set?.level ?? null,
-    types: safeTypes(species),
+    types: speciesTypes,
     nature: set?.nature ?? null,
     ability: abilityInfo.name,
     abilityDescription: abilityInfo.description,
     item: itemInfo.name,
     itemDescription: itemInfo.description,
-    teraType: details?.teraType ?? set?.teraType ?? null,
+    teraType,
     stats,
     moves,
     hpLabel: input.hpLabel ?? null,
