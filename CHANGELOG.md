@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Added a Rematch button on the ended battle result panel that sends an explicit Showdown challenge to the opponent in the same format using your server-validated team for that battle, with sending, sent, and server-error feedback.
+- Changed Queue again on the ended battle result panel to return to the Lobby after queueing so the searching status and Cancel queue control are visible.
+
 ## [0.1.4] - 2026-12-19
 
 - Fixed the battle timer parsing current Showdown timer messages ("sec this turn / sec total / sec grace"): opponent public timer notices no longer create an empty timer showing "-s"; the timer now shows "On" while waiting for the player's countdown and displays the real turn/total seconds and grace state when it arrives.

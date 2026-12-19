@@ -126,7 +126,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `|/join <roomId>` | Explicit Join room action from a room ID, Showdown room link, or `battlelens://room/<roomid>` link |
 | `|/pm <username>, /invite <roomId>` | Explicit Send invite action from the Lobby rooms panel (official Showdown room-invite PM form) |
 | `<roomId>|<message text>` | Explicit chat message from a joined room chat box (single line, no leading slash) |
-| `|/utm <packedTeam or null>` then `|/challenge <username>, <format>` | Explicit Challenge player action from the Lobby Play a friend panel |
+| `|/utm <packedTeam or null>` then `|/challenge <username>, <format>` | Explicit Challenge player action from the Lobby Play a friend panel or the ended-battle Rematch button |
 | `|/utm <packedTeam or null>` then `|/accept <username>` | Explicit Accept challenge action for an incoming friend challenge |
 | `|/reject <username>` | Explicit Reject incoming challenge action |
 | `|/cancelchallenge <username>` | Explicit Cancel outgoing challenge action |

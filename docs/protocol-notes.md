@@ -71,11 +71,13 @@
     `Your team was rejected for the following reasons:` followed by `- <reason>` lines. The server
     verdict is authoritative and gates queueing.
 - Cancel search: `|/cancelsearch`.
-- Friend challenge flow (implemented in Battle Lens's Lobby "Play a friend" panel; never
-  automatic):
+- Friend challenge flow (implemented in Battle Lens's Lobby "Play a friend" panel and the
+  ended-battle Rematch button; never automatic):
   - Send: `|/utm <PACKED_TEAM>` then `|/challenge USERNAME, FORMAT`; for random/preset formats
     upload `|/utm null` instead of a team. The format must be advertised with `challengeShow`
-    (flag bit 4) and team formats require a server-validated team.
+    (flag bit 4) and team formats require a server-validated team. Rematch sends the same forms
+    for the battle's own format against the opponent and reuses the battle's validated team (or
+    another server-validated team for that format when the original is unavailable).
   - Accept: `|/utm <PACKED_TEAM>` (or `|/utm null`) then `|/accept USERNAME`. Reject:
     `|/reject USERNAME`. Cancel an outgoing challenge: `|/cancelchallenge USERNAME`.
   - Challenge state is received in two forms depending on server version: the documented global

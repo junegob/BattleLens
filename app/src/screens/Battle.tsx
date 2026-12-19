@@ -392,6 +392,8 @@ export interface BattleProps {
   onCancelForfeit?: () => void;
   onCancelChoice?: () => Promise<void> | void;
   onQueueAgain?: () => Promise<void> | void;
+  /** Explicit ended-battle rematch: challenge the opponent to the same format again. */
+  onRematch?: () => Promise<void> | void;
   /** When true the battle title/players/turn live in the app top bar instead of a battle-screen header. */
   headerInTopbar?: boolean;
   /** True while this ended battle's matchmaking queue request is being sent. */
@@ -400,6 +402,12 @@ export interface BattleProps {
   queued?: boolean | undefined;
   /** Error from the most recent Queue again attempt. */
   queueAgainError?: string | null | undefined;
+  /** True while this ended battle's rematch challenge is being sent. */
+  rematchBusy?: boolean | undefined;
+  /** True once a rematch challenge to the opponent has been sent. */
+  rematchSent?: boolean | undefined;
+  /** Error from the most recent Rematch attempt. */
+  rematchError?: string | null | undefined;
   onSendChat?: (text: string) => Promise<void> | void;
   settings?: SettingsStore;
   onRetryCoach?: () => void;
@@ -549,10 +557,14 @@ export function Battle({
   onCancelForfeit,
   onCancelChoice,
   onQueueAgain,
+  onRematch,
   headerInTopbar = false,
   queueAgainBusy = false,
   queued = false,
   queueAgainError = null,
+  rematchBusy = false,
+  rematchSent = false,
+  rematchError = null,
   onSendChat,
   settings,
   onRetryCoach,
@@ -2087,6 +2099,17 @@ export function Battle({
                       {queueAgainError}
                     </p>
                   )}
+                  {rematchError && (
+                    <p class="battle-result-reason battle-rematch-error" role="alert">
+                      {rematchError}
+                    </p>
+                  )}
+                  {rematchSent && !rematchError && (
+                    <p class="battle-result-reason battle-rematch-status" role="status">
+                      Rematch challenge sent to {fight.players.opponent.name}. Waiting for their
+                      response.
+                    </p>
+                  )}
                 </div>
                 {fight.spectating ? (
                   <button
@@ -2097,18 +2120,34 @@ export function Battle({
                     Back to Spectate
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    class="button button-primary queue-again-button"
-                    disabled={queued || queueAgainBusy || blockedByModeration}
-                    onClick={() => invoke(onQueueAgain)}
-                  >
-                    {queueAgainBusy
-                      ? 'Queueing...'
-                      : queued
-                        ? 'Queued - waiting for match...'
-                        : 'Queue again'}
-                  </button>
+                  <div class="battle-result-actions">
+                    {onRematch && fight.players.opponent.name.trim() !== '' && (
+                      <button
+                        type="button"
+                        class="button rematch-button"
+                        disabled={blockedByModeration || rematchBusy || rematchSent}
+                        onClick={() => invoke(onRematch)}
+                      >
+                        {rematchBusy
+                          ? 'Sending challenge...'
+                          : rematchSent
+                            ? 'Rematch sent'
+                            : 'Rematch'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      class="button button-primary queue-again-button"
+                      disabled={queued || queueAgainBusy || blockedByModeration}
+                      onClick={() => invoke(onQueueAgain)}
+                    >
+                      {queueAgainBusy
+                        ? 'Queueing...'
+                        : queued
+                          ? 'Queued - waiting for match...'
+                          : 'Queue again'}
+                    </button>
+                  </div>
                 )}
               </section>
             )}

@@ -319,8 +319,11 @@ saved-team entry in the Lobby includes an edit pencil shortcut that opens that t
 (disabled while queued or in battle). The Lobby has no Queue checklist sidebar; its single-column
 page ends with a bottom-right Start queue button anchored to the bottom of the window (or queued
 status with Cancel queue while searching), the ended battle result has a Queue again button that
-re-queues the same battle's format and team without leaving the battle screen (showing queueing/
-queued status, disabling repeat clicks, and surfacing any queue error on the result panel), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (one lead in singles, two ordered leads in doubles; the rest keep their team order, then Confirm lead/leads sends the order), and battle rooms resumed from a reconnect/replay stream without a start line leave team preview as soon as any non-team-preview request (including wait requests) or turn/move/switch/effect line arrives, so an ongoing battle never stays stuck on team preview, and battle rooms use their room-id format with the format-generic retrospective
+re-queues the same battle's format and team and then returns to the Lobby so the searching status
+and Cancel queue control are visible (showing queueing/queued status, disabling repeat clicks, and
+surfacing any queue error on the result panel), plus a Rematch button that sends the explicit
+friend-challenge forms to the opponent in the battle's format using the battle team (with sending,
+sent, and server-error feedback on the result panel; hidden while spectating), without the former ready-to-search helper sentence, team preview shows both teams and lets the player pick only which Pok�mon leads (one lead in singles, two ordered leads in doubles; the rest keep their team order, then Confirm lead/leads sends the order), and battle rooms resumed from a reconnect/replay stream without a start line leave team preview as soon as any non-team-preview request (including wait requests) or turn/move/switch/effect line arrives, so an ongoing battle never stays stuck on team preview, and battle rooms use their room-id format with the format-generic retrospective
 coach. The left sidebar header shows the logo and a larger, centered Battle Lens name with no
 tagline; below it are a single Play entry (opens the Lobby, and switches to Battle with the
 battle live indicator while a battle is in progress, returning to the battle screen when clicked),
@@ -354,8 +357,9 @@ removed from the committed repository.
   `<battleId>|/choose team`, `/choose move` (with target locations and terastallize suffix where needed) and `/choose switch` (comma-separated per-slot actions in doubles, with `pass` for a spare forced slot), `/forfeit`, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat, `|/join <roomId>` explicit room join,
   `|/pm <username>, /invite <roomId>` explicit room invite, `<roomId>|<message text>` explicit
-  joined-room chat, and the explicit friend-challenge forms `|/utm <packedTeam or null>` +
-  `|/challenge <username>, <format>`, `|/accept <username>`, `|/reject <username>`, and
+  joined-room chat, and the explicit friend-challenge/rematch forms `|/utm <packedTeam or null>` +
+  `|/challenge <username>, <format>` (Lobby Play a friend panel and ended-battle Rematch button),
+  `|/accept <username>`, `|/reject <username>`, and
   `|/cancelchallenge <username>`, and `|/cmd roomlist <format>,<minElo>,<usernamePrefix>`
   explicit Spectate list query); the contract table was updated to the exact command forms.
   Spectate roomlist responses are handled by `app/src/state/spectate.ts` (`SpectateStore`,
@@ -365,7 +369,9 @@ removed from the committed repository.
   `spectate` flag that suppresses play controls and History saved entries.
   Friend challenge state is handled by `app/src/state/challenges.ts` (`ChallengesStore`,
   `parseUpdateChallengesLine`, `parseChallengePmLine`), tested by `tests/app/challenges.test.ts`
-  and `tests/app/challenges-ui.test.tsx`; Room invites and
+  and `tests/app/challenges-ui.test.tsx`; ended-battle rematch planning lives in
+  `app/src/state/rematch.ts` (same opponent, format, and validated team resolution) and is tested
+  by `tests/app/rematch.test.ts` and `tests/app/battle-ui.test.tsx`; Room invites and
   room links are handled by `app/src/state/rooms.ts` (`RoomsStore`, `parseRoomInput`,
   `parseRoomInviteLine`, `splitRoomBlocks`), tested by `tests/app/rooms.test.ts` and
   `tests/app/rooms-ui.test.tsx`; opening a `battlelens://room/<roomid>` link is the explicit user

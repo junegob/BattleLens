@@ -23,7 +23,8 @@ play client built around one question: **what just happened in this battle, and 
 
 - **Learn by playing.** Queue a supported Gen 9 format on the official server, then read plain
   explanations of completed turns, moves, abilities, items, statuses, field effects, and stat
-  changes as the battle unfolds.
+  changes as the battle unfolds. When a battle ends, Queue again re-queues from the Lobby or
+  Rematch sends a challenge to your opponent in the same format.
 - **Build legal teams offline.** The team builder checks species, moves, abilities, items, EVs,
   IVs, natures, and format-specific team rules locally, imports/exports standard Showdown teams,
   and only enables queueing after server-sourced validation accepts the team.

@@ -2668,14 +2668,24 @@ input[type='checkbox'] {
   color: var(--text-muted);
 }
 
-.queue-again-button {
+.battle-result-actions {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.battle-queue-error {
+.battle-queue-error,
+.battle-rematch-error {
   margin-top: 0.25rem;
   color: var(--danger-text);
   font-weight: 650;
+}
+
+.battle-rematch-status {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
 }
 
 .battle-rejections {

@@ -31,9 +31,11 @@ import {
   normalizeRoomId,
   parseRoomDeepLink,
   parseRoomInput,
+  showdownId,
   splitRoomBlocks,
   type RoomsSnapshot,
 } from './state/rooms';
+import { isFormatChallengeable, packTeamForChallenge, resolveRematchPlan } from './state/rematch';
 import { BattleStore, type BattleSnapshot } from './state/battle';
 import { createHistoryStore, type BattleHistoryEntry } from './state/history';
 import { settingsStore, type Settings, type ThemePreference } from './state/settings';
@@ -66,7 +68,7 @@ import {
 } from './net/showdown-client';
 import { createTeamStore, type Team, type ValidationResult } from '../../teambuilder/src/store';
 import { createServerValidator } from '../../teambuilder/src/validation';
-import { formatLabel, isMonotypeFormat, packTeamText } from '../../coach/src/dex';
+import { formatLabel, isMonotypeFormat } from '../../coach/src/dex';
 import { advertisedFormatOptions, resolveFormatInfo } from './state/format-options';
 
 export { EmptyState, ErrorState, LoadingState } from './components/States';
@@ -195,6 +197,9 @@ interface ScreenContentProps {
   queued: boolean;
   queueAgainBusy: boolean;
   queueAgainError: string | null;
+  rematchBusy: boolean;
+  rematchSent: boolean;
+  rematchError: string | null;
   lobbyError: string | null;
   battleSnapshot: BattleSnapshot | null;
   historyEntries: BattleHistoryEntry[];
@@ -247,6 +252,7 @@ interface BattleActions {
   cancelForfeit: () => void;
   cancelChoice: () => Promise<void>;
   queueAgain: () => Promise<void>;
+  rematch: () => Promise<void>;
   sendChat: (text: string) => Promise<void>;
 }
 
@@ -295,6 +301,9 @@ function renderScreen(props: ScreenContentProps) {
     queued,
     queueAgainBusy,
     queueAgainError,
+    rematchBusy,
+    rematchSent,
+    rematchError,
     lobbyError,
     battleSnapshot,
     historyEntries,
@@ -466,6 +475,9 @@ function renderScreen(props: ScreenContentProps) {
         queued={queued}
         queueAgainBusy={queueAgainBusy}
         queueAgainError={queueAgainError}
+        rematchBusy={rematchBusy}
+        rematchSent={rematchSent}
+        rematchError={rematchError}
         onChooseMove={battleActions.chooseMove}
         onChooseSwitch={battleActions.chooseSwitch}
         onSetPreviewLead={battleActions.setPreviewLead}
@@ -477,6 +489,7 @@ function renderScreen(props: ScreenContentProps) {
         onCancelForfeit={battleActions.cancelForfeit}
         onCancelChoice={battleActions.cancelChoice}
         onQueueAgain={battleActions.queueAgain}
+        onRematch={battleActions.rematch}
         onSendChat={battleActions.sendChat}
         viewerName={session.username}
         onBackToSpectate={onBackToSpectate}
@@ -636,6 +649,9 @@ export function AppShell({
   const [queued, setQueued] = useState(false);
   const [queueAgainBusy, setQueueAgainBusy] = useState(false);
   const [queueAgainError, setQueueAgainError] = useState<string | null>(null);
+  const [rematchBusy, setRematchBusy] = useState(false);
+  const [rematchSent, setRematchSent] = useState(false);
+  const [rematchError, setRematchError] = useState<string | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
   const roomsRef = useRef<RoomsStore | null>(null);
   if (!roomsRef.current) roomsRef.current = new RoomsStore();
@@ -712,6 +728,10 @@ export function AppShell({
   const serverValidatorRef = useRef<ReturnType<typeof createServerValidator> | null>(null);
   const editorTeamIdRef = useRef<string | null>(null);
   const queueAgainBusyRef = useRef(false);
+  const rematchBusyRef = useRef(false);
+  const awaitingRematchResponseRef = useRef(false);
+  const rematchTargetRef = useRef<{ userId: string; format: string } | null>(null);
+  const rematchConfirmedRef = useRef(false);
 
   const pickTeamForFormat = (formatId: string): LobbyTeam | null => {
     const info = resolveFormatInfo(formatId, sessionStore.get().advertisedFormats);
@@ -766,6 +786,13 @@ export function AppShell({
     queueAgainBusyRef.current = false;
     setQueueAgainBusy(false);
     setQueueAgainError(null);
+    rematchBusyRef.current = false;
+    setRematchBusy(false);
+    setRematchSent(false);
+    setRematchError(null);
+    awaitingRematchResponseRef.current = false;
+    rematchTargetRef.current = null;
+    rematchConfirmedRef.current = false;
   }, [battleSnapshot?.battle.id]);
 
   useEffect(() => {
@@ -883,6 +910,17 @@ export function AppShell({
     let previousChallengePlayers = new Map<string, string>();
     const unsubscribeChallenges = challengesStore.subscribe((snapshot) => {
       setChallengesSnapshot(snapshot);
+      const rematchTarget = rematchTargetRef.current;
+      if (rematchTarget) {
+        const outgoing = snapshot.outgoing;
+        if (outgoing && showdownId(outgoing.to) === rematchTarget.userId) {
+          rematchConfirmedRef.current = true;
+        } else if (rematchConfirmedRef.current) {
+          rematchTargetRef.current = null;
+          rematchConfirmedRef.current = false;
+          setRematchSent(false);
+        }
+      }
       const currentPlayers = new Map<string, string>();
       for (const incoming of snapshot.incoming) {
         currentPlayers.set(incoming.from, incoming.fromName);
@@ -1040,14 +1078,25 @@ export function AppShell({
             ) {
               challengeUpdateSeen = true;
             }
-            if (line.startsWith('|popup|') && awaitingChallengeResponseRef.current) {
+            if (line.startsWith('|popup|')) {
               const message = line.slice('|popup|'.length).replace(/\|\|/g, ' ').trim();
-              awaitingChallengeResponseRef.current = false;
-              if (message) setChallengeError(message);
+              if (awaitingRematchResponseRef.current) {
+                awaitingRematchResponseRef.current = false;
+                if (message) {
+                  setRematchError(message);
+                  setRematchSent(false);
+                  rematchTargetRef.current = null;
+                  rematchConfirmedRef.current = false;
+                }
+              } else if (awaitingChallengeResponseRef.current) {
+                awaitingChallengeResponseRef.current = false;
+                if (message) setChallengeError(message);
+              }
             }
           }
           if (challengeUpdateSeen) {
             awaitingChallengeResponseRef.current = false;
+            awaitingRematchResponseRef.current = false;
             setChallengeError(null);
           }
           refreshLobbyFromSession();
@@ -1061,6 +1110,7 @@ export function AppShell({
           spectateStore.cancelPending();
           challengesStore.reset();
           awaitingChallengeResponseRef.current = false;
+          awaitingRematchResponseRef.current = false;
           setChallengeError(null);
           sessionStore.handleWsClose(event);
           refreshLobbyFromSession();
@@ -1269,6 +1319,13 @@ export function AppShell({
     spectateStore.reset();
     challengesStore.reset();
     awaitingChallengeResponseRef.current = false;
+    awaitingRematchResponseRef.current = false;
+    rematchTargetRef.current = null;
+    rematchConfirmedRef.current = false;
+    rematchBusyRef.current = false;
+    setRematchBusy(false);
+    setRematchSent(false);
+    setRematchError(null);
     setChallengeError(null);
     setPendingRoomLink(null);
     setQueued(false);
@@ -1523,25 +1580,6 @@ export function AppShell({
     await recentPlayersStore.remove(userId);
   };
 
-  const packTeamForChallenge = (team: LobbyTeam | null): string | null => {
-    if (!team) return null;
-    const rawPacked = (team.packedTeam ?? '').trim();
-    if (rawPacked) return rawPacked;
-    const showdownText = (team.showdownText ?? '').trim();
-    if (!showdownText) return null;
-    try {
-      return packTeamText(showdownText);
-    } catch {
-      return null;
-    }
-  };
-
-  const isFormatChallengeable = (formatId: string, current: AccountSession): boolean => {
-    const entry = current.advertisedFormats?.find((format) => format.id === formatId);
-    if (entry) return entry.flags.challengeShow;
-    return current.advertisedFormatIds.includes(formatId);
-  };
-
   const challengeFailureMessage = (error: unknown): string => {
     const message = error instanceof Error ? error.message : String(error);
     if (/username_invalid/.test(message)) return 'Enter a valid Showdown username.';
@@ -1561,7 +1599,7 @@ export function AppShell({
     const formatId = selectedFormatRef.current;
     const info = resolveFormatInfo(formatId, current.advertisedFormats);
     if (!info) return { ok: false, error: 'This format is not supported by the client.' };
-    if (!isFormatChallengeable(formatId, current)) {
+    if (!isFormatChallengeable(formatId, current.advertisedFormats, current.advertisedFormatIds)) {
       return { ok: false, error: `${info.label} is not challengeable on this server.` };
     }
     let packedTeam = '';
@@ -1964,6 +2002,9 @@ export function AppShell({
         const message = result.ok ? null : (result.error ?? 'Could not join the queue.');
         setLobbyError(message);
         setQueueAgainError(message);
+        if (result.ok) {
+          navigation.navigate('lobby');
+        }
         if (result.ok && settingsStore.get().lastFormatId !== formatId) {
           void settingsStore
             .update({ lastFormatId: formatId })
@@ -1979,6 +2020,72 @@ export function AppShell({
       } finally {
         queueAgainBusyRef.current = false;
         setQueueAgainBusy(false);
+      }
+    },
+    rematch: async () => {
+      const snapshot = battleRef.current?.getSnapshot() ?? battleSnapshot;
+      if (
+        !snapshot ||
+        snapshot.battle.status !== 'ended' ||
+        snapshot.battle.spectating ||
+        rematchBusyRef.current ||
+        rematchSent
+      ) {
+        return;
+      }
+      const current = sessionStore.get();
+      if (
+        !current.username ||
+        current.connectionState !== 'connected' ||
+        sessionStore.isActionBlocked()
+      ) {
+        setRematchError('Sign in and connect before challenging a player.');
+        return;
+      }
+      if (challengesStore.getState().outgoing) {
+        setRematchError('Cancel your pending challenge before challenging another player.');
+        return;
+      }
+      const plan = resolveRematchPlan({
+        battle: snapshot.battle,
+        teamUsedId: snapshot.teamUsed.id,
+        selfUsername: current.username,
+        advertisedFormats: current.advertisedFormats,
+        advertisedFormatIds: current.advertisedFormatIds,
+        teams: teamsRef.current,
+        selectedTeamId: selectedRef.current,
+      });
+      if (!plan.ok) {
+        setRematchError(plan.error);
+        return;
+      }
+      rematchBusyRef.current = true;
+      setRematchBusy(true);
+      setRematchError(null);
+      awaitingRematchResponseRef.current = true;
+      try {
+        for (const message of buildChallengeMessages(
+          plan.packedTeam,
+          plan.formatId,
+          plan.opponentName,
+        )) {
+          await wsSend(message);
+        }
+        const outgoingAfter = challengesStore.getState().outgoing;
+        rematchTargetRef.current = { userId: plan.opponentId, format: plan.formatId };
+        rematchConfirmedRef.current = Boolean(
+          outgoingAfter && showdownId(outgoingAfter.to) === plan.opponentId,
+        );
+        setRematchSent(true);
+      } catch (error) {
+        awaitingRematchResponseRef.current = false;
+        rematchTargetRef.current = null;
+        rematchConfirmedRef.current = false;
+        setRematchSent(false);
+        setRematchError(challengeFailureMessage(error));
+      } finally {
+        rematchBusyRef.current = false;
+        setRematchBusy(false);
       }
     },
     sendChat: async (text) => {
@@ -2276,6 +2383,9 @@ export function AppShell({
               queued,
               queueAgainBusy,
               queueAgainError,
+              rematchBusy,
+              rematchSent,
+              rematchError,
               lobbyError,
               battleSnapshot,
               historyEntries,

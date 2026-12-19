@@ -3770,6 +3770,53 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
   });
 
+  it('offers an explicit rematch challenge to the opponent alongside queue again', async () => {
+    const { store } = await createStoreWithStream(
+      battleStream([ACTIVE_REQUEST, '|win|Alice'].join('\n')),
+    );
+    const onRematch = vi.fn(async () => {});
+    const onQueueAgain = vi.fn();
+    const mountEnded = (overrides: Record<string, unknown> = {}) =>
+      mount(
+        h(Battle, {
+          battle: store.getSnapshot(),
+          onQueueAgain,
+          onRematch,
+          ...overrides,
+        }),
+      );
+
+    await mountEnded();
+    const rematch = container.querySelector('.rematch-button') as HTMLButtonElement;
+    expect(rematch).not.toBeNull();
+    expect(rematch.textContent).toContain('Rematch');
+    expect(container.querySelector('.queue-again-button')).not.toBeNull();
+    rematch.focus();
+    expect(document.activeElement).toBe(rematch);
+    await act(async () => {
+      rematch.click();
+    });
+    await flush();
+    expect(onRematch).toHaveBeenCalledTimes(1);
+
+    await mountEnded({ rematchBusy: true });
+    const busyRematch = container.querySelector('.rematch-button') as HTMLButtonElement;
+    expect(busyRematch.disabled).toBe(true);
+    expect(busyRematch.textContent).toContain('Sending challenge...');
+
+    await mountEnded({ rematchSent: true });
+    const sentRematch = container.querySelector('.rematch-button') as HTMLButtonElement;
+    expect(sentRematch.disabled).toBe(true);
+    expect(sentRematch.textContent).toContain('Rematch sent');
+    expect(container.querySelector('.battle-rematch-status')?.textContent).toContain('Bob');
+
+    await mountEnded({ rematchError: 'The user Bob is not accepting challenges right now.' });
+    expect(container.querySelector('.battle-rematch-error')?.textContent).toContain(
+      'not accepting challenges',
+    );
+    expect((container.querySelector('.rematch-button') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('defines visible keyboard focus styles and floating chat widget positioning in the app stylesheet', () => {
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:/s);

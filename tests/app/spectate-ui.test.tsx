@@ -336,6 +336,7 @@ describe('Battle spectator mode', () => {
         connectionState: 'connected',
         viewerName: 'Viewer',
         onBackToSpectate,
+        onRematch: vi.fn(),
       }),
     );
     expect(container.textContent).toContain('Spectating: Alice');
@@ -346,6 +347,7 @@ describe('Battle spectator mode', () => {
       'Alice won the battle',
     );
     expect(container.querySelector('.queue-again-button')).toBeNull();
+    expect(container.querySelector('.rematch-button')).toBeNull();
     const back = [...container.querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === 'Back to Spectate',
     ) as HTMLButtonElement;
