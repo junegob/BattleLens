@@ -4,7 +4,7 @@
 
 - Removed the unnecessary outer page scrollbar on the Play screen in fullscreen by dropping the extra bottom page padding below the sticky action bar.
 - Changed the Spectate screen Format filter to use the same grouped, searchable format picker as Play, including server sections, generation tabs, favorite format stars, and an All formats option.
-- Fixed Terastallized Pokémon becoming an empty fainted copy after a wait request that followed an opponent's faint, which made your own Pokémon show the fainted/death state in live battles and History replay.
+- Fixed Terastallized Pokémon becoming an empty fainted copy after follow-up wait or forced-switch requests (such as after an opponent's faint or a Flip Turn switch), which made your own Pokémon show the fainted/death state in live battles and History replay.
 - Renamed the Recent friends list to Recent opponents and added per-opponent favorites: star or unstar any recent opponent to pin favorites at the top; favorites persist locally in recent-players.json and are kept ahead of newer non-favorites.
 - Added a Rematch button on the ended battle result panel that sends an explicit Showdown challenge to the opponent in the same format using your server-validated team for that battle, with sending, sent, and server-error feedback.
 - Changed Queue again on the ended battle result panel to return to the Lobby after queueing so the searching status and Cancel queue control are visible.

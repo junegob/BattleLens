@@ -434,6 +434,57 @@ describe('revealed-only battle projection boundary', () => {
     });
   });
 
+  it('keeps a Terastallized active Pokemon intact across a Flip Turn forceSwitch request', () => {
+    const tracker = new BattleTracker({ player: 'p1' });
+    tracker.add(
+      [
+        '|player|p1|junegob|1|',
+        '|player|p2|Frogcinder|2|',
+        '|teamsize|p1|2|',
+        '|teamsize|p2|1|',
+        '|gametype|singles',
+        '|gen|9|',
+        '|clearpoke|',
+        '|poke|p1|Qwilfish, F|',
+        '|poke|p1|Primarina, F|',
+        '|poke|p2|Whiscash, M|',
+        '|teampreview|',
+        '|start|',
+        '|switch|p1a: Qwilfish|Qwilfish, L86, F|252/252',
+        '|switch|p2a: Whiscash|Whiscash, L88, M|100/100',
+        '|turn|7',
+        '|request|{"side":{"id":"p1","name":"junegob","pokemon":[{"ident":"p1: Qwilfish","details":"Qwilfish, L86, F","condition":"252/252","moves":["flipturn"],"active":true,"teraType":"Grass","terastallized":""}],"active":[{"moves":[{"move":"Flip Turn","id":"flipturn","pp":32,"maxpp":32}]}]}}',
+        '|-terastallize|p1a: Qwilfish|Grass',
+        '|move|p1a: Qwilfish|Toxic|p2a: Whiscash',
+        '|-status|p2a: Whiscash|tox',
+        '|turn|8',
+        '|request|{"side":{"id":"p1","name":"junegob","pokemon":[{"ident":"p1: Qwilfish","details":"Qwilfish, L86, F","condition":"252/252","moves":["flipturn"],"active":true,"teraType":"Grass","terastallized":"Grass"}],"active":[{"moves":[{"move":"Flip Turn","id":"flipturn","pp":32,"maxpp":32}]}]}}',
+        '|move|p1a: Qwilfish|Flip Turn|p2a: Whiscash',
+        '|-damage|p2a: Whiscash|71/100 tox',
+        '|request|{"forceSwitch":[true],"side":{"name":"junegob","id":"p1","pokemon":[{"ident":"p1: Qwilfish","details":"Qwilfish, L86, F","condition":"252/252","moves":["flipturn"],"active":true,"teraType":"Grass","terastallized":"Grass"}]}}',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self).toMatchObject({
+      species: 'Qwilfish',
+      hp: 252,
+      hpMax: 252,
+      fainted: false,
+      terastallized: true,
+      teraType: 'Grass',
+    });
+    expect(projection.activeSlots.self[0]).toMatchObject({
+      species: 'Qwilfish',
+      hp: 252,
+      fainted: false,
+    });
+    expect(projection.party.self.find((member) => member.species === 'Qwilfish')).toMatchObject({
+      hp: 252,
+      hpMax: 252,
+      fainted: false,
+    });
+  });
+
   it('excludes fainted own members from the remaining list when ownTeam is supplied', () => {
     const ownTeam = [
       { name: 'Pikachu', species: 'Pikachu' },

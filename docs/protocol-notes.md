@@ -198,4 +198,5 @@
   `, tera:<type>` suffix from `details`; `coach/src/protocol/battle-tracker.ts` normalizes that
   suffix before passing the request to `@pkmn/client` so the Terastallized active Pokémon is not
   replaced by an empty 0/0 fainted copy (which previously showed the player's own Pokémon as
-  fainted after an opponent's faint).
+  fainted after a follow-up wait or forced-switch request, such as after an opponent's faint or a
+  Flip Turn switch).
