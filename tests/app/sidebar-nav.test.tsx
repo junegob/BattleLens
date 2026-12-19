@@ -151,9 +151,12 @@ describe('sidebar navigation', () => {
     expect(dark).not.toBeNull();
     expect(water.getAttribute('data-type')).toBe('Water');
     expect(dark.getAttribute('data-type')).toBe('Dark');
+    expect(water.querySelector('.nav-icon')).toBeNull();
+    expect(dark.querySelector('.nav-icon')).toBeNull();
+    expect(water.querySelector('.nav-label')?.textContent).toBe('Water Squad');
     const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
     expect(css).toMatch(/\.nav-team-leaf\s*\{[^}]*var\(--type-color/s);
-    expect(css).toMatch(/\.nav-team-leaf \.nav-icon\s*\{[^}]*var\(--type-color/s);
+    expect(css).not.toMatch(/\.nav-team-leaf \.nav-icon/);
   });
 
   it('hides the mode tier when no teams exist, expands the active team path, and changes Play to Battle in battle', async () => {

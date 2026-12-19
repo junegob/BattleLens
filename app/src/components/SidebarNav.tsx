@@ -194,7 +194,6 @@ export function SidebarNav({
                                   data-type={team.sharedType || undefined}
                                   onClick={() => onOpenTeam(team.id)}
                                 >
-                                  <Icon name="editor" class="nav-icon" />
                                   <span class="nav-label">{team.name}</span>
                                 </button>
                               </li>

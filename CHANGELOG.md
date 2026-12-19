@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- Removed the pencil icon from team entries in the sidebar.
+
 ## [0.1.6] - 2026-12-19
 
 ### Features

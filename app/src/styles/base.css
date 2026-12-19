@@ -7965,17 +7965,9 @@ body {
   box-shadow: inset 3px 0 0 var(--type-color, var(--accent));
 }
 
-.nav-team-leaf .nav-icon {
-  color: var(--type-color, var(--sidebar-muted));
-}
-
 .nav-team-leaf:hover {
   border-color: color-mix(in srgb, var(--type-color, var(--accent)) 46%, transparent);
   background: color-mix(in srgb, var(--type-color, var(--accent)) 13%, transparent);
-}
-
-.nav-team-leaf:hover .nav-icon {
-  color: var(--type-color, var(--sidebar-text));
 }
 
 .nav-team-leaf.is-active {
@@ -7983,10 +7975,6 @@ body {
   background: color-mix(in srgb, var(--type-color, var(--accent)) 16%, transparent);
   color: var(--sidebar-text);
   box-shadow: inset 3px 0 0 var(--type-color, var(--accent));
-}
-
-.nav-team-leaf.is-active .nav-icon {
-  color: var(--type-color, var(--accent));
 }
 
 .format-filter-notice {
