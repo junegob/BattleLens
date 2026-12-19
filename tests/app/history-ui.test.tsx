@@ -1514,6 +1514,73 @@ describe('HistoryViewer screen (T075, T078, FR-040, FR-041, FR-045)', () => {
     );
   });
 
+  it('keeps a Terastallized own Pokemon alive when the opponent faints and a wait request arrives', async () => {
+    const entry = makeEntry('battle-gen9randombattle-9410', {
+      opponent: 'Arichiw',
+      format: 'gen9randombattle',
+    });
+    const log = withLeads(
+      [
+        '|switch|p1a: Eiscue|Eiscue, L90, M|100/100',
+        '|switch|p2a: Flapple|Flapple, L88, F|266/266',
+      ],
+      [
+        '|request|{"side":{"id":"p2","name":"junegob","pokemon":[{"ident":"p2: Flapple","details":"Flapple, L88, F","condition":"266/266","moves":["terablast"],"active":true,"teraType":"Fire","terastallized":""}],"active":[{"moves":[{"move":"Tera Blast","id":"terablast","pp":16,"maxpp":16}]}]}}',
+        '|-terastallize|p2a: Flapple|Fire',
+        '|move|p1a: Eiscue|Ice Spinner|p2a: Flapple',
+        '|-resisted|p2a: Flapple',
+        '|-damage|p2a: Flapple|228/266',
+        '|move|p2a: Flapple|Tera Blast|p1a: Eiscue|[anim] Tera Blast Fire',
+        '|-supereffective|p1a: Eiscue',
+        '|-damage|p1a: Eiscue|0 fnt',
+        '|faint|p1a: Eiscue',
+        '|upkeep',
+        '|request|{"wait":true,"side":{"name":"junegob","id":"p2","pokemon":[{"ident":"p2: Flapple","details":"Flapple, L88, F","condition":"228/266","moves":["terablast"],"active":true,"teraType":"Fire","terastallized":"Fire"}]}}',
+        '|switch|p1a: Vespiquen|Vespiquen, L99, F|100/100',
+      ].join('\n'),
+      {
+        p1: 'Arichiw',
+        p2: 'junegob',
+        p1Team: ['Eiscue, M', 'Vespiquen, F'],
+        p2Team: ['Flapple, F'],
+      },
+    );
+    const settings = createSettingsStore(memoryStorage());
+    await settings.load();
+    await mount(h(HistoryViewer, { entry, log, settings }));
+    const next = buttonByText(/next turn/i);
+    for (let step = 0; step < 6; step += 1) {
+      if (/Viewing turn 1\b/.test(container.textContent ?? '')) break;
+      await click(next);
+    }
+    expect(container.textContent).toMatch(/Viewing turn 1\b/);
+    const selfPanel = () => container.querySelector('.mon-panel-self') as HTMLElement;
+    const opponentPanel = () => container.querySelector('.mon-panel-opponent') as HTMLElement;
+    let sawOpponentFaint = false;
+    for (let step = 0; step < 12; step += 1) {
+      if (opponentPanel().className.includes('fx-faint')) {
+        sawOpponentFaint = true;
+        expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Eiscue');
+        expect(selfPanel().querySelector('.mon-name')?.textContent).toBe('Flapple');
+        expect(selfPanel().className).not.toMatch(/fx-faint/);
+        expect(selfPanel().className).not.toContain('is-fainted');
+      }
+      const lifecycle = container.querySelector('.battle-fx-lifecycle');
+      if (!lifecycle) break;
+      await act(async () => {
+        lifecycle.dispatchEvent(new Event('AnimationEnd', { bubbles: true }));
+      });
+      await flush();
+    }
+    expect(sawOpponentFaint).toBe(true);
+    expect(selfPanel().querySelector('.mon-name')?.textContent).toBe('Flapple');
+    expect(selfPanel().querySelector('.hp-text')?.textContent).toBe('HP 86% (228/266)');
+    expect(selfPanel().className).toContain('is-terastallized');
+    expect(selfPanel().className).not.toContain('is-fainted');
+    expect(selfPanel().className).not.toMatch(/fx-faint/);
+    expect(opponentPanel().querySelector('.mon-name')?.textContent).toBe('Vespiquen');
+  });
+
   it('applies status icons only when the turn animation step that changed them finishes', async () => {
     const entry = makeEntry('battle-gen9monotype-9461', {
       opponent: 'Bob',

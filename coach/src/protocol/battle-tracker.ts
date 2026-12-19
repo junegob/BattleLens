@@ -68,6 +68,43 @@ function statusFromPokemon(pokemon: { status?: string; fainted?: boolean }): str
   return pokemon.status ?? null;
 }
 
+/**
+ * Keep `@pkmn/client`'s serialized Pokemon keys aligned with the `, tera:<type>` suffix it adds
+ * on `|-terastallize|`. Server requests carry the type in `terastallized` but omit it from
+ * `details`, so an unmodified request makes the client fail to match a Terastallized active
+ * Pokemon and replace it with an empty 0/0 fainted copy.
+ */
+function normalizeClientRequestLine(line: string): string {
+  if (!line.startsWith('|request|')) return line;
+  try {
+    const request = JSON.parse(line.slice('|request|'.length)) as {
+      side?: { pokemon?: unknown };
+      ally?: { pokemon?: unknown };
+    };
+    let changed = false;
+    for (const group of [request?.side, request?.ally]) {
+      const list = group?.pokemon;
+      if (!Array.isArray(list)) continue;
+      for (const raw of list) {
+        if (!raw || typeof raw !== 'object') continue;
+        const pokemon = raw as Record<string, unknown>;
+        const tera = typeof pokemon.terastallized === 'string' ? pokemon.terastallized.trim() : '';
+        if (!tera) continue;
+        const details = typeof pokemon.details === 'string' ? pokemon.details : '';
+        const base = details.replace(/,\s*tera:[a-z]+$/i, '').trim();
+        const nextDetails = `${base}, tera:${tera}`;
+        if (nextDetails !== details) {
+          pokemon.details = nextDetails;
+          changed = true;
+        }
+      }
+    }
+    return changed ? `|request|${JSON.stringify(request)}` : line;
+  } catch {
+    return line;
+  }
+}
+
 export class BattleTracker {
   private readonly battle: ClientBattle;
   private readonly dex = getDex();
@@ -116,7 +153,7 @@ export class BattleTracker {
       if (!line.startsWith('|')) continue;
       this.trackLine(line);
       try {
-        this.battle.add(line);
+        this.battle.add(normalizeClientRequestLine(line));
       } catch {
         // Unrecognised or malformed lines must never crash the visible state.
       }

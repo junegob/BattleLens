@@ -194,3 +194,8 @@
   private `Time left:` line arrives.
 - `|win|USERNAME` and `|tie` report the battle result. `|request|` carries the player's own request
   JSON including `side.id` (`p1`/`p2`) and own team details.
+  When a Pokémon is Terastallized, current server requests set `terastallized` but may omit the
+  `, tera:<type>` suffix from `details`; `coach/src/protocol/battle-tracker.ts` normalizes that
+  suffix before passing the request to `@pkmn/client` so the Terastallized active Pokémon is not
+  replaced by an empty 0/0 fainted copy (which previously showed the player's own Pokémon as
+  fainted after an opponent's faint).

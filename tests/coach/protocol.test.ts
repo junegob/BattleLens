@@ -379,6 +379,61 @@ describe('revealed-only battle projection boundary', () => {
     expect(party.find((member) => member.species === 'Pikachu')?.active).toBe(false);
   });
 
+  it('keeps a Terastallized active Pokemon intact across a wait request after an opponent faints', () => {
+    const tracker = new BattleTracker({ player: 'p2' });
+    tracker.add(
+      [
+        '|player|p1|Arichiw|1|',
+        '|player|p2|junegob|2|',
+        '|teamsize|p1|2|',
+        '|teamsize|p2|1|',
+        '|gametype|singles',
+        '|gen|9',
+        '|clearpoke',
+        '|poke|p1|Eiscue, M|',
+        '|poke|p1|Vespiquen, F|',
+        '|poke|p2|Flapple, F|',
+        '|teampreview',
+        '|start',
+        '|switch|p1a: Eiscue|Eiscue, L90, M|100/100',
+        '|switch|p2a: Flapple|Flapple, L88, F|266/266',
+        '|turn|1',
+        '|request|{"side":{"id":"p2","name":"junegob","pokemon":[{"ident":"p2: Flapple","details":"Flapple, L88, F","condition":"266/266","moves":["terablast"],"active":true,"teraType":"Fire","terastallized":""}],"active":[{"moves":[{"move":"Tera Blast","id":"terablast","pp":16,"maxpp":16}]}]}}',
+        '|-terastallize|p2a: Flapple|Fire',
+        '|move|p1a: Eiscue|Ice Spinner|p2a: Flapple',
+        '|-resisted|p2a: Flapple',
+        '|-damage|p2a: Flapple|228/266',
+        '|move|p2a: Flapple|Tera Blast|p1a: Eiscue|[anim] Tera Blast Fire',
+        '|-supereffective|p1a: Eiscue',
+        '|-damage|p1a: Eiscue|0 fnt',
+        '|faint|p1a: Eiscue',
+        '|upkeep',
+        // Current Showdown puts the Tera type in `terastallized` but not in `details`.
+        '|request|{"wait":true,"side":{"name":"junegob","id":"p2","pokemon":[{"ident":"p2: Flapple","details":"Flapple, L88, F","condition":"228/266","moves":["terablast"],"active":true,"teraType":"Fire","terastallized":"Fire"}]}}',
+      ].join('\n'),
+    );
+    const projection = tracker.getProjection();
+    expect(projection.actives.self).toMatchObject({
+      species: 'Flapple',
+      hp: 228,
+      hpMax: 266,
+      hpMaxKnown: true,
+      fainted: false,
+      terastallized: true,
+      teraType: 'Fire',
+    });
+    expect(projection.activeSlots.self[0]).toMatchObject({
+      species: 'Flapple',
+      hp: 228,
+      fainted: false,
+    });
+    expect(projection.party.self.find((member) => member.species === 'Flapple')).toMatchObject({
+      hp: 228,
+      hpMax: 266,
+      fainted: false,
+    });
+  });
+
   it('excludes fainted own members from the remaining list when ownTeam is supplied', () => {
     const ownTeam = [
       { name: 'Pikachu', species: 'Pikachu' },
