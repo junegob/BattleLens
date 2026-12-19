@@ -160,7 +160,7 @@ export function Spectate({
           disabled={!connected || blocked || busyAction !== null || loading}
           onClick={() => void runRefresh({ format, minElo, usernamePrefix: prefix })}
         >
-          <Icon name="eye" class="button-icon" /> Refresh
+          <Icon name="refresh" class="button-icon" /> Refresh
         </button>
       </header>
 

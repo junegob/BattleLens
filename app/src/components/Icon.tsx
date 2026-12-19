@@ -30,6 +30,7 @@ export type IconName =
   | 'book'
   | 'eye'
   | 'eye-off'
+  | 'refresh'
   | 'chat'
   | 'plus'
   | 'minus'
@@ -170,6 +171,12 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M12 4v15" />
       <path d="M6 13l6 6 6-6" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+      <path d="M23 4v6h-6" />
     </>
   ),
   'first-page': (

@@ -162,6 +162,9 @@ describe('Spectate screen', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(onRefresh).toHaveBeenCalledWith({ format: '', minElo: '', usernamePrefix: '' });
     expect(container.textContent).toMatch(/loading active battles/i);
+    const refreshButton = buttonByText(/refresh/i);
+    expect(refreshButton.querySelector('[data-icon="refresh"]')).not.toBeNull();
+    expect(refreshButton.querySelector('[data-icon="eye"]')).toBeNull();
 
     await mount(h(Spectate, spectateProps({ onRefresh, onSpectate })));
     expect(onRefresh).toHaveBeenCalledTimes(1);
