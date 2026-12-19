@@ -19,6 +19,7 @@ import {
   buildChoiceActionsMessage,
   buildForfeitMessage,
   buildTeamChoiceMessage,
+  buildTimerMessage,
   buildUndoMessage,
   SUPPORTED_FORMAT,
   type BattleChoiceAction,
@@ -974,6 +975,14 @@ export class BattleStore {
       }
       throw error;
     }
+  }
+
+  /** Explicit battle timer toggle from the timer control: /timer start or /timer stop. */
+  async toggleTimer(): Promise<void> {
+    if (!this.battleId) throw new Error('battle_unavailable');
+    if (this.status !== 'active' || this.spectating) throw new Error('timer_unavailable');
+    const running = this.coach.getProjection().timer !== null;
+    await this.send(buildTimerMessage(this.battleId, running ? 'stop' : 'start'));
   }
 
   /** Explicit battle-room chat message; only sends the user-submitted single-line text. */

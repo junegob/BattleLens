@@ -5367,3 +5367,44 @@ describe('status move immunity hints', () => {
     expect(moveButton('Morning Sun').querySelector('.battle-move-effectiveness')).toBeNull();
   });
 });
+
+describe('battle timer control', () => {
+  it('starts and stops the timer through the timer trigger', async () => {
+    const { store, sent } = await createStoreWithStream(battleStream(ACTIVE_REQUEST));
+    const onToggleTimer = vi.fn(async () => {
+      await store.toggleTimer();
+    });
+    const mountBattle = () => mount(h(Battle, { battle: store.getSnapshot(), onToggleTimer }));
+    await mountBattle();
+    await flush();
+
+    const trigger = container.querySelector('.battle-timer-trigger') as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-label')).toBe(
+      'Battle timer: not active. Click to start timer.',
+    );
+    await act(async () => {
+      trigger.click();
+    });
+    await flush();
+    expect(onToggleTimer).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual(['battle-gen9monotype-1234|/timer start']);
+
+    await store.ingestServerStream(
+      [
+        '>battle-gen9monotype-1234',
+        '|inactive|Time left: 120 sec this turn | 300 sec total | 60 sec grace',
+      ].join('\n'),
+    );
+    await mountBattle();
+    await flush();
+    expect(container.querySelector('.battle-timer-value')?.textContent).toBe('120s');
+    const activeTrigger = container.querySelector('.battle-timer-trigger') as HTMLButtonElement;
+    expect(activeTrigger.getAttribute('aria-label')).toContain('Click to stop timer.');
+    await act(async () => {
+      activeTrigger.click();
+    });
+    await flush();
+    expect(onToggleTimer).toHaveBeenCalledTimes(2);
+    expect(sent[sent.length - 1]).toBe('battle-gen9monotype-1234|/timer stop');
+  });
+});

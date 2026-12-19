@@ -20,6 +20,7 @@ import {
   buildQueueMessages,
   buildSwitchMessage,
   buildTeamChoiceMessage,
+  buildTimerMessage,
   buildTrnMessage,
   buildUndoMessage,
   buildValidateMessages,
@@ -577,6 +578,15 @@ describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop
       'battle-gen9monotype-1|/choose switch 4',
     );
     expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
+    expect(buildTimerMessage('battle-gen9monotype-1', 'start')).toBe(
+      'battle-gen9monotype-1|/timer start',
+    );
+    expect(buildTimerMessage('battle-gen9monotype-1', 'stop')).toBe(
+      'battle-gen9monotype-1|/timer stop',
+    );
+    expect(() => buildTimerMessage('battle-gen9monotype-1', 'pause' as never)).toThrow(
+      /timer_action_invalid/i,
+    );
 
     expect(buildQueueMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/search gen9ou']);
     expect(buildValidateMessages('PACKED', 'gen9ou')).toEqual(['|/utm PACKED', '|/vtm gen9ou']);
@@ -600,6 +610,7 @@ describe('outgoing protocol message inventory (FR-015, FR-048, contracts/desktop
     expect(OUTGOING_MESSAGE_INVENTORY.join('\n')).toContain('/cancelsearch');
     expect(OUTGOING_MESSAGE_INVENTORY.join('\n')).toContain('/choose');
     expect(OUTGOING_MESSAGE_INVENTORY.join('\n')).toContain('/forfeit');
+    expect(OUTGOING_MESSAGE_INVENTORY.join('\n')).toContain('/timer start');
   });
 
   it('sends queue, cancel, validation, team preview, move, switch, and forfeit only when explicitly invoked', async () => {

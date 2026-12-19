@@ -31,7 +31,7 @@ to the bottom window edge near the right side with a small right-edge gap, keepi
 as wide as the expanded panel with low-curvature corners, showing a compact red unread-message counter
 while collapsed and new messages are present, expanding to let players exchange explicit battle-room
 chat messages; a spectator counter in the battle header shows the number of
-room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
+room users who are not players, with their names listed on hover/focus; both active Pokémon boxes span the full arena width and use the primary/secondary type-tinted gradient from the team selector; your bench strip is anchored to the left edge of your box and the opponent bench strip to the right edge of theirs, with a compact borderless hourglass Timer control inline at the left of the opponent bench row (full turn/total/grace details on hover/focus; clicking it explicitly starts or stops the battle timer with `/timer start` or `/timer stop`, and the displayed turn/total countdown decrements locally each second only while the player is choosing) and a compact borderless flag Forfeit control inline at the right of your bench row, with a small confirmation popover; the right side column beside the arena shows
 field conditions grouped into compact unboxed Everyone (weather, terrain, field effects), Your side
 (hazards, screens, Tailwind), and Opponent's side (hazards, screens, Tailwind) rows above the Battle Log
 without a redundant Field heading or inner tile boxes, with hover/focus tooltips explaining every
@@ -139,7 +139,7 @@ and restores the previous choice controls after the `/undo` command; the Chosen/
 choices can be cleared before all active slots are chosen, then both actions are sent together, active status
 icons are applied or cleared only when the move/effect step that changed them completes, and the
 status tint is timed to the effect's impact rather than the start of the step, with
-move, target, Tera, and Mega selection controls remain locked (disabled, with the battle-controls region marked aria-busy) while queued animations are still playing and unlock only after the final animationend step (or immediately when animations are disabled or reduced motion is preferred); animationend-driven cleanup/advancement, no timers, no new assets or hosts, and no hidden-information inference; the
+move, target, Tera, and Mega selection controls remain locked (disabled, with the battle-controls region marked aria-busy) while queued animations are still playing and unlock only after the final animationend step (or immediately when animations are disabled or reduced motion is preferred); animationend-driven cleanup/advancement, no timer-driven animations or background sends (the battle timer's local countdown is display-only and never sends messages), no new assets or hosts, and no hidden-information inference; the
 Battle animations toggle in Settings & About disables them and prefers-reduced-motion always
 disables them; the battle
 HUD, move cards, switch cards, team preview, lobby teams, editor roster tabs and type-study cards
@@ -354,7 +354,7 @@ removed from the committed repository.
   sign-in calls". Inventory lives in `app/src/net/showdown-client.ts` (`OUTGOING_MESSAGE_INVENTORY`:
   `/trn`, `/utm` + `/search <format>`, `/utm null` + `/search <format>` (random formats; also clears any previously uploaded team), `/cancelsearch`, `/utm` + `/vtm <format>`,
   `<battleId>|/undo |<rqid>` (explicit cancel while waiting for the opponent),
-  `<battleId>|/choose team`, `/choose move` (with target locations, mega/megax/megay suffix when Mega Evolution is toggled on, and terastallize suffix where needed) and `/choose switch` (comma-separated per-slot actions in doubles, with `pass` for a spare forced slot), `/forfeit`, `/leave`, and
+  `<battleId>|/choose team`, `/choose move` (with target locations, mega/megax/megay suffix when Mega Evolution is toggled on, and terastallize suffix where needed) and `/choose switch` (comma-separated per-slot actions in doubles, with `pass` for a spare forced slot), `/forfeit`, `/timer start`/`/timer stop` explicit battle timer toggle from the timer control, `/leave`, and
   `<battleId>|<message text>` explicit battle-room chat, `|/join <roomId>` explicit room join,
   `|/pm <username>, /invite <roomId>` explicit room invite, `<roomId>|<message text>` explicit
   joined-room chat, and the explicit friend-challenge/rematch forms `|/utm <packedTeam or null>` +
@@ -438,8 +438,9 @@ removed from the committed repository.
       retries, FR-003); after any failure, disconnect, kick, or conflict there is no automatic
       re-login (FR-049).
 
-  **Evidence:** `tests/compliance/protocol-inventory.test.ts` — no timers in `app/src`, no
-  construction-time sends, only explicit client method calls emit messages, and settings saves
+  **Evidence:** `tests/compliance/protocol-inventory.test.ts` — no `setInterval`/`setTimeout` in `app/src`
+  outside the signed updater, no construction-time sends, only explicit client method calls emit
+  messages, and settings saves
   never reconnect/sign in; `tests/app/session.test.ts` covers launch-restore once/no retry, failure
   leaves `disconnected`, and no auto sign-in after disconnect/kick/conflict;
   `tests/app/battle.test.ts` confirms only explicit actions send; `tests/app/battle-ui.test.tsx`
@@ -479,14 +480,15 @@ removed from the committed repository.
   synthetic hidden-info fixtures" and claim-source audit over the full corpus;
   `coach/src/protocol/battle-tracker.ts` projection has no unrevealed fields.
 
-- [x] No ladder gaming, win-trading, timer manipulation, or own-account battling features exist.
+- [x] No ladder gaming, win-trading, automatic timer manipulation, or own-account battling features exist.
 
   **Evidence:** `tests/compliance/protocol-inventory.test.ts` (only queue/search/cancel/validate/
-  choose/forfeit/leave, explicit room join/invite/chat, and explicit friend challenge/accept/
-  reject/cancelchallenge documented commands; no lookup/ladder-gaming/timer messages);
-  `tests/app/battle.test.ts` timer is display-only and never acts; `tests/app/battle-ui.test.tsx`
-  and `tests/app/battle-timer.test.tsx` show timer text only (including current Showdown timer
-  formats, pending "On" state, and no fabricated "-s" values); source review of
+  choose/forfeit/timer start-off/leave, explicit room join/invite/chat, and explicit friend
+  challenge/accept/reject/cancelchallenge documented commands; no lookup/ladder-gaming or
+  automatic timer messages); `tests/app/battle.test.ts` timer display updates never send and only
+  the explicit `toggleTimer()` action emits `/timer start`/`/timer stop`; `tests/app/battle-ui.test.tsx`
+  and `tests/app/battle-timer.test.tsx` cover the timer text and local countdown (including current
+  Showdown timer formats, pending "On" state, and no fabricated "-s" values); source review of
   `app/src/screens/` shows no such features. **Manual review
   note:** final UI/release review should confirm no hidden or non-inventoried affordances.
 
@@ -502,7 +504,7 @@ removed from the committed repository.
   using the server wording", "renders moderation notices and room chat faithfully while omitting
   raw logs from the battle screen", "renders session conflict and moderation notices
   faithfully on the SignIn screen"; `tests/app/battle-ui.test.tsx` moderation notice and disabled controls; timer warnings
-  displayed from `TimerState` only.
+  displayed from `TimerState` only (with the local display-only countdown).
 
 - [x] Room/battle messages (including moderation notices/broadcasts) rendered faithfully without
       filtering or alteration (FR-051).

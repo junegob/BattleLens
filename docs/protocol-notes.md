@@ -191,7 +191,10 @@
 ## Timer and battle lifecycle messages
 
 - `|inactive|TIME_MESSAGE` messages carry server timer/grace info; `|inactiveoff|` turns the timer
-  off. The timer is display-only and never acted on automatically. Current Showdown sends the
+  off. The server state is display-only and never acted on automatically; the local countdown
+  decrements only while the player is choosing. Clicking Battle Lens's battle timer control sends
+  the official client's explicit `<battleId>|/timer start` or `<battleId>|/timer stop` room
+  command (start when inactive, stop when active) and never sends automatically. Current Showdown sends the
   player's private countdown as
   `|inactive|Time left: N sec this turn | M sec total | G sec grace` (the grace part is omitted
   when zero; the older unitless `|inactive|Time left: N | M | G` is also accepted), public

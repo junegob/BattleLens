@@ -672,6 +672,37 @@ describe('battle store: team preview, requests, timer, and coach feed (FR-008-FR
     expect(sent).toEqual([]);
   });
 
+  it('explicitly starts and stops the battle timer with /timer start and /timer stop', async () => {
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+    const streamLine = (line: string) => ['>battle-gen9monotype-1234', line].join('\n');
+
+    await store.toggleTimer();
+    expect(sent).toEqual(['battle-gen9monotype-1234|/timer start']);
+
+    await store.ingestServerStream(
+      streamLine('|inactive|Time left: 120 sec this turn | 300 sec total | 60 sec grace'),
+    );
+    expect(store.getSnapshot().battle.timer).not.toBeNull();
+    await store.toggleTimer();
+    expect(sent[sent.length - 1]).toBe('battle-gen9monotype-1234|/timer stop');
+
+    await store.ingestServerStream(streamLine('|inactiveoff|Battle timer is now OFF.'));
+    expect(store.getSnapshot().battle.timer).toBeNull();
+
+    const spectatorSent: string[] = [];
+    const spectator = new BattleStore({
+      send: async (message) => {
+        spectatorSent.push(message);
+      },
+      storage: memoryHistoryStorage(),
+      spectate: true,
+    });
+    await spectator.ingestServerStream(activeBattleStream(ACTIVE_REQUEST));
+    await expect(spectator.toggleTimer()).rejects.toThrow(/timer_unavailable/i);
+    expect(spectatorSent).toEqual([]);
+  });
+
   it('cancels a submitted move, switch, or team preview with /undo while waiting for the opponent', async () => {
     const { store, sent } = createBattleStore();
     const withRqid = (request: string, rqid: number, extra = '') =>

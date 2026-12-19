@@ -10,6 +10,7 @@
 
 ### Fixes
 
+- Battle timer now counts down and its control starts or stops it.
 - Status move cards now show Immune vs an opponent when it blocks the move.
 - Reformatted the own Pokémon details dialog with a type-tinted header and balanced grids.
 - Stat boost effects now animate after the move name in battle and replay.

@@ -21,6 +21,7 @@ export const OUTGOING_MESSAGE_INVENTORY: readonly string[] = Object.freeze([
   '<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target] [mega|megax|megay] [terastallize]] — explicit move selection (comma-separated actions for all active slots in doubles, with target location where required, mega/megax/megay suffix when Mega Evolution is toggled on, and terastallize suffix when Tera is toggled on)',
   '<battleId>|/choose switch <1-6>[, switch <1-6> / pass] — explicit switch or forced replacement (comma-separated actions for doubles, mixed with moves when needed; pass fills unfillable forced slots)',
   '<battleId>|/forfeit — confirmed explicit forfeit',
+  '<battleId>|/timer start or <battleId>|/timer stop — explicit battle timer toggle from the battle timer control',
   '<battleId>|/leave - connection upkeep after battle end (visual only)',
   '<battleId>|<message text> - explicit battle-room chat message from the Battle chat box',
   'Battle room join as instructed by server/lobby protocol - queue command only',
@@ -223,6 +224,13 @@ export function buildForfeitMessage(battleId: string): string {
   return `${ensureRoomId(battleId)}|/forfeit`;
 }
 
+export type BattleTimerAction = 'start' | 'stop';
+
+export function buildTimerMessage(battleId: string, action: BattleTimerAction): string {
+  if (action !== 'start' && action !== 'stop') throw new Error('timer_action_invalid');
+  return `${ensureRoomId(battleId)}|/timer ${action}`;
+}
+
 export function buildRoomLeaveMessage(battleId: string): string {
   return `${ensureRoomId(battleId)}|/leave`;
 }
@@ -393,6 +401,10 @@ export class ShowdownProtocolClient {
 
   async forfeit(battleId: string): Promise<void> {
     await this.sendAll([buildForfeitMessage(battleId)]);
+  }
+
+  async setBattleTimer(battleId: string, action: BattleTimerAction = 'start'): Promise<void> {
+    await this.sendAll([buildTimerMessage(battleId, action)]);
   }
 
   async joinRoom(roomId: string): Promise<void> {

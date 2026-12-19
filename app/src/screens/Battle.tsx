@@ -463,6 +463,8 @@ export interface BattleProps {
   onClearSlotChoice?: (activeSlot?: number) => void;
   onToggleTera?: (activeSlot?: number) => void;
   onToggleMega?: (activeSlot?: number) => void;
+  /** Explicit battle timer start/stop toggle from the timer control. */
+  onToggleTimer?: () => Promise<void> | void;
   onConfirmPreview?: () => Promise<void> | void;
   onRequestForfeit?: () => void;
   onConfirmForfeit?: () => Promise<void> | void;
@@ -629,6 +631,7 @@ export function Battle({
   onClearSlotChoice,
   onToggleTera,
   onToggleMega,
+  onToggleTimer,
   onConfirmPreview,
   onRequestForfeit,
   onConfirmForfeit,
@@ -1120,6 +1123,12 @@ export function Battle({
   const movesLocked = fx !== null;
   const selectionBlocked = blockedByModeration || movesLocked;
   const status = fight.status;
+  const timerTicking =
+    !fight.spectating &&
+    status === 'active' &&
+    Boolean(request && !request.wait && !request.teamPreview && !battle.pendingChoice);
+  const canToggleTimer =
+    !fight.spectating && status === 'active' && !blockedByModeration && Boolean(onToggleTimer);
   // Keep the battle visually active until every queued final animation (for example the last
   // hit, faint, and replacement/reveal step) has completed before revealing the result panel.
   const endedVisible = status === 'ended' && fx === null;
@@ -1882,7 +1891,12 @@ export function Battle({
                   <div class="battle-arena-combatant battle-arena-combatant-opponent">
                     <div class="battle-bench-row battle-bench-row-opponent">
                       <div class="battle-arena-aside battle-arena-aside-timer">
-                        <BattleTimer timer={fight.timer} />
+                        <BattleTimer
+                          timer={fight.timer}
+                          ticking={timerTicking}
+                          canToggle={canToggleTimer}
+                          onToggle={() => invoke(onToggleTimer)}
+                        />
                       </div>
                       {opponentSlotCount > 0 && (
                         <BattleTeamStrip

@@ -22,6 +22,7 @@ import {
   buildSpectateListMessage,
   buildSwitchMessage,
   buildTeamChoiceMessage,
+  buildTimerMessage,
   buildTrnMessage,
   buildUndoMessage,
   buildValidateMessages,
@@ -42,6 +43,7 @@ const ALLOWED_PROTOCOL_COMMANDS = [
   'choose move',
   'choose switch',
   'forfeit',
+  'timer',
   'leave',
   'join',
   'pm',
@@ -107,6 +109,15 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       ]),
     ).toThrow(/mega_choice_invalid/);
     expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
+    expect(buildTimerMessage('battle-gen9monotype-1', 'start')).toBe(
+      'battle-gen9monotype-1|/timer start',
+    );
+    expect(buildTimerMessage('battle-gen9monotype-1', 'stop')).toBe(
+      'battle-gen9monotype-1|/timer stop',
+    );
+    expect(() => buildTimerMessage('battle-gen9monotype-1', 'pause' as never)).toThrow(
+      /timer_action_invalid/i,
+    );
     expect(buildRoomLeaveMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/leave');
     expect(buildChatMessage('battle-gen9monotype-1', '  Good luck!  ')).toBe(
       'battle-gen9monotype-1|Good luck!',
@@ -211,6 +222,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/choose move',
       '/choose switch',
       '/forfeit',
+      '/timer start',
       '/leave',
       '<battleId>|<message text>',
       '/join <roomId>',
@@ -225,7 +237,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       expect(inventory).toContain(token);
     }
     expect(inventory).toContain('mega/megax/megay');
-    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(21);
+    expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(22);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),
       'utf8',
@@ -242,6 +254,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       '/choose move',
       '/choose switch',
       '/forfeit',
+      '/timer start',
       '/leave',
       '<battleId>|<message text>',
       '/join <roomId>',
@@ -359,6 +372,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     await client.chooseMove('battle-gen9monotype-2', 1);
     await client.chooseSwitch('battle-gen9monotype-2', 3);
     await client.forfeit('battle-gen9monotype-2');
+    await client.setBattleTimer('battle-gen9monotype-2', 'start');
     await client.leaveRoom('battle-gen9monotype-2');
     await client.sendChat('battle-gen9monotype-2', 'Good luck!');
     await client.joinRoom('lobby');
@@ -380,6 +394,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
       'battle-gen9monotype-2|/choose move 1',
       'battle-gen9monotype-2|/choose switch 3',
       'battle-gen9monotype-2|/forfeit',
+      'battle-gen9monotype-2|/timer start',
       'battle-gen9monotype-2|/leave',
       'battle-gen9monotype-2|Good luck!',
       '|/join lobby',

@@ -122,6 +122,7 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 | `<battleId>|/choose move <1-4>[, move <1-4> [+N/-N target] [mega/megax/megay] [terastallize]]` | Explicit move selection (comma-separated actions for all active slots in doubles, with target location where required, mega/megax/megay suffix when Mega Evolution is toggled on, and terastallize suffix when Tera is toggled on) |
 | `<battleId>|/choose switch <1-6>[, switch <1-6> / pass]` | Explicit switch or forced replacement (comma-separated actions for all forced slots in doubles; `pass` fills a forced slot when no bench replacement remains) |
 | `<battleId>|/forfeit` | Confirmed explicit forfeit |
+| `<battleId>|/timer start` or `<battleId>|/timer stop` | Explicit battle timer toggle from the battle timer control (start when inactive, stop when active) |
 | `<battleId>|/leave` | Connection upkeep after battle end (visual only, no gameplay effect) |
 | `<battleId>|<message text>` | Explicit battle-room chat message from the Battle chat box (single line, no leading slash) |
 | `|/join <roomId>` | Explicit Join room action from a room ID, Showdown room link, or `battlelens://room/<roomid>` link |

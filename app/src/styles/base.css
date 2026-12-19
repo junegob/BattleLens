@@ -13555,6 +13555,28 @@ button.battle-team-icon.is-clickable:focus-visible {
   background: var(--surface-muted);
 }
 
+.battle-timer.is-active .battle-timer-trigger {
+  color: var(--text);
+}
+
+.battle-timer.is-ticking .battle-timer-trigger {
+  color: var(--accent-text);
+}
+
+.battle-timer.is-critical .battle-timer-trigger {
+  color: var(--danger-text);
+}
+
+.battle-timer-trigger[aria-disabled='true'] {
+  cursor: default;
+}
+
+.battle-timer-action {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
 .battle-timer-icon {
   width: 1rem;
   height: 1rem;
