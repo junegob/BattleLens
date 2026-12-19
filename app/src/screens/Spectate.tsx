@@ -4,9 +4,10 @@ import { formatLabel } from '../../../coach/src/dex';
 import type { AdvertisedFormat } from '../../../coach/src/protocol/stream';
 import { EmptyState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
+import { SearchableSelect, type SearchableSelectOption } from '../components/SearchableSelect';
 import type { SpectateListFilters } from '../net/showdown-client';
 import type { BattleSnapshot } from '../state/battle';
-import { resolveFormatInfo } from '../state/format-options';
+import { advertisedFormatOptions, resolveFormatInfo } from '../state/format-options';
 import type { SpectateBattle } from '../state/spectate';
 import { historyFormatCategory } from './HistoryList';
 
@@ -19,6 +20,8 @@ export interface SpectateProps {
   joiningRoomId: string | null;
   advertisedFormatIds: readonly string[];
   advertisedFormats?: readonly AdvertisedFormat[];
+  favoriteFormatIds?: readonly string[];
+  onToggleFavoriteFormat?: (formatId: string) => void;
   activeBattle: BattleSnapshot | null;
   onRefresh: (filters: SpectateListFilters) => Promise<{ ok: boolean; error?: string }> | void;
   onSpectate: (battleId: string) => Promise<{ ok: boolean; error?: string }> | void;
@@ -42,6 +45,8 @@ export function Spectate({
   joiningRoomId,
   advertisedFormatIds,
   advertisedFormats = [],
+  favoriteFormatIds = [],
+  onToggleFavoriteFormat,
   activeBattle,
   onRefresh,
   onSpectate,
@@ -56,20 +61,17 @@ export function Spectate({
 
   const formatDisplay = (id: string): string =>
     resolveFormatInfo(id, advertisedFormats)?.label ?? formatLabel(id);
-  const formatOptions = [
-    ...new Set(
-      (advertisedFormats.length > 0
-        ? advertisedFormats.map((entry) => entry.id)
-        : [...advertisedFormatIds]
-      )
-        .map((id) => id.trim().toLowerCase())
-        .filter(Boolean),
-    ),
-  ]
-    .map((id) => ({ id, label: formatDisplay(id) }))
-    .sort(
-      (left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id),
-    );
+  const formatOptions: SearchableSelectOption[] = [
+    {
+      value: '',
+      label: 'All formats',
+      section: '',
+      column: 1,
+      searchText: 'All formats',
+      favoriteDisabled: true,
+    },
+    ...advertisedFormatOptions(advertisedFormats, advertisedFormatIds),
+  ];
   const hasActiveFilters = Boolean(format || minElo || prefix.trim());
   const displayError = feedback?.kind === 'error' ? feedback.text : error;
   const watching = activeBattle && activeBattle.battle.spectating ? activeBattle : null;
@@ -200,20 +202,17 @@ export function Spectate({
           <label class="field-label" for="spectate-format">
             Format
           </label>
-          <select
+          <SearchableSelect
             id="spectate-format"
-            class="text-input"
+            ariaLabel="Spectate format"
             value={format}
+            options={formatOptions}
+            favoriteValues={favoriteFormatIds}
+            onToggleFavorite={onToggleFavoriteFormat}
+            placeholder="All formats"
             disabled={filterDisabled}
-            onChange={(event) => setFormat(event.currentTarget.value)}
-          >
-            <option value="">All formats</option>
-            {formatOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            onChange={setFormat}
+          />
         </div>
         <div class="spectate-filter-field">
           <label class="field-label" for="spectate-elo">

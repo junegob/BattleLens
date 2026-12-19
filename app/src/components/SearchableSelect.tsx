@@ -13,6 +13,8 @@ export interface SearchableSelectOption {
   column?: number;
   /** Generation tab filter (for example 9, 8, ... 1). */
   generation?: number | null;
+  /** Hide the favorite star (for example a synthetic "All formats" filter option). */
+  favoriteDisabled?: boolean;
 }
 
 export interface SearchableSelectProps {
@@ -120,9 +122,14 @@ export function SearchableSelect({
   }, [generation, options, query]);
 
   const favoriteSet = useMemo(() => new Set(favoriteValues), [favoriteValues]);
-  const favoriteOptions = filtered.filter((option) => favoriteSet.has(option.value));
+  const favoriteOptions = filtered.filter(
+    (option) => !option.favoriteDisabled && favoriteSet.has(option.value),
+  );
   const { columns, flat: regularFlat } = useMemo(
-    () => buildColumns(filtered.filter((option) => !favoriteSet.has(option.value))),
+    () =>
+      buildColumns(
+        filtered.filter((option) => option.favoriteDisabled || !favoriteSet.has(option.value)),
+      ),
     [filtered, favoriteSet],
   );
   const flat = [...favoriteOptions, ...regularFlat];
@@ -193,7 +200,7 @@ export function SearchableSelect({
         >
           {option.label}
         </button>
-        {onToggleFavorite && (
+        {onToggleFavorite && !option.favoriteDisabled && (
           <button
             type="button"
             class={`format-picker-star${isFavorite ? ' is-favorite' : ''}`}

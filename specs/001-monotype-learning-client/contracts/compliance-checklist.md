@@ -365,7 +365,9 @@ removed from the committed repository.
   Spectate roomlist responses are handled by `app/src/state/spectate.ts` (`SpectateStore`,
   `parseSpectateRoomListLine`) and tested by `tests/app/spectate.test.ts` and
   `tests/app/spectate-ui.test.tsx`; the list query is sent only on Spectate screen open,
-  Refresh, or filter apply/clear (no polling timer), and spectated battles set a read-only
+  Refresh, or filter apply/clear (no polling timer); its Format filter reuses the shared grouped
+  format picker (server sections/columns, generation tabs, favorite format stars, and an
+  All formats option), and spectated battles set a read-only
   `spectate` flag that suppresses play controls and History saved entries.
   Friend challenge state is handled by `app/src/state/challenges.ts` (`ChallengesStore`,
   `parseUpdateChallengesLine`, `parseChallengePmLine`), tested by `tests/app/challenges.test.ts`

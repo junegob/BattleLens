@@ -119,6 +119,19 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+async function chooseFormat(value: string): Promise<void> {
+  const input = container.querySelector('#spectate-format') as HTMLInputElement;
+  await act(async () => {
+    input.click();
+  });
+  await flush();
+  const option = container.querySelector(
+    `.format-picker-option[data-value="${value}"]`,
+  ) as HTMLButtonElement | null;
+  if (!option) throw new Error(`format option ${value || '(all)'} not found`);
+  await click(option);
+}
+
 function spectateProps(overrides: Partial<SpectateProps> = {}): SpectateProps {
   return {
     connected: true,
@@ -129,6 +142,8 @@ function spectateProps(overrides: Partial<SpectateProps> = {}): SpectateProps {
     joiningRoomId: null,
     advertisedFormatIds: ['gen9monotype', 'gen9ou'],
     advertisedFormats: ADVERTISED_FORMATS,
+    favoriteFormatIds: [],
+    onToggleFavoriteFormat: vi.fn(),
     activeBattle: null,
     onRefresh: vi.fn(async () => ({ ok: true })),
     onSpectate: vi.fn(async () => ({ ok: true })),
@@ -165,6 +180,58 @@ describe('Spectate screen', () => {
     expect(onSpectate).toHaveBeenCalledWith('battle-gen9monotype-1234');
   });
 
+  it('uses the grouped format picker with server sections, generations, favorites, and All formats', async () => {
+    const onToggleFavoriteFormat = vi.fn();
+    await mount(
+      h(
+        Spectate,
+        spectateProps({
+          favoriteFormatIds: ['gen9ou'],
+          onToggleFavoriteFormat,
+        }),
+      ),
+    );
+    const input = container.querySelector('#spectate-format') as HTMLInputElement;
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.value).toBe('All formats');
+    await act(async () => {
+      input.click();
+    });
+    await flush();
+    const menu = container.querySelector('.format-picker-menu') as HTMLElement;
+    expect(menu).not.toBeNull();
+    expect(menu.textContent).toContain('Swords Dance');
+    const generationLabels = [...menu.querySelectorAll('.format-picker-gen-button')]
+      .map((button) => button.textContent ?? '')
+      .join(' ');
+    expect(generationLabels).toContain('Gen 9');
+    const allFormats = menu.querySelector(
+      '.format-picker-option[data-value=""]',
+    ) as HTMLButtonElement;
+    expect(allFormats).not.toBeNull();
+    // The synthetic All formats option does not get a favorite star.
+    expect(menu.querySelector('button[aria-label*="All formats"]')).toBeNull();
+    const favorites = menu.querySelector('.format-picker-favorites') as HTMLElement;
+    expect(favorites).not.toBeNull();
+    expect(favorites.textContent).toContain('Favorites');
+    expect(favorites.querySelector('[data-value="gen9ou"]')).not.toBeNull();
+    const addStar = menu.querySelector(
+      'button[aria-label="Add Gen 9 Monotype to favorites"]',
+    ) as HTMLButtonElement;
+    expect(addStar).not.toBeNull();
+    await act(async () => {
+      addStar.click();
+    });
+    await flush();
+    expect(onToggleFavoriteFormat).toHaveBeenCalledWith('gen9monotype');
+    await click(container.querySelector('.format-picker-option[data-value="gen9ou"]')!);
+    expect((container.querySelector('#spectate-format') as HTMLInputElement).value).toContain('OU');
+    await chooseFormat('');
+    expect((container.querySelector('#spectate-format') as HTMLInputElement).value).toBe(
+      'All formats',
+    );
+  });
+
   it('submits filters and clears them, shows joining state, errors, empty results, and current spectate', async () => {
     const onRefresh = vi.fn(async () => ({ ok: true }));
     const onSpectate = vi.fn(async () => ({ ok: true }));
@@ -172,8 +239,8 @@ describe('Spectate screen', () => {
     expect(container.querySelector('.state-empty')?.textContent).toContain('No active battles');
 
     await mount(h(Spectate, spectateProps({ onRefresh, onSpectate })));
+    await chooseFormat('gen9ou');
     await act(async () => {
-      setSelectValue(container.querySelector('#spectate-format') as HTMLSelectElement, 'gen9ou');
       setSelectValue(container.querySelector('#spectate-elo') as HTMLSelectElement, '1500');
       setInputValue(container.querySelector('#spectate-prefix') as HTMLInputElement, 'Ali,ce');
     });
@@ -185,8 +252,8 @@ describe('Spectate screen', () => {
       usernamePrefix: 'Ali,ce',
     });
 
+    await chooseFormat('');
     await act(async () => {
-      setSelectValue(container.querySelector('#spectate-format') as HTMLSelectElement, '');
       setSelectValue(container.querySelector('#spectate-elo') as HTMLSelectElement, '');
       setInputValue(container.querySelector('#spectate-prefix') as HTMLInputElement, '');
     });
@@ -226,8 +293,8 @@ describe('Spectate screen', () => {
 
     // Filtered empty state offers Clear filters, which resets and refreshes.
     await mount(h(Spectate, spectateProps({ battles: BATTLES, onRefresh })));
+    await chooseFormat('gen9ou');
     await act(async () => {
-      setSelectValue(container.querySelector('#spectate-format') as HTMLSelectElement, 'gen9ou');
       setInputValue(container.querySelector('#spectate-prefix') as HTMLInputElement, 'Nobody');
     });
     await flush();
@@ -244,7 +311,7 @@ describe('Spectate screen', () => {
     await mount(h(Spectate, spectateProps({ connected: false, battles: null, onRefresh })));
     expect(onRefresh).not.toHaveBeenCalled();
     expect(container.textContent).toContain('Sign in and connect');
-    expect((container.querySelector('#spectate-format') as HTMLSelectElement).disabled).toBe(true);
+    expect((container.querySelector('#spectate-format') as HTMLInputElement).disabled).toBe(true);
     expect(buttonByText(/refresh/i).disabled).toBe(true);
   });
 

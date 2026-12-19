@@ -39,7 +39,8 @@ play client built around one question: **what just happened in this battle, and 
   directly, and send direct friend battle challenges in server-advertised formats with a local
   Recent opponents list and favorites for quick rematches.
 - **Spectate public battles.** Open **Spectate** under Play to browse active public Showdown
-  battles by format, rating, or username prefix, then watch them read-only with the same HUD,
+  battles by format using the same grouped format picker as Play, alongside rating or username
+  prefix filters, then watch them read-only with the same HUD,
   animations, Battle Log, and chat without saving them to your History.
 - **Readable on your desktop.** Windows and Linux builds, System/Light/Dark themes,
   reduced-motion support, keyboard navigation, visible focus states, and an optional Battle

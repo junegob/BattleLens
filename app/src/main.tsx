@@ -432,6 +432,8 @@ function renderScreen(props: ScreenContentProps) {
         joiningRoomId={spectateSnapshot.joiningRoomId}
         advertisedFormatIds={session.advertisedFormatIds}
         advertisedFormats={session.advertisedFormats}
+        favoriteFormatIds={favoriteFormatIds}
+        onToggleFavoriteFormat={(formatId) => void onToggleFavoriteFormat(formatId)}
         activeBattle={battleSnapshot}
         onRefresh={onRefreshSpectate}
         onSpectate={onWatchSpectate}
