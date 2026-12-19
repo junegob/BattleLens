@@ -261,6 +261,9 @@ export function MonPanel({
   const [openTip, setOpenTip] = useState<'ability' | 'item' | null>(null);
   const [openStatus, setOpenStatus] = useState<string | null>(null);
   const [openStats, setOpenStats] = useState(false);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const [nameTruncated, setNameTruncated] = useState(false);
+  const nameText = pokemon ? pokemon.nickname?.trim() || pokemon.species : '';
   const abilityTriggerRef = useRef<HTMLButtonElement>(null);
   const itemTriggerRef = useRef<HTMLButtonElement>(null);
   const detailTooltipRef = useRef<HTMLElement | null>(null);
@@ -276,6 +279,26 @@ export function MonPanel({
     detailTooltipRef,
     { maxWidthRem: 17 },
   );
+
+  useLayoutEffect(() => {
+    const node = nameRef.current;
+    if (!node) {
+      setNameTruncated(false);
+      return undefined;
+    }
+    const measure = () => {
+      const truncated = node.scrollWidth > node.clientWidth + 0.5;
+      setNameTruncated((current) => (current === truncated ? current : truncated));
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [nameText, doublesLayout, side]);
 
   useEffect(() => {
     if (!openTip && !openStatus && !openStats) return undefined;
@@ -300,7 +323,7 @@ export function MonPanel({
     );
   }
 
-  const displayName = pokemon.nickname?.trim() || pokemon.species;
+  const displayName = nameText;
   const showSpeciesSub =
     displayName.toLowerCase().replace(/[^a-z0-9]/g, '') !==
     pokemon.species.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -445,7 +468,9 @@ export function MonPanel({
         />
       ) : null}
       <div class="mon-title">
-        <h4 class="mon-name">{displayName}</h4>
+        <h4 ref={nameRef} class="mon-name" title={nameTruncated ? displayName : undefined}>
+          {displayName}
+        </h4>
         {showSpeciesSub && <span class="mon-species-sub">{pokemon.species}</span>}
       </div>
       <div

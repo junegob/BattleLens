@@ -4687,4 +4687,80 @@ describe('Tera activation', () => {
     expect(container.querySelector('.mon-panel-self .mon-name')?.textContent).toBe('Pikachu');
     expect(container.querySelector('.mon-panel-opponent .mon-name')?.textContent).toBe('Gyarados');
   });
+
+  it('shows the full nickname on hover only when a doubles nickname is truncated', async () => {
+    const longNickname = 'Extremely Long Nickname';
+    const longOpponentName = 'Extremely Long Opponent';
+    const stream = doublesUiStream(
+      DOUBLES_UI_REQUEST.replace(
+        '"ident":"p1: Pikachu","details":"Pikachu, M"',
+        `"ident":"p1: ${longNickname}","details":"Pikachu, M"`,
+      ),
+    )
+      .replace('|switch|p1a: Pikachu|', `|switch|p1a: ${longNickname}|`)
+      .replace('|switch|p2a: Gyarados|', `|switch|p2a: ${longOpponentName}|`);
+    const scrollDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+    const clientDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    const originalScroll = scrollDescriptor?.get;
+    const originalClient = clientDescriptor?.get;
+    let truncate = true;
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (
+          truncate &&
+          this.classList?.contains('mon-name') &&
+          (this.textContent ?? '').startsWith('Extremely')
+        ) {
+          return 240;
+        }
+        return originalScroll ? originalScroll.call(this) : 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.classList?.contains('mon-name')) return 120;
+        return originalClient ? originalClient.call(this) : 0;
+      },
+    });
+    try {
+      const active = await createStoreWithStream(stream);
+      await mount(h(Battle, { battle: active.store.getSnapshot() }));
+      await flush();
+      const selfNames = [...container.querySelectorAll('.mon-panel-self .mon-name')];
+      const opponentNames = [...container.querySelectorAll('.mon-panel-opponent .mon-name')];
+      const longSelf = selfNames.find((node) => node.textContent === longNickname) as
+        HTMLElement | undefined;
+      const otherSelf = selfNames.find((node) => node.textContent === 'Charizard') as
+        HTMLElement | undefined;
+      const longOpponent = opponentNames.find((node) => node.textContent === longOpponentName) as
+        HTMLElement | undefined;
+      expect(longSelf).toBeDefined();
+      expect(longOpponent).toBeDefined();
+      expect(longSelf?.getAttribute('title')).toBe(longNickname);
+      expect(longOpponent?.getAttribute('title')).toBe(longOpponentName);
+      // Names that are not ellipsized do not get a redundant tooltip.
+      expect(otherSelf?.getAttribute('title')).toBeNull();
+
+      truncate = false;
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      await flush();
+      expect(longSelf?.getAttribute('title') ?? '').toBe('');
+      expect(longOpponent?.getAttribute('title') ?? '').toBe('');
+    } finally {
+      if (scrollDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollWidth', scrollDescriptor);
+      } else {
+        delete (HTMLElement.prototype as { scrollWidth?: unknown }).scrollWidth;
+      }
+      if (clientDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientDescriptor);
+      } else {
+        delete (HTMLElement.prototype as { clientWidth?: unknown }).clientWidth;
+      }
+    }
+  });
 });

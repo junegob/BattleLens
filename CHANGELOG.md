@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added a hover tooltip showing the full name when a Pokémon nickname is truncated with an ellipsis in doubles panels.
 - Changed the Spectate Refresh button icon from an eye to the classic circular refresh arrow.
 - Delayed the battle result panel until queued final animations finish so the last hit and faint play before the battle is shown as ended.
 - Removed the unnecessary outer page scrollbar on the Play screen in fullscreen by dropping the extra bottom page padding below the sticky action bar.
