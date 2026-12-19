@@ -12123,6 +12123,10 @@ input.set-nickname-input:focus-visible {
 
 /* Anchor the Lobby action bar to the bottom of the window */
 
+.app-shell:has(.lobby-screen) .app-main {
+  padding-bottom: 0;
+}
+
 .app-main {
   display: flex;
   flex-direction: column;

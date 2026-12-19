@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createElement as h, render } from '../../app/node_modules/preact/dist/preact.mjs';
@@ -271,5 +274,12 @@ describe('sidebar navigation', () => {
       'nav button[aria-label="History"]',
     ) as HTMLButtonElement;
     expect(historyIconButton.className).toContain('is-active');
+  });
+
+  it('removes extra bottom page padding on Play so fullscreen does not show an outer scrollbar', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    const rule = /\.app-shell:has\(\.lobby-screen\) \.app-main\s*\{[^}]*\}/s.exec(css)?.[0] ?? '';
+    expect(rule).toContain('padding-bottom: 0');
+    expect(css).toMatch(/\.lobby-action-bar\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/s);
   });
 });
