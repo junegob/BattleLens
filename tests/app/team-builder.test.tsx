@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,7 +23,6 @@ import {
   updateNature,
 } from '../../teambuilder/src/set-editor';
 import { serializeShowdownTeam } from '../../teambuilder/src/teams';
-import { installCloseRequestedGuard, shouldVetoClose } from '../../app/src/state/close-guard';
 import type { Team, ValidationResult } from '../../teambuilder/src/types';
 
 function makeTeam(overrides: Partial<Team> = {}): Team {
@@ -2745,65 +2744,20 @@ describe('TeamEditor screen (T057, T067, FR-029-FR-037, FR-045)', () => {
   });
 });
 
-describe('Tauri close-requested guard (T057, T068, FR-037)', () => {
-  it('vetoes close when Team.draft is true until confirmed and preserves drafts', async () => {
-    const preventDefault = vi.fn();
-    const confirm = vi.fn(() => false);
-    const destroy = vi.fn(async () => {});
-    const team = makeTeam({ draft: true });
-    const shouldVeto = shouldVetoClose([team]);
-    expect(shouldVeto).toBe(true);
-    await installCloseRequestedGuard({
-      handler: (callback) => {
-        callback({ preventDefault }, confirm, destroy);
-        return () => {};
-      },
-      getTeams: () => [team],
-      confirm: confirm as never,
-    });
-    expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(confirm).toHaveBeenCalledTimes(1);
-    expect(destroy).not.toHaveBeenCalled();
-
-    const preventDefault2 = vi.fn();
-    const confirmYes = vi.fn(() => true);
-    await installCloseRequestedGuard({
-      handler: (callback) => {
-        callback({ preventDefault: preventDefault2 }, confirmYes, destroy);
-        return () => {};
-      },
-      getTeams: () => [team],
-      confirm: confirmYes as never,
-    });
-    expect(preventDefault2).toHaveBeenCalled();
-    expect(destroy).toHaveBeenCalledTimes(1);
+describe('App window close behavior (T057, T068, FR-037)', () => {
+  it('closes directly without a draft confirmation popup', () => {
+    const main = readFileSync(resolve(__dirname, '../../app/src/main.tsx'), 'utf8');
+    expect(main).not.toContain('onCloseRequested');
+    expect(main).not.toContain('window.confirm');
+    expect(existsSync(resolve(__dirname, '../../app/src/state/close-guard.ts'))).toBe(false);
   });
 
-  it('keeps the Tauri capability allowed to destroy the window after a confirmed close', () => {
+  it('does not grant a window destroy permission for close prompts', () => {
     const capability = JSON.parse(
       readFileSync(resolve(__dirname, '../../desktop/capabilities/default.json'), 'utf8'),
     ) as { permissions: string[] };
     expect(capability.permissions).toContain('core:event:allow-listen');
     expect(capability.permissions).toContain('core:event:allow-unlisten');
-    expect(capability.permissions).toContain('core:window:allow-destroy');
-  });
-
-  it('allows close without prompting when no draft exists', async () => {
-    const preventDefault = vi.fn();
-    const confirm = vi.fn(() => false);
-    expect(shouldVetoClose([makeTeam({ draft: false })])).toBe(false);
-    await installCloseRequestedGuard({
-      handler: (callback) => {
-        callback(
-          { preventDefault },
-          confirm,
-          vi.fn(async () => {}),
-        );
-        return () => {};
-      },
-      getTeams: () => [makeTeam({ draft: false })],
-    });
-    expect(preventDefault).not.toHaveBeenCalled();
-    expect(confirm).not.toHaveBeenCalled();
+    expect(capability.permissions).not.toContain('core:window:allow-destroy');
   });
 });

@@ -69,7 +69,7 @@ are the required quality gates.)
 4. Import a Showdown-format team text; verify sets load without loss. Export the text; round-trip
    `import(export(team))` is lossless; paste export into official Showdown client and confirm it
    parses unchanged.
-5. Edit a set, then attempt to leave editor / close app → prompt; restart app → draft restored.
+5. Edit a set, then leave editor / close app → no warning popup, draft saved; restart app → draft restored.
 6. Create/duplicate/rename/delete teams; restart app → all changes persisted in human-readable files
    under app data (`teams/`).
 7. Run `pnpm test --filter teambuilder` for golden round-trip over `tests/fixtures/teams/` (≥30 teams,

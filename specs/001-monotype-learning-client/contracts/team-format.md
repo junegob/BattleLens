@@ -37,7 +37,7 @@ nature, evs, ivs`, plus derived stats. Picker rules:
 - `teams/index.json`: array of `Team` metadata (see data-model.md).
 - `teams/<id>.txt`: canonical Showdown export text.
 - Drafts: `teams/drafts/<id>.json` (or index flag + draft text) autosaved on change; restored on
-  restart; leaving editor or closing app with unsaved edits prompts (FR-037).
+  restart; leaving the editor or closing the app autosaves drafts without a warning prompt (FR-037).
 - All writes atomic (temp + rename). Team changes not allowed while queued/in battle.
 
 ## Monotype Study Contract

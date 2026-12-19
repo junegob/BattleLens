@@ -100,8 +100,8 @@ openExternal(url: string): Promise<void> // allowlist: https://pokemonshowdown.c
 - Custom protocol also supports one-click friend challenge links: `battlelens://challenge/<username>` (Showdown username of 1-20 letters, digits, underscores, or hyphens, validated locally). Opening a challenge link is the explicit user action: Battle Lens navigates to the Lobby and, once signed in and connected, sends the documented `|/utm <packedTeam or null>` then `|/challenge <username>, <format>` messages using the recipient's selected Lobby format and server-validated team. If signed out, disconnected, or still launching, the challenge link stays pending in the Play a friend panel until a session is available; no timers or background retries occur.
 
 ### App lifecycle
-- Close request event: frontend can veto close when unsaved team edits exist, show confirmation prompt
-  (FR-037). Implemented via Tauri window close-requested handling.
+- Close request: closing the app never shows a draft warning popup; unsaved team drafts are autosaved
+  locally and survive an app restart (FR-037).
 
 ## Capability confinement (`desktop/capabilities/default.json`)
 - Only the commands above are exposed; no arbitrary shell, filesystem, HTTP, or fs-plugin access.

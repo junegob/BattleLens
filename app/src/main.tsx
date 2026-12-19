@@ -47,7 +47,6 @@ import { tauriUpdateService, type UpdateService } from './state/updater';
 import { useUpdateManager, type UpdateManager } from './state/update-manager';
 import { useBattleAttention } from './state/window-attention';
 import { applyResolvedTheme } from './state/theme';
-import { installCloseRequestedGuard } from './state/close-guard';
 import {
   openExternal,
   storageDelete,
@@ -913,38 +912,6 @@ export function AppShell({
       cancelled = true;
     };
   }, [state.screen, state.params.entryId, viewerReload]);
-
-  useEffect(() => {
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    const setup = async () => {
-      if (typeof window === 'undefined') return;
-      const tauriWindow = window as unknown as {
-        __TAURI_INTERNALS__?: unknown;
-        __TAURI__?: unknown;
-      };
-      if (!tauriWindow.__TAURI_INTERNALS__ && !tauriWindow.__TAURI__) return;
-      try {
-        const { getCurrentWindow } = await import('@tauri-apps/api/window');
-        const appWindow = getCurrentWindow();
-        const stop = await installCloseRequestedGuard({
-          handler: (callback) => appWindow.onCloseRequested((event) => callback(event)),
-          getTeams: () => appTeamStore.listTeams(),
-          confirm: (message) => window.confirm(message),
-          destroy: () => appWindow.destroy(),
-        });
-        if (disposed) stop();
-        else unlisten = stop;
-      } catch {
-        // Close guard is only available inside the Tauri desktop shell.
-      }
-    };
-    void setup();
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, []);
 
   useEffect(() => {
     let disposed = false;

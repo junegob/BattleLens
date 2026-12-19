@@ -76,7 +76,7 @@ A player creates a new team, picks its shared type, browses the Pokémon legal f
 4. **Given** a team is complete or incomplete, **When** the player validates it for the current Monotype format, **Then** the verdict is the same as the official validator's, with the same accept or the same reasons for rejection, and an illegal team cannot be used to queue.
 5. **Given** Showdown-format team text from the official client, **When** the player imports it, **Then** the sets appear in the editor without loss; **When** the player exports, **Then** the text is accepted unchanged by the official client.
 6. **Given** the player has several teams, **When** they view the team list, **Then** they can create, duplicate, rename, and delete teams, and all changes survive app restarts.
-7. **Given** the player has unsaved edits, **When** they try to leave the editor or close the app, **Then** they are prompted, and the draft is not lost if the app restarts.
+7. **Given** the player has unsaved edits, **When** they leave the editor or close the app, **Then** drafts autosave without a warning prompt, and the draft is not lost if the app restarts.
 8. **Given** the player is offline or signed out, **When** they open the team builder, **Then** all team-building features remain fully usable.
 
 ---
@@ -183,7 +183,7 @@ Every completed battle is saved locally with its full log. The player can reopen
 - **FR-034**: Before a team can be used to queue, the app MUST validate it with the same legality authority the official client uses and display the same accept verdict or the same rejection reasons; a rejected team MUST NOT be usable for queueing.
 - **FR-035**: Users MUST be able to import teams from Showdown export text without loss and export teams as text that the official client accepts unchanged; a round trip MUST be lossless.
 - **FR-036**: Users MUST be able to search and browse Pokémon by name or type and moves, abilities, and items by name inside the editor.
-- **FR-037**: Unsaved editor changes MUST be protected: leaving the editor or closing the app prompts the user, and drafts survive an app restart.
+- **FR-037**: Unsaved editor changes MUST be protected: drafts autosave so leaving the editor or closing the app never prompts, and drafts survive an app restart.
 
 **Monotype study material**
 

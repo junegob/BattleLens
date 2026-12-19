@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- Closing the app with a draft team no longer shows a confirmation popup.
+
 ## [0.1.7] - 2026-12-19
 
 ### Features

@@ -143,7 +143,7 @@ package/protocol references. Decisions are recorded below.
     (primary or secondary type, format bans resolved by validation), Monotype format selection
     (`gen9monotype` from shared dex format data).
   - Persistence: teams stored as Showdown export text + JSON metadata in app-data; drafts autosaved
-    separately and restored on restart (FR-037). Unsaved-edit guard in UI + Tauri close handler.
+    separately and restored on restart (FR-037). Unsaved edits autosave; closing never prompts.
   - Validation: local preview checks use the pinned `@pkmn/sim` `TeamValidator` for `gen9monotype`
     (EV/IV limits, learnsets, ability legality, Monotype type clause, current `@pkmn/sim` banlist),
     labelled "Preview (not final)"; the authoritative verdict comes from the official server's

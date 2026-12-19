@@ -117,7 +117,7 @@ A named Monotype team bound to the current format.
 | studySummary | (derived, not stored) | Computed by `coach/src/study/team-study.ts` |
 
 **Persistence**: `teams/index.json` metadata + `teams/<id>.txt` text. Draft autosaved separately/
-flagged so restart restores unsaved edits and leaving prompts confirmation (FR-029, FR-037).
+flagged so restart restores unsaved edits and leaving or closing saves without a prompt (FR-029, FR-037).
 
 **Validation / rules**:
 - Add/edit/duplicate/rename/delete; all persist across restarts (FR-029).
@@ -127,7 +127,7 @@ flagged so restart restores unsaved edits and leaving prompts confirmation (FR-0
   bans/exceptions are decided by validation (FR-033).
 - Offline/signed-out use fully supported (FR-006).
 - Import/export round-trip lossless in Showdown text format (FR-035).
-- Draft-state persistence survives app restart; external close/leave prompts (FR-037).
+- Draft-state persistence survives app restart; close/leave autosaves without prompts (FR-037).
 
 ### PokemonSet
 
