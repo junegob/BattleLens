@@ -278,6 +278,132 @@ describe('TeamList screen (T057, T066, FR-029, FR-045)', () => {
     expect(container.textContent).toMatch(/no OU teams/i);
   });
 
+  it('filters saved teams with Discord-style Pokemon, format, and validity tokens', async () => {
+    const rain = makeTeam({
+      id: 'rain',
+      name: 'Rain Squad',
+      format: 'gen9monotype',
+      sharedType: 'Water',
+      sets: [createSetForSpecies('Pelipper', 'Water'), createSetForSpecies('Gyarados', 'Water')],
+      validation: SERVER_ACCEPTED,
+    });
+    const sun = makeTeam({
+      id: 'sun',
+      name: 'Sun Squad',
+      format: 'gen9monotype',
+      sharedType: 'Fire',
+      sets: [createSetForSpecies('Charizard', 'Fire'), createSetForSpecies('Talonflame', 'Fire')],
+      validation: { ...SERVER_ACCEPTED, source: 'local-preview' },
+    });
+    const ou = makeTeam({
+      id: 'ou',
+      name: 'OU Balance',
+      format: 'gen9ou',
+      sharedType: '',
+      sets: [createSetForSpecies('Pikachu', 'Electric'), createSetForSpecies('Gyarados', 'Water')],
+    });
+    const rejected = makeTeam({
+      id: 'bad',
+      name: 'Invalid Squad',
+      format: 'gen9ou',
+      sharedType: '',
+      sets: [createSetForSpecies('Squirtle', 'Water')],
+      validation: { ...SERVER_ACCEPTED, verdict: 'rejected', messages: ['Bad set.'] },
+    });
+    await mount(
+      h(TeamList, {
+        teams: [rain, sun, ou, rejected],
+        onCreate: vi.fn(),
+        onDuplicate: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn(),
+        onOpen: vi.fn(),
+      }),
+    );
+    const filterInput = container.querySelector('#team-list-filter') as HTMLInputElement;
+    expect(filterInput).not.toBeNull();
+    expect(filterInput.getAttribute('role')).toBe('combobox');
+    expect(filterInput.getAttribute('aria-label')).toBe('Filter saved teams');
+    const names = () =>
+      [...container.querySelectorAll('.team-card-name')].map((node) => node.textContent);
+    const suggestionLabels = () =>
+      [...container.querySelectorAll('.filter-search-suggestion-label')].map(
+        (node) => node.textContent,
+      );
+    const typeFilter = async (value: string) => {
+      await act(async () => {
+        filterInput.focus();
+        filterInput.value = value;
+        filterInput.setSelectionRange(value.length, value.length);
+        filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await flush();
+    };
+    const pressKey = async (key: string) => {
+      await act(async () => {
+        filterInput.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        );
+      });
+      await flush();
+    };
+    const clear = async () => {
+      await click(buttonByText(/clear filters/i));
+    };
+
+    expect(names()).toEqual(['Rain Squad', 'Sun Squad', 'OU Balance', 'Invalid Squad']);
+
+    await typeFilter('po');
+    expect(suggestionLabels()).toEqual(['pokemon:']);
+    await pressKey('Tab');
+    expect(filterInput.value).toBe('pokemon:');
+    expect(suggestionLabels()).toEqual(expect.arrayContaining(['pokemon:Gyarados']));
+    await typeFilter('pokemon:pel');
+    expect(suggestionLabels()).toEqual(['pokemon:Pelipper']);
+    await pressKey('Tab');
+    expect(filterInput.value).toBe('pokemon:Pelipper ');
+    expect(names()).toEqual(['Rain Squad']);
+
+    await typeFilter('pokemon:Pelipper pokemon:gyarados');
+    expect(names()).toEqual(['Rain Squad']);
+    await typeFilter('pokemon:Pelipper,pikachu');
+    expect(names()).toEqual([]);
+    expect(container.textContent).toContain('No teams match these filters');
+    expect(container.querySelector('.team-filter-count')?.textContent).toContain('0 of 4');
+    await clear();
+    expect(names()).toEqual(['Rain Squad', 'Sun Squad', 'OU Balance', 'Invalid Squad']);
+
+    await typeFilter('format:gen9o');
+    expect(suggestionLabels()).toEqual(['format:gen9ou']);
+    await pressKey('Tab');
+    expect(filterInput.value).toBe('format:gen9ou ');
+    expect(names()).toEqual(['OU Balance', 'Invalid Squad']);
+    await clear();
+
+    await typeFilter('validity:ser');
+    expect(suggestionLabels()).toEqual(['validity:valid']);
+    await pressKey('Tab');
+    expect(filterInput.value).toBe('validity:valid ');
+    expect(names()).toEqual(['Rain Squad']);
+    await clear();
+
+    await typeFilter('validity:prev');
+    expect(suggestionLabels()).toEqual(['validity:preview']);
+    await pressKey('Tab');
+    expect(filterInput.value).toBe('validity:preview ');
+    expect(names()).toEqual(['Sun Squad']);
+    await clear();
+
+    await typeFilter('format:gen9ou validity:invalid');
+    expect(names()).toEqual(['Invalid Squad']);
+    await clear();
+    await typeFilter('rain squad');
+    expect(names()).toEqual(['Rain Squad']);
+    expect(container.querySelector('.team-filter-count')?.textContent).toContain('1 of 4');
+    await clear();
+    expect(container.querySelector('.team-filter-count')).toBeNull();
+  });
+
   it('supports create/duplicate/rename/delete through keyboard-accessible controls', async () => {
     const onCreate = vi.fn();
     const onDuplicate = vi.fn();

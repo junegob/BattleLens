@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Features
+
+- Saved teams now has Discord-style filters for multiple Pokémon, format, and validity.
+
 ### Fixes
 
 - Team builder now saves drafts automatically on leave with no unsaved-changes warning.

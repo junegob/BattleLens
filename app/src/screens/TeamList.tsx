@@ -3,11 +3,18 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { SearchableSelect, type SearchableSelectOption } from '../components/SearchableSelect';
+import { SearchFilterInput } from '../components/SearchFilterInput';
 import { SpeciesSprite } from '../components/SpeciesSprite';
 import { TypeLabel } from '../components/TypeIcon';
 import { TypeMatchupBadges } from '../components/TypeMatchupBadges';
 import { formatLabel } from '../../../coach/src/dex';
 import { teamFormatOptionsWith } from '../state/format-options';
+import {
+  matchesTeamFilter,
+  parseTeamFilterQuery,
+  suggestTeamFilters,
+  teamFilterQueryIsEmpty,
+} from '../state/team-filters';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { validationLabel } from '../../../teambuilder/src/validation';
 import type { Team } from '../../../teambuilder/src/types';
@@ -122,6 +129,7 @@ export function TeamList({
   onRefresh,
 }: TeamListProps) {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [filterQuery, setFilterQuery] = useState('');
   const formatOptions = useMemo(
     () => teamFormatOptionsWith(additionalFormats),
     [additionalFormats],
@@ -143,6 +151,40 @@ export function TeamList({
     }
   }, [teams, pendingDeleteId]);
 
+  const parsedFilter = useMemo(() => parseTeamFilterQuery(filterQuery), [filterQuery]);
+  const inlineFiltersActive = !teamFilterQueryIsEmpty(parsedFilter);
+  const teamSpeciesOptions = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const team of teams) {
+      for (const set of team.sets) {
+        const name = set.species.trim();
+        if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+      }
+    }
+    return [...names.values()].sort((left, right) => left.localeCompare(right));
+  }, [teams]);
+  const teamFormatChoices = useMemo(() => {
+    const choices = new Map<string, string>();
+    for (const team of teams) {
+      const value = (team.format || 'gen9monotype').toLowerCase();
+      if (choices.has(value)) continue;
+      const known = formatOptions.find((option) => option.value.toLowerCase() === value);
+      choices.set(value, known?.label ?? formatLabel(value));
+    }
+    return [...choices.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((left, right) => left.label.localeCompare(right.label));
+  }, [teams, formatOptions]);
+  const queryFilteredTeams = useMemo(() => {
+    if (!inlineFiltersActive) return teams;
+    return teams.filter((team) =>
+      matchesTeamFilter(team, parsedFilter, {
+        formats: teamFormatChoices,
+        species: teamSpeciesOptions,
+      }),
+    );
+  }, [teams, inlineFiltersActive, parsedFilter, teamFormatChoices, teamSpeciesOptions]);
+
   if (loading) {
     return <LoadingState label="Loading your saved teams." />;
   }
@@ -157,8 +199,10 @@ export function TeamList({
   }
 
   const visibleTeams = activeFormat
-    ? teams.filter((team) => (team.format || 'gen9monotype') === activeFormat.value)
-    : teams;
+    ? queryFilteredTeams.filter((team) => (team.format || 'gen9monotype') === activeFormat.value)
+    : queryFilteredTeams;
+  const hasFilters = inlineFiltersActive || Boolean(activeFormat);
+  const showInlineEmptyState = teams.length > 0 && inlineFiltersActive;
 
   return (
     <section class="screen-section team-list-screen" aria-labelledby="team-list-heading">
@@ -199,6 +243,35 @@ export function TeamList({
         </section>
       )}
 
+      {teams.length > 0 && (
+        <div class="team-filter-toolbar" role="search" aria-label="Filter saved teams">
+          <SearchFilterInput
+            id="team-list-filter"
+            ariaLabel="Filter saved teams"
+            value={filterQuery}
+            placeholder="Filter teams — pokemon:pikachu pokemon:gyarados format:gen9monotype validity:valid"
+            suggest={(value, cursor) =>
+              suggestTeamFilters(value, cursor, {
+                formats: teamFormatChoices,
+                species: teamSpeciesOptions,
+              })
+            }
+            onValueChange={setFilterQuery}
+          />
+          {(inlineFiltersActive || filterQuery.trim().length > 0) && (
+            <button type="button" class="button button-small" onClick={() => setFilterQuery('')}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
+
+      {hasFilters && teams.length > 0 && (
+        <p class="team-filter-count" role="status">
+          Showing {visibleTeams.length} of {teams.length} saved teams
+        </p>
+      )}
+
       {activeFormat && (
         <section class="state-panel format-filter-notice" role="status">
           <p>
@@ -213,14 +286,25 @@ export function TeamList({
       )}
 
       {visibleTeams.length === 0 ? (
-        <EmptyState
-          title={activeFormat ? `No ${activeFormat.label} teams` : 'No saved teams'}
-          description={
-            activeFormat
-              ? `Create a ${activeFormat.label} team to start building offline.`
-              : 'Create a team to start building offline.'
-          }
-        />
+        showInlineEmptyState ? (
+          <EmptyState
+            title="No teams match these filters"
+            description="Try a different search or clear the active filters."
+          >
+            <button type="button" class="button button-small" onClick={() => setFilterQuery('')}>
+              Clear filters
+            </button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title={activeFormat ? `No ${activeFormat.label} teams` : 'No saved teams'}
+            description={
+              activeFormat
+                ? `Create a ${activeFormat.label} team to start building offline.`
+                : 'Create a team to start building offline.'
+            }
+          />
+        )
       ) : (
         <ul class="team-card-list">
           {visibleTeams.map((team) => {

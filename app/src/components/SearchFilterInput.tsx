@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
-import { applySearchSuggestion } from '../../../teambuilder/src/query-filters';
+import {
+  applySearchSuggestion,
+  type SearchSuggestion,
+} from '../../../teambuilder/src/query-filters';
 import { suggestSearchFilters, type PickerSearchKind } from '../../../teambuilder/src/pickers';
 
 export interface SearchFilterInputProps {
   id: string;
-  kind: PickerSearchKind;
+  kind?: PickerSearchKind;
+  /** Optional custom autocomplete provider; overrides the built-in picker suggestions. */
+  suggest?: (query: string, cursor: number) => SearchSuggestion[];
   ariaLabel: string;
   value: string;
   placeholder?: string;
@@ -23,6 +28,7 @@ export interface SearchFilterInputProps {
 export function SearchFilterInput({
   id,
   kind,
+  suggest,
   ariaLabel,
   value,
   placeholder,
@@ -38,10 +44,11 @@ export function SearchFilterInput({
   const pendingCursorRef = useRef<number | null>(null);
   const listId = `${id}-suggestions`;
 
-  const suggestions = useMemo(
-    () => (focused && !disabled ? suggestSearchFilters(kind, value, cursor) : []),
-    [focused, disabled, kind, value, cursor],
-  );
+  const suggestions = useMemo(() => {
+    if (!focused || disabled) return [];
+    if (suggest) return suggest(value, cursor);
+    return kind ? suggestSearchFilters(kind, value, cursor) : [];
+  }, [focused, disabled, kind, suggest, value, cursor]);
   const suggestionKey = suggestions.map((suggestion) => suggestion.insert).join('\u0001');
   const suggestionsOpen = focused && !disabled && suggestions.length > 0;
 

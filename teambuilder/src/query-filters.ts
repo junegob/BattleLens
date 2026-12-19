@@ -65,7 +65,7 @@ export function unquoteSearchToken(raw: string): string {
   return trimmed.replace(/^"+|"+$/g, '');
 }
 
-function scanSearchTokens(query: string): SearchToken[] {
+export function scanSearchTokens(query: string): SearchToken[] {
   const tokens: SearchToken[] = [];
   let start = -1;
   let inQuote = false;
