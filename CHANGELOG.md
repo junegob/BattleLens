@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-19
+
 ### Features
 
 - Saved teams now has Discord-style filters for multiple Pokémon, format, and validity.

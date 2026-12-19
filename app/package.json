@@ -1,6 +1,6 @@
 {
   "name": "@battle-lens/app",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "Battle Lens Preact frontend",
   "license": "AGPL-3.0-only",
