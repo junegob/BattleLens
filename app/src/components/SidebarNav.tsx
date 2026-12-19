@@ -10,6 +10,8 @@ export interface SidebarTeam {
   id: string;
   name: string;
   format: string;
+  /** Shared Monotype type, used to color-code team links in the sidebar. */
+  sharedType?: string;
 }
 
 export interface SidebarNavProps {
@@ -171,8 +173,8 @@ export function SidebarNav({
                           aria-controls={listId}
                           onClick={() => toggleMode(format.id)}
                         >
-                          <Icon name="chevron" class={`nav-chevron${expanded ? ' is-open' : ''}`} />
                           <span>{format.label}</span>
+                          <Icon name="chevron" class={`nav-chevron${expanded ? ' is-open' : ''}`} />
                         </button>
                       </div>
                       {expanded && (
@@ -189,6 +191,7 @@ export function SidebarNav({
                                   aria-current={leafActive ? 'page' : undefined}
                                   aria-label={`${team.name} (${format.label} team)`}
                                   data-team-id={team.id}
+                                  data-type={team.sharedType || undefined}
                                   onClick={() => onOpenTeam(team.id)}
                                 >
                                   <Icon name="editor" class="nav-icon" />

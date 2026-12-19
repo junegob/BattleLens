@@ -5,6 +5,7 @@
 ### Features
 
 - Saved teams now has Discord-style filters for multiple Pokémon, format, and validity.
+- Sidebar teams are color-coded by type and format chevrons sit to the right of format names.
 
 ### Fixes
 

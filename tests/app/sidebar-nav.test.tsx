@@ -128,6 +128,34 @@ describe('sidebar navigation', () => {
     expect(container.querySelector('button[data-team-id="t-ou"]')).toBeNull();
   });
 
+  it('aligns the format chevron to the right and color-codes teams by shared type', async () => {
+    await mount({
+      teams: [
+        { id: 't-water', name: 'Water Squad', format: 'gen9monotype', sharedType: 'Water' },
+        { id: 't-dark', name: 'Dark Squad', format: 'gen9monotype', sharedType: 'Dark' },
+      ],
+    });
+    const mode = buttonByText('Gen 9 Monotype');
+    const children = [...mode.children];
+    expect(children).toHaveLength(2);
+    expect(children[0]?.textContent).toBe('Gen 9 Monotype');
+    expect(children[1]?.classList.contains('nav-chevron')).toBe(true);
+    expect(mode.querySelector('.nav-chevron')?.previousElementSibling?.textContent).toBe(
+      'Gen 9 Monotype',
+    );
+
+    await click(mode);
+    const water = container.querySelector('button[data-team-id="t-water"]') as HTMLButtonElement;
+    const dark = container.querySelector('button[data-team-id="t-dark"]') as HTMLButtonElement;
+    expect(water).not.toBeNull();
+    expect(dark).not.toBeNull();
+    expect(water.getAttribute('data-type')).toBe('Water');
+    expect(dark.getAttribute('data-type')).toBe('Dark');
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(/\.nav-team-leaf\s*\{[^}]*var\(--type-color/s);
+    expect(css).toMatch(/\.nav-team-leaf \.nav-icon\s*\{[^}]*var\(--type-color/s);
+  });
+
   it('hides the mode tier when no teams exist, expands the active team path, and changes Play to Battle in battle', async () => {
     await mount({ displayScreen: 'team-list', teams: [] });
     expect(container.querySelector('.nav-tree-expander')).toBeNull();
