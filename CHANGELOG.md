@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Greyed out the original type badges when Terastallization replaces them: planned Tera dims the overridden type, and Terastallized Pokémon show their new Tera type with the original base type(s) greyed beside it.
 - Fixed Judgment displaying as Normal in move cards, own-move hover, own details, and move tooltips; it now resolves to the holder's Plate or Arceus forme type (for example Rock for Arceus-Rock with Stone Plate).
 - Added own Pokémon move lists to the active Pokémon and team-strip hover cards from your own request data (including random battles), and a right-click > Details context menu on your own active and bench Pokémon to open a full details dialog with moves, stats, ability, item, and Tera type.
 - Added a hover tooltip showing the full name when a Pokémon nickname is truncated with an ellipsis in doubles panels.

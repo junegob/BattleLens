@@ -1096,6 +1096,16 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
         .querySelector('.mon-type-row .type-matchup-trigger')
         ?.getAttribute('aria-label'),
     ).toBe('Steel type matchups');
+    const baseTypeRow = opponentPanel.querySelector('.mon-type-base-row') as HTMLElement;
+    expect(baseTypeRow).not.toBeNull();
+    expect(
+      [...baseTypeRow.querySelectorAll('.type-badge')].map((badge) =>
+        badge.getAttribute('data-type'),
+      ),
+    ).toEqual(['Water', 'Flying']);
+    expect(opponentPanel.querySelector('.mon-tera-base-types')?.getAttribute('title')).toContain(
+      'overridden by Terastallization',
+    );
 
     const teraIndicator = opponentPanel.querySelector('[data-field="tera"]') as HTMLElement;
     expect(teraIndicator).not.toBeNull();
@@ -1168,6 +1178,9 @@ describe('Battle screen and components (FR-008-FR-012, FR-015, FR-045, FR-051)',
     );
     expect(css).toMatch(
       /\.mon-tera-inline\.is-unlit \.mon-tera-crystal,[^{]*\.mon-tera-inline\.is-unlit \.mon-tera-type-row\s*\{[^}]*filter:\s*grayscale\(1\)[^}]*opacity:/s,
+    );
+    expect(css).toMatch(
+      /\.mon-type-row\.is-tera-overridden \.type-badge,\s*\.mon-type-base-row \.type-badge\s*\{[^}]*filter:\s*grayscale\(1\)[^}]*opacity:/s,
     );
     expect(css).toMatch(/\.mon-tera-inline\.is-tera-planned\s*\{/);
     expect(css).not.toMatch(/\.mon-detail-row-tera/);
@@ -4745,6 +4758,11 @@ describe('Tera activation', () => {
     expect(plannedInline.classList.contains('is-lit')).toBe(true);
     expect(plannedInline.classList.contains('is-unlit')).toBe(false);
     expect(plannedInline.getAttribute('data-tera-planned')).toBe('true');
+    expect(
+      container
+        .querySelector('.mon-panel-self .mon-type-row')
+        ?.classList.contains('is-tera-overridden'),
+    ).toBe(true);
     const cancelToggle = plannedInline.querySelector('.mon-tera-toggle') as HTMLButtonElement;
     expect(cancelToggle.getAttribute('aria-pressed')).toBe('true');
     expect(cancelToggle.getAttribute('aria-label')).toBe('Cancel Terastallize Pikachu');

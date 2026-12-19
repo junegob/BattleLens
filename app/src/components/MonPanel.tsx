@@ -335,7 +335,8 @@ export function MonPanel({
   const tone = hpTone(pokemon.hpPercent);
   const teraType = pokemon.terastallized && pokemon.teraType ? pokemon.teraType : null;
   const teraActive = teraType !== null;
-  const types = teraActive ? [teraType] : safeSpeciesTypes(pokemon.species);
+  const baseTypes = safeSpeciesTypes(pokemon.species);
+  const types = teraActive ? [teraType] : baseTypes;
   const primaryType = types[0] ?? 'Normal';
   const revealedItemDescription = pokemon.item ? itemDescription(pokemon.item) : null;
   const revealedAbilityDescription = pokemon.ability ? abilityDescription(pokemon.ability) : null;
@@ -505,32 +506,47 @@ export function MonPanel({
       <div class="mon-type-line">
         <span class="mon-type-main">
           {teraActive ? (
-            <span
-              class="mon-tera-active-type"
-              data-field={teraAllowed ? 'tera' : undefined}
-              data-type={teraType}
-              data-terastallized="true"
-            >
-              <TypeMatchupBadges
-                types={[teraType]}
-                class="mon-type-row"
-                badgeClass="mon-type-chip is-tera-type"
-                id={`battle-type-tip-${side}`}
-                leading={
-                  <span
-                    class="mon-tera-crystal mon-tera-header-crystal"
-                    aria-hidden="true"
-                    title="Terastallized"
+            <>
+              <span
+                class="mon-tera-active-type"
+                data-field={teraAllowed ? 'tera' : undefined}
+                data-type={teraType}
+                data-terastallized="true"
+              >
+                <TypeMatchupBadges
+                  types={[teraType]}
+                  class="mon-type-row"
+                  badgeClass="mon-type-chip is-tera-type"
+                  id={`battle-type-tip-${side}`}
+                  leading={
+                    <span
+                      class="mon-tera-crystal mon-tera-header-crystal"
+                      aria-hidden="true"
+                      title="Terastallized"
+                    />
+                  }
+                />
+              </span>
+              {baseTypes.length > 0 && (
+                <span
+                  class="mon-tera-base-types"
+                  title={`Base type: ${baseTypes.join(' / ')} (overridden by Terastallization)`}
+                >
+                  <TypeMatchupBadges
+                    types={baseTypes}
+                    class="mon-type-base-row"
+                    badgeClass="mon-type-chip"
+                    id={`battle-type-tip-base-${side}`}
                   />
-                }
-              />
-            </span>
+                </span>
+              )}
+            </>
           ) : (
             <>
               {types.length > 0 && (
                 <TypeMatchupBadges
                   types={types}
-                  class="mon-type-row"
+                  class={`mon-type-row${teraPlanned ? ' is-tera-overridden' : ''}`}
                   badgeClass="mon-type-chip"
                   id={`battle-type-tip-${side}`}
                 />

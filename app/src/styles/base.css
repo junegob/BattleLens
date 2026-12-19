@@ -5505,6 +5505,35 @@ input[type='checkbox'] {
   opacity: 0.45;
 }
 
+.mon-tera-base-types {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.mon-type-base-row {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+
+.mon-type-row.is-tera-overridden .type-badge,
+.mon-type-base-row .type-badge {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.mon-type-row.is-tera-overridden .type-matchup-trigger:hover .type-badge,
+.mon-type-row.is-tera-overridden .type-matchup-trigger:focus-visible .type-badge,
+.mon-type-base-row .type-matchup-trigger:hover .type-badge,
+.mon-type-base-row .type-matchup-trigger:focus-visible .type-badge {
+  filter: grayscale(1) brightness(1.05);
+  opacity: 0.55;
+}
+
 .mon-tera-inline.is-unlit .mon-tera-crystal {
   box-shadow: none;
 }
