@@ -1,5 +1,120 @@
+import type { ComponentChildren } from 'preact';
+
 import { tauriUpdateService, type UpdateService } from '../state/updater';
 import { useUpdateManager, type UpdateManager } from '../state/update-manager';
+
+type ReleaseNoteTone = 'feature' | 'fix' | 'neutral';
+
+interface ReleaseNoteBlock {
+  kind: 'list' | 'paragraph';
+  items?: string[];
+  text?: string;
+}
+
+interface ReleaseNoteSection {
+  heading: string | null;
+  tone: ReleaseNoteTone;
+  blocks: ReleaseNoteBlock[];
+}
+
+function releaseNoteTone(heading: string): ReleaseNoteTone {
+  const normalized = heading.toLowerCase();
+  if (/\bfix(?:es|ed)?\b|bug/.test(normalized)) return 'fix';
+  if (/\b(?:features?|added|new)\b/.test(normalized)) return 'feature';
+  return 'neutral';
+}
+
+function parseReleaseNotes(body: string): ReleaseNoteSection[] {
+  const sections: ReleaseNoteSection[] = [];
+  let current: ReleaseNoteSection = { heading: null, tone: 'neutral', blocks: [] };
+  const pushCurrent = () => {
+    if (current.heading !== null || current.blocks.length > 0) sections.push(current);
+  };
+  for (const rawLine of body.replace(/\r\n/g, '\n').split('\n')) {
+    const line = rawLine.trim();
+    if (!line || /^-{3,}$/.test(line)) continue;
+    const heading = /^#{1,6}\s+(.+)$/.exec(line);
+    if (heading) {
+      pushCurrent();
+      const text = heading[1]!.trim();
+      current = { heading: text, tone: releaseNoteTone(text), blocks: [] };
+      continue;
+    }
+    const listItem = /^(?:[-*+]|\d+[.)])\s+(.+)$/.exec(line);
+    if (listItem) {
+      const text = listItem[1]!.trim();
+      const last = current.blocks[current.blocks.length - 1];
+      if (last?.kind === 'list' && last.items) last.items.push(text);
+      else current.blocks.push({ kind: 'list', items: [text] });
+      continue;
+    }
+    const last = current.blocks[current.blocks.length - 1];
+    if (last?.kind === 'paragraph' && last.text) last.text = `${last.text} ${line}`;
+    else current.blocks.push({ kind: 'paragraph', text: line });
+  }
+  pushCurrent();
+  return sections;
+}
+
+function renderReleaseNoteInline(text: string): ComponentChildren {
+  const parts: ComponentChildren[] = [];
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  let index = 0;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > cursor) parts.push(text.slice(cursor, match.index));
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(<strong key={`note-strong-${index}`}>{token.slice(2, -2)}</strong>);
+    } else {
+      parts.push(
+        <code class="release-note-code" key={`note-code-${index}`}>
+          {token.slice(1, -1)}
+        </code>,
+      );
+    }
+    cursor = match.index + token.length;
+    index += 1;
+  }
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return parts;
+}
+
+function ReleaseNotes({ body }: { body: string }) {
+  const sections = parseReleaseNotes(body);
+  if (sections.length === 0) return null;
+  return (
+    <div class="release-notes">
+      {sections.map((section, sectionIndex) => (
+        <section
+          class="release-notes-section"
+          data-tone={section.tone}
+          key={`release-note-section-${sectionIndex}`}
+        >
+          {section.heading && (
+            <h6 class={`release-note-heading is-${section.tone}`}>
+              {renderReleaseNoteInline(section.heading)}
+            </h6>
+          )}
+          {section.blocks.map((block, blockIndex) =>
+            block.kind === 'list' ? (
+              <ul class="release-notes-list" key={`release-note-list-${blockIndex}`}>
+                {(block.items ?? []).map((item, itemIndex) => (
+                  <li key={`release-note-item-${itemIndex}`}>{renderReleaseNoteInline(item)}</li>
+                ))}
+              </ul>
+            ) : (
+              <p class="release-notes-paragraph" key={`release-note-paragraph-${blockIndex}`}>
+                {renderReleaseNoteInline(block.text ?? '')}
+              </p>
+            ),
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
 
 export interface UpdatesPanelProps {
   clientVersion: string;
@@ -77,7 +192,7 @@ export function UpdatesPanel({
           {update.body && update.body.trim().length > 0 && (
             <div class="updates-notes">
               <h5>Changelog</h5>
-              <p>{update.body}</p>
+              <ReleaseNotes body={update.body} />
             </div>
           )}
         </div>

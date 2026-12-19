@@ -589,12 +589,18 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     expect(close).toHaveBeenCalled();
   });
 
-  it('shows an automatically flagged update with its changelog without rechecking', async () => {
+  it('shows an automatically flagged update with a formatted changelog without rechecking', async () => {
     const update: AvailableUpdate = {
       version: '0.2.0',
       currentVersion: CLIENT_VERSION,
       date: '2026-12-18T12:00:00.000Z',
-      body: '- Added automatic update checks at startup and every 30 minutes.',
+      body: [
+        '### Features',
+        '- Added **automatic** update checks with `battlelens` support.',
+        '',
+        '### Fixes',
+        '- Fixed a crash on launch.',
+      ].join('\n'),
       downloadAndInstall: vi.fn(async () => {}),
       close: vi.fn(async () => {}),
     };
@@ -620,9 +626,17 @@ describe('SettingsAbout screen (T081, FR-042, FR-043, FR-053)', () => {
     expect(check).not.toHaveBeenCalled();
     expect(container.textContent).toContain('Version 0.2.0 is available.');
     expect(container.querySelector('.updates-notes h5')?.textContent).toBe('Changelog');
-    expect(container.querySelector('.updates-notes p')?.textContent).toContain(
-      'Added automatic update checks',
-    );
+    const headings = [...container.querySelectorAll('.release-note-heading')];
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Features', 'Fixes']);
+    expect(container.querySelector('.release-note-heading.is-feature')).not.toBeNull();
+    expect(container.querySelector('.release-note-heading.is-fix')).not.toBeNull();
+    const items = [...container.querySelectorAll('.release-notes-list li')];
+    expect(items).toHaveLength(2);
+    expect(items[0]?.textContent).toContain('Added automatic update checks');
+    expect(items[0]?.querySelector('strong')?.textContent).toBe('automatic');
+    expect(items[0]?.querySelector('code')?.textContent).toBe('battlelens');
+    expect(items[1]?.textContent).toBe('Fixed a crash on launch.');
+    expect(container.querySelector('.updates-notes')?.textContent).not.toContain('###');
     expect(update.downloadAndInstall).not.toHaveBeenCalled();
   });
 });
