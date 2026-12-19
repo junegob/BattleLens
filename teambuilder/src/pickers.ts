@@ -112,7 +112,9 @@ function itemCatalog(): readonly ItemCatalogEntry[] {
   if (itemCatalogCache) return itemCatalogCache;
   const entries: ItemCatalogEntry[] = [];
   for (const item of getDex().items.all()) {
-    if (!item.exists || item.isNonstandard) continue;
+    // Mega Stones are marked Past/Future in the pinned dex but are selectable for the
+    // server-advertised formats that allow them (for example National Dex or older gens).
+    if (!item.exists || (item.isNonstandard && !item.megaStone)) continue;
     const descriptionText = `${item.shortDesc ?? ''} ${item.desc ?? ''}`.toLowerCase();
     entries.push({
       id: item.id,

@@ -210,3 +210,9 @@
   replaced by an empty 0/0 fainted copy (which previously showed the player's own Pokémon as
   fainted after a follow-up wait or forced-switch request, such as after an opponent's faint or a
   Flip Turn switch).
+- Mega Evolution requests set `canMegaEvo` (or `canMegaEvoX`/`canMegaEvoY` in formats that expose
+  distinct formes) on the active-slot request when the Pokémon can Mega Evolve. The move-choice suffix
+  is `mega`, `megax`, or `megay`. Battle Lens shows the Mega Evolution toggle only when the request
+  grants Mega Evolution and the active Pokémon's request item is a Mega Stone (so item-less Rayquaza
+  and already Mega Evolved Pokémon do not show it). Server `detailschange` and `-mega` lines update
+  the forme, ability, and sprite.

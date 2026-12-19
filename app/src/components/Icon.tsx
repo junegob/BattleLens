@@ -47,6 +47,7 @@ export type IconName =
   | 'genderless'
   | 'random'
   | 'tera'
+  | 'mega'
   | 'star'
   | 'nature'
   | 'hourglass'
@@ -298,6 +299,13 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M12 3l7 5-7 13L5 8z" />
       <path d="M5 8h14M12 3l-3 5 3 13 3-13-3-5z" />
+    </>
+  ),
+  mega: (
+    <>
+      <path d="M7.3 3.5c3.7 2.8 3.7 5.7 0 8.5s-3.7 5.7 0 8.5" />
+      <path d="M16.7 3.5c-3.7 2.8-3.7 5.7 0 8.5s3.7 5.7 0 8.5" />
+      <path d="M8.4 6.4h7.2M7.2 12h9.6M8.4 17.6h7.2" />
     </>
   ),
   star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,

@@ -5162,3 +5162,171 @@ describe('Tera activation', () => {
     }
   });
 });
+
+describe('Mega Evolution activation', () => {
+  const megaBattleId = 'battle-gen9nationaldex-1234';
+
+  function megaSingleStream(options: { item?: string; megaFlags?: string } = {}): string {
+    const item = options.item ?? 'charizarditex';
+    const megaFlags = options.megaFlags ?? '"canMegaEvo":true,';
+    return [
+      `>${megaBattleId}`,
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|teamsize|p1|1|',
+      '|teamsize|p2|1|',
+      '|gametype|singles|',
+      '|gen|9|',
+      '|tier|[Gen 9] National Dex|',
+      '|clearpoke|',
+      '|poke|p1|Charizard, M|',
+      '|poke|p2|Gyarados, M|',
+      '|start|',
+      '|switch|p1a: Charizard|Charizard, M|100/100',
+      '|switch|p2a: Gyarados|Gyarados, M|100/100',
+      '|turn|1',
+      '|request|{"rqid":71,"side":{"id":"p1","name":"Alice","pokemon":[' +
+        `{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":["flamethrower"],"item":"${item}","ability":"blaze","baseAbility":"blaze","active":true}` +
+        ']},"active":[{' +
+        megaFlags +
+        '"moves":[{"move":"Flamethrower","id":"flamethrower","pp":24,"maxpp":24,"disabled":false}]}]}',
+    ].join('\n');
+  }
+
+  it('shows the Mega toggle at the top right of the own sprite only with a Mega Stone and request flag', async () => {
+    const { store } = await createStoreWithStream(megaSingleStream());
+    await mount(h(Battle, { battle: store.getSnapshot() }));
+    await flush();
+
+    const selfPanel = container.querySelector('.mon-panel-self') as HTMLElement;
+    const toggle = selfPanel.querySelector(
+      '.mon-sprite-wrap .mon-mega-toggle',
+    ) as HTMLButtonElement | null;
+    expect(toggle).not.toBeNull();
+    expect(toggle!.querySelector('.mon-mega-icon')?.getAttribute('data-icon')).toBe('mega');
+    expect(toggle!.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle!.getAttribute('aria-label')).toBe('Mega Evolve Charizard with Charizardite X');
+    expect(toggle!.classList.contains('is-unlit')).toBe(true);
+    expect(toggle!.classList.contains('is-lit')).toBe(false);
+    expect(container.querySelector('.mon-panel-opponent .mon-mega-toggle')).toBeNull();
+
+    const css = readFileSync(resolve(__dirname, '../../app/src/styles/base.css'), 'utf8');
+    expect(css).toMatch(
+      /\.mon-mega-toggle\s*\{[^}]*position:\s*absolute[^}]*top:\s*0\.2rem[^}]*right:\s*0\.2rem/s,
+    );
+
+    // Request flag present but the held item is not a Mega Stone: no toggle.
+    const noStone = await createStoreWithStream(megaSingleStream({ item: 'lightball' }));
+    await mount(h(Battle, { battle: noStone.store.getSnapshot() }));
+    await flush();
+    expect(container.querySelector('.mon-mega-toggle')).toBeNull();
+
+    // Mega Stone held but the server request does not allow Mega Evolution: no toggle.
+    const cannotMega = await createStoreWithStream(megaSingleStream({ megaFlags: '' }));
+    await mount(h(Battle, { battle: cannotMega.store.getSnapshot() }));
+    await flush();
+    expect(container.querySelector('.mon-mega-toggle')).toBeNull();
+  });
+
+  it('toggles Mega Evolution on the sprite icon and sends the mega suffix with the chosen move', async () => {
+    const battleId = megaBattleId;
+    const { store, sent } = await createStoreWithStream(megaSingleStream());
+    const props = {
+      onChooseMove: async (index: number, slot?: number, target?: number) =>
+        store.chooseMove(index, slot, target),
+      onToggleMega: (slot?: number) => store.toggleMega(slot),
+    };
+    const renderBattle = () => mount(h(Battle, { battle: store.getSnapshot(), ...props }));
+    await renderBattle();
+
+    const toggle = container.querySelector('.mon-panel-self .mon-mega-toggle') as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    expect(store.getSnapshot().megaSlots).toEqual([0]);
+
+    await renderBattle();
+    const planned = container.querySelector('.mon-panel-self .mon-mega-toggle') as HTMLElement;
+    expect(planned.classList.contains('is-mega-actionable')).toBe(true);
+    expect(planned.classList.contains('is-lit')).toBe(true);
+    expect(planned.classList.contains('is-planned')).toBe(true);
+    expect(planned.classList.contains('is-unlit')).toBe(false);
+    expect(planned.getAttribute('aria-pressed')).toBe('true');
+    expect(planned.getAttribute('data-mega-planned')).toBe('true');
+    expect(planned.getAttribute('aria-label')).toBe('Cancel Mega Evolution for Charizard');
+
+    const flamethrower = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Flamethrower'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      flamethrower.click();
+    });
+    await flush();
+    expect(sent).toEqual([`${battleId}|/choose move 1 mega`]);
+  });
+
+  it('places the Mega toggle on the correct doubles sprite and combines the mega slash choice', async () => {
+    const doublesMegaRequest = DOUBLES_UI_REQUEST.replace(
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":true}',
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"item":"charizarditex","active":true}',
+    ).replace(
+      '},{"moves":[{"move":"Heat Wave"',
+      '},{"canMegaEvo":true,"moves":[{"move":"Heat Wave"',
+    );
+    const { store, sent } = await createStoreWithStream(doublesUiStream(doublesMegaRequest));
+    const props = {
+      onChooseMove: async (index: number, slot?: number, target?: number) =>
+        store.chooseMove(index, slot, target),
+      onToggleMega: (slot?: number) => store.toggleMega(slot),
+    };
+    const renderBattle = () => mount(h(Battle, { battle: store.getSnapshot(), ...props }));
+    await renderBattle();
+
+    expect(
+      container.querySelector('.mon-panel-self[data-species="Pikachu"] .mon-mega-toggle'),
+    ).toBeNull();
+    const charizardToggle = container.querySelector(
+      '.mon-panel-self[data-species="Charizard"] .mon-sprite-wrap .mon-mega-toggle',
+    ) as HTMLButtonElement | null;
+    expect(charizardToggle).not.toBeNull();
+    expect(charizardToggle!.getAttribute('aria-label')).toBe(
+      'Mega Evolve Charizard with Charizardite X',
+    );
+    await act(async () => {
+      charizardToggle!.click();
+    });
+    await flush();
+    expect(store.getSnapshot().megaSlots).toEqual([1]);
+
+    await renderBattle();
+    const planned = container.querySelector(
+      '.mon-panel-self[data-species="Charizard"] .mon-mega-toggle',
+    ) as HTMLElement;
+    expect(planned.getAttribute('aria-pressed')).toBe('true');
+
+    const heatWave = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Heat Wave'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      heatWave.click();
+    });
+    await flush();
+    await renderBattle();
+    const thunderbolt = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Thunderbolt'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      thunderbolt.click();
+    });
+    await flush();
+    const target = container.querySelector(
+      '.mon-target-pick[aria-label="Target Vaporeon"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      target.click();
+    });
+    await flush();
+    expect(sent).toEqual(['battle-gen9doublesou-4321|/choose move 1 +2, move 1 mega']);
+  });
+});

@@ -2097,6 +2097,95 @@ describe('doubles format queueing, requests, and choices', () => {
     expect(store.getSnapshot().pendingChoice?.label).toBe('Thunderbolt + Heat Wave (Tera)');
   });
 
+  it('toggles Mega Evolution on the active slot, toggles it off, and sends the mega suffix', async () => {
+    const battleId = 'battle-gen9nationaldex-1234';
+    const request = (activeFlags: string) =>
+      '|request|{"rqid":61,"side":{"id":"p1","name":"Alice","pokemon":[' +
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":["flamethrower"],"item":"charizarditex","ability":"blaze","baseAbility":"blaze","active":true}' +
+      ']},"active":[{' +
+      activeFlags +
+      '"moves":[{"move":"Flamethrower","id":"flamethrower","pp":24,"maxpp":24,"disabled":false}]}]}';
+    const stream = (activeFlags: string) =>
+      [
+        `>${battleId}`,
+        '|player|p1|Alice|1|',
+        '|player|p2|Bob|2|',
+        '|teamsize|p1|1|',
+        '|teamsize|p2|1|',
+        '|gametype|singles|',
+        '|gen|9|',
+        '|tier|[Gen 9] National Dex|',
+        '|clearpoke|',
+        '|poke|p1|Charizard, M|',
+        '|poke|p2|Gyarados, M|',
+        '|start|',
+        '|switch|p1a: Charizard|Charizard, M|100/100',
+        '|switch|p2a: Gyarados|Gyarados, M|100/100',
+        '|turn|1',
+        request(activeFlags),
+      ].join('\n');
+
+    const { store, sent } = createBattleStore({ battleId });
+    await store.ingestServerStream(stream('"canMegaEvo":true,'));
+    expect(store.getSnapshot().request?.activeSlots?.[0]).toMatchObject({ canMegaEvo: true });
+    expect(store.getSnapshot().megaSlots).toEqual([]);
+
+    store.toggleMega(0);
+    expect(store.getSnapshot().megaSlots).toEqual([0]);
+    store.toggleMega(0);
+    expect(store.getSnapshot().megaSlots).toEqual([]);
+    store.toggleMega(0);
+    await store.chooseMove(1);
+    expect(sent[sent.length - 1]).toBe(`${battleId}|/choose move 1 mega`);
+    expect(store.getSnapshot().pendingChoice).toEqual({
+      kind: 'move',
+      label: 'Flamethrower (Mega)',
+      rqid: 61,
+    });
+
+    const xCase = createBattleStore({ battleId });
+    await xCase.store.ingestServerStream(stream('"canMegaEvoX":true,'));
+    expect(xCase.store.getSnapshot().request?.activeSlots?.[0]).toMatchObject({
+      canMegaEvoX: true,
+    });
+    xCase.store.toggleMega(0);
+    await xCase.store.chooseMove(1);
+    expect(xCase.sent[xCase.sent.length - 1]).toBe(`${battleId}|/choose move 1 megax`);
+
+    const yCase = createBattleStore({ battleId });
+    await yCase.store.ingestServerStream(stream('"canMegaEvoY":true,'));
+    yCase.store.toggleMega(0);
+    await yCase.store.chooseMove(1);
+    expect(yCase.sent[yCase.sent.length - 1]).toBe(`${battleId}|/choose move 1 megay`);
+  });
+
+  it('combines a doubles Mega Evolution slot choice and sends it with the other slot', async () => {
+    const withMega = DOUBLES_ACTIVE_REQUEST.replace(
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"active":true}',
+      '{"ident":"p1: Charizard","details":"Charizard, M","condition":"100/100","moves":[],"item":"charizarditex","active":true}',
+    ).replace(
+      '},{"moves":[{"move":"Flamethrower"',
+      '},{"canMegaEvo":true,"moves":[{"move":"Flamethrower"',
+    );
+    const { store, sent } = createBattleStore();
+    await store.ingestServerStream(doublesStream(withMega));
+    expect(store.getSnapshot().request?.activeSlots?.map((slot) => slot.canMegaEvo)).toEqual([
+      undefined,
+      true,
+    ]);
+    store.toggleMega(1);
+    expect(store.getSnapshot().megaSlots).toEqual([1]);
+    await store.chooseMove(2, 1);
+    expect(store.getSnapshot().slotChoices.find((choice) => choice.slot === 1)).toMatchObject({
+      slot: 1,
+      mega: 'mega',
+      label: 'Heat Wave',
+    });
+    await store.chooseMove(1, 0, 2);
+    expect(sent[sent.length - 1]).toBe(`${DOUBLES_BATTLE_ID}|/choose move 1 +2, move 2 mega`);
+    expect(store.getSnapshot().pendingChoice?.label).toBe('Thunderbolt + Heat Wave (Mega)');
+  });
+
   it('ignores fainted active slot entries in raw doubles move requests', async () => {
     const { store, sent } = createBattleStore();
     const sideWithFaintedSecond =

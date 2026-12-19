@@ -28,7 +28,13 @@ import type {
   BattleSlotChoice,
 } from '../state/battle';
 import type { ActivePokemon } from '../../../coach/src/protocol/types';
-import { formatLabel, getGameFormat, getMove, isTeraAllowedInFormat } from '../../../coach/src/dex';
+import {
+  formatLabel,
+  getGameFormat,
+  getMove,
+  isMegaStoneItem,
+  isTeraAllowedInFormat,
+} from '../../../coach/src/dex';
 import { buildReferenceEntry } from '../../../coach/src/reference/entries';
 import { effectivenessDisplay, moveTypeMultiplier } from '../../../coach/src/rules/effectiveness';
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
@@ -427,6 +433,7 @@ export interface BattleProps {
   onSetPreviewLead?: (index: number, leadIndex?: number) => Promise<void> | void;
   onClearSlotChoice?: (activeSlot?: number) => void;
   onToggleTera?: (activeSlot?: number) => void;
+  onToggleMega?: (activeSlot?: number) => void;
   onConfirmPreview?: () => Promise<void> | void;
   onRequestForfeit?: () => void;
   onConfirmForfeit?: () => Promise<void> | void;
@@ -592,6 +599,7 @@ export function Battle({
   onSetPreviewLead,
   onClearSlotChoice,
   onToggleTera,
+  onToggleMega,
   onConfirmPreview,
   onRequestForfeit,
   onConfirmForfeit,
@@ -1471,6 +1479,45 @@ export function Battle({
     };
   };
   const selfTeraSingle = teraInfoFor(0);
+  const megaInfoFor = (
+    slotIndex: number,
+    pokemon: ActivePokemon | null,
+  ): { visible: boolean; actionable: boolean; planned: boolean; onToggle?: () => void } => {
+    if (
+      !request ||
+      status !== 'active' ||
+      request.wait ||
+      request.forceSwitch ||
+      request.teamPreview
+    ) {
+      return { visible: false, actionable: false, planned: false };
+    }
+    const requestSlot = request.activeSlots?.find((slot) => slot.index === slotIndex);
+    const canMega = Boolean(
+      requestSlot?.canMegaEvo || requestSlot?.canMegaEvoX || requestSlot?.canMegaEvoY,
+    );
+    if (!canMega) return { visible: false, actionable: false, planned: false };
+    const rawPokemon = rawSelfSlots[slotIndex] ?? pokemon;
+    const details = findOwnPokemonDetails(ownDetailsTeam, rawPokemon);
+    const set = findOwnTeamSet(ownTeamSets, rawPokemon);
+    const heldItem = details?.item ?? rawPokemon?.item ?? set?.item ?? null;
+    if (!isMegaStoneItem(heldItem)) {
+      return { visible: false, actionable: false, planned: false };
+    }
+    const planned = (battle.megaSlots ?? []).includes(slotIndex);
+    return {
+      visible: true,
+      actionable: !selectionBlocked && Boolean(onToggleMega),
+      planned,
+      onToggle: () => {
+        if (selectionBlocked) return;
+        setSelectedControlSlot(slotIndex);
+        setTargetPrompt(null);
+        invoke(() => onToggleMega?.(slotIndex));
+      },
+    };
+  };
+  const selfMegaSingle = megaInfoFor(0, selfPanels[0] ?? null);
   const previewNickname = (
     side: 'self' | 'opponent',
     species: string,
@@ -1876,6 +1923,7 @@ export function Battle({
                         {selfPanels.map((panel, panelIndex) => {
                           const actor = actorPickFor(panelIndex);
                           const tera = teraInfoFor(panelIndex);
+                          const mega = megaInfoFor(panelIndex, panel);
                           const panelFx = panelFxForSlot(fx, 'self', panelIndex);
                           return (
                             <MonPanel
@@ -1916,6 +1964,10 @@ export function Battle({
                               teraActionable={tera.actionable}
                               teraPlanned={tera.planned}
                               onToggleTera={tera.onToggle}
+                              megaEligible={mega.visible}
+                              megaActionable={mega.actionable}
+                              megaPlanned={mega.planned}
+                              onToggleMega={mega.onToggle}
                             />
                           );
                         })}
@@ -1956,6 +2008,10 @@ export function Battle({
                         teraActionable={selfTeraSingle.actionable}
                         teraPlanned={selfTeraSingle.planned}
                         onToggleTera={selfTeraSingle.onToggle}
+                        megaEligible={selfMegaSingle.visible}
+                        megaActionable={selfMegaSingle.actionable}
+                        megaPlanned={selfMegaSingle.planned}
+                        onToggleMega={selfMegaSingle.onToggle}
                       />
                     )}
                     <div class="battle-bench-row battle-bench-row-self">

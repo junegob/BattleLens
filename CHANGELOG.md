@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Features
+
+- Added Mega Evolution: an own Pokémon holding a Mega Stone shows a Mega toggle at the top right of its sprite when the request allows it.
+
 ### Fixes
 
 - Reformatted the own Pokémon details dialog with a type-tinted header and balanced grids.

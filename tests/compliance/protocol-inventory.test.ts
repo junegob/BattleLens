@@ -7,6 +7,7 @@ import {
   ShowdownProtocolClient,
   buildAcceptChallengeMessages,
   buildCancelChallengeMessage,
+  buildChoiceActionsMessage,
   buildCancelSearchMessage,
   buildChallengeMessages,
   buildChatMessage,
@@ -85,6 +86,26 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     expect(buildSwitchMessage('battle-gen9monotype-1', 4)).toMatch(
       /^battle-gen9monotype-1\|\/choose switch [1-6]$/,
     );
+    expect(
+      buildChoiceActionsMessage('battle-gen9monotype-1', [
+        { kind: 'move', moveIndex: 1, mega: 'mega' },
+      ]),
+    ).toBe('battle-gen9monotype-1|/choose move 1 mega');
+    expect(
+      buildChoiceActionsMessage('battle-gen9monotype-1', [
+        { kind: 'move', moveIndex: 2, targetLoc: -2, mega: 'megax' },
+      ]),
+    ).toBe('battle-gen9monotype-1|/choose move 2 -2 megax');
+    expect(
+      buildChoiceActionsMessage('battle-gen9monotype-1', [
+        { kind: 'move', moveIndex: 3, mega: 'megay' },
+      ]),
+    ).toBe('battle-gen9monotype-1|/choose move 3 megay');
+    expect(() =>
+      buildChoiceActionsMessage('battle-gen9monotype-1', [
+        { kind: 'move', moveIndex: 1, mega: 'bogus' as never },
+      ]),
+    ).toThrow(/mega_choice_invalid/);
     expect(buildForfeitMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/forfeit');
     expect(buildRoomLeaveMessage('battle-gen9monotype-1')).toBe('battle-gen9monotype-1|/leave');
     expect(buildChatMessage('battle-gen9monotype-1', '  Good luck!  ')).toBe(
@@ -203,6 +224,7 @@ describe('compliance: outgoing protocol message call-site inventory audit (FR-01
     ]) {
       expect(inventory).toContain(token);
     }
+    expect(inventory).toContain('mega/megax/megay');
     expect(OUTGOING_MESSAGE_INVENTORY).toHaveLength(21);
     const contract = readFileSync(
       resolve('specs/001-monotype-learning-client/contracts/desktop-ipc.md'),

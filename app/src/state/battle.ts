@@ -22,6 +22,7 @@ import {
   buildUndoMessage,
   SUPPORTED_FORMAT,
   type BattleChoiceAction,
+  type MegaEvolutionSuffix,
 } from '../net/showdown-client';
 import {
   createHistoryStore,
@@ -55,6 +56,10 @@ export interface BattleRequestActiveSlot {
   maybeTrapped?: boolean;
   /** Tera type this active Pokemon can Terastallize into this turn, when allowed. */
   canTerastallize?: string;
+  /** Server request flags for Mega Evolution (base, or X/Y when a format exposes distinct formes). */
+  canMegaEvo?: boolean;
+  canMegaEvoX?: boolean;
+  canMegaEvoY?: boolean;
 }
 
 export interface BattleSwitchOption {
@@ -90,6 +95,7 @@ export interface BattleSlotChoice {
   moveIndex?: number;
   targetLoc?: number;
   switchSlot?: number;
+  mega?: MegaEvolutionSuffix;
   terastallize?: boolean;
   label: string;
 }
@@ -144,6 +150,8 @@ export interface BattleSnapshot {
   slotChoices: BattleSlotChoice[];
   /** Active slots marked to Terastallize when their move is submitted. */
   teraSlots: number[];
+  /** Active slots marked to Mega Evolve when their move is submitted. */
+  megaSlots: number[];
   pendingForfeit: boolean;
   canQueueAgain: boolean;
   teamUsed: BattleHistoryTeamUsed;
@@ -350,6 +358,7 @@ export class BattleStore {
   private pendingChoice: (BattlePendingChoice & { request: BattleRequest }) | null = null;
   private slotChoices = new Map<number, BattleSlotChoice>();
   private teraSlots = new Set<number>();
+  private megaSlots = new Set<number>();
   private pendingForfeit = false;
   private pendingReason: string | null = null;
   private derivedResult: BattleResult = null;
@@ -492,6 +501,7 @@ export class BattleStore {
         .sort((left, right) => left.slot - right.slot)
         .map((choice) => ({ ...choice })),
       teraSlots: [...this.teraSlots].sort((left, right) => left - right),
+      megaSlots: [...this.megaSlots].sort((left, right) => left - right),
       pendingForfeit: this.pendingForfeit,
       canQueueAgain: this.status === 'ended' && result !== null && !this.spectating,
       teamUsed: {
@@ -635,6 +645,7 @@ export class BattleStore {
     this.pendingChoice = null;
     this.slotChoices.clear();
     this.teraSlots.clear();
+    this.megaSlots.clear();
     this.notify();
     try {
       await this.send(message);
@@ -664,6 +675,7 @@ export class BattleStore {
             kind: 'move',
             moveIndex: choice.moveIndex ?? 1,
             ...(choice.targetLoc !== undefined ? { targetLoc: choice.targetLoc } : {}),
+            ...(choice.mega ? { mega: choice.mega } : {}),
             ...(choice.terastallize ? { terastallize: true } : {}),
           }
         : { kind: 'switch', slot: choice.switchSlot ?? 1 };
@@ -712,15 +724,20 @@ export class BattleStore {
           kind === 'actions' && choice.kind === 'switch'
             ? `Switch to ${choice.label}`
             : choice.label;
-        return choice.terastallize ? `${text} (Tera)` : text;
+        let labeled = text;
+        if (choice.mega) labeled = `${labeled} (Mega)`;
+        if (choice.terastallize) labeled = `${labeled} (Tera)`;
+        return labeled;
       })
       .join(' + ');
     const previousChoices = new Map(this.slotChoices);
     const previousTeraSlots = new Set(this.teraSlots);
+    const previousMegaSlots = new Set(this.megaSlots);
     this.request = null;
     this.pendingChoice = null;
     this.slotChoices.clear();
     this.teraSlots.clear();
+    this.megaSlots.clear();
     this.notify();
     try {
       await this.send(message);
@@ -733,6 +750,7 @@ export class BattleStore {
         this.request = request;
         this.slotChoices = previousChoices;
         this.teraSlots = previousTeraSlots;
+        this.megaSlots = previousMegaSlots;
         this.pendingChoice = null;
         this.notify();
       }
@@ -768,12 +786,14 @@ export class BattleStore {
     ) {
       throw new Error('target_required');
     }
+    const megaSuffix = this.megaSlots.has(slot) ? this.megaSuffixForSlot(this.request, slot) : null;
     const choice: BattleSlotChoice = {
       slot,
       kind: 'move',
       moveIndex,
       ...(needsTarget ? { targetLoc } : {}),
-      ...(this.teraSlots.has(slot) ? { terastallize: true } : {}),
+      ...(megaSuffix ? { mega: megaSuffix } : {}),
+      ...(megaSuffix ? {} : this.teraSlots.has(slot) ? { terastallize: true } : {}),
       label: move.name,
     };
     this.slotChoices.set(slot, choice);
@@ -799,6 +819,7 @@ export class BattleStore {
         required.find((candidate) => !this.slotChoices.has(candidate)) ?? required[0] ?? 0;
     }
     this.teraSlots.delete(targetSlot);
+    this.megaSlots.delete(targetSlot);
     this.slotChoices.set(targetSlot, {
       slot: targetSlot,
       kind: 'switch',
@@ -817,9 +838,55 @@ export class BattleStore {
     if (activeSlot === undefined) {
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
     } else {
       this.slotChoices.delete(activeSlot);
       this.teraSlots.delete(activeSlot);
+      this.megaSlots.delete(activeSlot);
+    }
+    this.notify();
+  }
+
+  private megaSuffixForSlot(request: BattleRequest, slot: number): MegaEvolutionSuffix | null {
+    const slotData = request.activeSlots?.find((candidate) => candidate.index === slot);
+    if (!slotData) return null;
+    if (slotData.canMegaEvo) return 'mega';
+    if (slotData.canMegaEvoX) return 'megax';
+    if (slotData.canMegaEvoY) return 'megay';
+    return null;
+  }
+
+  /** Toggle Mega Evolution for an active slot (only one slot can be marked at a time). */
+  toggleMega(activeSlot = 0): void {
+    const request = this.request;
+    if (
+      !request ||
+      this.status !== 'active' ||
+      request.wait ||
+      request.forceSwitch ||
+      request.teamPreview
+    ) {
+      return;
+    }
+    const required = this.requiredActiveSlots(request);
+    let slot = activeSlot;
+    if (!required.includes(slot)) slot = required[0] ?? 0;
+    const suffix = this.megaSuffixForSlot(request, slot);
+    if (!suffix) return;
+    const next = !this.megaSlots.has(slot);
+    this.megaSlots.clear();
+    if (next) {
+      this.megaSlots.add(slot);
+      this.teraSlots.delete(slot);
+    }
+    for (const [choiceSlot, choice] of this.slotChoices) {
+      if (choice.kind !== 'move') continue;
+      if (next && choiceSlot === slot) {
+        choice.mega = suffix;
+        delete choice.terastallize;
+      } else {
+        delete choice.mega;
+      }
     }
     this.notify();
   }
@@ -843,11 +910,18 @@ export class BattleStore {
     if (!slotData?.canTerastallize) return;
     const next = !this.teraSlots.has(slot);
     this.teraSlots.clear();
-    if (next) this.teraSlots.add(slot);
+    if (next) {
+      this.teraSlots.add(slot);
+      this.megaSlots.delete(slot);
+    }
     for (const [choiceSlot, choice] of this.slotChoices) {
       if (choice.kind !== 'move') continue;
-      if (next && choiceSlot === slot) choice.terastallize = true;
-      else delete choice.terastallize;
+      if (next && choiceSlot === slot) {
+        choice.terastallize = true;
+        delete choice.mega;
+      } else {
+        delete choice.terastallize;
+      }
     }
     this.notify();
   }
@@ -857,6 +931,7 @@ export class BattleStore {
     if (this.request && this.slotChoices.size > 0) {
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
       this.notify();
       return;
     }
@@ -916,6 +991,7 @@ export class BattleStore {
       this.pendingChoice = null;
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
       if (!this.derivedResult && !this.spectating) this.derivedResult = 'loss';
       if (!this.resultReason) {
         this.resultReason = `Disconnected before the battle ended: ${reason}`;
@@ -975,6 +1051,7 @@ export class BattleStore {
       this.status = 'preview';
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
       this.applyOwnTeamRosterFromPreview();
       this.teamPreviewOrder = this.resolvedOrder(this.previewBySide[this.selfSide].length);
     } else if (
@@ -1004,12 +1081,14 @@ export class BattleStore {
       this.pendingChoice = null;
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
     } else if (raw === '|tie|' || raw.startsWith('|tie|')) {
       this.derivedResult = 'tie';
       this.status = 'ended';
       this.pendingChoice = null;
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
       this.resultReason = this.pendingReason ?? this.resultReason;
       await this.finalizeHistory();
     } else if (raw.startsWith('|win|') || raw.startsWith('|forcewin|')) {
@@ -1021,6 +1100,7 @@ export class BattleStore {
       this.pendingChoice = null;
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
       this.resultReason = this.pendingReason ?? this.resultReason;
       await this.finalizeHistory();
     } else if (raw.startsWith('|-message|')) {
@@ -1084,6 +1164,7 @@ export class BattleStore {
       this.pendingChoice = null;
       this.slotChoices.clear();
       this.teraSlots.clear();
+      this.megaSlots.clear();
       if (side && Array.isArray(side.pokemon)) {
         for (const rawPokemon of side.pokemon) {
           const pokemon = rawPokemon as Record<string, unknown>;
@@ -1166,6 +1247,9 @@ export class BattleStore {
           ...(slot.trapped === true ? { trapped: true } : {}),
           ...(slot.maybeTrapped === true ? { maybeTrapped: true } : {}),
           ...(canTerastallize ? { canTerastallize } : {}),
+          ...(slot.canMegaEvo === true ? { canMegaEvo: true } : {}),
+          ...(slot.canMegaEvoX === true ? { canMegaEvoX: true } : {}),
+          ...(slot.canMegaEvoY === true ? { canMegaEvoY: true } : {}),
         });
       });
     }
@@ -1180,6 +1264,7 @@ export class BattleStore {
     const forceSwitch = forceSwitchSlots.some(Boolean) || rawForceSwitch === true;
     this.slotChoices.clear();
     this.teraSlots.clear();
+    this.megaSlots.clear();
     if (this.status !== 'ended') this.status = 'active';
     if (wait && moves.length === 0 && !forceSwitch) {
       this.request = {

@@ -220,6 +220,23 @@ export function getItem(nameOrId: string) {
   return getDex().items.get(nameOrId);
 }
 
+/** Whether an item is a Mega Stone (an item whose dex data transforms a holder into a Mega forme). */
+export function isMegaStoneItem(nameOrId: string | null | undefined): boolean {
+  const raw = String(nameOrId ?? '').trim();
+  if (!raw) return false;
+  try {
+    const item = getItem(raw) as { exists?: boolean; megaStone?: unknown } | null | undefined;
+    return Boolean(
+      item?.exists &&
+      item.megaStone &&
+      typeof item.megaStone === 'object' &&
+      Object.keys(item.megaStone as Record<string, unknown>).length > 0,
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function getTypeChart(): TypeChart {
   if (cachedTypeChart) return cachedTypeChart;
   const dex = getDex();

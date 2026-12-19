@@ -5711,6 +5711,71 @@ input[type='checkbox'] {
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 
+/* Mega Evolution toggle pinned to the top-right corner of the own active sprite box. */
+.mon-mega-toggle {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, #f7d46a 55%, var(--border-strong));
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.55), transparent 45%),
+    linear-gradient(135deg, #f59e0b 0%, #ec4899 48%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    filter 120ms ease,
+    opacity 120ms ease;
+}
+
+.mon-mega-toggle .mon-mega-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.mon-mega-toggle.is-unlit {
+  filter: grayscale(0.55) saturate(0.75);
+  opacity: 0.82;
+}
+
+.mon-mega-toggle.is-mega-actionable:hover,
+.mon-mega-toggle.is-mega-actionable:focus-visible {
+  transform: scale(1.06);
+  filter: none;
+  opacity: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mon-mega-toggle.is-planned,
+.mon-mega-toggle.is-lit {
+  filter: none;
+  opacity: 1;
+  transform: scale(1.08);
+  border-color: #fff2b0;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, #f472b6 60%, transparent),
+    0 0 14px 2px color-mix(in srgb, #a855f7 70%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.mon-mega-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
 .mon-stats-trigger {
   position: absolute;
   inset: 0;

@@ -41,6 +41,11 @@ describe('team builder pickers (T056, FR-031, FR-036)', () => {
     );
     expect(searchItems('choice-band-invalid')).toEqual([]);
     expect(searchItems('', 3)).toHaveLength(3);
+    // Mega Stones remain selectable even though the pinned gen-9 dex marks them Past/Future.
+    expect(searchItems('charizardite').map((entry) => entry.name)).toEqual(
+      expect.arrayContaining(['Charizardite X', 'Charizardite Y']),
+    );
+    expect(searchItems('gyaradosite').map((entry) => entry.name)).toContain('Gyaradosite');
   });
 
   it('offers only legal abilities for a species', () => {

@@ -13,6 +13,7 @@ import { getStatusInfo, statusNextTickText, type StatusInfo } from '../state/sta
 import { getSpeciesTypes } from '../../../teambuilder/src/monotype';
 import { computeDerivedStats, type PokemonSet } from '../../../teambuilder/src/set-editor';
 import { buildOwnPokemonView } from '../state/own-pokemon';
+import { Icon } from './Icon';
 import { ItemIcon } from './ItemIcon';
 import { useSpriteSrc } from './SpeciesSprite';
 import {
@@ -67,6 +68,12 @@ export interface MonPanelProps {
   teraActionable?: boolean;
   teraPlanned?: boolean;
   onToggleTera?: () => void;
+  /** Whether this own active Pokemon can Mega Evolve with its held Mega Stone. */
+  megaEligible?: boolean;
+  /** Whether the Mega Evolution sprite toggle can be changed and whether it is planned. */
+  megaActionable?: boolean;
+  megaPlanned?: boolean;
+  onToggleMega?: () => void;
 }
 
 const STAT_LABEL: Record<Stat, string> = {
@@ -239,6 +246,10 @@ export function MonPanel({
   teraActionable = false,
   teraPlanned = false,
   onToggleTera,
+  megaEligible = false,
+  megaActionable = false,
+  megaPlanned = false,
+  onToggleMega,
 }: MonPanelProps) {
   const heading = side === 'self' ? 'Your active Pokémon' : 'Opponent active Pokémon';
   // Back sprite only for your own active Pokémon on the battle field; opponents use front sprites.
@@ -698,6 +709,32 @@ export function MonPanel({
               artwork
             );
           })()}
+          {megaEligible &&
+            onToggleMega &&
+            (() => {
+              const megaStoneName = battleDetails?.item ?? ownView?.item ?? null;
+              const megaLabel = megaPlanned
+                ? `Cancel Mega Evolution for ${displayName}`
+                : `Mega Evolve ${displayName}${megaStoneName ? ` with ${megaStoneName}` : ''}`;
+              return (
+                <button
+                  type="button"
+                  class={`mon-mega-toggle${megaPlanned ? ' is-planned is-lit' : ' is-unlit'}${megaActionable ? ' is-mega-actionable' : ''}`}
+                  data-field="mega"
+                  data-mega-planned={megaPlanned ? 'true' : undefined}
+                  aria-pressed={megaPlanned}
+                  aria-label={megaLabel}
+                  title={megaPlanned ? 'Cancel Mega Evolution' : megaLabel}
+                  disabled={!megaActionable}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (megaActionable) onToggleMega();
+                  }}
+                >
+                  <Icon name="mega" class="mon-mega-icon" />
+                </button>
+              );
+            })()}
           <FloatingTooltipCard
             open={statsTooltipOpen && Boolean(ownStats || ownMoves.length > 0)}
             triggerRef={statsTriggerRef}
