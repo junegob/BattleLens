@@ -19,6 +19,9 @@ describe('compliance: release changelog', () => {
       { encoding: 'utf8' },
     );
     expect(changelogOnly).not.toContain('Source code');
+    expect(changelogOnly).not.toMatch(/^#{1,6}\s/m);
+    expect(changelogOnly).not.toContain('`');
+    expect(changelogOnly).toContain('Features');
     const changelog = readFileSync(resolve('CHANGELOG.md'), 'utf8');
     const escaped = CLIENT_VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     expect(changelog).toMatch(new RegExp(`^##\\s+\\[?${escaped}\\]?`, 'm'));

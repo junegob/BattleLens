@@ -37,7 +37,18 @@ if (!notes) {
 
 const changelogOnly = process.argv.includes('--changelog-only');
 if (changelogOnly) {
-  process.stdout.write(`${notes}\n`);
+  // Updater notes are also shown by older installed clients that render them as pre-wrapped
+  // plain text, so keep the wording clean there while preserving list bullets for newer
+  // markdown-aware clients.
+  const updaterNotes = notes
+    .split('\n')
+    .map((line) => {
+      const heading = /^#{1,6}\s+(.+)$/.exec(line.trim());
+      if (heading) return heading[1].trim();
+      return line.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+    })
+    .join('\n');
+  process.stdout.write(`${updaterNotes}\n`);
 } else {
   process.stdout.write(
     `${notes}\n\n---\n\n` +
