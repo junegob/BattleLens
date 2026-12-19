@@ -1,6 +1,7 @@
-// Locally stored recent friend-challenge players (display name + Showdown user id only).
+// Locally stored recent opponents (display name, Showdown user id, and local favorite flag only).
 // Populated only from explicit challenge state updates; never includes battle history, notes,
-// opponent profiles, or scouting data. No timers and no network requests.
+// opponent profiles, or scouting data. Favorites are toggled only by explicit user clicks. No
+// timers and no network requests.
 
 import { assertConfinedStoragePath, storageRead, storageWrite } from '../net/ipc';
 import { showdownId } from './rooms';
@@ -11,6 +12,7 @@ export const MAX_RECENT_PLAYERS = 20;
 export interface RecentPlayer {
   userId: string;
   name: string;
+  favorite: boolean;
 }
 
 export interface RecentPlayersStorage {
@@ -32,6 +34,13 @@ function cleanName(value: unknown): string {
     .slice(0, 32);
 }
 
+function sortFavoritesFirst(players: readonly RecentPlayer[]): RecentPlayer[] {
+  return [
+    ...players.filter((player) => player.favorite),
+    ...players.filter((player) => !player.favorite),
+  ];
+}
+
 /** Accept either the persisted `{ players: [...] }` shape or a bare array. */
 export function sanitizeRecentPlayers(value: unknown): RecentPlayer[] {
   const rawList = Array.isArray(value)
@@ -43,15 +52,15 @@ export function sanitizeRecentPlayers(value: unknown): RecentPlayer[] {
   const seen = new Set<string>();
   for (const entry of rawList) {
     if (!entry || typeof entry !== 'object') continue;
-    const record = entry as { userId?: unknown; name?: unknown };
+    const record = entry as { userId?: unknown; name?: unknown; favorite?: unknown };
     const userId = showdownId(record.userId);
     if (!userId || seen.has(userId)) continue;
     const name = cleanName(record.name) || userId;
     seen.add(userId);
-    players.push({ userId, name });
+    players.push({ userId, name, favorite: record.favorite === true });
     if (players.length >= MAX_RECENT_PLAYERS) break;
   }
-  return players;
+  return sortFavoritesFirst(players);
 }
 
 type RecentPlayersListener = (players: RecentPlayer[]) => void;
@@ -92,20 +101,40 @@ export class RecentPlayersStore {
     return this.get();
   }
 
-  /** Record a recent challenge partner, moving an existing entry to the front. */
+  /** Record a recent opponent, moving an existing entry to the front and keeping its favorite. */
   async record(userIdOrName: string, displayName?: string): Promise<RecentPlayer[]> {
     const userId = showdownId(userIdOrName);
     if (!userId) return this.get();
     const fallback = typeof userIdOrName === 'string' ? userIdOrName : '';
     const name = cleanName(displayName) || cleanName(fallback) || userId;
+    const existing = this.players.find((player) => player.userId === userId);
+    const favorite = existing?.favorite ?? false;
     const first = this.players[0];
-    if (first && first.userId === userId && first.name === name) {
+    if (first && first.userId === userId && first.name === name && first.favorite === favorite) {
       return this.get();
     }
-    this.players = [
-      { userId, name },
+    const next = [
+      { userId, name, favorite },
       ...this.players.filter((player) => player.userId !== userId),
-    ].slice(0, MAX_RECENT_PLAYERS);
+    ];
+    this.players = sortFavoritesFirst(this.trimToLimit(next));
+    this.notify();
+    await this.persist();
+    return this.get();
+  }
+
+  async setFavorite(userIdOrName: string, favorite: boolean): Promise<RecentPlayer[]> {
+    const userId = showdownId(userIdOrName);
+    if (!userId) return this.get();
+    const normalized = favorite === true;
+    let changed = false;
+    const next = this.players.map((player) => {
+      if (player.userId !== userId || player.favorite === normalized) return player;
+      changed = true;
+      return { ...player, favorite: normalized };
+    });
+    if (!changed) return this.get();
+    this.players = sortFavoritesFirst(next);
     this.notify();
     await this.persist();
     return this.get();
@@ -127,6 +156,22 @@ export class RecentPlayersStore {
     this.players = [];
     this.notify();
     await this.persist();
+  }
+
+  /** Drop the oldest non-favorite first; when every entry is a favorite, drop the oldest one. */
+  private trimToLimit(players: RecentPlayer[]): RecentPlayer[] {
+    const next = [...players];
+    while (next.length > MAX_RECENT_PLAYERS) {
+      let dropIndex = next.length - 1;
+      for (let index = next.length - 1; index >= 0; index -= 1) {
+        if (!next[index]?.favorite) {
+          dropIndex = index;
+          break;
+        }
+      }
+      next.splice(dropIndex, 1);
+    }
+    return next;
   }
 
   private persist(): Promise<void> {

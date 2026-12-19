@@ -194,6 +194,7 @@ interface ScreenContentProps {
   onRejectChallenge: (from: string) => Promise<{ ok: boolean; error?: string }>;
   onCancelChallenge: () => Promise<{ ok: boolean; error?: string }>;
   onRemoveRecentPlayer: (userId: string) => Promise<void>;
+  onToggleFavoriteRecentPlayer: (userId: string, favorite: boolean) => Promise<void>;
   queued: boolean;
   queueAgainBusy: boolean;
   queueAgainError: string | null;
@@ -297,6 +298,7 @@ function renderScreen(props: ScreenContentProps) {
     onRejectChallenge,
     onCancelChallenge,
     onRemoveRecentPlayer,
+    onToggleFavoriteRecentPlayer,
     onSelectFormat,
     queued,
     queueAgainBusy,
@@ -399,6 +401,7 @@ function renderScreen(props: ScreenContentProps) {
           serverError: challengeError,
           recentPlayers,
           onRemoveRecentPlayer,
+          onToggleFavoriteRecentPlayer,
           onChallenge: onChallengePlayer,
           onAccept: onAcceptChallenge,
           onReject: onRejectChallenge,
@@ -1175,7 +1178,7 @@ export function AppShell({
         try {
           await recentPlayersStore.load();
         } catch {
-          // The in-memory recent friends list remains usable if local storage fails.
+          // The in-memory recent opponents list remains usable if local storage fails.
         }
         try {
           await sessionStore.restoreOnLaunch();
@@ -1578,6 +1581,10 @@ export function AppShell({
 
   const removeRecentPlayer = async (userId: string): Promise<void> => {
     await recentPlayersStore.remove(userId);
+  };
+
+  const toggleFavoriteRecentPlayer = async (userId: string, favorite: boolean): Promise<void> => {
+    await recentPlayersStore.setFavorite(userId, favorite);
   };
 
   const challengeFailureMessage = (error: unknown): string => {
@@ -2380,6 +2387,7 @@ export function AppShell({
               onRejectChallenge: rejectChallenge,
               onCancelChallenge: cancelChallenge,
               onRemoveRecentPlayer: removeRecentPlayer,
+              onToggleFavoriteRecentPlayer: toggleFavoriteRecentPlayer,
               queued,
               queueAgainBusy,
               queueAgainError,

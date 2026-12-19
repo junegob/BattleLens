@@ -29,7 +29,7 @@ function memoryStorage(initial: string | null = null): RecentPlayersStorage & {
   };
 }
 
-describe('recent players persistence', () => {
+describe('recent opponents persistence', () => {
   it('sanitizes stored lists: validates ids, drops duplicates/extras, trims names, and caps size', () => {
     expect(
       sanitizeRecentPlayers({
@@ -37,17 +37,17 @@ describe('recent players persistence', () => {
           { userId: 'Alice', name: ' Alice ', profile: { team: ['Gyarados'] } },
           { userId: 'alice', name: 'Duplicate' },
           { userId: '', name: 'Nobody' },
-          { userId: 'carol', name: 'C\narol' },
-          { userId: 'dave', name: '' },
+          { userId: 'carol', name: 'C\narol', favorite: true },
+          { userId: 'dave', name: '', favorite: 'yes' },
         ],
       }),
     ).toEqual([
-      { userId: 'alice', name: 'Alice' },
-      { userId: 'carol', name: 'C arol' },
-      { userId: 'dave', name: 'dave' },
+      { userId: 'carol', name: 'C arol', favorite: true },
+      { userId: 'alice', name: 'Alice', favorite: false },
+      { userId: 'dave', name: 'dave', favorite: false },
     ]);
-    expect(sanitizeRecentPlayers([{ userId: 'bob', name: 'Bob' }])).toEqual([
-      { userId: 'bob', name: 'Bob' },
+    expect(sanitizeRecentPlayers([{ userId: 'bob', name: 'Bob', favorite: true }])).toEqual([
+      { userId: 'bob', name: 'Bob', favorite: true },
     ]);
     expect(sanitizeRecentPlayers(null)).toEqual([]);
     expect(sanitizeRecentPlayers('bad')).toEqual([]);
@@ -64,7 +64,9 @@ describe('recent players persistence', () => {
       JSON.stringify({ players: [{ userId: 'Alice', name: 'Alice' }] }),
     );
     const store = createRecentPlayersStore(storage);
-    await expect(store.load()).resolves.toEqual([{ userId: 'alice', name: 'Alice' }]);
+    await expect(store.load()).resolves.toEqual([
+      { userId: 'alice', name: 'Alice', favorite: false },
+    ]);
 
     const corrupt = createRecentPlayersStore(memoryStorage('{not json'));
     await expect(corrupt.load()).resolves.toEqual([]);
@@ -97,17 +99,17 @@ describe('recent players persistence', () => {
     expect(snapshots).toEqual([1, 2, 3, 3]);
 
     await store.record('alice', 'AliceRenamed');
-    expect(store.get()[0]).toEqual({ userId: 'alice', name: 'AliceRenamed' });
+    expect(store.get()[0]).toEqual({ userId: 'alice', name: 'AliceRenamed', favorite: false });
     await store.record('', 'nobody');
     expect(store.get()).toHaveLength(3);
 
     const persisted = JSON.parse(storage.files.get(RECENT_PLAYERS_PATH)!) as {
-      players: Array<{ userId: string; name: string }>;
+      players: Array<{ userId: string; name: string; favorite: boolean }>;
     };
     expect(persisted.players).toEqual([
-      { userId: 'alice', name: 'AliceRenamed' },
-      { userId: 'carol', name: 'Carol' },
-      { userId: 'bob', name: 'Bob' },
+      { userId: 'alice', name: 'AliceRenamed', favorite: false },
+      { userId: 'carol', name: 'Carol', favorite: false },
+      { userId: 'bob', name: 'Bob', favorite: false },
     ]);
     expect(JSON.stringify(persisted)).not.toMatch(/profile|scouting|notes|history/i);
 
@@ -122,7 +124,61 @@ describe('recent players persistence', () => {
     const reloaded = createRecentPlayersStore(storage);
     await store.record('Dave', 'Dave');
     await reloaded.load();
-    expect(reloaded.get()).toEqual([{ userId: 'dave', name: 'Dave' }]);
+    expect(reloaded.get()).toEqual([{ userId: 'dave', name: 'Dave', favorite: false }]);
+  });
+
+  it('stores favorites, pins them first, preserves them across updates, and evicts non-favorites first', async () => {
+    const storage = memoryStorage();
+    const store = createRecentPlayersStore(storage);
+    await store.record('Alice', 'Alice');
+    await store.record('Bob', 'Bob');
+    await store.record('Carol', 'Carol');
+
+    await store.setFavorite('bob', true);
+    expect(store.get()).toEqual([
+      { userId: 'bob', name: 'Bob', favorite: true },
+      { userId: 'carol', name: 'Carol', favorite: false },
+      { userId: 'alice', name: 'Alice', favorite: false },
+    ]);
+    const persisted = JSON.parse(storage.files.get(RECENT_PLAYERS_PATH)!) as {
+      players: Array<{ userId: string; name: string; favorite: boolean }>;
+    };
+    expect(persisted.players).toEqual([
+      { userId: 'bob', name: 'Bob', favorite: true },
+      { userId: 'carol', name: 'Carol', favorite: false },
+      { userId: 'alice', name: 'Alice', favorite: false },
+    ]);
+    expect(JSON.stringify(persisted)).not.toMatch(/profile|scouting|notes|history/i);
+
+    // Recording a favorite renames/moves it while keeping it pinned in the favorites group.
+    await store.record('alice', 'Alice');
+    expect(store.get().map((player) => player.userId)).toEqual(['bob', 'alice', 'carol']);
+    await store.record('bob', 'Bobby');
+    expect(store.get()[0]).toEqual({ userId: 'bob', name: 'Bobby', favorite: true });
+
+    // Unfavoriting returns the entry to the recency group.
+    await store.setFavorite('bob', false);
+    expect(store.get().map((player) => [player.userId, player.favorite])).toEqual([
+      ['bob', false],
+      ['alice', false],
+      ['carol', false],
+    ]);
+
+    const writesBeforeUnknown = storage.writes.length;
+    await store.setFavorite('missing', true);
+    expect(storage.writes.length).toBe(writesBeforeUnknown);
+
+    // Fill to the cap, favorite the oldest entry, then add a new one: the favorite survives.
+    for (let index = 0; index < 20; index += 1) {
+      await store.record(`user${index}`, `User ${index}`);
+    }
+    expect(store.get()).toHaveLength(MAX_RECENT_PLAYERS);
+    await store.setFavorite('user0', true);
+    await store.record('user20', 'User 20');
+    expect(store.get()).toHaveLength(MAX_RECENT_PLAYERS);
+    expect(store.get()[0]).toEqual({ userId: 'user0', name: 'User 0', favorite: true });
+    expect(store.get().some((player) => player.userId === 'user20')).toBe(true);
+    expect(store.get().some((player) => player.userId === 'user1')).toBe(false);
   });
 
   it('keeps only the newest 20 players and rejects storage paths outside app data', async () => {

@@ -138,6 +138,7 @@ function challengeProps(overrides: Partial<FriendChallengesProps> = {}): FriendC
     serverError: null,
     recentPlayers: [],
     onRemoveRecentPlayer: vi.fn(async () => {}),
+    onToggleFavoriteRecentPlayer: vi.fn(async () => {}),
     onChallenge: vi.fn(async () => ({ ok: true })),
     onAccept: vi.fn(async () => ({ ok: true })),
     onReject: vi.fn(async () => ({ ok: true })),
@@ -179,12 +180,14 @@ describe('FriendChallenges panel', () => {
     );
   });
 
-  it('shows recent friends for quick rematches and lets players remove entries', async () => {
+  it('shows recent opponents with favorites for quick rematches and lets players remove entries', async () => {
     const onChallenge = vi.fn(async () => ({ ok: true }));
     const onRemoveRecentPlayer = vi.fn(async () => {});
+    const onToggleFavoriteRecentPlayer = vi.fn(async () => {});
     await mount(h(FriendChallenges, challengeProps({ recentPlayers: [] })));
     const emptyRecent = container.querySelector('.challenge-recent') as HTMLElement;
-    expect(emptyRecent.textContent).toContain('Recent friends');
+    expect(emptyRecent.textContent).toContain('Recent opponents');
+    expect(emptyRecent.textContent).not.toContain('Recent friends');
     expect(emptyRecent.textContent).toContain('will appear here');
 
     await mount(
@@ -192,18 +195,23 @@ describe('FriendChallenges panel', () => {
         FriendChallenges,
         challengeProps({
           recentPlayers: [
-            { userId: 'alice', name: 'Alice' },
-            { userId: 'bob', name: 'Bob' },
+            { userId: 'alice', name: 'Alice', favorite: false },
+            { userId: 'bob', name: 'Bob', favorite: true },
           ],
           onChallenge,
           onRemoveRecentPlayer,
+          onToggleFavoriteRecentPlayer,
         }),
       ),
     );
     const items = [...container.querySelectorAll('.recent-player-item')];
     expect(items).toHaveLength(2);
-    expect(items[0]?.getAttribute('data-user-id')).toBe('alice');
-    expect(items[0]?.textContent).toContain('Alice');
+    // Favorites are pinned above non-favorites while keeping their recency order.
+    expect(items[0]?.getAttribute('data-user-id')).toBe('bob');
+    expect(items[0]?.getAttribute('data-favorite')).toBe('true');
+    expect(items[0]?.textContent).toContain('Bob');
+    expect(items[1]?.getAttribute('data-user-id')).toBe('alice');
+    expect(items[1]?.getAttribute('data-favorite')).toBe('false');
 
     const challengeAlice = container.querySelector(
       'button[aria-label="Challenge Alice"]',
@@ -215,8 +223,24 @@ describe('FriendChallenges panel', () => {
       'Challenge request sent to Alice.',
     );
 
+    const favoriteAlice = container.querySelector(
+      'button[aria-label="Add Alice to favorite opponents"]',
+    ) as HTMLButtonElement;
+    expect(favoriteAlice).not.toBeNull();
+    expect(favoriteAlice.getAttribute('aria-pressed')).toBe('false');
+    await click(favoriteAlice);
+    expect(onToggleFavoriteRecentPlayer).toHaveBeenCalledWith('alice', true);
+
+    const unfavoriteBob = container.querySelector(
+      'button[aria-label="Remove Bob from favorite opponents"]',
+    ) as HTMLButtonElement;
+    expect(unfavoriteBob).not.toBeNull();
+    expect(unfavoriteBob.getAttribute('aria-pressed')).toBe('true');
+    await click(unfavoriteBob);
+    expect(onToggleFavoriteRecentPlayer).toHaveBeenCalledWith('bob', false);
+
     const removeBob = container.querySelector(
-      'button[aria-label="Remove Bob from recent friends"]',
+      'button[aria-label="Remove Bob from recent opponents"]',
     ) as HTMLButtonElement;
     expect(removeBob).not.toBeNull();
     await click(removeBob);
@@ -226,7 +250,7 @@ describe('FriendChallenges panel', () => {
       h(
         FriendChallenges,
         challengeProps({
-          recentPlayers: [{ userId: 'alice', name: 'Alice' }],
+          recentPlayers: [{ userId: 'alice', name: 'Alice', favorite: false }],
           challengeable: false,
           formatAvailable: false,
         }),

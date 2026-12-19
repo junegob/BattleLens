@@ -16736,9 +16736,25 @@ body:has(.battle-layout) {
   background: var(--surface-muted);
 }
 
+.recent-player-item.is-favorite {
+  border-color: var(--warning-border);
+}
+
+.recent-player-name-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
 .recent-player-name {
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.recent-player-star {
+  width: 1.6rem;
+  height: 1.6rem;
 }
 
 /* ---------------------------------------------------------------------------

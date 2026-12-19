@@ -627,11 +627,14 @@ http://ipc.localhost` only; the vendored parser/serializer and its shared-dex sh
   history isolation; `app/src/state/history.ts` fixed entry schema; `data-model.md` explicit
   non-entities.
 
-  **Recent friends list:** `app/src/state/recent-players.ts` stores only a local
-  `recent-players.json` list of challenge-partner user ids and display names (max 20, updated only
-  from explicit incoming/outgoing challenge updates; no notes, profiles, battle history, or
-  lookup data). `tests/app/recent-players.test.ts` verifies sanitization drops extra fields and
-  rejects path traversal; `tests/app/challenges-ui.test.tsx` covers quick rematch and remove actions.
+  **Recent opponents list:** `app/src/state/recent-players.ts` stores only a local
+  `recent-players.json` list of challenge-partner user ids, display names, and a local favorite
+  flag (max 20; updated only from explicit incoming/outgoing challenge updates and explicit favorite
+  toggles; no notes, profiles, battle history, or lookup data). Favorites are sorted first and are
+  evicted only after non-favorites when trimming to the cap.
+  `tests/app/recent-players.test.ts` verifies sanitization drops extra fields, favorites
+  persistence/ordering, and path traversal rejection; `tests/app/challenges-ui.test.tsx` covers
+  favorite toggling, quick rematch, and remove actions.
 
 - [x] Only user's own teams, history, settings stored locally in open human-readable formats.
 
@@ -640,8 +643,8 @@ http://ipc.localhost` only; the vendored parser/serializer and its shared-dex sh
   `tests/app/history.test.ts` history index JSON + raw log files, clear/delete not touching
   teams/settings, and offline replay import parsing/persistence/idempotency;
   `tests/app/history-ui.test.tsx` covers the Import replay modal (paste/file input, errors, status);
-  `tests/app/recent-players.test.ts` recent-players.json persistence and confined
-  path; `tests/compliance/secrets.test.ts` verifies no credentials in those files;
+  `tests/app/recent-players.test.ts` recent-players.json persistence (including the local
+  favorite flag) and confined path; `tests/compliance/secrets.test.ts` verifies no credentials in those files;
   `teambuilder/vendor/VENDOR.md` and `data-model.md` document storage paths.
 
 ## E. Assets, attribution & licence

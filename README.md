@@ -37,7 +37,7 @@ play client built around one question: **what just happened in this battle, and 
 - **Share rooms and play friends.** Join or invite players to rooms from the Lobby, copy room
   IDs for Discord, share `battlelens://room/<roomid>` links that open Battle Lens and join
   directly, and send direct friend battle challenges in server-advertised formats with a local
-  Recent friends list for quick rematches.
+  Recent opponents list and favorites for quick rematches.
 - **Spectate public battles.** Open **Spectate** under Play to browse active public Showdown
   battles by format, rating, or username prefix, then watch them read-only with the same HUD,
   animations, Battle Log, and chat without saving them to your History.

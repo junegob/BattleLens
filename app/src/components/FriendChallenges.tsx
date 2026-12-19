@@ -5,6 +5,7 @@ import type { AdvertisedFormat } from '../../../coach/src/protocol/stream';
 import { resolveFormatInfo } from '../state/format-options';
 import type { IncomingChallenge, OutgoingChallenge } from '../state/challenges';
 import type { RecentPlayer } from '../state/recent-players';
+import { Icon } from './Icon';
 import type { RoomActionResult } from './LobbyRooms';
 
 export interface FriendChallengesProps {
@@ -22,6 +23,7 @@ export interface FriendChallengesProps {
   serverError?: string | null;
   recentPlayers?: readonly RecentPlayer[];
   onRemoveRecentPlayer?: (userId: string) => Promise<void> | void;
+  onToggleFavoriteRecentPlayer?: (userId: string, favorite: boolean) => Promise<void> | void;
   onChallenge: (username: string) => Promise<RoomActionResult>;
   onAccept: (from: string) => Promise<RoomActionResult>;
   onReject: (from: string) => Promise<RoomActionResult>;
@@ -45,6 +47,7 @@ export function FriendChallenges({
   serverError = null,
   recentPlayers = [],
   onRemoveRecentPlayer,
+  onToggleFavoriteRecentPlayer,
   onChallenge,
   onAccept,
   onReject,
@@ -109,11 +112,32 @@ export function FriendChallenges({
     try {
       await onRemoveRecentPlayer(userId);
     } catch {
-      setFeedback({ kind: 'error', text: `Could not remove ${name} from recent friends.` });
+      setFeedback({ kind: 'error', text: `Could not remove ${name} from recent opponents.` });
     } finally {
       setBusy(null);
     }
   };
+
+  const favoriteRecent = async (userId: string, name: string, favorite: boolean) => {
+    if (!onToggleFavoriteRecentPlayer || busy) return;
+    setBusy(`favorite:${userId}`);
+    setFeedback(null);
+    try {
+      await onToggleFavoriteRecentPlayer(userId, favorite);
+    } catch {
+      setFeedback({
+        kind: 'error',
+        text: `Could not update favorite opponents for ${name}.`,
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const orderedRecentPlayers = [
+    ...recentPlayers.filter((player) => player.favorite),
+    ...recentPlayers.filter((player) => !player.favorite),
+  ];
 
   const respond = async (
     kind: 'accept' | 'reject' | 'cancel',
@@ -217,17 +241,43 @@ export function FriendChallenges({
         </div>
       )}
 
-      <div class="challenge-recent" aria-label="Recent friends">
-        <h5>Recent friends</h5>
+      <div class="challenge-recent" aria-label="Recent opponents">
+        <h5>Recent opponents</h5>
         {recentPlayers.length === 0 ? (
           <p class="field-hint">
             Players you challenge or who challenge you will appear here for quick rematches.
           </p>
         ) : (
           <ul class="recent-player-list">
-            {recentPlayers.map((player) => (
-              <li class="recent-player-item" key={player.userId} data-user-id={player.userId}>
-                <span class="recent-player-name">{player.name}</span>
+            {orderedRecentPlayers.map((player) => (
+              <li
+                class={`recent-player-item${player.favorite ? ' is-favorite' : ''}`}
+                key={player.userId}
+                data-user-id={player.userId}
+                data-favorite={player.favorite ? 'true' : 'false'}
+              >
+                <span class="recent-player-name-group">
+                  {onToggleFavoriteRecentPlayer && (
+                    <button
+                      type="button"
+                      class={`format-picker-star recent-player-star${player.favorite ? ' is-favorite' : ''}`}
+                      aria-label={
+                        player.favorite
+                          ? `Remove ${player.name} from favorite opponents`
+                          : `Add ${player.name} to favorite opponents`
+                      }
+                      aria-pressed={player.favorite}
+                      title={player.favorite ? 'Remove from favorites' : 'Add to favorites'}
+                      disabled={busy !== null}
+                      onClick={() =>
+                        void favoriteRecent(player.userId, player.name, !player.favorite)
+                      }
+                    >
+                      <Icon name="star" class="format-picker-star-icon" />
+                    </button>
+                  )}
+                  <span class="recent-player-name">{player.name}</span>
+                </span>
                 <div class="inline-actions">
                   <button
                     type="button"
@@ -242,7 +292,7 @@ export function FriendChallenges({
                     <button
                       type="button"
                       class="button button-small"
-                      aria-label={`Remove ${player.name} from recent friends`}
+                      aria-label={`Remove ${player.name} from recent opponents`}
                       disabled={busy !== null}
                       onClick={() => void removeRecent(player.userId, player.name)}
                     >
